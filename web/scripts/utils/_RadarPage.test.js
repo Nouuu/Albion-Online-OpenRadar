@@ -5,7 +5,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {afterEach, beforeAll, beforeEach, describe, expect, test, vi} from 'vitest';
 import settingsSync, {SettingsSync} from './SettingsSync.js';
-import {clearHandlers, destroyRadarPage, initRadarPage} from './Utils.js';
+import {cleanupStaleEntities, clearHandlers, destroyRadarPage, initRadarPage} from './Utils.js';
 import {registerBoundPage} from './SettingControls.js';
 import {registerPage} from '../core/PageController.js';
 import * as DatabaseLoader from '../core/DatabaseLoader.js';
@@ -406,5 +406,19 @@ describe('static entity cleanup', () => {
 
         await vi.advanceTimersByTimeAsync(21 * 60 * 1000);
         expect(window.handlers.fishing.fishes).toHaveLength(0);
+    });
+
+    test('@verified 2026-11-15: pcap-derived: a static node idle 6 minutes stays after cleanupStaleEntities', async () => {
+        const fixture = await loadFixture('harvestables', 'single-spawn');
+        vi.useFakeTimers({toFake: ['setInterval', 'clearInterval', 'Date']});
+        await page.init();
+
+        const params = normalizeParams(fixture.messages[0].parameters);
+        window.handlers.harvestables.newHarvestableObject(params[0], params);
+
+        await vi.advanceTimersByTimeAsync(6 * 60 * 1000);
+        cleanupStaleEntities();
+
+        expect(window.handlers.harvestables.getHarvestableList()).toHaveLength(1);
     });
 });

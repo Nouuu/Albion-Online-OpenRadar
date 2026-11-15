@@ -25,16 +25,11 @@ class Harvestable
         this.chargeLevel = chargeLevel;
         this.stringType = stringType;
         this.mobileTypeId = mobileTypeId;
-        this.lastUpdateTime = Date.now();
 
         window.logger?.info(CATEGORIES.HARVESTABLES, 'HarvestableCreated', {
             id, position, stringType, tier, rareState, chargeLevel, mobileTypeId,
             note: 'New Harvestable object created'
         });
-    }
-
-    touch() {
-        this.lastUpdateTime = Date.now();
     }
 
     get count() {
@@ -87,7 +82,6 @@ export class HarvestablesHandler
 
         harvestable.rareState = rareState;
         harvestable.chargeLevel = chargeLevel;
-        harvestable.touch();
         this.logUpdated(harvestable);
     }
 
@@ -117,8 +111,6 @@ export class HarvestablesHandler
         if (!harvestable) {
             return;
         }
-
-        harvestable.touch();
 
         // Event 46 is the source of truth - accept ALL size changes
         if (newChargeLevel !== harvestable.chargeLevel) {
@@ -289,26 +281,6 @@ export class HarvestablesHandler
     Clear()
     {
         this.harvestableList = [];
-    }
-
-    /**
-     * Remove entities not updated for a given time period
-     * @param {number} maxAgeMs - Maximum age in milliseconds (default: 2 minutes)
-     * @returns {number} - Number of entities removed
-     */
-    cleanupStaleEntities(maxAgeMs = 120000) {
-        const now = Date.now();
-        const before = this.harvestableList.length;
-
-        this.harvestableList = this.harvestableList.filter(entity =>
-            (now - entity.lastUpdateTime) < maxAgeMs
-        );
-
-        const removed = before - this.harvestableList.length;
-        if (removed > 0) {
-            window.logger?.debug(CATEGORIES.HARVESTABLES, 'cleanup', {removed, maxAgeMs});
-        }
-        return removed;
     }
 
     /**

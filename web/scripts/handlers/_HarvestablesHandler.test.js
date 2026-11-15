@@ -529,14 +529,11 @@ describe('HarvestablesHandler', () => {
             expect([e.chargeLevel, e.rareState]).toEqual([1, 2]);
         });
 
-        test('@verified 2026-11-15: synthetic: upserting a known id touches it and logs HarvestableUpdated', () => {
+        test('@verified 2026-11-15: synthetic: upserting a known id logs HarvestableUpdated', () => {
             handler.upsertHarvestable(9101, 14, 4, 10, 20, 0, 3);
-            const e = handler.getHarvestableList().find(h => h.id === 9101);
-            e.lastUpdateTime = 0;
 
             handler.upsertHarvestable(9101, 14, 4, 10, 20, 1, 2);
 
-            expect(e.lastUpdateTime).toBeGreaterThan(0);
             expect(window.logger.debug).toHaveBeenCalledWith(
                 expect.anything(), 'HarvestableUpdated', {id: 9101, chargeLevel: 2, rareState: 1});
         });
@@ -551,7 +548,7 @@ describe('HarvestablesHandler', () => {
             handler.newHarvestableObject(id, p);
         }
 
-        // @verified 2026-04-18: charge level update on existing entity changes charge level field and refreshes lastUpdateTime.
+        // @verified 2026-04-18: charge level update on existing entity changes charge level field.
         test('pcap-derived state-update: charge level change on existing entity updates charge level', async () => {
             const fx = await loadFixture('harvestables', 'state-update');
             const msg = fx.messages.find(m => m.parameters['1'] === 3);
@@ -559,13 +556,11 @@ describe('HarvestablesHandler', () => {
             const id = p[0];
             seedHarvestable(id, 5);
 
-            const before = handler.getHarvestableList().find(e => e.id === id).lastUpdateTime;
             handler.HarvestUpdateEvent(p);
 
             const e = handler.getHarvestableList().find(h => h.id === id);
             expect(e).toBeDefined();
             expect(e.chargeLevel).toBe(3);
-            expect(e.lastUpdateTime).toBeGreaterThanOrEqual(before);
             expect(window.logger.debug).toHaveBeenCalledWith(
                 expect.anything(),
                 'HarvestableUpdated',
@@ -740,38 +735,6 @@ describe('HarvestablesHandler', () => {
             handler.Clear();
 
             expect(handler.getSize()).toBe(0);
-        });
-    });
-
-    describe('cleanupStaleEntities', () => {
-        // @verified 2026-04-18: entities older than maxAgeMs are removed; fresh ones stay.
-        test('synthetic: cleanupStaleEntities removes old entities, keeps fresh', () => {
-            const now = Date.now();
-
-            const p = {0: 10, 5: 14, 6: -1, 7: 4, 8: [-10, 10], 10: 2, 11: 0};
-            handler.newHarvestableObject(10, p);
-            handler.newHarvestableObject(11, {...p, 0: 11});
-
-            const list = handler.harvestableList;
-            list[0].lastUpdateTime = now - 200000;
-            list[1].lastUpdateTime = now - 10;
-
-            const removed = handler.cleanupStaleEntities(120000);
-
-            expect(removed).toBe(1);
-            expect(handler.getSize()).toBe(1);
-            expect(handler.getHarvestableList()[0].id).toBe(11);
-        });
-
-        // @verified 2026-04-18: returns 0 when nothing is stale.
-        test('synthetic: cleanupStaleEntities returns 0 when all fresh', () => {
-            const p = {0: 20, 5: 14, 6: -1, 7: 4, 8: [-10, 10], 10: 2, 11: 0};
-            handler.newHarvestableObject(20, p);
-
-            const removed = handler.cleanupStaleEntities(120000);
-
-            expect(removed).toBe(0);
-            expect(handler.getSize()).toBe(1);
         });
     });
 
