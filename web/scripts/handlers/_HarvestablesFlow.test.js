@@ -150,4 +150,17 @@ describe('harvestable detection flow', () => {
         expect(listed).toHaveLength(1);
         expect([listed[0].id, listed[0].tier, listed[0].chargeLevel]).toEqual([first[0], second[7], second[10]]);
     });
+
+    test('@verified 2026-11-15: pcap-derived static rich stone node T7.1 at position 13 is a Rock node of count 1 drawn as rock_7_1', async () => {
+        const p = await fixtureParams('harvestables', 'treasure', q => q[0] === 25584);
+        settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesStaticRock' ? allTrue() : null);
+
+        EventRouter.onEvent(p);
+        drawing.invalidate({}, harvestablesHandler.getHarvestableList());
+
+        const node = harvestablesHandler.getHarvestableList().find(h => h.id === 25584);
+        expect(node).toMatchObject({stringType: 'Rock', position: 13, tier: 7, rareState: 1});
+        expect(node.count).toBe(1);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith({}, expect.any(Number), expect.any(Number), 'rock_7_1', 'Resources', 32);
+    });
 });
