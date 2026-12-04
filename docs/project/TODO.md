@@ -1,13 +1,13 @@
 # OpenRadar Roadmap
 
 **Last release**: 2.3.0
-**Last update**: 2026-11-01
+**Last update**: 2026-12-04
 
 ## Detection systems status
 
 | System | Status | Notes |
 |---|---|---|
-| Resources | working | database-driven, T1-T8 with enchants, render-time filter gate. Family misclassification on some rich static nodes stays open (#100) |
+| Resources | working | family from the node's `harvestables.xml` position, count from the game data yields, T1-T8 with enchants, render-time filter gate. A node stays until the game removes it (#100) |
 | Mobs | working | typeIds re-anchored after the 2026-06-29 patch, 9 danger classes. Named non-portal mobs route to the hostile list since #160 |
 | Players | working | faction, guild, alliance, equipment and item power. Ignore list gates the alerts since #161. Positions are never drawn, see permanent limitations |
 | Zones | working | PvP type drives the alert gate. Roads of Avalon and the Mists forced to black |
@@ -28,6 +28,12 @@
       inserts a spell. Same class of bug as the item catalog, fixed there by #162.
 - [ ] **Mist closing timer** (#170).
 - [ ] **Mist bosses and lairs** (#125, #127).
+- [ ] **Event 38 is not routed**. `NewSimpleHarvestableObject` (one node, short form) never showed up in captures so
+      far. Route it once a capture holds one.
+- [ ] **HarvestFinished `[8]` is not read**. Event 61 carries the node's charge level after a harvest. The radar waits
+      for event 46, which always followed with the same value in captures.
+- [ ] **Treasure list ahead of the nodes**. Event 284 `LocalTreasuresUpdate` lists nearby treasure node ids with their
+      tier names before their event 40 arrives. Could flag rich nodes early.
 - [ ] **End-of-fishing state** and fishing zones on the radar.
 - [ ] **Mists event routing**. Codes 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance`,
       525 `NewMistsWispSpawn` and 531 `MistsEntranceDataChanged` reach the frontend and no handler consumes them. They
@@ -59,6 +65,16 @@
       `role="group"` labelled by the grid heading would tell them apart.
 - [ ] **HUD test mock fallbacks**. `mockSettings` in `_RadarRendererHud.test.js` falls back to literal values (`false`,
       `500`, `1`) for unset keys instead of `registryDefault(key)`.
+- [ ] **Map download watchdog test flakes**. `tools/_map-download-server.test.ts` "idle watchdog re-arms on every
+      request" sometimes fails in a full run and passes alone.
+- [ ] **Harvestable test titles cite issue numbers**. `_HarvestablesHandler.test.js` names #30 and #32 in comments and
+      one title. Reword when these tests next change.
+- [ ] **`photon-dump` registers id 0 for a primary without the correlation key**. `extract.go` stores
+      `intFromParam(params[CorrelateBy])` even when the key is missing, so a follow-up whose key is 0 is kept. Guard the
+      primary side and test it.
+- [ ] **Anonymizer misses two identity fields**. `tools/anonymize-pcap/` leaves the name-like string at event 30 `[6]`
+      and the per-player entries of event 210 `[4]`. It also picks fields by fixed codes and indexes, which a patch can
+      shift. Check every new fixture with `tools/photon-strings/`.
 
 ## Open observations
 
@@ -74,8 +90,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **Alert gate on unknown zones** (#65, closed but the behaviour stands). `zonesDatabase.getPvpType` falls back to
   `safe` for a zone it does not know, and `isPlayerThreat` returns false for `safe`, so a hostile in an unmapped zone
   fires nothing. Asserted as current behaviour in `_PlayersHandler.test.js`.
-- **Depleted then regenerated harvestables**. Moving the enchant gate to render time (#82) fixed the visible toggle
-  latency. Recovering the state of a node that was depleted and grew back is a separate problem, still untouched.
 - **Opcode semantics drift**. Four call sites in `EventRouter.js` treat an upstream opcode differently from its
   upstream name: event 590 logged as `key_sync`, request 21 kept as a pre-Protocol18 Move fallback, response 35 handled
   as a map change with debounce, response 137 a probably-dead character-stats branch. Each needs a capture to settle.
@@ -122,7 +136,15 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **Player card health label and colour go stale**. When the card key is unchanged, `updateSectionPlayers` only
   resizes the health bar, so the `%` text and the bar colour keep their first-render values.
 - **`PlayersHandler.enforceMaxSize` has no caller**. The list is already capped at spawn time in
-  `handleNewPlayerEvent`; the method is exercised only by its own test.
+  `handleNewPlayerEvent`; the method is exercised only by its own test. Same for `MobsHandler.enforceMaxSize`.
+- **Stale comments in `HarvestablesHandler.js`**. Several still talk about size changes and about event 38 on the event
+  39 path, where the log is also named `Event38_BatchSpawn`. The `HarvestablesDatabase.js` header still says it
+  validates resource types.
+- **`HarvestablesHandler` keeps `mobsHandler` and `stats`**. Nothing reads either. Remove both.
+- **Resource debug tooltips describe the old model**. Show ID says "internal type ID" and Show DB Name "mapped from the
+  wire type ID". They draw the node's position and its `harvestables.xml` entry name. Needs the settings change loop.
+- **Functions above CRAP 10**. `drawClusterInfoBox` (23) and `drawClusterRingsFromCluster` (15) in `DrawingUtils.js`,
+  `cleanupStaleEntities` (34) in `Utils.js`.
 - **Radar canvases ignore `devicePixelRatio`**. `RadarSettingsPanel.js` sets each canvas backing store to its CSS size,
   so the radar is blurry on HiDPI screens and under Windows display scaling.
 - **Distance rings and entities use different scales**. `renderDistanceRings` derives pixels per meter from the canvas
