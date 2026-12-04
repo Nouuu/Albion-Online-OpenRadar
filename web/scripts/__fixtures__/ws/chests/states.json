@@ -1,0 +1,226 @@
+{
+  "scenario": "states.json",
+  "handler": "chests",
+  "messages": [
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 27386,
+        "1": [
+          74.5,
+          191.5
+        ],
+        "2": 566,
+        "3": "UNDEAD_DYNAMIC_CAMP_PERSONAL_SMALL_LC",
+        "4": "MOUNTAIN_DEAD_LOOTCHEST_DYNAMIC_CAMP_UNDEAD_SMALL",
+        "5": 4,
+        "6": 639303507480961300,
+        "7": 639303586880720400,
+        "15": 1,
+        "17": true,
+        "18": "UNDEAD_DYNAMIC_CAMP_PERSONAL_SMALL",
+        "21": -1,
+        "22": true,
+        "23": 4,
+        "24": 639303586880720400,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 13912,
+        "1": [
+          -405,
+          255
+        ],
+        "2": 90,
+        "3": "AVALON_SMALL_SOLO_BOSS",
+        "4": "LOOTCHEST_REGULAR_03",
+        "5": 2,
+        "6": 639303571738141600,
+        "7": 639303571738141600,
+        "8": {
+          "type": "Buffer",
+          "data": []
+        },
+        "10": {
+          "type": "Buffer",
+          "data": []
+        },
+        "13": -9223372036854776000,
+        "16": 10000,
+        "17": true,
+        "18": "AVALON_SMALL_SOLO",
+        "21": -1,
+        "23": 2,
+        "26": true,
+        "28": true,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 36304,
+        "1": [
+          216,
+          -166
+        ],
+        "2": 45,
+        "3": "TREASURE_CASTLE_OUTPOST_UNCOMMON",
+        "4": "LOOTCHEST_OUTPOST_01",
+        "5": 8,
+        "6": 639303552001095600,
+        "7": 639303588086289400,
+        "8": {
+          "type": "Buffer",
+          "data": []
+        },
+        "10": {
+          "type": "Buffer",
+          "data": []
+        },
+        "13": 639303589258328700,
+        "15": 3.2,
+        "16": 10000,
+        "18": "SPAWNPOINT_TREASURE_CASTLE_OUTPOST_UNCOMMON",
+        "20": "b7a5bbf6-2bed-58c0-8428-3af2ffdfafbb",
+        "21": 1,
+        "23": 8,
+        "26": true,
+        "28": true,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 36304,
+        "1": [
+          216,
+          -166
+        ],
+        "2": 45,
+        "3": "TREASURE_CASTLE_OUTPOST_UNCOMMON",
+        "4": "LOOTCHEST_OUTPOST_01",
+        "5": 8,
+        "6": 639303552001095600,
+        "7": 639303588086289400,
+        "8": {
+          "type": "Buffer",
+          "data": []
+        },
+        "10": {
+          "type": "Buffer",
+          "data": []
+        },
+        "13": 639303589258328700,
+        "15": 3.2,
+        "16": 10000,
+        "18": "SPAWNPOINT_TREASURE_CASTLE_OUTPOST_UNCOMMON",
+        "20": "b7a5bbf6-2bed-58c0-8428-3af2ffdfafbb",
+        "21": 1,
+        "23": 8,
+        "26": true,
+        "28": true,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 33349,
+        "1": [
+          -0.5,
+          64.5
+        ],
+        "2": 90,
+        "3": "UNDEAD_DYNAMIC_CAMP_PERSONAL_SMALL_LC",
+        "4": "SWAMP_DEAD_LOOTCHEST_DYNAMIC_CAMP_UNDEAD_SMALL",
+        "5": 4,
+        "6": 639303532022590800,
+        "7": 639303590943157900,
+        "15": 1,
+        "17": true,
+        "18": "UNDEAD_DYNAMIC_CAMP_PERSONAL_SMALL",
+        "21": -1,
+        "22": true,
+        "23": 4,
+        "24": 639303590943157900,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 27300,
+        "1": [
+          -200.5,
+          24.5
+        ],
+        "2": 90,
+        "3": "UNDEAD_DYNAMIC_CAMP_PERSONAL_SMALL_LC",
+        "4": "SWAMP_DEAD_LOOTCHEST_DYNAMIC_CAMP_UNDEAD_SMALL",
+        "5": 4,
+        "6": 639303501585501200,
+        "7": 639303576082819000,
+        "15": 1,
+        "17": true,
+        "18": "UNDEAD_DYNAMIC_CAMP_PERSONAL_SMALL",
+        "21": -1,
+        "22": true,
+        "23": 4,
+        "24": 639303576082819000,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 32093,
+        "1": [
+          172,
+          160
+        ],
+        "3": "TREASURE_COFFER_SOLO",
+        "4": "MOUNTAIN_DEAD_LOOTCHEST_TREASURE_COFFER_01",
+        "5": 6,
+        "6": 639303590241192200,
+        "7": 639303591141193200,
+        "8": {
+          "type": "Buffer",
+          "data": []
+        },
+        "10": {
+          "type": "Buffer",
+          "data": []
+        },
+        "13": -9223372036854776000,
+        "16": 10000,
+        "17": true,
+        "18": "TREASURE_COFFER_SOLO",
+        "20": "2f0605b2-8e93-465c-9a0a-900cc5698d97",
+        "21": 1,
+        "23": 6,
+        "26": true,
+        "28": true,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    }
+  ]
+}
