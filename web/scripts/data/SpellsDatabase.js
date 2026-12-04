@@ -1,11 +1,8 @@
 /**
- * SpellsDatabase - Manages spell data from spells.json
- * Uses sequential indexing like AlbionStatistics approach
+ * SpellsDatabase - Manages spell data from spells.min.json
  *
- * Index mapping:
- * - Index 0, 1, 2... correspond to sequential position in spells.json
- * - Includes: passivespell, activespell, togglespell (in order)
- * - Excludes: colortag elements (skipped in indexing)
+ * Index mapping: the array index is the spell id players send, the depth-first position in
+ * spells.xml. A null entry is the slot of a channeling spell and resolves to no spell.
  */
 
 import {CATEGORIES} from '../constants/LoggerConstants.js';
@@ -37,7 +34,7 @@ export class SpellsDatabase {
 
             for (let i = 0; i < spells.length; i++) {
                 const spell = spells[i];
-                if (!spell.n) continue;
+                if (!spell?.n) continue;
 
                 this.spells.set(i, {
                     index: i,

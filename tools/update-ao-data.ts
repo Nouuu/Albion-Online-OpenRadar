@@ -54,7 +54,7 @@ interface MinifiedMob {
 
 /**
  * Minified spell: { n: uniqueName, i: uiSprite }
- * Index in array = sequential spell ID
+ * Index in array = spell id on the wire: depth-first position in spells.xml, null for a channeling slot
  */
 interface MinifiedSpell {
     n: string;  // uniqueName
@@ -218,36 +218,39 @@ function minifyMobs(rawData: any): MinifiedMob[] {
     return mobs;
 }
 
-function minifySpells(rawData: any): MinifiedSpell[] {
-    const spells: MinifiedSpell[] = [];
-    const spellsRoot = rawData?.spells;
-    if (!spellsRoot) return spells;
+const SPELL_TAGS = new Set(['activespell', 'passivespell', 'togglespell']);
+const XML_TOKEN = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([\w.-]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
 
-    // Process in order: passive, active, toggle (same order as SpellsDatabase)
-    const spellTypes = ['passivespell', 'activespell', 'togglespell'];
+function xmlAttr(attrs: string, name: string): string | undefined {
+    return attrs.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
+}
 
-    for (const spellType of spellTypes) {
-        if (!spellsRoot[spellType]) continue;
+export function minifySpellsXml(xml: string): (MinifiedSpell | null)[] {
+    const spells: (MinifiedSpell | null)[] = [];
+    let depth = 0;
+    let channelSlotPending = false;
 
-        const typeSpells = Array.isArray(spellsRoot[spellType])
-            ? spellsRoot[spellType]
-            : [spellsRoot[spellType]];
-
-        for (const spell of typeSpells) {
-            const uniqueName = spell['@uniquename'];
-            if (!uniqueName) continue;
-
-            const minSpell: MinifiedSpell = {n: uniqueName, t: spellType};
-
-            const uiSprite = spell['@uisprite'];
-            if (uiSprite) {
-                minSpell.i = uiSprite;
-            }
-
-            spells.push(minSpell);
+    for (const [, closing, tag, attrs] of xml.matchAll(XML_TOKEN)) {
+        if (!tag) continue;
+        if (closing) {
+            depth--;
+            continue;
         }
+        if (depth === 1) {
+            channelSlotPending = tag === 'activespell' || tag === 'togglespell';
+            if (SPELL_TAGS.has(tag)) {
+                const uniqueName = xmlAttr(attrs, 'uniquename');
+                const uiSprite = xmlAttr(attrs, 'uisprite');
+                spells.push(uniqueName ? {n: uniqueName, t: tag, ...(uiSprite ? {i: uiSprite} : {})} : null);
+            }
+        } else if (depth === 2 && tag === 'channelingspell' && channelSlotPending) {
+            spells.push(null);
+            channelSlotPending = false;
+        }
+        if (!attrs.endsWith('/')) depth++;
     }
 
+    if (depth !== 0 || spells.length === 0) throw new Error('spells.xml is empty or unbalanced');
     return spells;
 }
 
@@ -436,7 +439,8 @@ interface ProcessResult {
 async function downloadAndMinify<T>(
     filename: string,
     minifyFn: (data: any) => T,
-    outputFilename: string
+    outputFilename: string,
+    parse: (text: string) => any = JSON.parse
 ): Promise<ProcessResult> {
     const url = `${GITHUB_RAW_BASE}/${filename}`;
     const outputPath = path.join(OUTPUT_DIR, outputFilename);
@@ -453,7 +457,7 @@ async function downloadAndMinify<T>(
     console.log(`✅ Downloaded ${filename} (${formatSize(originalSize)})`);
 
     try {
-        const rawData = JSON.parse(res.buffer.toString('utf-8'));
+        const rawData = parse(res.buffer.toString('utf-8'));
         const minified = minifyFn(rawData);
 
         const minifiedJson = JSON.stringify(minified);
@@ -540,7 +544,7 @@ async function main() {
     // Process each data file with minification
     results.push(await downloadAndMinifyItems());
     results.push(await downloadAndMinify('mobs.json', minifyMobs, 'mobs.min.json'));
-    results.push(await downloadAndMinify('spells.json', minifySpells, 'spells.min.json'));
+    results.push(await downloadAndMinify('spells.xml', minifySpellsXml, 'spells.min.json', text => text));
     results.push(await downloadAndMinify('harvestables.json', minifyHarvestablesAndReportPositions, 'harvestables.min.json'));
 
     // Process zones
