@@ -96,6 +96,7 @@ describe('harvestable detection flow', () => {
         expect(harvestablesHandler.getHarvestableList().map(h => h.id)).toEqual([p[0]]);
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith({}, expect.any(Number), expect.any(Number), 'hide_3_0', 'Resources', 32);
         expect(drawing.drawResourceCountBadge).toHaveBeenCalledTimes(1);
+        expect(drawing.drawResourceCountBadge.mock.calls[0][3]).toBe(9);
     });
 
     // @verified 2026-11-14: a living Fiber node is drawn after its spawn and no longer drawn once its charge level update reports 0

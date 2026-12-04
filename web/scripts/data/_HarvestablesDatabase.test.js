@@ -1,4 +1,4 @@
-// real game data through the fixtures loader.
+// real game data
 import {beforeAll, describe, expect, test} from 'vitest';
 import {loadRealHarvestablesDatabase} from '../__fixtures__/realDatabases.js';
 

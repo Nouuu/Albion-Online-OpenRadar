@@ -139,7 +139,7 @@ describe('HarvestablesDrawing render-time routing', () => {
     });
 
     // @verified 2026-09-03: pcap-composed. Live Ore critter mobileTypeId=715 (T7_MOB_CRITTER_ORE_MISTS_RED) from the
-    // 2026-09-03 capture routes to Living. Every living node in that corpus arrives with size 0, so the size is
+    // 2026-09-03 capture routes to Living. Every living node in that corpus arrives with charge level 0, so the charge level is
     // forced to 1 to reach the render gate.
     test('pcap-composed full-flow: live Ore critter mobileTypeId=715 renders under Living filter', async () => {
         const fx = await loadFixture('harvestables', 'single-spawn');
@@ -182,7 +182,7 @@ describe('HarvestablesDrawing render-time routing', () => {
     test.each([
         ['Static on, Living off', allTrue(), allFalse(), true],
         ['Static off, Living on', allFalse(), allTrue(), false],
-    ])('pcap-derived full-flow with the mob type id key deleted from the message: %s', async (_label, staticCell, livingCell, drawn) => {
+    ])('synthetic full-flow with the mob type id key deleted from the message: %s', async (_label, staticCell, livingCell, drawn) => {
         const fx = await loadFixture('harvestables', 'single-spawn');
         const p = normalizeParams(fx.messages[0].parameters);
         expect(p[6]).toBe(-1);
@@ -243,13 +243,13 @@ describe('HarvestablesDrawing render-time routing', () => {
         ['Log', 2, 'settingResourcesStaticWood', 'log'],
         ['Ore', 24, 'settingResourcesStaticOre', 'ore'],
         ['Rock', 8, 'settingResourcesStaticRock', 'rock'],
-    ])('pure static %s T3 e1 (mobileTypeId=-1) renders via %s', (family, typeNumber, settingKey, imagePrefix) => {
+    ])('pure static %s T3 e1 (mobileTypeId=-1) renders via %s', (family, position, settingKey, imagePrefix) => {
         settingsSync.getJSON.mockImplementation(key =>
             key === settingKey
                 ? {e0: Array(8).fill(false), e1: [false, false, true, false, false, false, false, false], e2: Array(8).fill(false), e3: Array(8).fill(false), e4: Array(8).fill(false)}
                 : null
         );
-        const entity = {id: 99, hX: 1, hY: 2, chargeLevel: 3, tier: 3, rareState: 1, stringType: family, mobileTypeId: -1, position: typeNumber};
+        const entity = {id: 99, hX: 1, hY: 2, chargeLevel: 3, tier: 3, rareState: 1, stringType: family, mobileTypeId: -1, position};
         drawing.invalidate(ctx, [entity]);
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, `${imagePrefix}_3_1`, 'Resources', 32);
     });
@@ -307,10 +307,10 @@ describe('HarvestablesDrawing render-time routing', () => {
         ['Log', 2, 'settingResourcesStaticWood', 'Wood'],
         ['Ore', 24, 'settingResourcesStaticOre', 'Ore'],
         ['Rock', 8, 'settingResourcesStaticRock', 'Rock'],
-    ])('badge mode renders %s as category %s', (stringType, typeNumber, settingKey, expectedCategory) => {
+    ])('badge mode renders %s as category %s', (stringType, position, settingKey, expectedCategory) => {
         settingsSync.getJSON.mockImplementation(key => key === settingKey ? allTrue() : null);
         settingsSync.getBool.mockImplementation(key => key === 'settingRadarResourceTierBadges');
-        const entity = {id: 99, hX: 1, hY: 2, chargeLevel: 3, tier: 3, rareState: 1, stringType, mobileTypeId: -1, position: typeNumber};
+        const entity = {id: 99, hX: 1, hY: 2, chargeLevel: 3, tier: 3, rareState: 1, stringType, mobileTypeId: -1, position};
         drawing.invalidate(ctx, [entity]);
         expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 1, 2, 32, expectedCategory, 3, 1, false);
     });
@@ -329,7 +329,7 @@ describe('HarvestablesDrawing render-time routing', () => {
 
     // @verified 2026-09-03: pcap-derived full-flow test: real handler -> drawing chain produces a badge
     // in badge mode. Static Fiber T6 node with rare state from the 2026-09-03 capture; the living nodes in that
-    // corpus all arrive with size 0 and are skipped at render.
+    // corpus all arrive with charge level 0 and are skipped at render.
     test('pcap-derived full-flow: static Fiber node renders as badge under settingRadarResourceTierBadges', async () => {
         const fx = await loadFixture('harvestables', 'single-spawn');
         const msg = fx.messages.find(m => m.parameters['5'] === 14 && m.parameters['7'] === 6 && m.parameters['10'] > 0);
@@ -360,7 +360,7 @@ describe('HarvestablesDrawing type ID overlay', () => {
         settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesStaticFiber' ? allTrue() : null);
     });
 
-    test('draws the type ID when settingDebugResourcesTypeId is on', () => {
+    test('@verified 2026-12-04: synthetic: draws the type ID when settingDebugResourcesTypeId is on', () => {
         settingsSync.getBool.mockImplementation(key => key === 'settingDebugResourcesTypeId');
         const drawing = buildDrawing();
         const ctx = {measureText: text => ({width: text.length * 4})};

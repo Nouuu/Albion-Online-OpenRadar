@@ -81,16 +81,16 @@ describe('HarvestablesHandler', () => {
         });
 
         // @verified 2026-09-03: pcap-derived single-spawn, 2026-09-03 capture. Static nodes resolve family from
-        // typeNumber through the real HarvestablesDB; tier from Parameters[7], rareState from Parameters[11].
+        // position through the real HarvestablesDB; tier from Parameters[7], rareState from Parameters[11].
         test.each([
             [0, 6, 'Log', 2],
             [7, 6, 'Rock', 1],
             [14, 6, 'Fiber', 2],
             [27, 6, 'Ore', 1],
-        ])('pcap-derived single-spawn: static typeNumber=%i tier=%i stored with stringType %s and rareState %i', async (typeNumber, tier, family, rareState) => {
+        ])('pcap-derived single-spawn: static position=%i tier=%i stored with stringType %s and rareState %i', async (position, tier, family, rareState) => {
             const fx = await loadFixture('harvestables', 'single-spawn');
-            const msg = fx.messages.find(m => m.parameters['5'] === typeNumber && m.parameters['7'] === tier);
-            expect(msg, `fixture should contain static typeNumber=${typeNumber} tier=${tier}`).toBeDefined();
+            const msg = fx.messages.find(m => m.parameters['5'] === position && m.parameters['7'] === tier);
+            expect(msg, `fixture should contain static position=${position} tier=${tier}`).toBeDefined();
             const p = normalizeParams(msg.parameters);
 
             handler.newHarvestableObject(p[0], p);
@@ -568,8 +568,8 @@ describe('HarvestablesHandler', () => {
             );
         });
 
-        // @verified 2026-04-18: newSize=0 (not undefined) keeps entity but sets charge level to 0.
-        test('pcap-derived state-update: newSize=0 keeps entity in list with charge level 0', async () => {
+        // @verified 2026-04-18: a charge level of 0 (not undefined) keeps the entity and sets its charge level to 0.
+        test('pcap-derived state-update: charge level 0 keeps entity in list with charge level 0', async () => {
             const fx = await loadFixture('harvestables', 'state-update');
             const msg = fx.messages.find(m => m.parameters['1'] === 0 && m.parameters['2'] === 0);
             const p = normalizeParams(msg.parameters);
@@ -650,12 +650,8 @@ describe('HarvestablesHandler', () => {
 
             const e = handler.getHarvestableList().find(h => h.id === 2525);
             const lastSize = normalizeParams(msgs[msgs.length - 1].parameters)[1];
-            if (lastSize === undefined) {
-                expect(e).toBeUndefined();
-            } else {
-                expect(e).toBeDefined();
-                expect(e.chargeLevel).toBe(lastSize);
-            }
+            expect(e).toBeDefined();
+            expect(e.chargeLevel).toBe(lastSize);
         });
     });
 
