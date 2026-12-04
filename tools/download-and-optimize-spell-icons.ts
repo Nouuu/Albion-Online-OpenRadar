@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import {pathToFileURL} from 'url';
 import {downloadFile, DownloadResult, DownloadStatus, handleImageBuffer, handleReplacing, printSummary} from "./common";
 
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/ao-data/ao-bin-dumps/refs/heads/master';
@@ -66,6 +67,18 @@ function buildUiSpriteMap(localizationMap: Map<string, string>, uiSpriteToLocali
             }
         }
     }
+}
+
+export function firstSpellBySprite(spellsRoot: any): Map<string, string> {
+    const spellNameBySprite = new Map<string, string>();
+    for (const spellType of ['passivespell', 'activespell', 'togglespell']) {
+        for (const spell of [].concat(spellsRoot?.[spellType] ?? [])) {
+            const sprite = (spell as any)['@uisprite']?.trim();
+            const uniqueName = (spell as any)['@uniquename'];
+            if (sprite && uniqueName && !spellNameBySprite.has(sprite)) spellNameBySprite.set(sprite, uniqueName);
+        }
+    }
+    return spellNameBySprite;
 }
 
 function parseArgs() {
@@ -135,14 +148,15 @@ async function initPrerequisites() {
     buildUiSpriteMap(localizationMap, uiSpriteToLocalizedName, spellsData.spells.togglespell);
     console.log(`✅ Built uisprite->localized name map: ${uiSpriteToLocalizedName.size} mappings\n`);
 
-    return {uiSpritesArray: Array.from(uiSprites), uiSpriteToLocalizedName};
+    return {uiSpritesArray: Array.from(uiSprites), uiSpriteToLocalizedName, spellNameBySprite: firstSpellBySprite(spellsData.spells)};
 }
 
 async function processUiSprite(
     sprite: string,
     index: number,
     total: number,
-    uiSpriteToLocalizedName: Map<string, string>
+    uiSpriteToLocalizedName: Map<string, string>,
+    spellNameBySprite: Map<string, string>
 ): Promise<{
     downloaded: boolean,
     failed: boolean,
@@ -173,6 +187,12 @@ async function processUiSprite(
     const url = `${CDN_BASE_URL}${sprite}.png`;
     res = await downloadFile(url);
 
+    const spellName = spellNameBySprite.get(sprite);
+    if (res.status === DownloadStatus.NOT_FOUND && spellName && spellName !== sprite) {
+        console.log(`🔄 Trying spell name: ${spellName}`);
+        res = await downloadFile(`${CDN_BASE_URL}${spellName}.png`);
+    }
+
     // If sprite name fails and we have a localized name, try that
     const localizedName = uiSpriteToLocalizedName.get(sprite);
     if (res.status === DownloadStatus.NOT_FOUND && localizedName && localizedName !== sprite) {
@@ -197,7 +217,7 @@ async function processUiSprite(
 const CONCURRENCY = 2; // Number of parallel downloads
 
 async function main() {
-    const {uiSpritesArray, uiSpriteToLocalizedName} = await initPrerequisites();
+    const {uiSpritesArray, uiSpriteToLocalizedName, spellNameBySprite} = await initPrerequisites();
 
     let downloaded = 0;
     let completed = 0;
@@ -217,7 +237,8 @@ async function main() {
                     sprite,
                     i + batchIndex,
                     uiSpritesArray.length,
-                    uiSpriteToLocalizedName
+                    uiSpriteToLocalizedName,
+                    spellNameBySprite
                 )
             )
         );
@@ -247,7 +268,9 @@ async function main() {
     process.exit(0);
 }
 
-main().catch(err => {
-    console.error('❌ An error occurred:', err);
-    process.exit(1);
-});
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+    main().catch(err => {
+        console.error('❌ An error occurred:', err);
+        process.exit(1);
+    });
+}
