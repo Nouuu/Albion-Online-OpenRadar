@@ -113,7 +113,7 @@ describe('ChestsHandler', () => {
             expect(c.lastUpdateTime).toBeGreaterThan(before);
         });
 
-        test('@verified 2026-12-04: absent Parameters[21] defaults rarity to -1', () => {
+        test('@characterization 2026-12-04: synthetic: current code reads an absent Parameters[21] as hidden (-1)', () => {
             handler.addChestEvent({0: 8, 1: [0, 0], 3: 'X', 5: 4});
             expect(handler.chestsList[0].rarity).toBe(-1);
         });
