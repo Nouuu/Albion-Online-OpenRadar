@@ -74,7 +74,8 @@ export class ChestsHandler {
         const chestId = Parameters[0];
         const chestsPosition = Parameters[1];
         let chestName = Parameters[3];
-        const rarity = Parameters[21] ?? -1; // NewLootChest [21] rarity, -1 until unlock
+        // NewLootChest [5] state, [23] second state, [21] rarity (-1 until unlock): chests/states.json
+        const rarity = Parameters[21] ?? -1;
 
         if (typeof chestName === 'string' && chestName.toLowerCase().includes("mist")) {
             chestName = Parameters[4];
@@ -82,7 +83,7 @@ export class ChestsHandler {
         this.addChest(chestId, chestsPosition[0], chestsPosition[1], chestName, rarity);
         const chest = this.chestsList.find(c => c.id === chestId);
         chest.rarity = rarity;
-        chest.state = Parameters[5] ?? null; // NewLootChest [5] chest state
-        chest.secondState = Parameters[23] ?? null; // NewLootChest [23] second state field
+        chest.state = Parameters[5] ?? null;
+        chest.secondState = Parameters[23] ?? null;
     }
 }
