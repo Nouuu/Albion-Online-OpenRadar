@@ -1,10 +1,9 @@
 import {describe, test, expect} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import {loadRealSpellsDatabase} from '../__fixtures__/realDatabases.js';
-import {SpellsDatabase} from './SpellsDatabase.js';
 
 // pcap-derived: the NewCharacter spell list of one player in game 1.32.050.348616.
-// synthetic: the channeling slot case, a three-entry catalog.
+// upstream: the channeling slot after ICEBLOCK2 in the committed spells.xml catalog.
 
 describe('SpellsDatabase', () => {
     test("@verified 2026-12-04: NewCharacter [43] ids resolve to the spells of the player's own gear, potion and food", async () => {
@@ -19,17 +18,11 @@ describe('SpellsDatabase', () => {
         ]);
     });
 
-    test('@verified 2026-12-04: a channeling slot resolves to null and the spells after it keep their index', async () => {
-        const db = new SpellsDatabase();
-        const realFetch = globalThis.fetch;
-        globalThis.fetch = async () => ({ok: true, json: async () => [{n: 'A1'}, null, {n: 'P1'}]});
-        try {
-            await db.load('spells.min.json');
-        } finally {
-            globalThis.fetch = realFetch;
-        }
+    test('@verified 2026-12-04: the channeling slot after ICEBLOCK2 resolves to null and the next spell keeps its index', async () => {
+        const db = await loadRealSpellsDatabase();
 
-        expect(db.getSpellByIndex(1)).toBeNull();
-        expect(db.getSpellByIndex(2).uniqueName).toBe('P1');
+        expect(db.getSpellByIndex(4030).uniqueName).toBe('ICEBLOCK2');
+        expect(db.getSpellByIndex(4031)).toBeNull();
+        expect(db.getSpellByIndex(4032).uniqueName).toBe('HELMET_FIREBREATH');
     });
 });
