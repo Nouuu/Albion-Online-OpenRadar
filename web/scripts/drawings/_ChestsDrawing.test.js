@@ -1,5 +1,5 @@
 // synthetic: chest entities constructed to cover each rarity gate in ChestsDrawing.
-// pcap-derived: chests/states.json and chests/locked.json, spawned through ChestsHandler.addChestEvent.
+// pcap-derived: chest spawns from captures, run through the real handler
 
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';

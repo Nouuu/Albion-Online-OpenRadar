@@ -1,4 +1,4 @@
-// pcap-derived: chests/spawn, chests/states, chests/locked fixtures
+// pcap-derived: chest spawns from three captures, run through the real handler
 // synthetic: inline parameter objects
 
 import {describe, test, expect, beforeEach, vi} from 'vitest';
