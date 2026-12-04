@@ -103,6 +103,7 @@ export class HarvestablesHandler
 
     HarvestUpdateEvent(Parameters) // Event 46 - HarvestableChangeState
     {
+        // event 46 keys: [0] id, [1] charge level, [2] rare state; fixture harvestables/state-update, game 1.32.040.346594
         const id = Parameters[0];
         const newChargeLevel = Parameters[1] ?? 0;
         const rareState = Parameters[2];
@@ -129,8 +130,8 @@ export class HarvestablesHandler
     // Good
     newHarvestableObject(id, Parameters) // Update (Event 40 - Individual spawn)
     {
-
-        const position = Parameters[5];  // typeNumber (0-27)
+        // event 40 keys: [5] position, [6] mobile type id, [7] tier, [8] location, [10] charge level, [11] rare state; fixture harvestables/single-spawn, game 1.32.040.346594
+        const position = Parameters[5];
         const mobileTypeId = Parameters[6];  // Mobile TypeID (421, 422, 527, etc.)
         const tier = Parameters[7];
         const location = Parameters[8];
@@ -143,6 +144,7 @@ export class HarvestablesHandler
 
     readBatchArrays(Parameters)
     {
+        // event 39 keys: [0] ids, [1] positions, [2] tiers, [3] coordinates, [4] charge levels; fixture harvestables/batch-spawn, game 1.32.040.346594
         const present = [0, 1, 2, 3, 4].map((i) => !!Parameters[i]);
         if (!present.every(Boolean)) {
             window.logger?.warn(CATEGORIES.HARVESTABLES, 'Event38_MissingParams',
@@ -233,24 +235,21 @@ export class HarvestablesHandler
         return [...this.harvestableList];
     }
 
-    GetStringType(typeNumber)
+    GetStringType(position)
     {
-        // 🔍 Phase 4: Use database (REQUIRED - no fallback)
         if (!window.harvestablesDatabase?.isLoaded) {
-            // Database not loaded - use fallback
             window.logger?.warn(CATEGORIES.HARVESTABLES, 'DatabaseNotLoaded', {
-                typeNumber,
+                position,
                 note: 'HarvestablesDatabase not loaded - cannot determine resource type'
             });
             return '';
         }
 
-        const resourceType = window.harvestablesDatabase.getResource(typeNumber);
+        const resourceType = window.harvestablesDatabase.getResource(position);
         if (!resourceType) {
-            // typeNumber not found in database
             window.logger?.warn(CATEGORIES.HARVESTABLES, 'unknown_type_number', {
-                typeNumber,
-                note: 'TypeNumber not found in HarvestablesDatabase'
+                position,
+                note: 'Position not found in HarvestablesDatabase'
             });
             return '';
         }
@@ -268,7 +267,7 @@ export class HarvestablesHandler
         if (!mappedType) {
             // Unknown resource type from database
             window.logger?.warn(CATEGORIES.HARVESTABLES, 'UnknownResourceType', {
-                typeNumber,
+                position,
                 resourceType,
                 note: 'Database returned unknown resource type'
             });
