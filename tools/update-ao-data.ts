@@ -237,7 +237,7 @@ export function minifySpellsXml(xml: string): (MinifiedSpell | null)[] {
             continue;
         }
         if (depth === 1) {
-            channelSlotPending = tag === 'activespell';
+            channelSlotPending = tag === 'activespell' || tag === 'togglespell';
             if (SPELL_TAGS.has(tag)) {
                 const uniqueName = xmlAttr(attrs, 'uniquename');
                 const uiSprite = xmlAttr(attrs, 'uisprite');

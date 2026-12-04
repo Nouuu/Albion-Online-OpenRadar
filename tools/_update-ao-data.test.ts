@@ -91,6 +91,11 @@ describe('minifySpellsXml', () => {
         expect(names(xml)).toEqual(['A1', null, 'P1']);
     });
 
+    test('@verified 2026-12-04: a togglespell with a channelingspell child takes the next slot as null', () => {
+        const xml = '<spells><togglespell uniquename="T1"><channelingspell/></togglespell><passivespell uniquename="P1"/></spells>';
+        expect(names(xml)).toEqual(['T1', null, 'P1']);
+    });
+
     test('@verified 2026-12-04: a channelingspell on the last spell still appends its slot', () => {
         const xml = '<spells><activespell uniquename="A1"><channelingspell><x/></channelingspell></activespell></spells>';
         expect(names(xml)).toEqual(['A1', null]);
