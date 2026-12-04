@@ -1,6 +1,6 @@
-// synthetic: hand-built upstream harvestables shape, tests the transform only.
+// synthetic: hand-built upstream harvestables and spells.xml shapes, tests the transforms only.
 import {describe, expect, test} from 'vitest';
-import {diffHarvestablePositions, minifyHarvestables} from './update-ao-data';
+import {diffHarvestablePositions, minifyHarvestables, minifySpellsXml} from './update-ao-data';
 
 const input = {
     'AO-Harvestables': {
@@ -68,5 +68,36 @@ describe('diffHarvestablePositions', () => {
         expect(diffHarvestablePositions(list('A', 'B', 'C'), list('A', 'B'))).toEqual({
             moved: [], added: [], removed: [{position: 2, name: 'C'}],
         });
+    });
+});
+
+describe('minifySpellsXml', () => {
+    const names = (xml: string) => minifySpellsXml(xml).map(spell => spell?.n ?? null);
+
+    test('@verified 2026-12-04: interleaved types keep document order and colortag takes no slot', () => {
+        const xml = '﻿<?xml version="1.0"?><spells><!-- <activespell uniquename="COMMENTED"/> -->'
+            + '<colortag name="RED" color="FF0000"/><passivespell uniquename="P1"/>'
+            + '<activespell uniquename="A1" uisprite="ICON_A1"></activespell><togglespell uniquename="T1"/></spells>';
+        expect(minifySpellsXml(xml)).toEqual([
+            {n: 'P1', t: 'passivespell'},
+            {n: 'A1', t: 'activespell', i: 'ICON_A1'},
+            {n: 'T1', t: 'togglespell'},
+        ]);
+    });
+
+    test('@verified 2026-12-04: an activespell with a channelingspell child takes the next slot as null', () => {
+        const xml = '<spells><activespell uniquename="A1"><channelingspell duration="1"/></activespell>'
+            + '<passivespell uniquename="P1"/></spells>';
+        expect(names(xml)).toEqual(['A1', null, 'P1']);
+    });
+
+    test('@verified 2026-12-04: a channelingspell on the last spell still appends its slot', () => {
+        const xml = '<spells><activespell uniquename="A1"><channelingspell><x/></channelingspell></activespell></spells>';
+        expect(names(xml)).toEqual(['A1', null]);
+    });
+
+    test('@verified 2026-12-04: a channelingspell nested deeper than a direct child takes no slot', () => {
+        const xml = '<spells><activespell uniquename="A1"><x><channelingspell/></x></activespell></spells>';
+        expect(names(xml)).toEqual(['A1']);
     });
 });
