@@ -61,7 +61,6 @@ const STATIC_ENTITY_MAX_AGE = 30 * 60 * 1000;
 export function cleanupStaleEntities() {
     const cleanedPlayers = handlers.players?.cleanupStaleEntities?.(STALE_ENTITY_MAX_AGE) || 0;
     const cleanedMobs = handlers.mobs?.cleanupStaleEntities?.(STALE_ENTITY_MAX_AGE) || 0;
-    const cleanedHarvestables = handlers.harvestables?.cleanupStaleEntities?.(STALE_ENTITY_MAX_AGE) || 0;
     const cleanedFishing = handlers.fishing?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
     const cleanedChests = handlers.chests?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
     const cleanedDungeons = handlers.dungeons?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
@@ -71,12 +70,11 @@ export function cleanupStaleEntities() {
     const activePlayerIds = new Set(handlers.players?.getFilteredPlayers?.().map(p => p.id) || []);
     const cleanedRenderCache = PlayerListRenderer.cleanupStaleCache(activePlayerIds);
 
-    if (cleanedPlayers || cleanedMobs || cleanedHarvestables || cleanedFishing
+    if (cleanedPlayers || cleanedMobs || cleanedFishing
         || cleanedChests || cleanedDungeons || cleanedCages || cleanedPortals || cleanedRenderCache) {
         window.logger?.debug(CATEGORIES.SYSTEM, 'StaleEntityCleanup', {
             players: cleanedPlayers,
             mobs: cleanedMobs,
-            harvestables: cleanedHarvestables,
             fishing: cleanedFishing,
             chests: cleanedChests,
             dungeons: cleanedDungeons,

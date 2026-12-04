@@ -152,7 +152,7 @@ const TEXTS = {
     settingRadarHudStats: ['Stats box', 'Top-right box: resource and mob counts, plus player count when detection is on.'],
     settingRadarPlayersBeside: ['Players beside radar', 'Shows the player list to the right of the radar when the window is wide enough.'],
     settingRadarKeepAwake: ['Keep screen awake', 'Stops the screen from sleeping while the radar page is open. Uses more battery on phones.'],
-    settingRadarResourceCount: ['Resource count', 'Estimated count from size/tier, bonuses excluded. Fishing shows spawned/total fish.'],
+    settingRadarResourceCount: ['Resource count', 'Resources left in the node, from game data, bonuses excluded. Fishing shows spawned/total fish.'],
     settingRadarResourceDistance: ['Resource distance', 'Distance in meters: hidden under 2 m, green under 10 m, yellow 10-19 m, orange 20 m+.'],
     settingRadarResourceTierBadges: ['Resource tier color badges', 'Colored squares by type instead of icons, with tier. Living creatures get a gold border.'],
     settingRadarResourceClusters: ['Resource clusters', 'Circles groups of nearby same-type nodes, with count and distance. Only nodes your filters show are grouped.'],

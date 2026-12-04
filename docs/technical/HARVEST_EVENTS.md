@@ -1,92 +1,122 @@
 # Harvest events
 
-How OpenRadar processes harvestable resource lifecycle events and resolves the tier displayed on the radar.
+How OpenRadar tracks resource nodes: the events it reads, how it resolves the family and the count, and when a node leaves the radar.
 
-*Last verified against code: 2026-08-14.*
+*Last verified against code: 2026-11-29.*
 
 ## Event handling
 
 | Event | Code | Purpose |
 |---|---|---|
-| `NewSimpleHarvestableObjectList` | 39 | Batch spawn. Ids in `Parameters[0]`, positions in `Parameters[3]`. |
-| `NewHarvestableObject` | 40 | Single spawn, carries tier and enchant. |
-| `HarvestableChangeState` | 46 | Size update (decrement, regeneration, depletion). |
+| `Leave` | 1 | Entity removal. `Parameters[0]` is the id. Every handler, harvestables included, drops that id. |
+| `NewSimpleHarvestableObjectList` | 39 | Batch spawn of static nodes. |
+| `NewHarvestableObject` | 40 | Single spawn. |
+| `HarvestableChangeState` | 46 | Charge level and rare state update. |
 | `HarvestStart` | 59 | Ignored. The router has an empty case. |
 | `HarvestCancel` | 60 | Ignored. Same case. |
 | `HarvestFinished` | 61 | End-of-harvest notification. Logged only. |
 
 None of these are in the `WebSocketEventQueue` coalescing set, which holds only Move 3, HealthUpdate 6 and
-RegenerationHealth 91. Adding a harvest event to that set would drop intermediate size states.
+RegenerationHealth 91. Adding a harvest event to that set would drop intermediate charge levels.
 
-## Event 46 logic
+### Wire keys
 
-Event 46 is the source of truth for resource size changes:
+Event 40, one node:
 
-```javascript
-HarvestUpdateEvent(Parameters) {
-    const id = Parameters[0];
-    const newSize = Parameters[1];
+| Key | Meaning |
+|---|---|
+| `[0]` | Node id |
+| `[5]` | Position of the entry in the harvestables data file (see Family) |
+| `[6]` | Mob key. `-1` or `65535` for a static node, a mob type id for a node left by a mob |
+| `[7]` | Tier |
+| `[8]` | Location, `[x, y]` |
+| `[10]` | Charge level. A missing key reads 0 |
+| `[11]` | Rare state (enchant). A missing key reads 0 |
 
-    if (newSize === undefined) {
-        this.removeHarvestable(id);
-        return;
-    }
+Event 39, many nodes. Each key is an array, entry `i` of every array describes the same node:
 
-    if (newSize !== harvestable.size) {
-        harvestable.size = newSize;
-    }
-}
-```
+| Key | Meaning |
+|---|---|
+| `[0]` | Ids |
+| `[1]` | Positions in the data file |
+| `[2]` | Tiers |
+| `[3]` | Locations, flat `x, y` pairs (node `i` reads `[2i]` and `[2i+1]`) |
+| `[4]` | Charge levels |
 
-Both decrement (harvest) and increment (regeneration) cases pass through the same path. The `undefined` branch removes the resource from the radar when the server signals depletion.
+Event 39 carries no rare state and no mob key: the rare state is 0 and the node is static. The handler ignores the whole event when a key is missing or when `[1]`, `[2]` or `[4]` is not an array.
 
-### Known unreliability
+Event 46: `[0]` id, `[1]` charge level (a missing `[1]` reads 0), `[2]` rare state. An id the handler does not know is ignored.
 
-Event 46 occasionally skips values (size 3 -> 1, missing 2), fails to fire on the first harvest, or decrements by more than one at once. Likely causes are batching, network latency, or server-side aggregation. The `undefined === depleted` check guarantees removal even when intermediate updates are lost.
+Event 61: logged only. The router passes the parameters to `harvestFinished`, which reads no node state.
+
+## Create and update
+
+Events 39 and 40 both call `upsertHarvestable`. An unknown id creates the node. A known id takes the new charge level and rare state. Position, tier, location, family and mob key stay as first read.
+
+Event 46 sets the charge level and, when the event carries one, the rare state. It does not create a node.
+
+Both decrement (harvest) and increment (regeneration) pass through the same path. Event 46 sometimes skips values (3 then 1, with no 2) or decrements by more than one. The last value received wins.
+
+## Family
+
+`Parameters[5]` is the 0-based index of an entry in the game's harvestables data file. `web/ao-bin-dumps/harvestables.min.json` is an array in that file order. Each entry:
+
+| Field | Meaning |
+|---|---|
+| `n` | Entry name, for example `WOOD` or `WOOD_DYNAMIC` |
+| `r` | Resource family (`WOOD`, `ROCK`, `FIBER`, `HIDE`, `ORE`) or `null` |
+| `t` | Per tier (`"1"` to `"8"`): `y`, the yield at each charge level |
+
+The family of a node is the `r` of its entry. This holds for static nodes and for nodes left by a mob alike. There are no position ranges. `HarvestablesDatabase.getResource(position)` returns the family, `entryAt(position)` returns `{name, resource, tiers}`, and both return `null` for a position past the end of the array.
+
+`HarvestablesHandler.GetStringType` maps the family to the radar type: `WOOD` to `Log`, `ROCK` to `Rock`, `FIBER` to `Fiber`, `HIDE` to `Hide`, `ORE` to `Ore`. An unknown position or a `null` family gives an empty type, and the node is not drawn.
+
+## Count badge and cluster totals
+
+`HarvestablesDatabase.countAt(position, tier, chargeLevel)` returns the sum, over charge levels 1 up to the current level, of each level's yield truncated to an integer. It returns 0 for charge level 0, for a charge level past the length of the tier's yield table, and for an unknown entry or tier.
+
+The count badge reads `Harvestable.count`, which calls `countAt`. The cluster total (`DrawingUtils.clusterStacks`) sums `count` over the nodes of a cluster.
+
+A living mob has no `count`. Its cluster share is a fixed value by tier: 3 up to tier 3, 2 at tier 4, 1 above.
+
+## Lifecycle
+
+- Depletion. A charge level of 0 (event 46 with `[1]` equal to 0, or with `[1]` missing) keeps the node in the list. The drawing skips every node with a charge level of 0 or less, so it is hidden. Regeneration shows it again.
+- Leave. Event 1 removes the node by id.
+- Range filter. `removeNotInRange` runs every frame and drops nodes more than 80 game units from the local player. The game sends them again when the player comes back, and event 39 or 40 recreates them.
+- Zone change. A Join or ChangeCluster response clears the list.
+- There is no time expiry.
 
 ## Living vs static resources
 
-`mobileTypeId` is the source of truth for the living/static split. The legacy `size` heuristic was unreliable.
+The mob key (`Parameters[6]` of event 40) splits the two origins. `isMobOrigin(mobileTypeId)` in `web/scripts/utils/LivingResourceFilter.js` is true for a number that is neither `-1` nor `65535`.
 
-| `mobileTypeId` | Type | Source |
+| Mob key | Origin | Filter |
 |---|---|---|
-| `null` | STATIC | event 39 batch spawn |
-| `65535` | STATIC | enchanted resource node |
-| pure-static sentinels (`-1`, others) | STATIC | event 40 spawn |
-| real TypeID | LIVING | creature (animal, critter) |
+| none (event 39) | static | Static settings |
+| `-1` or `65535` | static | Static settings |
+| any other number | left by a mob | Living settings |
 
-`HarvestablesDrawing.invalidate` consults `shouldRenderStaticResource` when `mobileTypeId` is a pure-static sentinel and `shouldRenderLivingResource` otherwise. `MobsDrawing.invalidate` always consults `shouldRenderLivingResource` for `LivingHarvestable` and `LivingSkinnable` entries. Both helpers live in `web/scripts/utils/LivingResourceFilter.js` via shared `resolveSettingsCell`.
+`HarvestablesDrawing.invalidate` and the cluster candidate list in `RadarRenderer` apply `shouldRenderLivingResource` to a node left by a mob and `shouldRenderStaticResource` to a static node. Both helpers share `resolveSettingsCell`: tier 1 to 8, rare state 0 to 4, and one setting cell per family. `MobsDrawing.invalidate` always applies `shouldRenderLivingResource` to `LivingHarvestable` and `LivingSkinnable` mobs. Filtering happens every frame at the drawing layer, not at spawn.
 
-The spawn-time filter that previously dropped living resources at handler level was removed (see HARV-2/HARV-4 history). Filtering now happens per-frame at the drawing layer.
+## Living resource tier
 
-## Resource type resolution for living resources
+A living resource (Fiber critter, Hide mob, Wood, Rock or Ore critter) arrives as a mob through NewMob (event 123), not through event 40. Its tier comes from the mob database. `getLivingHarvestTier` in `web/scripts/utils/LivingResourceTier.js` returns the mob's tier (`mob?.t ?? 0`), and `MobsHandler.AddEnemy` stores it as `mob.tier`.
 
-The server's `typeNumber` carried in the event is incorrect for living resources. Use `MobsDatabase.getResourceInfo(mobileTypeId)` to resolve the displayed type:
+A node left by a mob arrives through event 40 and takes its tier from `Parameters[7]`.
 
-```javascript
-if (isLiving && window.mobsDatabase?.isLoaded) {
-    const resourceInfo = window.mobsDatabase.getResourceInfo(mobileTypeId);
-    stringType = resourceInfo?.type || this.GetStringType(type);
-}
-```
+## Debug overlays
 
-Example: a Fiber creature with `mobileTypeId=530` arrives as `type=16` (Hide range) on the wire but renders as Fiber on the radar.
+Both are drawn under the node, one setting each.
 
-## Living resource tier resolution
+- Show ID (`settingDebugResourcesTypeId`) draws the position, `Parameters[5]`.
+- Show DB Name (`settingDebugResourcesDbName`) draws `T<tier>_<entry name>`, with `@<rare state>` added when the rare state is above 0. Example: `T5_WOOD@2`.
 
-The tier displayed on the radar for a living resource (Fiber critter, Hide mob, Wood/Rock/Ore critter) must match the tier shown by the in-game tooltip. That tooltip equals the tier of the resource looted once the mob dies. Both values are exposed on the wire as `event 40 Parameters[7]` for harvestable spawns.
+## Data refresh
 
-The combat tier stored in `mobs.json` upstream (`@tier`) is **not** the harvest tier. `@tier` is HP, damage, fame, combat difficulty. The harvest tier the game shows on a living mob is derived from the combat tier and the loot type. Cross-validation against 6469 pcap NewMob events plus 5889 session-log events confirmed the OFFSET=16 assumption that backs the type resolution; the previous `t-1` shift was a compensation for OFFSET=15 drift and was removed.
+`tools/update-ao-data.ts` builds `harvestables.min.json` with `minifyHarvestables`: one entry per harvestable of the game file, in file order, with `n`, `r` and `t`. Yields come from the per-level charge ranges of each tier.
 
-The resolution rule is implemented in `web/scripts/utils/LivingResourceTier.js` as a pure function:
-
-```
-harvest_tier(mob) = mob.t                          // null mob or mob.t fallback
-```
-
-In the current build (post PR #92), `getLivingHarvestTier` reduces to `mob?.t ?? 0`. The earlier `max(min_tier(loot_type), combat_tier - 1)` rule was retired once OFFSET=16 cleared the drift. The pure function and its tests stay in place to make a future shift trivial to add back if a new game revision reintroduces the divergence.
-
-`MobsHandler.AddEnemy` calls `getLivingHarvestTier(dbInfo)` before storing `mob.tier`. `HarvestablesHandler` reads `Parameters[7]` directly when present, no rule needed.
+Before it writes the file, it compares the new array to the previous one with `diffHarvestablePositions` and prints every position whose name changed (moved), every position past the old end (added) and every position past the new end (removed). A refresh needs this full diff, because a family is resolved by position: one insertion in the game file shifts every later entry.
 
 ## Event flow
 
@@ -101,9 +131,10 @@ WebSocketManager.js -> WebSocketEventQueue.js
     | parseMessage -> EventRouter.onEvent
     v
 HarvestablesHandler / MobsHandler
-    | event 39/40  -> newSimpleHarvestableObject / newHarvestableObject
+    | event 39/40  -> newSimpleHarvestableObject / newHarvestableObject -> upsertHarvestable
     | event 123    -> AddEnemy (living resources arrive as mobs)
-    | event 46     -> HarvestUpdateEvent (size change or removal)
+    | event 46     -> HarvestUpdateEvent (charge level, rare state)
+    | event 1      -> removeHarvestable
     | event 61     -> harvestFinished (log only)
     v
 harvestableList / mobsList state
@@ -118,10 +149,12 @@ Canvas (drawCanvas layer)
 
 | File | Purpose |
 |---|---|
-| `web/scripts/handlers/HarvestablesHandler.js` | event 39/40/46/61 handling, state |
+| `web/scripts/handlers/HarvestablesHandler.js` | event 39/40/46/61 handling, `upsertHarvestable`, range filter, state |
 | `web/scripts/handlers/MobsHandler.js` | living resource handling via NewMob (event 123) |
-| `web/scripts/drawings/HarvestablesDrawing.js` | static resource rendering |
+| `web/scripts/data/HarvestablesDatabase.js` | `entryAt`, `getResource`, `countAt` over `harvestables.min.json` |
+| `web/scripts/drawings/HarvestablesDrawing.js` | node rendering, count badge, debug overlays |
 | `web/scripts/drawings/MobsDrawing.js` | living resource and mob rendering |
-| `web/scripts/utils/LivingResourceFilter.js` | per-frame settings gate (static + living) |
-| `web/scripts/utils/LivingResourceTier.js` | tier resolution pure function |
-| `web/scripts/data/MobsDatabase.js` | resource type lookup, `getResourceInfo(mobileTypeId)` |
+| `web/scripts/utils/LivingResourceFilter.js` | `isMobOrigin`, per-frame settings gate (static and living) |
+| `web/scripts/utils/LivingResourceTier.js` | living mob tier |
+| `web/scripts/utils/DrawingUtils.js` | cluster detection and cluster totals |
+| `tools/update-ao-data.ts` | `minifyHarvestables`, `diffHarvestablePositions` |
