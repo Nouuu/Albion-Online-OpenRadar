@@ -24,8 +24,6 @@
 - [ ] **Chest rarity on the radar** (#29). Two parts: find the real rarity slot, then wire it into the drawing.
       `Parameters[5]` is 4 for Mists treasure and 8 for FactionWarfare, never the upstream 0-3 range. Needs a capture
       across the four rarity levels.
-- [ ] **Spell icons by id** (#166). `SpellsDatabase` resolves by array position, which drifts on every patch that
-      inserts a spell. Same class of bug as the item catalog, fixed there by #162.
 - [ ] **Mist closing timer** (#170).
 - [ ] **Mist bosses and lairs** (#125, #127).
 - [ ] **Event 38 is not routed**. `NewSimpleHarvestableObject` (one node, short form) never showed up in captures so
@@ -74,7 +72,8 @@
       primary side and test it.
 - [ ] **Anonymizer misses two identity fields**. `tools/anonymize-pcap/` leaves the name-like string at event 30 `[6]`
       and the per-player entries of event 210 `[4]`. It also picks fields by fixed codes and indexes, which a patch can
-      shift. Check every new fixture with `tools/photon-strings/`.
+      shift. Check every new fixture with `tools/photon-strings/`. Byte arrays pass through untouched too: NewCharacter
+      `[7]` and `[9]` (16 bytes) and `[16]`, `[17]` (8 bytes) keep their values in `players/spawn.json`.
 
 ## Open observations
 
