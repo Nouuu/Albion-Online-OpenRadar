@@ -250,6 +250,7 @@ export function minifySpellsXml(xml: string): (MinifiedSpell | null)[] {
         if (!attrs.endsWith('/')) depth++;
     }
 
+    if (depth !== 0 || spells.length === 0) throw new Error('spells.xml is empty or unbalanced');
     return spells;
 }
 

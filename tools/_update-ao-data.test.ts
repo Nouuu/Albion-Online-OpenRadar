@@ -75,7 +75,7 @@ describe('minifySpellsXml', () => {
     const names = (xml: string) => minifySpellsXml(xml).map(spell => spell?.n ?? null);
 
     test('@verified 2026-12-04: interleaved types keep document order and colortag takes no slot', () => {
-        const xml = '﻿<?xml version="1.0"?><spells><!-- <activespell uniquename="COMMENTED"/> -->'
+        const xml = '\uFEFF<?xml version="1.0"?><spells><!-- <activespell uniquename="COMMENTED"/> -->'
             + '<colortag name="RED" color="FF0000"/><passivespell uniquename="P1"/>'
             + '<activespell uniquename="A1" uisprite="ICON_A1"></activespell><togglespell uniquename="T1"/></spells>';
         expect(minifySpellsXml(xml)).toEqual([
@@ -99,5 +99,10 @@ describe('minifySpellsXml', () => {
     test('@verified 2026-12-04: a channelingspell nested deeper than a direct child takes no slot', () => {
         const xml = '<spells><activespell uniquename="A1"><x><channelingspell/></x></activespell></spells>';
         expect(names(xml)).toEqual(['A1']);
+    });
+
+    test('@verified 2026-12-04: an empty or unbalanced spells.xml throws instead of writing a short catalog', () => {
+        expect(() => minifySpellsXml('')).toThrow();
+        expect(() => minifySpellsXml('<spells><passivespell uniquename="P1"/>')).toThrow();
     });
 });
