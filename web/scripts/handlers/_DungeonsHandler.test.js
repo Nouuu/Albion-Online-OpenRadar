@@ -1,6 +1,9 @@
 // pcap-derived fixture: web/scripts/__fixtures__/ws/dungeons/spawn.json
 // synthetic: inline parameter objects
 
+import {existsSync} from 'node:fs';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 
@@ -9,6 +12,8 @@ vi.mock('../utils/SettingsSync.js', () => ({
         getBool: vi.fn(() => true),
     },
 }));
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
 
 const {DungeonsHandler} = await import('./DungeonsHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
@@ -154,6 +159,16 @@ describe('DungeonsHandler', () => {
 
             expect(handler.dungeonList[0].type).toBe(4);
             expect(handler.dungeonList[0].drawName).toBe('lair_solo');
+        });
+
+        test('@verified 2026-12-05: synthetic: every drawName the handler gives a lair has an image in web/images/Resources', () => {
+            handler.addDungeon(1, 0, 0, 'T5_KEEPER_BOSSROOM_SOLO', 0);
+            handler.addDungeon(2, 0, 0, 'T6_MORGANA_BOSSROOM_VETERAN', 0);
+
+            expect(handler.dungeonList).toHaveLength(2);
+            for (const d of handler.dungeonList) {
+                expect(existsSync(join(ROOT, 'web/images/Resources', `${d.drawName}.webp`))).toBe(true);
+            }
         });
 
         test.each([
