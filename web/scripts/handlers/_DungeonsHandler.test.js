@@ -103,6 +103,73 @@ describe('DungeonsHandler', () => {
         });
     });
 
+    describe('boss lair portals', () => {
+        test('@verified 2026-12-05: pcap-derived: the lair of the capture is a LairSolo entry with drawName lair_solo and no enchant key', async () => {
+            const fx = await loadFixture('dungeons', 'lair');
+            expect(fx.messages.length).toBeGreaterThan(0);
+
+            for (const msg of fx.messages) {
+                handler.dungeonEvent(normalizeParams(msg.parameters));
+            }
+
+            expect(handler.dungeonList).toHaveLength(fx.messages.length);
+            for (const d of handler.dungeonList) {
+                expect(d.name.endsWith('_BOSSROOM_SOLO')).toBe(true);
+                expect(d.type).toBe(4);
+                expect(d.drawName).toBe('lair_solo');
+                expect(d.settingKeys).toEqual(['settingDungeonsLairSolo']);
+            }
+        });
+
+        test.each([
+            ['T4_KEEPER_BOSSROOM_SOLO', 4],
+            ['T5_KEEPER_BOSSROOM_SOLO', 4],
+            ['T6_KEEPER_BOSSROOM_SOLO', 4],
+            ['T7_KEEPER_BOSSROOM_SOLO', 4],
+            ['T4_KEEPER_BOSSROOM_VETERAN', 5],
+            ['T5_KEEPER_BOSSROOM_VETERAN', 5],
+            ['T6_MORGANA_BOSSROOM_VETERAN', 5],
+            ['T7_MORGANA_BOSSROOM_VETERAN', 5],
+        ])('@verified 2026-12-05: synthetic: %s is lair type %i whatever the enchant, with only its own setting key', (name, type) => {
+            for (const enchant of [0, 2]) {
+                handler.Clear();
+                handler.addDungeon(1, 0, 0, name, enchant);
+
+                const d = handler.dungeonList[0];
+                expect(d.type).toBe(type);
+                expect(d.drawName).toBe(type === 4 ? 'lair_solo' : 'lair_group');
+                expect(d.settingKeys).toEqual([type === 4 ? 'settingDungeonsLairSolo' : 'settingDungeonsLairGroup']);
+            }
+        });
+
+        test('@verified 2026-12-05: synthetic: a bossroom name without SOLO (T6_MORGANA_BOSSROOM_ELITE) is a LairGroup', () => {
+            handler.addDungeon(1, 0, 0, 'T6_MORGANA_BOSSROOM_ELITE', 0);
+
+            expect(handler.dungeonList[0].type).toBe(5);
+            expect(handler.dungeonList[0].drawName).toBe('lair_group');
+        });
+
+        test('@verified 2026-12-05: synthetic: a lower case bossroom solo name is a LairSolo', () => {
+            handler.addDungeon(1, 0, 0, 't5_keeper_bossroom_solo', 0);
+
+            expect(handler.dungeonList[0].type).toBe(4);
+            expect(handler.dungeonList[0].drawName).toBe('lair_solo');
+        });
+
+        test.each([
+            ['T5_PORTAL_SOLO', 0, ['settingDungeonsSolo', 'settingDungeonsEnchant0']],
+            ['T7_KEEPER', 1, ['settingDungeonsGroup', 'settingDungeonsEnchant0']],
+            ['CORRUPTED_SOLO_LETHAL', 2, ['settingDungeonsCorrupted']],
+            ['HELLGATE_2V2_NON_LETHAL', 3, ['settingDungeonsHellgate']],
+            ['MISTS_SOLO_BLACK', 0, ['settingMistsSolo', 'settingMistsEnchant0']],
+        ])('@verified 2026-12-05: synthetic: %s is not a lair and keeps type %i and its keys', (name, type, keys) => {
+            handler.addDungeon(1, 0, 0, name, 0);
+
+            expect(handler.dungeonList[0].type).toBe(type);
+            expect(handler.dungeonList[0].settingKeys).toEqual(keys);
+        });
+    });
+
     describe('addDungeon settings gates move to draw time, handler always keeps the entry', () => {
         // @verified 2026-09-24: corrupted dungeon is kept with settingKeys=['settingDungeonsCorrupted']; the gate applies at draw time.
         test('synthetic: corrupted dungeon keeps the entry with settingKeys settingDungeonsCorrupted', () => {

@@ -216,6 +216,89 @@ describe('Mists drawings fed by EventRouter', () => {
     });
 });
 
+describe('boss lair drawing fed by EventRouter', () => {
+    let dungeonsHandler;
+    let drawing;
+    let ctx;
+
+    beforeEach(async () => {
+        vi.clearAllMocks();
+        settingsSync.getBool.mockReturnValue(true);
+        settingsSync.getFloat.mockReturnValue(1);
+        settingsSync.getNumber.mockReturnValue(500);
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+
+        dungeonsHandler = new DungeonsHandler();
+        drawing = new DungeonsDrawing();
+        ctx = newCtx();
+
+        EventRouter.reset();
+        EventRouter.init({
+            handlers: {
+                playersHandler: {}, mobsHandler: {}, harvestablesHandler: {}, chestsHandler: {},
+                dungeonsHandler, fishingHandler: {}, wispCageHandler: {}, mistsDungeonHandler: {addPortal: vi.fn()},
+            },
+            map: {id: -1, hX: 0, hY: 0, isBZ: false},
+            radarRenderer: null,
+        });
+
+        const lair = await loadFixture('dungeons', 'lair');
+        for (const msg of lair.messages) {
+            EventRouter.onEvent(normalizeParams(msg.parameters));
+        }
+        const spawn = await loadFixture('dungeons', 'spawn');
+        const keeper = spawn.messages.find(m => m.parameters['3'] === 'T7_KEEPER');
+        EventRouter.onEvent({...normalizeParams(keeper.parameters), 252: 324});
+        // synthetic: group lair, none in the captures
+        EventRouter.onEvent({...normalizeParams(lair.messages[0].parameters), 0: 900001, 3: 'T6_MORGANA_BOSSROOM_VETERAN'});
+    });
+
+    test('@verified 2026-12-05: pcap-derived: the solo lair reaches the router, the list and the canvas as lair_solo', () => {
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(true);
+    });
+
+    test('@verified 2026-12-05: pcap-derived: settingDungeonsLairSolo=false drops the solo lair only, back to true draws it with no new event', () => {
+        settingsSync.getBool.mockImplementation(key => key !== 'settingDungeonsLairSolo');
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(false);
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_group.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(true);
+        ctx.calls.length = 0;
+
+        settingsSync.getBool.mockReturnValue(true);
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(true);
+    });
+
+    test('@verified 2026-12-05: pcap-derived: all five dungeon enchant settings off still draw the solo lair', () => {
+        settingsSync.getBool.mockImplementation(key => !key.startsWith('settingDungeonsEnchant'));
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_group.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(false);
+    });
+
+    test('@verified 2026-12-05: synthetic: settingDungeonsLairGroup=false drops the group lair only, back to true draws it with no new event', () => {
+        settingsSync.getBool.mockImplementation(key => key !== 'settingDungeonsLairGroup');
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_group.webp'))).toBe(false);
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(true);
+        ctx.calls.length = 0;
+
+        settingsSync.getBool.mockReturnValue(true);
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_group.webp'))).toBe(true);
+    });
+});
+
 describe('synthetic dungeon type variants at draw time (message 1 with Parameters[3] and [9] swapped)', () => {
     let baseParams;
     let handler;
