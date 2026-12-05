@@ -158,6 +158,8 @@ export class MobsDatabase {
                 uniqueName,
                 category,
                 namelocatag,
+                worldBossFamily: mob.wb || null,
+                avatar: mob.avatar || null,
                 isHarvestable: !!resourceType
             });
 
