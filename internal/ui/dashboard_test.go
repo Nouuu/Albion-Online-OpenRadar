@@ -4,6 +4,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestCaptureStateMsgUpdatesFields(t *testing.T) {
@@ -123,5 +127,132 @@ func TestSparklineStats(t *testing.T) {
 	}
 	if got := d.getSparklineStatsFloat([]float64{1.5, 0.5}, "MB"); !strings.Contains(got, "min: 0.5  avg: 1.0  max: 1.5 MB") {
 		t.Errorf("float64 stats = %q", got)
+	}
+}
+
+func press(t *testing.T, d Dashboard, k tea.KeyPressMsg) (Dashboard, tea.Cmd) {
+	t.Helper()
+	updated, cmd := d.Update(k)
+	out, ok := updated.(Dashboard)
+	if !ok {
+		t.Fatalf("Update returned %T, want Dashboard", updated)
+	}
+	return out, cmd
+}
+
+func typed(r rune) tea.KeyPressMsg { return tea.KeyPressMsg{Code: r, Text: string(r)} }
+
+func sized(t *testing.T, d Dashboard, w, h int) Dashboard {
+	t.Helper()
+	updated, _ := d.Update(tea.WindowSizeMsg{Width: w, Height: h})
+	return updated.(Dashboard)
+}
+
+// synthetic
+func TestViewDeclaresAltScreenInEveryState(t *testing.T) {
+	d := NewDashboard("t", 5001, false, nil, nil)
+	if !d.View().AltScreen {
+		t.Error("AltScreen must be set before the first window size")
+	}
+	d = sized(t, d, 100, 40)
+	if !d.View().AltScreen {
+		t.Error("AltScreen must be set once ready")
+	}
+	d, _ = press(t, d, typed('q'))
+	if !d.View().AltScreen {
+		t.Error("AltScreen must be set while quitting")
+	}
+}
+
+// synthetic
+func TestQuitKeys(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, nil, nil), 100, 40)
+	for _, k := range []tea.KeyPressMsg{typed('q'), {Code: 'c', Mod: tea.ModCtrl}} {
+		_, cmd := press(t, d, k)
+		if cmd == nil {
+			t.Fatalf("%s returned no command", k.String())
+		}
+		if _, ok := cmd().(tea.QuitMsg); !ok {
+			t.Errorf("%s did not quit", k.String())
+		}
+	}
+	d, _ = press(t, d, typed('r'))
+	if !d.RestartRequested() {
+		t.Error("r must request a restart")
+	}
+}
+
+// synthetic
+func TestResizeAfterReadyResizesViewport(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, nil, nil), 100, 40)
+	d = sized(t, d, 120, 50)
+	if got := d.viewport.Width(); got != 118 {
+		t.Errorf("viewport width = %d, want 118", got)
+	}
+	if got, want := d.viewport.Height(), 50-headerHeight-footerHeight-2; got != want {
+		t.Errorf("viewport height = %d, want %d", got, want)
+	}
+}
+
+// synthetic
+func TestSearchFlow(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, nil, nil), 100, 40)
+	d, _ = press(t, d, typed('/'))
+	d, _ = press(t, d, typed('a'))
+	d, _ = press(t, d, typed('b'))
+	d, _ = press(t, d, tea.KeyPressMsg{Code: tea.KeyEnter})
+	if d.searchQuery != "ab" || d.searching {
+		t.Fatalf("after enter: query=%q searching=%v, want \"ab\" false", d.searchQuery, d.searching)
+	}
+	d, _ = press(t, d, typed('/'))
+	d, _ = press(t, d, tea.KeyPressMsg{Code: tea.KeyEscape})
+	if d.searchQuery != "" || d.searching {
+		t.Errorf("after esc: query=%q searching=%v, want empty false", d.searchQuery, d.searching)
+	}
+}
+
+// synthetic
+func TestTabKeysSwitchTabs(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, nil, nil), 100, 40)
+	d, _ = press(t, d, tea.KeyPressMsg{Code: tea.KeyTab})
+	if d.currentTab != TabStats {
+		t.Errorf("tab: currentTab = %v, want TabStats", d.currentTab)
+	}
+	d, _ = press(t, d, typed('3'))
+	if d.currentTab != TabConfig {
+		t.Errorf("3: currentTab = %v, want TabConfig", d.currentTab)
+	}
+}
+
+// synthetic
+func TestZeroValueDashboardViewDoesNotPanic(t *testing.T) {
+	_ = Dashboard{}.View()
+}
+
+// synthetic
+func TestEveryTabFillsTheTerminalWidth(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, nil, nil), 100, 40)
+	for _, tab := range []string{"1", "2", "3"} {
+		d, _ = press(t, d, typed(rune(tab[0])))
+		for i, line := range strings.Split(ansi.Strip(d.View().Content), "\n") {
+			if !strings.HasPrefix(line, "╭") && !strings.HasPrefix(line, "│") && !strings.HasPrefix(line, "╰") {
+				continue
+			}
+			if w := lipgloss.Width(strings.TrimRight(line, " ")); w != 100 {
+				t.Errorf("tab %s box line %d is %d columns wide, want 100", tab, i, w)
+			}
+		}
+	}
+}
+
+// synthetic
+func TestPasteReachesTheSearchBox(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, nil, nil), 100, 40)
+	d, _ = press(t, d, typed('/'))
+	updated, _ := d.Update(tea.PasteMsg{Content: "ab"})
+	d = updated.(Dashboard)
+	d, _ = press(t, d, tea.KeyPressMsg{Code: tea.KeyEnter})
+	if d.searchQuery != "ab" {
+		t.Errorf("searchQuery = %q, want \"ab\"", d.searchQuery)
 	}
 }

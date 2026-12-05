@@ -2,15 +2,16 @@ package ui
 
 import (
 	"fmt"
+	"image/color"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/textinput"
-	"github.com/charmbracelet/bubbles/viewport"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/textinput"
+	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 const (
@@ -219,7 +220,7 @@ func (d Dashboard) RestartRequested() bool {
 
 // Init initializes the dashboard
 func (d Dashboard) Init() tea.Cmd {
-	return tea.Batch(tickCmd(), tea.EnterAltScreen)
+	return tickCmd()
 }
 
 func tickCmd() tea.Cmd {
@@ -238,7 +239,7 @@ func (d Dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// Handle search input mode
 	if d.searching {
 		switch msg := msg.(type) {
-		case tea.KeyMsg:
+		case tea.KeyPressMsg:
 			switch msg.String() {
 			case "enter":
 				d.searchQuery = d.searchInput.Value()
@@ -253,12 +254,15 @@ func (d Dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				d.searchInput, cmd = d.searchInput.Update(msg)
 				cmds = append(cmds, cmd)
 			}
+		case tea.PasteMsg:
+			d.searchInput, cmd = d.searchInput.Update(msg)
+			cmds = append(cmds, cmd)
 		}
 		return d, tea.Batch(cmds...)
 	}
 
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "q", "ctrl+c":
 			d.quitting = true
@@ -286,8 +290,7 @@ func (d Dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return d, nil
 		case "/":
 			d.searching = true
-			d.searchInput.Focus()
-			return d, textinput.Blink
+			return d, tea.Batch(d.searchInput.Focus(), textinput.Blink)
 		case "1":
 			d.currentTab = TabLogs
 			return d, nil
@@ -308,12 +311,12 @@ func (d Dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		viewportHeight := d.height - headerHeight - footerHeight - 2
 		if !d.ready {
-			d.viewport = viewport.New(d.width-2, viewportHeight)
+			d.viewport = viewport.New(viewport.WithWidth(d.width-2), viewport.WithHeight(viewportHeight))
 			d.viewport.SetContent(d.renderLogs())
 			d.ready = true
 		} else {
-			d.viewport.Width = d.width - 2
-			d.viewport.Height = viewportHeight
+			d.viewport.SetWidth(d.width - 2)
+			d.viewport.SetHeight(viewportHeight)
 		}
 
 	case LogMsg:
@@ -396,12 +399,12 @@ func (d Dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	// Only pass non-key messages to viewport (scroll is handled by arrow keys internally)
-	if _, isKey := msg.(tea.KeyMsg); !isKey {
+	if _, isKey := msg.(tea.KeyPressMsg); !isKey {
 		d.viewport, cmd = d.viewport.Update(msg)
 		cmds = append(cmds, cmd)
 	} else {
 		// Pass only arrow keys to viewport for scrolling
-		if key, ok := msg.(tea.KeyMsg); ok {
+		if key, ok := msg.(tea.KeyPressMsg); ok {
 			switch key.String() {
 			case "up", "down", "pgup", "pgdown":
 				d.viewport, cmd = d.viewport.Update(msg)
@@ -492,7 +495,13 @@ func (d *Dashboard) renderLogs() string {
 }
 
 // View renders the dashboard
-func (d Dashboard) View() string {
+func (d Dashboard) View() tea.View {
+	v := tea.NewView(d.render())
+	v.AltScreen = true
+	return v
+}
+
+func (d Dashboard) render() string {
 	if d.quitting {
 		return ""
 	}
@@ -506,11 +515,11 @@ func (d Dashboard) View() string {
 	var content string
 	switch d.currentTab {
 	case TabLogs:
-		content = BorderStyle.Width(d.width - 2).Render(d.viewport.View())
+		content = BorderStyle.Width(d.width).Render(d.viewport.View())
 	case TabStats:
-		content = BorderStyle.Width(d.width - 2).Render(d.renderStatsView())
+		content = BorderStyle.Width(d.width).Render(d.renderStatsView())
 	case TabConfig:
-		content = BorderStyle.Width(d.width - 2).Render(d.renderConfigView())
+		content = BorderStyle.Width(d.width).Render(d.renderConfigView())
 	}
 
 	footer := d.renderFooter()
@@ -682,11 +691,11 @@ func (d *Dashboard) renderStatsView() string {
 
 	// Fixed-width stat helper
 	labelStyle := StatLabelStyle.Width(12).Align(lipgloss.Right)
-	valStyle := func(color lipgloss.Color) lipgloss.Style {
-		return lipgloss.NewStyle().Bold(true).Foreground(color).Width(12)
+	valStyle := func(c color.Color) lipgloss.Style {
+		return lipgloss.NewStyle().Bold(true).Foreground(c).Width(12)
 	}
-	stat := func(label, value string, color lipgloss.Color) string {
-		return fmt.Sprintf(" %s %s", labelStyle.Render(label), valStyle(color).Render(value))
+	stat := func(label, value string, c color.Color) string {
+		return fmt.Sprintf(" %s %s", labelStyle.Render(label), valStyle(c).Render(value))
 	}
 	section := func(icon, title string) string {
 		return fmt.Sprintf(" %s %s", icon, TitleStyle.Render(title))
@@ -743,7 +752,7 @@ func (d *Dashboard) renderStatsView() string {
 	return lipgloss.JoinHorizontal(lipgloss.Top, " ", leftCol, " ", rightCol)
 }
 
-func (d *Dashboard) getErrorColor(rate float64) lipgloss.Color {
+func (d *Dashboard) getErrorColor(rate float64) color.Color {
 	if rate > 5 {
 		return ColorError
 	} else if rate > 1 {
@@ -752,7 +761,7 @@ func (d *Dashboard) getErrorColor(rate float64) lipgloss.Color {
 	return ColorSuccess
 }
 
-func (d *Dashboard) getQueueColor() lipgloss.Color {
+func (d *Dashboard) getQueueColor() color.Color {
 	if d.wsQueueSize > 50 {
 		return ColorError
 	} else if d.wsQueueSize > 20 {
@@ -833,7 +842,7 @@ func (d *Dashboard) renderConfigView() string {
 // Sparkline rendering
 var sparkChars = []rune{'▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'}
 
-func renderSparkline[T uint64 | float64](data []T, color lipgloss.Color) string {
+func renderSparkline[T uint64 | float64](data []T, c color.Color) string {
 	if len(data) == 0 {
 		return ""
 	}
@@ -858,7 +867,7 @@ func renderSparkline[T uint64 | float64](data []T, color lipgloss.Color) string 
 	peak := slices.Max(displayData)
 	if peak == 0 {
 		return lipgloss.NewStyle().
-			Foreground(color).
+			Foreground(c).
 			Render(strings.Repeat(string(sparkChars[0]), len(displayData)))
 	}
 
@@ -868,7 +877,7 @@ func renderSparkline[T uint64 | float64](data []T, color lipgloss.Color) string 
 		sb.WriteRune(sparkChars[idx])
 	}
 
-	return lipgloss.NewStyle().Foreground(color).Render(sb.String())
+	return lipgloss.NewStyle().Foreground(c).Render(sb.String())
 }
 
 func avgVal[T uint64 | float64](data []T) float64 {

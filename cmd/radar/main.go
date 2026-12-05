@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	assets "github.com/nospy/albion-openradar"
 	"github.com/nospy/albion-openradar/internal/capture"
@@ -122,7 +122,7 @@ func runApp(cfg Config) bool {
 	}
 
 	dashboard := ui.NewDashboard(Version, serverPort, cfg.devMode, capture.LANAddresses(), nil)
-	app.program = tea.NewProgram(dashboard, tea.WithAltScreen())
+	app.program = tea.NewProgram(dashboard)
 
 	app.startCaptureStatePoll()
 
