@@ -122,14 +122,14 @@ describe('DungeonsHandler', () => {
         });
 
         test.each([
-            ['T4_KEEPER_BOSSROOM_SOLO', 4],
+            ['T6_MORGANA_BOSSROOM_SOLO', 4],
             ['T5_KEEPER_BOSSROOM_SOLO', 4],
-            ['T6_KEEPER_BOSSROOM_SOLO', 4],
-            ['T7_KEEPER_BOSSROOM_SOLO', 4],
-            ['T4_KEEPER_BOSSROOM_VETERAN', 5],
+            ['T7_UNDEAD_BOSSROOM_SOLO', 4],
+            ['T8_MORGANA_BOSSROOM_SOLO', 4],
+            ['T7_UNDEAD_BOSSROOM_VETERAN', 5],
             ['T5_KEEPER_BOSSROOM_VETERAN', 5],
             ['T6_MORGANA_BOSSROOM_VETERAN', 5],
-            ['T7_MORGANA_BOSSROOM_VETERAN', 5],
+            ['T8_MORGANA_BOSSROOM_VETERAN', 5],
         ])('@verified 2026-12-05: synthetic: %s is lair type %i whatever the enchant, with only its own setting key', (name, type) => {
             for (const enchant of [0, 2]) {
                 handler.Clear();
