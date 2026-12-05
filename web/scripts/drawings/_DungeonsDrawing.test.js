@@ -249,7 +249,6 @@ describe('boss lair drawing fed by EventRouter', () => {
         const spawn = await loadFixture('dungeons', 'spawn');
         const keeper = spawn.messages.find(m => m.parameters['3'] === 'T7_KEEPER');
         EventRouter.onEvent({...normalizeParams(keeper.parameters), 252: 324});
-        // synthetic: group lair, none in the captures
         EventRouter.onEvent({...normalizeParams(lair.messages[0].parameters), 0: 900001, 3: 'T6_MORGANA_BOSSROOM_VETERAN'});
     });
 
