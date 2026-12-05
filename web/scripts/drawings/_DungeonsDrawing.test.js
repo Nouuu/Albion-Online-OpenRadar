@@ -259,7 +259,7 @@ describe('boss lair drawing fed by EventRouter', () => {
         expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(true);
     });
 
-    test('@verified 2026-12-05: pcap-derived: settingDungeonsLairSolo=false drops the solo lair only, back to true draws it with no new event', () => {
+    test('@verified 2026-12-05: pcap-derived and synthetic: settingDungeonsLairSolo=false drops the solo lair only, back to true draws it with no new event', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingDungeonsLairSolo');
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
@@ -274,7 +274,7 @@ describe('boss lair drawing fed by EventRouter', () => {
         expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(true);
     });
 
-    test('@verified 2026-12-05: pcap-derived: all five dungeon enchant settings off still draw the solo lair', () => {
+    test('@verified 2026-12-05: pcap-derived and synthetic: all five dungeon enchant settings off still draw the solo lair', () => {
         settingsSync.getBool.mockImplementation(key => !key.startsWith('settingDungeonsEnchant'));
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
@@ -295,6 +295,17 @@ describe('boss lair drawing fed by EventRouter', () => {
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
         expect(drawnSrcs(ctx).some(s => s.includes('lair_group.webp'))).toBe(true);
+    });
+
+    test('@verified 2026-12-05: pcap-derived and synthetic: both lair settings off hide every lair and leave regular dungeons drawn', async () => {
+        const lair = await loadFixture('dungeons', 'lair');
+        EventRouter.onEvent({...normalizeParams(lair.messages[0].parameters), 0: 900002, 3: 'T5_PORTAL_SOLO', 9: 0});
+        settingsSync.getBool.mockImplementation(key => key !== 'settingDungeonsLairSolo' && key !== 'settingDungeonsLairGroup');
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_'))).toBe(false);
+        expect(drawnSrcs(ctx).some(s => s.includes('dungeon_0'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(true);
     });
 });
 

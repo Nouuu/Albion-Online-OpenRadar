@@ -109,7 +109,7 @@ describe('DungeonsHandler', () => {
     });
 
     describe('boss lair portals', () => {
-        test('@verified 2026-12-05: pcap-derived: the lair of the capture is a LairSolo entry with drawName lair_solo and no enchant key', async () => {
+        test('@verified 2026-12-05: pcap-derived: every lair of the capture is typed by its name suffix with its lair drawName and no enchant key', async () => {
             const fx = await loadFixture('dungeons', 'lair');
             expect(fx.messages.length).toBeGreaterThan(0);
 
@@ -119,10 +119,10 @@ describe('DungeonsHandler', () => {
 
             expect(handler.dungeonList).toHaveLength(fx.messages.length);
             for (const d of handler.dungeonList) {
-                expect(d.name.endsWith('_BOSSROOM_SOLO')).toBe(true);
-                expect(d.type).toBe(4);
-                expect(d.drawName).toBe('lair_solo');
-                expect(d.settingKeys).toEqual(['settingDungeonsLairSolo']);
+                const solo = d.name.includes('SOLO');
+                expect(d.type).toBe(solo ? 4 : 5);
+                expect(d.drawName).toBe(solo ? 'lair_solo' : 'lair_group');
+                expect(d.settingKeys).toEqual([solo ? 'settingDungeonsLairSolo' : 'settingDungeonsLairGroup']);
             }
         });
 
