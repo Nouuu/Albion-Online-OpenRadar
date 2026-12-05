@@ -1,3 +1,6 @@
+import {existsSync, readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {dirname, join} from 'node:path';
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
@@ -1159,5 +1162,17 @@ describe('MobsHandler', () => {
             handler.NewMobEvent(normalizeParams({'0': 9411, '1': 94, '2': 255, '7': [0, 0], '13': 1, '33': 'MISTS_SOLO_YELLOW', '34': 1}));
             expect(handler.mistList[1].enchant).toBe(1);
         });
+    });
+});
+
+describe('world boss icons', () => {
+    // synthetic: reads the committed mob data and image folder, no capture involved
+    test('@verified 2026-12-05: synthetic: every world boss avatar in the mob data has an image in web/images/Resources', () => {
+        const web = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+        const rows = JSON.parse(readFileSync(join(web, 'ao-bin-dumps', 'mobs.min.json'), 'utf8'));
+        const avatars = [...new Set(rows.filter(r => r.wb).map(r => r.avatar))];
+        const missing = avatars.filter(a => !existsSync(join(web, 'images', 'Resources', `${a}.webp`)));
+        expect(avatars).toHaveLength(12);
+        expect(missing).toEqual([]);
     });
 });
