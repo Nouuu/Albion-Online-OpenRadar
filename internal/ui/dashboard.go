@@ -15,8 +15,6 @@ import (
 )
 
 const (
-	headerHeight        = 5
-	footerHeight        = 5
 	maxLogs             = 1000
 	sparklineHistory    = 60 // 60s of data
 	sparklineDisplayLen = 42 // Display width (30% smaller)
@@ -231,6 +229,22 @@ func tickCmd() tea.Cmd {
 
 // Update handles messages
 func (d Dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	next, cmd := d.update(msg)
+	if nd, ok := next.(Dashboard); ok && nd.ready {
+		nd.viewport.SetHeight(nd.bodyHeight())
+		return nd, cmd
+	}
+	return next, cmd
+}
+
+// bodyHeight is the height left for the bordered body once the header and
+// footer have taken what they really need at the current width.
+func (d *Dashboard) bodyHeight() int {
+	free := d.height - lipgloss.Height(d.renderHeader()) - lipgloss.Height(d.renderFooter()) - 2
+	return max(free, 1)
+}
+
+func (d Dashboard) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var (
 		cmd  tea.Cmd
 		cmds []tea.Cmd
@@ -309,14 +323,12 @@ func (d Dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		d.width = msg.Width
 		d.height = msg.Height
 
-		viewportHeight := d.height - headerHeight - footerHeight - 2
 		if !d.ready {
-			d.viewport = viewport.New(viewport.WithWidth(d.width-2), viewport.WithHeight(viewportHeight))
+			d.viewport = viewport.New(viewport.WithWidth(d.width-2), viewport.WithHeight(1))
 			d.viewport.SetContent(d.renderLogs())
 			d.ready = true
 		} else {
 			d.viewport.SetWidth(d.width - 2)
-			d.viewport.SetHeight(viewportHeight)
 		}
 
 	case LogMsg:
@@ -517,9 +529,9 @@ func (d Dashboard) render() string {
 	case TabLogs:
 		content = BorderStyle.Width(d.width).Render(d.viewport.View())
 	case TabStats:
-		content = BorderStyle.Width(d.width).Render(d.renderStatsView())
+		content = BorderStyle.Width(d.width).Render(lipgloss.NewStyle().MaxHeight(d.bodyHeight()).Render(d.renderStatsView()))
 	case TabConfig:
-		content = BorderStyle.Width(d.width).Render(d.renderConfigView())
+		content = BorderStyle.Width(d.width).Render(lipgloss.NewStyle().MaxHeight(d.bodyHeight()).Render(d.renderConfigView()))
 	}
 
 	footer := d.renderFooter()

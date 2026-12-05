@@ -2,6 +2,7 @@ package ui
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -189,7 +190,7 @@ func TestResizeAfterReadyResizesViewport(t *testing.T) {
 	if got := d.viewport.Width(); got != 118 {
 		t.Errorf("viewport width = %d, want 118", got)
 	}
-	if got, want := d.viewport.Height(), 50-headerHeight-footerHeight-2; got != want {
+	if got, want := d.viewport.Height(), d.bodyHeight(); got != want {
 		t.Errorf("viewport height = %d, want %d", got, want)
 	}
 }
@@ -254,5 +255,24 @@ func TestPasteReachesTheSearchBox(t *testing.T) {
 	d, _ = press(t, d, tea.KeyPressMsg{Code: tea.KeyEnter})
 	if d.searchQuery != "ab" {
 		t.Errorf("searchQuery = %q, want \"ab\"", d.searchQuery)
+	}
+}
+
+// synthetic
+func TestEveryTabFitsTheWindowHeight(t *testing.T) {
+	for _, sz := range [][2]int{{120, 40}, {100, 30}, {80, 24}, {60, 20}, {140, 50}} {
+		d := NewDashboard("t", 5001, false, []string{"192.168.1.42"}, []CaptureSummary{{Description: "Wi-Fi", Address: "192.168.1.42"}})
+		for i := range 60 {
+			updated, _ := d.Update(LogMsg{Level: "INFO", Tag: "T", Message: strconv.Itoa(i)})
+			d = updated.(Dashboard)
+		}
+		d = sized(t, d, sz[0], sz[1])
+		for _, tab := range []string{"1", "2", "3"} {
+			d, _ = press(t, d, typed(rune(tab[0])))
+			lines := strings.Split(d.View().Content, "\n")
+			if len(lines) > sz[1] {
+				t.Errorf("%dx%d tab %s renders %d lines, window has %d", sz[0], sz[1], tab, len(lines), sz[1])
+			}
+		}
 	}
 }
