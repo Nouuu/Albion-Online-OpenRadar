@@ -83,3 +83,11 @@ func TestArrayContains(t *testing.T) {
 	require.False(t, has28(int64(28)), "scalar is not an array")
 	require.False(t, has28(nil))
 }
+
+func TestStrContains(t *testing.T) {
+	p := strContains("_BOSSROOM_")
+	require.True(t, p("T5_KEEPER_BOSSROOM_SOLO"))
+	require.False(t, p("T5_PORTAL_SOLO"))
+	require.False(t, p(42))
+	require.False(t, p(nil))
+}

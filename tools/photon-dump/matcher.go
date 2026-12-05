@@ -3,6 +3,7 @@ package main
 import (
 	"reflect"
 	"slices"
+	"strings"
 
 	"github.com/nospy/albion-openradar/internal/photon"
 )
@@ -81,4 +82,11 @@ func arrayContains(n int) func(any) bool {
 
 func intGt(n int) func(any) bool {
 	return func(v any) bool { return intFromParam(v) > n }
+}
+
+func strContains(sub string) func(any) bool {
+	return func(v any) bool {
+		s, ok := v.(string)
+		return ok && strings.Contains(s, sub)
+	}
 }
