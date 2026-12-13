@@ -12,6 +12,7 @@ export const EnemyType =
         Drone: 7,
         MistBoss: 8,
         Events: 9,
+        WorldBoss: 10,
     };
 
 const MIST_PORTAL_NAME_PREFIX = 'MISTS_';
@@ -20,11 +21,22 @@ const MIST_BOSSES = [
     {match: '_MOB_MISTS_FAIRYDRAGON', icon: 'FAIRYDRAGON', setting: 'settingEnemiesMistsFairyDragon'},
     {match: '_MOB_MISTS_GRIFFIN', icon: 'GRIFFIN', setting: 'settingEnemiesMistsGriffin'},
     {match: '_MOB_MISTS_SPIDER', icon: 'VEILWEAVER', setting: 'settingEnemiesMistsVeilWeaver'},
-    {match: '_MOB_ARCANE_CRYSTALSPIDER', icon: 'CRYSTALSPIDER', setting: 'settingEnemiesMistsCrystalSpider'},
 ];
 
 export function findMistBoss(uniqueName) {
     return MIST_BOSSES.find(b => typeof uniqueName === 'string' && uniqueName.includes(b.match)) ?? null;
+}
+
+const WORLD_BOSSES = [
+    {family: 'crystalspider', setting: 'settingEnemiesWorldBossCrystal'},
+    {family: 'keeper', setting: 'settingEnemiesWorldBossKeeper'},
+    {family: 'morgana', setting: 'settingEnemiesWorldBossMorgana'},
+    {family: 'undead', setting: 'settingEnemiesWorldBossUndead'},
+];
+
+export function findWorldBoss(family, avatar) {
+    const boss = WORLD_BOSSES.find(b => b.family === family);
+    return boss ? {...boss, icon: avatar} : null;
 }
 
 export function isMistPortalName(name) {
@@ -225,7 +237,10 @@ export class MobsHandler {
         } else if (dbInfo) {
             // Hostile mob from MobsDatabase
             mob.mistBoss = findMistBoss(dbInfo.uniqueName);
-            mob.type = mob.mistBoss ? EnemyType.MistBoss : this._getEnemyTypeFromCategory(dbInfo.category, dbInfo.uniqueName);
+            mob.worldBoss = mob.mistBoss ? null : findWorldBoss(dbInfo.worldBossFamily, dbInfo.avatar);
+            if (mob.mistBoss) mob.type = EnemyType.MistBoss;
+            else if (mob.worldBoss) mob.type = EnemyType.WorldBoss;
+            else mob.type = this._getEnemyTypeFromCategory(dbInfo.category, dbInfo.uniqueName);
             mob.name = dbInfo.uniqueName;
             mob.tier = dbInfo.tier || 0;   // Store tier for hostile mobs
             mob.category = dbInfo.category || null;  // Store category for badge display
@@ -600,7 +615,8 @@ export class MobsHandler {
             6: "Boss",
             7: "Drone",
             8: "MistBoss",
-            9: "Events"
+            9: "Events",
+            10: "WorldBoss"
         };
         return names[type] || `Unknown(${type})`;
     }

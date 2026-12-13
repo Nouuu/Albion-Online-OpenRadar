@@ -240,7 +240,6 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         'T6_MOB_MISTS_FAIRYDRAGON',
         'T7_MOB_MISTS_GRIFFIN',
         'T5_MOB_MISTS_SPIDER',
-        'T6_MOB_ARCANE_CRYSTALSPIDER_BOSS',
     ])('full-flow: %s asks for an icon that exists under web/images', (uniqueName) => {
         const typeId = window.mobsDatabase.getTypeIdByName(uniqueName);
         expect(typeId).not.toBeNull();
@@ -252,6 +251,18 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(1);
         const [, , , imageName, folder] = drawing.DrawCustomImage.mock.calls[0];
         const file = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', folder, `${imageName}.webp`);
+        expect(existsSync(file), file).toBe(true);
+    });
+
+    test('@verified 2026-12-13: synthetic: the crystal spider carries a world boss icon that exists under web/images/Resources', () => {
+        const typeId = window.mobsDatabase.getTypeIdByName('T6_MOB_ARCANE_CRYSTALSPIDER_BOSS');
+        expect(typeId).not.toBeNull();
+
+        mobsHandler.NewMobEvent(normalizeParams({'0': 95000 + typeId, '1': typeId, '2': 255, '7': [0, 0], '13': 3000, '34': 0}));
+
+        const mob = mobsHandler.getMobList()[0];
+        expect(mob.type).toBe(EnemyType.WorldBoss);
+        const file = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', 'Resources', `${mob.worldBoss.icon}.webp`);
         expect(existsSync(file), file).toBe(true);
     });
 
