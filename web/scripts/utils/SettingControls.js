@@ -242,7 +242,7 @@ export function bindSettingControls(root, signal, sync = settingsSync) {
 const PRESETS = {all: true, clear: false};
 
 const ENEMY_FILTERS = SETTINGS.filter(entry => entry.page === 'Enemies'
-    && ['Classic', 'Mists bosses', 'Other'].includes(entry.section)
+    && ['Classic', 'Mists bosses', 'World bosses', 'Other'].includes(entry.section)
     && entry.type === 'bool' && entry.scope === 'setting' && entry.key !== 'settingEnemiesMinHealthFilter');
 
 export function applyEnemyPreset(name, sync = settingsSync) {

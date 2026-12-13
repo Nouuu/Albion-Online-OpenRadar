@@ -87,7 +87,7 @@ describe('MobsHandler', () => {
         });
 
         // @verified 2026-09-03: pcap-derived, 2026-09-03 Mists capture, wire 416. The fairy dragon is one of the
-        // four Mists bosses the enemies page lists; it classifies as MistBoss with its icon and setting attached.
+        // three Mists bosses the enemies page lists; it classifies as MistBoss with its icon and setting attached.
         test('pcap-derived mist-boss: fairy dragon classifies as MistBoss with icon FAIRYDRAGON', async () => {
             const fx = await loadFixture('mobs', 'mist-boss-spawn');
             const msg = fx.messages.find(m => m.parameters['1'] === 416);

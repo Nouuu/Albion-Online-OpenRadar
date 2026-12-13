@@ -37,6 +37,11 @@ const LABELS = {
     settingEnemiesShowHealthBars: 'Show Health Bars',
     settingResourcesShowHealthBars: 'Show Health Bars',
     settingEnemiesChampion: 'Champion',
+    settingEnemiesWorldBossCrystal: 'Crystal creatures',
+    settingEnemiesWorldBossKeeper: 'Keeper',
+    settingEnemiesWorldBossMorgana: 'Morgana',
+    settingEnemiesWorldBossUndead: 'Undead',
+    settingUiEnemiesWorldBossesOpen: 'World Bosses',
     settingDebugEnemiesUnidentified: 'Show unidentified enemies',
     settingDebugPlayersIds: 'Show Player IDs',
     settingDungeonsLairSolo: 'Solo lair',
@@ -74,6 +79,10 @@ const TOOLTIPS = {
     settingDungeonsLairSolo: 'Solo boss lair portals, opened from a Lair Map in a monster camp.',
     settingDungeonsLairGroup: 'Group boss lair portals, opened from a Lair Map in a monster camp.',
     settingEnemiesEvent: NOT_DETECTED,
+    settingEnemiesWorldBossCrystal: 'Crystal Spider, Crystal Cobra and Crystal Beetle.',
+    settingEnemiesWorldBossKeeper: 'Earthmother, Seer and the event Keeper bosses.',
+    settingEnemiesWorldBossMorgana: 'Demon Prince and Knight.',
+    settingEnemiesWorldBossUndead: 'General and Harvester.',
     settingDebugEnemiesUnidentified: 'Shows enemies missing from mob data, usually new post-update mobs. Type filters skip them.',
     settingDebugResourcesTypeId: 'Draws the internal type ID on resource nodes and living resources (debug).',
     settingDebugResourcesDbName: 'Shows the DB name mapped from the wire type ID (debug, for offset verification).',
@@ -87,7 +96,7 @@ const TOOLTIPS = {
 
 const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowMounted',
     'settingEnemiesNormal', 'settingEnemiesMiniBoss',
-    'settingEnemiesBoss', 'settingEnemiesAvalonianDrones', 'settingEnemiesMistsCrystalSpider', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver',
+    'settingEnemiesBoss', 'settingEnemiesAvalonianDrones', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver',
     'settingEnemiesMistsGriffin', 'settingResourcesFishing', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
     'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo', 'settingMistsWispCages', 'settingMistsWisps',
     'settingMistsKnightfallAbbey', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingLogToConsole', 'settingDebugPlayersIds'];
@@ -353,6 +362,36 @@ describe('enemies page', () => {
         expect(template).not.toContain('settingAllEnemies');
         expect(template).not.toContain('collapse-debug');
     });
+
+    function sectionOf(key) {
+        return root.querySelector(`[data-setting="${key}"]`).closest('.collapse');
+    }
+
+    function tileKeys(section) {
+        return [...section.querySelectorAll('.collapse-content input[data-setting]')].map(el => el.dataset.setting);
+    }
+
+    test('@verified 2026-12-13: World Bosses sits right after Mists Bosses, under a crown icon and without a badge', () => {
+        const worldBosses = sectionOf('settingUiEnemiesWorldBossesOpen');
+        expect(sectionOf('settingUiEnemiesMistsOpen').nextElementSibling).toBe(worldBosses);
+        expect(worldBosses.querySelector('.collapse-title > i[data-lucide]').dataset.lucide).toBe('crown');
+        expect(worldBosses.querySelector('.badge')).toBeNull();
+    });
+
+    test('@verified 2026-12-13: World Bosses holds one tile with a dot per family', () => {
+        const worldBosses = sectionOf('settingUiEnemiesWorldBossesOpen');
+        expect(tileKeys(worldBosses)).toEqual(['settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper',
+            'settingEnemiesWorldBossMorgana', 'settingEnemiesWorldBossUndead']);
+        for (const el of worldBosses.querySelectorAll('.collapse-content input[data-setting]')) {
+            expect(el.parentElement.querySelector(':scope > span.rounded-full'), el.dataset.setting).not.toBeNull();
+        }
+    });
+
+    test('@verified 2026-12-13: Mists Bosses lists Fairy Dragon, Veil Weaver and Griffin, and no Crystal Spider tile is left', () => {
+        expect(tileKeys(sectionOf('settingUiEnemiesMistsOpen'))).toEqual(['settingEnemiesMistsFairyDragon',
+            'settingEnemiesMistsVeilWeaver', 'settingEnemiesMistsGriffin']);
+        expect(template).not.toContain('CrystalSpider');
+    });
 });
 
 describe('collapsible settings sections', () => {
@@ -503,8 +542,10 @@ describe('settings control tile contract', () => {
             'settingDebugEnemiesCategoryBadge', 'settingDebugResourcesTypeId', 'settingDebugResourcesDbName', 'settingDebugPlayersIds',
             'settingDebugMistsWispIds', 'settingDebugWsCoalescing', 'settingDebugPcapRecording', 'settingDebugBackendLogs'],
         checkbox: ['settingPlayersPassive', 'settingPlayersFaction', 'settingPlayersHostile', 'settingEnemiesNormal',
-            'settingEnemiesChampion', 'settingEnemiesMiniBoss', 'settingEnemiesBoss', 'settingEnemiesMistsCrystalSpider',
+            'settingEnemiesChampion', 'settingEnemiesMiniBoss', 'settingEnemiesBoss',
             'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver', 'settingEnemiesMistsGriffin',
+            'settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper', 'settingEnemiesWorldBossMorgana',
+            'settingEnemiesWorldBossUndead',
             'settingEnemiesAvalonianDrones', 'settingEnemiesEvent', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
             'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo', 'settingDungeonsSolo', 'settingDungeonsGroup',
             'settingDungeonsCorrupted', 'settingDungeonsHellgate', 'settingDungeonsLairSolo', 'settingDungeonsLairGroup',

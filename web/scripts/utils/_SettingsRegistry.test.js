@@ -47,10 +47,13 @@ const TABLE = [
     ['settingBossEnemy', 'settingEnemiesBoss', 'product'],
     ['settingShowMinimumHealthEnemies', 'settingEnemiesMinHealthFilter', 'rename'],
     ['settingTextMinimumHealthEnemies', 'settingEnemiesMinHealth', 'rename'],
-    ['settingBossCrystalSpider', 'settingEnemiesMistsCrystalSpider', 'product'],
     ['settingBossFairyDragon', 'settingEnemiesMistsFairyDragon', 'product'],
     ['settingBossVeilWeaver', 'settingEnemiesMistsVeilWeaver', 'product'],
     ['settingBossGriffin', 'settingEnemiesMistsGriffin', 'product'],
+    ['settingEnemiesMistsCrystalSpider', 'settingEnemiesWorldBossCrystal', 'rename'],
+    [null, 'settingEnemiesWorldBossKeeper', 'new'],
+    [null, 'settingEnemiesWorldBossMorgana', 'new'],
+    [null, 'settingEnemiesWorldBossUndead', 'new'],
     ['settingAvaloneDrones', 'settingEnemiesAvalonianDrones', 'rename'],
     ['settingShowEventEnemies', 'settingEnemiesEvent', 'rename'],
     ['settingEnemiesHealthBar', 'settingEnemiesShowHealthBars', 'rename'],
@@ -128,6 +131,7 @@ const TABLE = [
     [null, 'settingUiIgnoreListIgnoredNamesOpen', 'new'],
     ['collapse-classic', 'settingUiEnemiesClassicOpen', 'rename'],
     ['collapse-mists', 'settingUiEnemiesMistsOpen', 'rename'],
+    [null, 'settingUiEnemiesWorldBossesOpen', 'new'],
     ['collapse-other', 'settingUiEnemiesOtherOpen', 'rename'],
     [null, 'settingUiEnemiesDisplayOpen', 'new'],
     ['collapse-debug', null, 'remove'],
@@ -157,7 +161,7 @@ describe('SettingsRegistry', () => {
         expect(SETTINGS.some(e => e.key === 'settingSchemaVersion')).toBe(false);
     });
 
-    test('MIGRATION_ROWS maps the 136 rows of the registry table with their class', () => {
+    test('@verified 2026-12-25: MIGRATION_ROWS maps the 141 rows of the registry table with their class', () => {
         expect(MIGRATION_ROWS).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
     });
 
@@ -193,8 +197,9 @@ describe('SettingsRegistry', () => {
             settingIgnoreList: [],
             settingEnemiesNormal: false, settingEnemiesChampion: true, settingEnemiesMiniBoss: true,
             settingEnemiesBoss: true, settingEnemiesMinHealthFilter: false, settingEnemiesMinHealth: 2100,
-            settingEnemiesMistsCrystalSpider: true, settingEnemiesMistsFairyDragon: true,
-            settingEnemiesMistsVeilWeaver: true, settingEnemiesMistsGriffin: true,
+            settingEnemiesMistsFairyDragon: true, settingEnemiesMistsVeilWeaver: true, settingEnemiesMistsGriffin: true,
+            settingEnemiesWorldBossCrystal: true, settingEnemiesWorldBossKeeper: true, settingEnemiesWorldBossMorgana: true,
+            settingEnemiesWorldBossUndead: true,
             settingEnemiesAvalonianDrones: false, settingEnemiesEvent: false, settingEnemiesShowHealthBars: false,
             settingDebugEnemiesUnidentified: false, settingDebugEnemiesTypeId: false, settingDebugEnemiesTier: false,
             settingDebugEnemiesName: false, settingDebugEnemiesCategoryBadge: false,
@@ -218,7 +223,7 @@ describe('SettingsRegistry', () => {
             settingUiPlayersTypesOpen: true, settingUiPlayersLimitsOpen: true,
             settingUiChestsRaritiesOpen: true, settingUiChestsMistsOpen: true, settingUiChestsDungeonsOpen: true,
             settingUiIgnoreListAddNameOpen: true, settingUiIgnoreListIgnoredNamesOpen: true,
-            settingUiEnemiesClassicOpen: true, settingUiEnemiesMistsOpen: true,
+            settingUiEnemiesClassicOpen: true, settingUiEnemiesMistsOpen: true, settingUiEnemiesWorldBossesOpen: true,
             settingUiEnemiesOtherOpen: false, settingUiEnemiesDisplayOpen: true,
             settingUiResourcesFiberOpen: true, settingUiResourcesHideOpen: false,
             settingUiResourcesWoodOpen: false, settingUiResourcesOreOpen: false, settingUiResourcesRockOpen: false,
@@ -333,6 +338,9 @@ describe('SettingsRegistry control location', () => {
         ['settingUiIgnoreListAddNameOpen', 'Ignore List', 'Add name'],
         ['settingUiIgnoreListIgnoredNamesOpen', 'Ignore List', 'Ignored names'],
         ['settingEnemiesMistsGriffin', 'Enemies', 'Mists bosses'],
+        ['settingEnemiesWorldBossCrystal', 'Enemies', 'World bosses'],
+        ['settingEnemiesWorldBossUndead', 'Enemies', 'World bosses'],
+        ['settingUiEnemiesWorldBossesOpen', 'Enemies', 'World bosses'],
         ['settingEnemiesEvent', 'Enemies', 'Other'],
         ['settingUiEnemiesClassicOpen', 'Enemies', 'Classic'],
         ['settingUiEnemiesDisplayOpen', 'Enemies', 'Display'],
@@ -358,9 +366,9 @@ describe('SettingsRegistry control location', () => {
         expect(registryEntry(key)).toMatchObject({page, section});
     });
 
-    test('enemy filter keys are the 10 bools of Enemies Classic, Mists bosses and Other', () => {
+    test('@verified 2026-12-13: enemy filter keys are the 13 bools of Enemies Classic, Mists bosses, World bosses and Other', () => {
         const keys = SETTINGS
-            .filter(entry => entry.page === 'Enemies' && ['Classic', 'Mists bosses', 'Other'].includes(entry.section))
+            .filter(entry => entry.page === 'Enemies' && ['Classic', 'Mists bosses', 'World bosses', 'Other'].includes(entry.section))
             .filter(entry => entry.type === 'bool' && entry.scope === 'setting' && entry.key !== 'settingEnemiesMinHealthFilter')
             .map(entry => entry.key)
             .sort();
@@ -371,11 +379,14 @@ describe('SettingsRegistry control location', () => {
             'settingEnemiesChampion',
             'settingEnemiesEvent',
             'settingEnemiesMiniBoss',
-            'settingEnemiesMistsCrystalSpider',
             'settingEnemiesMistsFairyDragon',
             'settingEnemiesMistsGriffin',
             'settingEnemiesMistsVeilWeaver',
             'settingEnemiesNormal',
+            'settingEnemiesWorldBossCrystal',
+            'settingEnemiesWorldBossKeeper',
+            'settingEnemiesWorldBossMorgana',
+            'settingEnemiesWorldBossUndead',
         ]);
     });
 });

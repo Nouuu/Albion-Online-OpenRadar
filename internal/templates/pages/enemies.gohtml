@@ -86,12 +86,6 @@
         <div class="collapse-content">
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 pt-2">
                 <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesMistsCrystalSpider" aria-labelledby="label-settingEnemiesMistsCrystalSpider" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
-                    <span id="label-settingEnemiesMistsCrystalSpider" data-setting-label="settingEnemiesMistsCrystalSpider" class="text-base-content/80 text-xs group-hover:text-base-content">Crystal Spider</span>
-                </label>
-
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
                     <input type="checkbox" data-setting="settingEnemiesMistsFairyDragon" aria-labelledby="label-settingEnemiesMistsFairyDragon" class="checkbox checkbox-primary checkbox-xs">
                     <span class="w-3 h-3 rounded-full bg-tier-4"></span>
                     <span id="label-settingEnemiesMistsFairyDragon" data-setting-label="settingEnemiesMistsFairyDragon" class="text-base-content/80 text-xs group-hover:text-base-content">Fairy Dragon</span>
@@ -107,6 +101,53 @@
                     <input type="checkbox" data-setting="settingEnemiesMistsGriffin" aria-labelledby="label-settingEnemiesMistsGriffin" class="checkbox checkbox-primary checkbox-xs">
                     <span class="w-3 h-3 rounded-full bg-tier-4"></span>
                     <span id="label-settingEnemiesMistsGriffin" data-setting-label="settingEnemiesMistsGriffin" class="text-base-content/80 text-xs group-hover:text-base-content">Griffin</span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="collapse collapse-arrow bg-base-200 rounded-xl">
+        <input type="checkbox" data-setting="settingUiEnemiesWorldBossesOpen" aria-labelledby="label-settingUiEnemiesWorldBossesOpen"/>
+        <div class="collapse-title text-xl font-semibold flex flex-wrap items-center gap-2">
+            <i data-lucide="crown" class="w-5 h-5"></i>
+            <span id="label-settingUiEnemiesWorldBossesOpen" data-setting-label="settingUiEnemiesWorldBossesOpen">World Bosses</span>
+        </div>
+        <div class="collapse-content">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 pt-2">
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
+                    <input type="checkbox" data-setting="settingEnemiesWorldBossCrystal" aria-labelledby="label-settingEnemiesWorldBossCrystal" class="checkbox checkbox-primary checkbox-xs">
+                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
+                    <span id="label-settingEnemiesWorldBossCrystal" data-setting-label="settingEnemiesWorldBossCrystal" class="text-base-content/80 text-xs group-hover:text-base-content">Crystal creatures</span>
+                    <div class="tooltip" data-setting-tip="settingEnemiesWorldBossCrystal" data-tip="Crystal Spider, Crystal Cobra and Crystal Beetle.">
+                        <span tabindex="0" role="img" aria-label="Crystal Spider, Crystal Cobra and Crystal Beetle." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
+                    </div>
+                </label>
+
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
+                    <input type="checkbox" data-setting="settingEnemiesWorldBossKeeper" aria-labelledby="label-settingEnemiesWorldBossKeeper" class="checkbox checkbox-primary checkbox-xs">
+                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
+                    <span id="label-settingEnemiesWorldBossKeeper" data-setting-label="settingEnemiesWorldBossKeeper" class="text-base-content/80 text-xs group-hover:text-base-content">Keeper</span>
+                    <div class="tooltip" data-setting-tip="settingEnemiesWorldBossKeeper" data-tip="Earthmother, Seer and the event Keeper bosses.">
+                        <span tabindex="0" role="img" aria-label="Earthmother, Seer and the event Keeper bosses." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
+                    </div>
+                </label>
+
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
+                    <input type="checkbox" data-setting="settingEnemiesWorldBossMorgana" aria-labelledby="label-settingEnemiesWorldBossMorgana" class="checkbox checkbox-primary checkbox-xs">
+                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
+                    <span id="label-settingEnemiesWorldBossMorgana" data-setting-label="settingEnemiesWorldBossMorgana" class="text-base-content/80 text-xs group-hover:text-base-content">Morgana</span>
+                    <div class="tooltip" data-setting-tip="settingEnemiesWorldBossMorgana" data-tip="Demon Prince and Knight.">
+                        <span tabindex="0" role="img" aria-label="Demon Prince and Knight." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
+                    </div>
+                </label>
+
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
+                    <input type="checkbox" data-setting="settingEnemiesWorldBossUndead" aria-labelledby="label-settingEnemiesWorldBossUndead" class="checkbox checkbox-primary checkbox-xs">
+                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
+                    <span id="label-settingEnemiesWorldBossUndead" data-setting-label="settingEnemiesWorldBossUndead" class="text-base-content/80 text-xs group-hover:text-base-content">Undead</span>
+                    <div class="tooltip" data-setting-tip="settingEnemiesWorldBossUndead" data-tip="General and Harvester.">
+                        <span tabindex="0" role="img" aria-label="General and Harvester." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
+                    </div>
                 </label>
             </div>
         </div>

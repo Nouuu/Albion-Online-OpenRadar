@@ -567,18 +567,21 @@ describe('applyEnemyPreset', () => {
         'settingEnemiesChampion',
         'settingEnemiesEvent',
         'settingEnemiesMiniBoss',
-        'settingEnemiesMistsCrystalSpider',
         'settingEnemiesMistsFairyDragon',
         'settingEnemiesMistsGriffin',
         'settingEnemiesMistsVeilWeaver',
         'settingEnemiesNormal',
+        'settingEnemiesWorldBossCrystal',
+        'settingEnemiesWorldBossKeeper',
+        'settingEnemiesWorldBossMorgana',
+        'settingEnemiesWorldBossUndead',
     ];
 
     function storedKeys() {
         return Object.keys(localStorage).filter(key => key !== 'settingSchemaVersion').sort();
     }
 
-    test.each([['all', 'true'], ['clear', 'false']])('%s writes %s to exactly the 10 enemy filter keys', (name, stored) => {
+    test.each([['all', 'true'], ['clear', 'false']])('@verified 2026-12-13: %s writes %s to exactly the 13 enemy filter keys', (name, stored) => {
         const sync = newSync();
 
         applyEnemyPreset(name, sync);
@@ -747,7 +750,7 @@ describe('enemies page', () => {
         root.querySelector(`[data-enemy-preset="${name}"]`).click();
 
         for (const key of ['settingEnemiesNormal', 'settingEnemiesChampion', 'settingEnemiesBoss', 'settingEnemiesMistsGriffin',
-            'settingEnemiesAvalonianDrones', 'settingEnemiesEvent']) {
+            'settingEnemiesWorldBossKeeper', 'settingEnemiesAvalonianDrones', 'settingEnemiesEvent']) {
             expect(sync.getBool(key)).toBe(value);
             expect(root.querySelector(`[data-setting="${key}"]`).checked).toBe(value);
         }
