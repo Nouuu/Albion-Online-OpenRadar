@@ -638,6 +638,7 @@ describe('MobsDrawing world bosses', () => {
         drawing.invalidate(ctx, mobsHandler.getMobList(), []);
 
         expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
+        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
     test('@verified 2026-12-13: synthetic: turning the crystal family off keeps a Keeper world boss drawn', async () => {
@@ -668,8 +669,39 @@ describe('MobsDrawing world bosses', () => {
         expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(mobsHandler.getMobList().length);
     });
 
-    test('@verified 2026-12-13: synthetic: getEnemyColor gives the WorldBoss type the Boss red', () => {
-        expect(drawing.getEnemyColor(EnemyType.WorldBoss)).toBe(drawing.getEnemyColor(EnemyType.Boss));
-        expect(drawing.getEnemyColor(EnemyType.WorldBoss)).toBe('#FF0000');
+    function overlayCalls(key, color) {
+        settingsSync.getBool.mockImplementation(k => k === key || k.startsWith('settingEnemiesWorldBoss'));
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+        return drawing.drawTextItems.mock.calls.filter(c => c[5] === color);
+    }
+
+    test('@verified 2026-12-13: pcap-derived: the Tier debug overlay is drawn under every world boss that has a tier', async () => {
+        await spawnFixtures();
+        const tiered = mobsHandler.getMobList().filter(m => m.type === EnemyType.WorldBoss && m.tier > 0);
+        expect(tiered.length).toBeGreaterThan(0);
+
+        const calls = overlayCalls('settingDebugEnemiesTier', '#FFD700');
+
+        expect(calls.map(c => c[2])).toEqual(tiered.map(m => `T${m.tier}`));
+    });
+
+    test('@verified 2026-12-13: pcap-derived: the Name debug overlay is drawn under every world boss that has a name', async () => {
+        await spawnFixtures();
+        const named = mobsHandler.getMobList().filter(m => m.type === EnemyType.WorldBoss && m.name);
+        expect(named.length).toBeGreaterThan(0);
+
+        const calls = overlayCalls('settingDebugEnemiesName', '#FFFFFF');
+
+        expect(calls).toHaveLength(named.length);
+    });
+
+    test('@verified 2026-12-13: pcap-derived: the Category Badge debug overlay is drawn under every world boss that has a category', async () => {
+        await spawnFixtures();
+        const categorised = mobsHandler.getMobList().filter(m => m.type === EnemyType.WorldBoss && m.category);
+        expect(categorised.length).toBeGreaterThan(0);
+
+        const calls = overlayCalls('settingDebugEnemiesCategoryBadge', '#FF69B4');
+
+        expect(calls).toHaveLength(categorised.length);
     });
 });

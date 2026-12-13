@@ -192,7 +192,7 @@ export class MobsDrawing extends DrawingUtils
 
             // Display Tier (for hostile mobs only, not living resources)
             if (settingsSync.getBool("settingDebugEnemiesTier") && mobOne.tier > 0 &&
-                mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.Events) {
+                mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.WorldBoss) {
                 const tierText = `T${mobOne.tier}`;
                 ctx.font = `${fontSize10} ${this.fontFamily}`;
                 const tierWidth = ctx.measureText(tierText).width;
@@ -202,7 +202,7 @@ export class MobsDrawing extends DrawingUtils
 
             // Display Name (localized if available, fallback to technical name)
             if (settingsSync.getBool("settingDebugEnemiesName") && mobOne.name &&
-                mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.Events) {
+                mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.WorldBoss) {
                 // Try to get localized name first
                 let displayName = null;
                 if (mobOne.namelocatag && window.localizationDatabase) {
@@ -227,7 +227,7 @@ export class MobsDrawing extends DrawingUtils
 
             // Display Category Badge
             if (settingsSync.getBool("settingDebugEnemiesCategoryBadge") && mobOne.category &&
-                mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.Events) {
+                mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.WorldBoss) {
                 // Format category for display (uppercase, short)
                 let badgeText = mobOne.category.toUpperCase();
                 // Use abbreviated versions for common categories
@@ -265,8 +265,7 @@ export class MobsDrawing extends DrawingUtils
             Boss: 6,            // Boss - Red
             Drone: 7,           // Drone - Cyan
             MistBoss: 8,        // MistBoss - Pink
-            Events: 9,          // Events - White
-            WorldBoss: 10
+            Events: 9           // Events - White
         };
 
         switch (enemyType) {
@@ -277,7 +276,6 @@ export class MobsDrawing extends DrawingUtils
             case EnemyType.MiniBoss:        // MiniBoss
                 return "#FF8C00"; // Orange 🟠
             case EnemyType.Boss:            // Boss
-            case EnemyType.WorldBoss:
                 return "#FF0000"; // Red 🔴
             case EnemyType.Drone:           // Avalon Drone
                 return "#00FFFF"; // Cyan 🔵
