@@ -631,14 +631,22 @@ describe('MobsDrawing world bosses', () => {
         }
     });
 
-    test('@verified 2026-12-13: pcap-derived: turning the crystal family off hides crystal creatures only', async () => {
+    test('@verified 2026-12-13: pcap-derived: turning the crystal family off hides every crystal creature', async () => {
+        await spawnFixtures();
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges' && key !== 'settingEnemiesWorldBossCrystal');
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-13: synthetic: turning the crystal family off keeps a Keeper world boss drawn', async () => {
         await spawnFixtures();
         spawnKeeper();
         settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges' && key !== 'settingEnemiesWorldBossCrystal');
 
         drawing.invalidate(ctx, mobsHandler.getMobList(), []);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(1);
         expect(drawnIcons()).toEqual([['KEEPEREARTHMOTHER1', 'Resources']]);
     });
 
@@ -660,7 +668,7 @@ describe('MobsDrawing world bosses', () => {
         expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(mobsHandler.getMobList().length);
     });
 
-    test('@verified 2026-12-13: synthetic: a world boss draws a Boss red circle when no avatar is available', () => {
+    test('@verified 2026-12-13: synthetic: getEnemyColor gives the WorldBoss type the Boss red', () => {
         expect(drawing.getEnemyColor(EnemyType.WorldBoss)).toBe(drawing.getEnemyColor(EnemyType.Boss));
         expect(drawing.getEnemyColor(EnemyType.WorldBoss)).toBe('#FF0000');
     });

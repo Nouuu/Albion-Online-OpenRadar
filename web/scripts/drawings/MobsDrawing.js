@@ -266,7 +266,7 @@ export class MobsDrawing extends DrawingUtils
             Drone: 7,           // Drone - Cyan
             MistBoss: 8,        // MistBoss - Pink
             Events: 9,          // Events - White
-            WorldBoss: 10       // WorldBoss - Red like Boss
+            WorldBoss: 10
         };
 
         switch (enemyType) {
