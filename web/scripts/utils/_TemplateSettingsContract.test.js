@@ -75,7 +75,7 @@ const TOOLTIPS = {
     settingAlertBorder: 'Pulses a red border around the radar while a threat is in range. Ignored names do not count.',
     settingAlertSoundCooldown: 'Minimum delay between two alert sounds. At zero, every alert plays.',
     settingEnemiesChampion: 'Champion mobs, and solo mobs in random dungeons.',
-    settingEnemiesMinHealthFilter: 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists bosses, events and living resources are exempt.',
+    settingEnemiesMinHealthFilter: 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses, events and living resources are exempt.',
     settingDungeonsLairSolo: 'Solo boss lair portals, opened from a Lair Map in a monster camp.',
     settingDungeonsLairGroup: 'Group boss lair portals, opened from a Lair Map in a monster camp.',
     settingEnemiesEvent: NOT_DETECTED,

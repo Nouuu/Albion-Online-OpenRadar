@@ -89,6 +89,14 @@ export class MobsDrawing extends DrawingUtils
                 imageFolder = "Resources";
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
+            else if (mobOne.type == EnemyType.WorldBoss)
+            {
+                if (!mobOne.worldBoss || !settingsSync.getBool(mobOne.worldBoss.setting)) continue;
+
+                imageName = mobOne.worldBoss.icon;
+                imageFolder = "Resources";
+                drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
+            }
             else if (mobOne.type == EnemyType.Events)
             {
                 if (!settingsSync.getBool("settingEnemiesEvent")) continue;
@@ -257,7 +265,8 @@ export class MobsDrawing extends DrawingUtils
             Boss: 6,            // Boss - Red
             Drone: 7,           // Drone - Cyan
             MistBoss: 8,        // MistBoss - Pink
-            Events: 9           // Events - White
+            Events: 9,          // Events - White
+            WorldBoss: 10       // WorldBoss - Red like Boss
         };
 
         switch (enemyType) {
@@ -268,6 +277,7 @@ export class MobsDrawing extends DrawingUtils
             case EnemyType.MiniBoss:        // MiniBoss
                 return "#FF8C00"; // Orange 🟠
             case EnemyType.Boss:            // Boss
+            case EnemyType.WorldBoss:
                 return "#FF0000"; // Red 🔴
             case EnemyType.Drone:           // Avalon Drone
                 return "#00FFFF"; // Cyan 🔵

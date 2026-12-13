@@ -197,7 +197,7 @@ const TEXTS = {
     settingEnemiesChampion: ['Champion', 'Champion mobs, and solo mobs in random dungeons.'],
     settingEnemiesMiniBoss: ['Mini-Boss'],
     settingEnemiesBoss: ['Boss'],
-    settingEnemiesMinHealthFilter: ['Show enemies with minimum HP', 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists bosses, events and living resources are exempt.'],
+    settingEnemiesMinHealthFilter: ['Show enemies with minimum HP', 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses, events and living resources are exempt.'],
     settingEnemiesMinHealth: ['Minimum HP'],
     settingEnemiesMistsFairyDragon: ['Fairy Dragon'],
     settingEnemiesMistsVeilWeaver: ['Veil Weaver'],

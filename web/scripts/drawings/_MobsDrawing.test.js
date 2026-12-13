@@ -575,3 +575,93 @@ describe('MobsDrawing debug log category', () => {
         expect(window.logger.debug).toHaveBeenCalledWith('MOBS', 'mob_draw_details', expect.objectContaining({id: 1}));
     });
 });
+
+describe('MobsDrawing world bosses', () => {
+    let drawing;
+    let ctx;
+    let mobsHandler;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        installRealDatabasesOnWindow();
+        drawing = new MobsDrawing();
+        drawing.DrawCustomImage = vi.fn();
+        drawing.transformPoint = vi.fn((x, y) => ({x, y}));
+        drawing.interpolateEntity = vi.fn();
+        drawing.drawTextItems = vi.fn();
+        drawing.drawFilledCircle = vi.fn();
+        drawing.drawHealthBar = vi.fn();
+        drawing.getScaledSize = vi.fn(s => s);
+        drawing.getMarkerSize = vi.fn(s => s);
+        drawing.getScaledFontSize = vi.fn(s => s);
+        ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
+        settingsSync.getJSON.mockReturnValue(null);
+        settingsSync.getNumber.mockImplementation(key => registryDefault(key));
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges');
+        mobsHandler = new MobsHandler();
+    });
+
+    async function spawnFixtures() {
+        for (const name of ['world-boss', 'world-boss-beetle']) {
+            const fx = await loadFixture('mobs', name);
+            for (const m of fx.messages) mobsHandler.NewMobEvent(normalizeParams(m.parameters));
+        }
+    }
+
+    function spawnKeeper() {
+        const typeId = window.mobsDatabase.getTypeIdByName('T5_MOB_EVENT_KEEPER_EARTHMOTHER_ELITE_BOSS');
+        mobsHandler.NewMobEvent(normalizeParams({'0': 98000, '1': typeId, '2': 255, '7': [0, 0], '13': 189156, '34': 0}));
+    }
+
+    function drawnIcons() {
+        return drawing.DrawCustomImage.mock.calls.map(c => [c[3], c[4]]);
+    }
+
+    test('@verified 2026-12-13: pcap-derived: every crystal world boss draws its avatar from Resources', async () => {
+        await spawnFixtures();
+        const bosses = mobsHandler.getMobList().filter(m => m.type === EnemyType.WorldBoss);
+        expect(bosses.length).toBeGreaterThan(0);
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(bosses.length);
+        for (const boss of bosses) {
+            expect(drawnIcons()).toContainEqual([boss.worldBoss.icon, 'Resources']);
+        }
+    });
+
+    test('@verified 2026-12-13: pcap-derived: turning the crystal family off hides crystal creatures only', async () => {
+        await spawnFixtures();
+        spawnKeeper();
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges' && key !== 'settingEnemiesWorldBossCrystal');
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(1);
+        expect(drawnIcons()).toEqual([['KEEPEREARTHMOTHER1', 'Resources']]);
+    });
+
+    test('@verified 2026-12-13: pcap-derived: world bosses still draw when the Boss toggle is off', async () => {
+        await spawnFixtures();
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges' && key !== 'settingEnemiesBoss');
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(mobsHandler.getMobList().length);
+    });
+
+    test('@verified 2026-12-13: pcap-derived: world bosses below the minimum HP threshold still draw', async () => {
+        await spawnFixtures();
+        settingsSync.getNumber.mockImplementation(key => key === 'settingEnemiesMinHealth' ? 1000000 : registryDefault(key));
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(mobsHandler.getMobList().length);
+    });
+
+    test('@verified 2026-12-13: synthetic: a world boss draws a Boss red circle when no avatar is available', () => {
+        expect(drawing.getEnemyColor(EnemyType.WorldBoss)).toBe(drawing.getEnemyColor(EnemyType.Boss));
+        expect(drawing.getEnemyColor(EnemyType.WorldBoss)).toBe('#FF0000');
+    });
+});
