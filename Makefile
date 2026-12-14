@@ -23,7 +23,7 @@ LDFLAGS := -s -w -X main.Version=$(VERSION) -X main.BuildTime=$(BUILD_TIME)
 
 DIST := dist
 
-.PHONY: help dev run css css-watch vendors test lint lint-fix clean \
+.PHONY: help dev run css css-watch vendors frontend-assets test lint lint-fix clean \
         install-tools assets restore-assets refresh-assets \
         update-ao-data download-icons download-spells download-map \
         refresh-codes gen-codes \
@@ -46,6 +46,7 @@ help: ## Display help
 	@echo ""
 	@echo "Build:"
 	@echo "  assets            Prepare embedded assets (CSS, vendors, gzip data)"
+	@echo "  frontend-assets   Build CSS and copy vendor assets"
 	@echo "  restore-assets    Restore source tree after assets step"
 	@echo "  build-linux       Build Linux binary (native on Linux, Docker elsewhere)"
 	@echo "  build-windows     Build Windows .exe (native on Windows, Docker elsewhere)"
@@ -96,6 +97,10 @@ css-watch: ## Watch and rebuild Tailwind CSS
 vendors: ## Copy vendor libraries
 	npm run vendors
 
+frontend-assets: ## Install deps, build CSS, copy vendors
+	npm ci
+	npm run build
+
 # ============================================================================
 # Quality
 # ============================================================================
@@ -116,9 +121,7 @@ lint-fix: ## Lint and auto-fix
 # Assets (prepares web/ao-bin-dumps/*.gz for go:embed)
 # ============================================================================
 
-assets: ## Install deps, build CSS, copy vendors, gzip embedded data
-	npm ci
-	npm run build
+assets: frontend-assets ## Prepare embedded assets (CSS, vendors, gzip data)
 	npx tsx tools/compress-game-data.ts web/ao-bin-dumps --delete-originals
 
 restore-assets: ## Restore web/ao-bin-dumps/*.json from git, remove *.gz
@@ -170,6 +173,9 @@ $(DIST):
 
 build-linux: | $(DIST) ## Build Linux binary
 ifeq ($(HOST_OS),linux)
+ifneq ($(ASSETS_READY),1)
+build-linux: frontend-assets
+endif
 	CGO_ENABLED=1 GOOS=linux GOARCH=amd64 \
 		go build -ldflags="$(LDFLAGS)" -o $(DIST)/OpenRadar-linux-amd64 ./cmd/radar
 else
@@ -195,7 +201,7 @@ checksums: | $(DIST) ## Generate SHA256 checksums for dist/ contents
 all-in-one: ## Full release artifacts (both binaries + READMEs + checksums)
 	trap '$(MAKE) restore-assets' EXIT; \
 	$(MAKE) assets && \
-	$(MAKE) build-linux && \
+	$(MAKE) build-linux ASSETS_READY=1 && \
 	$(MAKE) build-windows && \
 	$(MAKE) readmes && \
 	$(MAKE) checksums

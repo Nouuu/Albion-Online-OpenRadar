@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -33,9 +34,10 @@ var (
 )
 
 const (
-	serverPort      = 5001
-	shutdownTimeout = 10 * time.Second
-	pcapCaptureDir  = "./logs/captures"
+	serverPort            = 5001
+	mobilePCAPDefaultAddr = ":5057"
+	shutdownTimeout       = 10 * time.Second
+	pcapCaptureDir        = "./logs/captures"
 )
 
 type App struct {
@@ -98,6 +100,7 @@ func runApp(cfg Config) bool {
 	target := bootInterfaces(appDir, cfgPersisted, allIfaces, cfg.ipAddr)
 
 	manager := capture.NewManager(ctx)
+	mobilePCAPAddr := cfg.mobilePCAPAddr
 
 	app, err := newApp(appDir, cfg, ctx, cancel, manager, allIfaces, cfgPersisted.Logging.ServerLogsEnabled)
 	if err != nil {
@@ -108,6 +111,21 @@ func runApp(cfg Config) bool {
 
 	if err := manager.Reconfigure(target); err != nil {
 		logger.PrintWarn("NET", "Some interfaces failed to open: %v", err)
+	}
+	if mobilePCAPAddr != "" {
+		listener, listenErr := net.Listen("tcp", mobilePCAPAddr)
+		if listenErr != nil {
+			logger.PrintWarn("NET", "Android PCAP receiver unavailable on %s: %v", mobilePCAPAddr, listenErr)
+		} else {
+			logger.PrintSuccess("NET", "Android PCAP receiver: %s (TCP)", listener.Addr())
+			app.wg.Go(func() {
+				if err := capture.ServePCAP(ctx, listener, app.handlePacket, func(err error) {
+					logger.PrintWarn("PKT", "%v", err)
+				}); err != nil && ctx.Err() == nil {
+					logger.PrintError("PKT", "Android PCAP receiver stopped: %v", err)
+				}
+			})
+		}
 	}
 
 	if cfgPersisted.Logging.PcapRecording {
@@ -175,9 +193,10 @@ func waitForInterrupt() {
 
 // Config holds command-line configuration
 type Config struct {
-	devMode     bool
-	showVersion bool
-	ipAddr      string
+	devMode        bool
+	showVersion    bool
+	ipAddr         string
+	mobilePCAPAddr string
 }
 
 func parseFlags() Config {
@@ -185,6 +204,7 @@ func parseFlags() Config {
 	flag.BoolVar(&cfg.devMode, "dev", false, "Run in development mode (read files from disk)")
 	flag.BoolVar(&cfg.showVersion, "version", false, "Show version information")
 	flag.StringVar(&cfg.ipAddr, "ip", "", "Capture on the interface holding this IP, this run only (network.json is not written)")
+	flag.StringVar(&cfg.mobilePCAPAddr, "mobile-pcap", mobilePCAPDefaultAddr, "Accept PCAP-over-TCP feeds from Android (empty disables; default :5057)")
 	flag.Parse()
 	return cfg
 }

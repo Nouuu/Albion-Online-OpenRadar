@@ -44,6 +44,19 @@ No client modification, no memory injection, no proxy. Passive listening only.
 
 Interfaces are auto-selected. Change them from **Settings -> Network** in the browser.
 
+### Android
+
+Android traffic can be sent to OpenRadar over the local network using [PCAPdroid](https://github.com/emanuele-f/PCAPdroid):
+
+See the step-by-step [Android setup tutorial](docs/ANDROID_TUTORIAL.md).
+
+1. Connect the phone and PC to the same Wi-Fi network, then start OpenRadar on the PC.
+2. In PCAPdroid, choose **TCP Exporter (pcap-over-ip)** as the dump mode.
+3. Set the destination to the PC's LAN IP and TCP port `5057`, then start capture before launching Albion.
+4. Open the OpenRadar dashboard at `http://localhost:5001` on the PC, or its LAN URL on another device.
+
+OpenRadar reads only Albion UDP traffic on port `5056` from the PCAPdroid stream. The receiver listens on all PC network interfaces by default; restrict TCP port `5057` to your trusted LAN in the host firewall. Use `-mobile-pcap ""` to disable it, or `-mobile-pcap ":<port>"` to choose another listening port. This feed does not decrypt encrypted game traffic and detection remains subject to OpenRadar's protocol limitations.
+
 ### Linux
 
 ```bash
