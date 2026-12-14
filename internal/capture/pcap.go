@@ -21,21 +21,12 @@ import (
 
 var reUnsafeFilename = regexp.MustCompile(`[^A-Za-z0-9_\-]`)
 
-const (
-	AlbionPort  = 5056
-	SnapLen     = 65536
-	Promiscuous = false
-	ReadTimeout = 100 * time.Millisecond
-)
-
 type NetworkInterface struct {
 	Name        string
 	Description string
 	Address     string
 	Device      string
 }
-
-type PacketHandler func(payload []byte)
 
 type Capturer struct {
 	handle    *pcap.Handle

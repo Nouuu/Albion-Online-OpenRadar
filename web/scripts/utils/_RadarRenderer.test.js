@@ -246,6 +246,72 @@ describe('RadarRenderer cluster errors', () => {
     });
 });
 
+describe('RadarRenderer frame scheduling', () => {
+    test('renders immediately when the local player moves while hidden in PiP', () => {
+        const hiddenDescriptor = Object.getOwnPropertyDescriptor(document, 'hidden');
+        const previousPipManager = window.pipManager;
+        Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+
+        try {
+            const renderer = makeRenderer();
+            renderer.isRunning = true;
+            renderer.update = vi.fn();
+            renderer.render = vi.fn();
+            window.pipManager = {isActive: true, onRadarRendered: vi.fn()};
+
+            renderer.setLocalPlayerPosition(12, 34);
+
+            expect(renderer.update).toHaveBeenCalledOnce();
+            expect(renderer.render).toHaveBeenCalledOnce();
+            expect(window.pipManager.onRadarRendered).toHaveBeenCalledOnce();
+        } finally {
+            if (hiddenDescriptor) Object.defineProperty(document, 'hidden', hiddenDescriptor);
+            else delete document.hidden;
+            if (previousPipManager === undefined) delete window.pipManager;
+            else window.pipManager = previousPipManager;
+        }
+    });
+
+    test('renders on a timer while hidden and resumes animation frames when visible', () => {
+        const hiddenDescriptor = Object.getOwnPropertyDescriptor(document, 'hidden');
+        const previousPipManager = window.pipManager;
+        vi.useFakeTimers();
+        vi.stubGlobal('requestAnimationFrame', vi.fn(() => 7));
+        vi.stubGlobal('cancelAnimationFrame', vi.fn());
+        Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+
+        try {
+            const renderer = makeRenderer();
+            renderer.update = vi.fn();
+            renderer.render = vi.fn();
+            window.pipManager = {onRadarRendered: vi.fn()};
+
+            renderer.start();
+            expect(requestAnimationFrame).not.toHaveBeenCalled();
+
+            vi.advanceTimersByTime(250);
+
+            expect(renderer.update).toHaveBeenCalledOnce();
+            expect(renderer.render).toHaveBeenCalledOnce();
+            expect(window.pipManager.onRadarRendered).toHaveBeenCalledOnce();
+
+            Object.defineProperty(document, 'hidden', {configurable: true, value: false});
+            document.dispatchEvent(new Event('visibilitychange'));
+
+            expect(requestAnimationFrame).toHaveBeenCalledOnce();
+            expect(renderer.backgroundTimerId).toBeNull();
+            renderer.stop();
+        } finally {
+            vi.useRealTimers();
+            vi.unstubAllGlobals();
+            if (hiddenDescriptor) Object.defineProperty(document, 'hidden', hiddenDescriptor);
+            else delete document.hidden;
+            if (previousPipManager === undefined) delete window.pipManager;
+            else window.pipManager = previousPipManager;
+        }
+    });
+});
+
 describe('cluster stacks total from the game data yields', () => {
     test('@verified 2026-11-15: synthetic: two real static spawns set to T1 WOOD nodes at charge level 2 through the real handler draw a stacks total of 4', async () => {
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
