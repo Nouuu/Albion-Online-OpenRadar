@@ -20,6 +20,9 @@ export class RadarRenderer {
 
         this.previousTime = performance.now();
         this.animationFrameId = null;
+        this.backgroundTimerId = null;
+        this.isRunning = false;
+        this._onVisibilityChange = () => this.resetFrameScheduler();
 
         this.TARGET_FPS = 30;
         this.FRAME_TIME = 1000 / this.TARGET_FPS;
@@ -45,8 +48,15 @@ export class RadarRenderer {
      * @param {number} y - Player Y coordinate
      */
     setLocalPlayerPosition(x, y) {
+        const positionChanged = this.lpX !== x || this.lpY !== y;
         this.lpX = x;
         this.lpY = y;
+
+        if (positionChanged && this.isRunning && document.hidden && window.pipManager?.isActive) {
+            this.update();
+            this.render();
+            window.pipManager.onRadarRendered();
+        }
     }
 
     /**
@@ -62,7 +72,10 @@ export class RadarRenderer {
      * Start the game loop
      */
     start() {
-        this.animationFrameId = requestAnimationFrame(() => this.gameLoop());
+        if (this.isRunning) return;
+        this.isRunning = true;
+        document.addEventListener('visibilitychange', this._onVisibilityChange);
+        this.scheduleNextFrame();
         window.logger?.info(CATEGORIES.MAP, 'RadarRendererGameLoopStarted', {});
     }
 
@@ -70,20 +83,53 @@ export class RadarRenderer {
      * Stop the game loop and cleanup resources
      */
     stop() {
+        this.isRunning = false;
+        document.removeEventListener('visibilitychange', this._onVisibilityChange);
         if (this.animationFrameId !== null) {
             cancelAnimationFrame(this.animationFrameId);
             this.animationFrameId = null;
             window.logger?.info(CATEGORIES.MAP, 'RadarRendererGameLoopStopped', {});
         }
+        if (this.backgroundTimerId !== null) {
+            clearTimeout(this.backgroundTimerId);
+            this.backgroundTimerId = null;
+        }
 
         this.canvasManager?.destroy();
+    }
+
+    scheduleNextFrame() {
+        if (!this.isRunning) return;
+
+        if (document.hidden) {
+            this.backgroundTimerId = setTimeout(() => {
+                this.backgroundTimerId = null;
+                this.gameLoop();
+            }, 250);
+            return;
+        }
+
+        this.animationFrameId = requestAnimationFrame(() => this.gameLoop());
+    }
+
+    resetFrameScheduler() {
+        if (this.animationFrameId !== null) {
+            cancelAnimationFrame(this.animationFrameId);
+            this.animationFrameId = null;
+        }
+        if (this.backgroundTimerId !== null) {
+            clearTimeout(this.backgroundTimerId);
+            this.backgroundTimerId = null;
+        }
+        this.scheduleNextFrame();
     }
 
     /**
      * Main game loop - runs every frame (throttled to TARGET_FPS)
      */
     gameLoop() {
-        this.animationFrameId = requestAnimationFrame(() => this.gameLoop());
+        this.animationFrameId = null;
+        this.scheduleNextFrame();
 
         const currentTime = performance.now();
 
