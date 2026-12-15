@@ -22,6 +22,7 @@ FROM golang:1.27-bookworm AS builder
 ARG VERSION=dev
 ARG BUILD_TIME=unknown
 ARG NPCAP_SDK_VERSION=1.16
+ARG RELAY_ADDR
 
 WORKDIR /app
 
@@ -53,7 +54,7 @@ ENV CGO_ENABLED=1 \
     CGO_CFLAGS="-I/opt/npcap-sdk/Include" \
     CGO_LDFLAGS="-L/opt/npcap-sdk/Lib/x64 -lwpcap"
 
-RUN go build -ldflags="-s -w -X main.Version=${VERSION} -X main.BuildTime=${BUILD_TIME}" \
+RUN go build -ldflags="-s -w -X main.Version=${VERSION} -X main.BuildTime=${BUILD_TIME} -X main.RelayDefaultAddr=${RELAY_ADDR}" \
     -o /out/OpenRadar-windows-amd64.exe ./cmd/radar
 
 FROM scratch

@@ -19,15 +19,28 @@ GIT_BRANCH := $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknow
 GIT_COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 VERSION ?= $(if $(GIT_TAG),$(patsubst v%,%,$(GIT_TAG)),$(GIT_BRANCH)-$(GIT_COMMIT))
 BUILD_TIME := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
-LDFLAGS := -s -w -X main.Version=$(VERSION) -X main.BuildTime=$(BUILD_TIME)
+
+RELAY ?=
+ifeq ($(RELAY),on)
+  RELAY_ADDR := :5057
+else ifeq ($(RELAY),off)
+  RELAY_ADDR :=
+else ifeq ($(RELAY),)
+  RELAY_ADDR := :5057
+else
+  $(error RELAY must be empty, 'on', or 'off'; got '$(RELAY)')
+endif
+
+LDFLAGS := -s -w -X main.Version=$(VERSION) -X main.BuildTime=$(BUILD_TIME) -X main.RelayDefaultAddr=$(RELAY_ADDR)
 
 DIST := dist
 
 .PHONY: help dev run css css-watch vendors frontend-assets test lint lint-fix clean \
-        install-tools assets restore-assets refresh-assets \
+        install-tools install-mobile-tools assets restore-assets refresh-assets \
         update-ao-data download-icons download-spells download-map \
         refresh-codes gen-codes \
         build-linux build-windows readmes checksums all-in-one \
+        mobile-aar build-apk \
         release release-dry-run
 
 .DEFAULT_GOAL := help
@@ -51,6 +64,9 @@ help: ## Display help
 	@echo "  build-linux       Build Linux binary (native on Linux, Docker elsewhere)"
 	@echo "  build-windows     Build Windows .exe (native on Windows, Docker elsewhere)"
 	@echo "  all-in-one        assets + both binaries + READMEs + checksums + restore"
+	@echo "  mobile-aar        gomobile bind -> android/app/libs/mobilecore.aar (Android SDK+NDK)"
+	@echo "  build-apk         mobile-aar + Gradle assembleDebug (RELEASE=1 for release)"
+	@echo "                    -> dist/OpenRadar-android-$(VERSION).apk"
 	@echo ""
 	@echo "Assets refresh (committed to repo):"
 	@echo "  update-ao-data    Update Albion Online data JSON files"
@@ -180,7 +196,7 @@ endif
 		go build -ldflags="$(LDFLAGS)" -o $(DIST)/OpenRadar-linux-amd64 ./cmd/radar
 else
 	docker build -f Dockerfile.linux -o $(DIST)/ \
-		--build-arg VERSION=$(VERSION) --build-arg BUILD_TIME=$(BUILD_TIME) .
+		--build-arg VERSION=$(VERSION) --build-arg BUILD_TIME=$(BUILD_TIME) --build-arg RELAY_ADDR=$(RELAY_ADDR) .
 endif
 
 build-windows: | $(DIST) ## Build Windows .exe
@@ -189,7 +205,7 @@ ifneq (,$(findstring mingw,$(HOST_OS))$(findstring msys,$(HOST_OS)))
 		go build -ldflags="$(LDFLAGS)" -o $(DIST)/OpenRadar-windows-amd64.exe ./cmd/radar
 else
 	docker build -f Dockerfile.windows -o $(DIST)/ \
-		--build-arg VERSION=$(VERSION) --build-arg BUILD_TIME=$(BUILD_TIME) .
+		--build-arg VERSION=$(VERSION) --build-arg BUILD_TIME=$(BUILD_TIME) --build-arg RELAY_ADDR=$(RELAY_ADDR) .
 endif
 
 readmes: | $(DIST) ## Generate platform-specific README files
@@ -197,6 +213,34 @@ readmes: | $(DIST) ## Generate platform-specific README files
 
 checksums: | $(DIST) ## Generate SHA256 checksums for dist/ contents
 	cd $(DIST) && sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe README-linux.txt README-windows.txt > checksums-sha256.txt
+
+MOBILECORE_PKG := github.com/nospy/albion-openradar/mobilecore
+
+mobile-aar: | $(DIST) ## gomobile bind the Go core into android/app/libs/mobilecore.aar
+	trap '$(MAKE) restore-assets' EXIT; \
+	$(MAKE) assets && \
+	mkdir -p android/app/libs && \
+	export PATH="$$HOME/go/bin:$$PATH"; \
+	command -v gomobile >/dev/null || { echo "gomobile not found: run 'make install-mobile-tools'"; exit 1; }; \
+	{ [ -n "$${ANDROID_HOME:-}" ] || [ -n "$${ANDROID_SDK_ROOT:-}" ]; } || { \
+		echo "Set ANDROID_HOME (Android SDK dir containing platforms;android-35 + an NDK)"; exit 1; }; \
+	gomobile bind -target=android/arm64,android/arm,android/amd64 -androidapi 26 \
+		-ldflags "-s -w -X $(MOBILECORE_PKG).Version=$(VERSION) -X $(MOBILECORE_PKG).BuildTime=$(BUILD_TIME) -X $(MOBILECORE_PKG).RelayDefaultAddr=$(RELAY_ADDR)" \
+		-o android/app/libs/mobilecore.aar ./mobilecore
+	@echo ""
+	@echo "AAR built: android/app/libs/mobilecore.aar"
+
+build-apk: mobile-aar | $(DIST) ## Build installable APK into dist/ (RELEASE=1 for release build)
+ifeq ($(RELEASE),1)
+	cd android && ./gradlew assembleRelease -Popenradar.versionName=$(VERSION)
+	cp android/app/build/outputs/apk/release/app-release.apk $(DIST)/OpenRadar-android-$(VERSION).apk
+else
+	cd android && ./gradlew assembleDebug -Popenradar.versionName=$(VERSION)
+	cp android/app/build/outputs/apk/debug/app-debug.apk $(DIST)/OpenRadar-android-$(VERSION).apk
+endif
+	@echo ""
+	@echo "APK built: $(DIST)/OpenRadar-android-$(VERSION).apk"
+	@ls -lh $(DIST)/OpenRadar-android-$(VERSION).apk
 
 all-in-one: ## Full release artifacts (both binaries + READMEs + checksums)
 	trap '$(MAKE) restore-assets' EXIT; \
@@ -246,8 +290,14 @@ endif
 # ============================================================================
 
 clean: ## Remove build artifacts
-	rm -rf $(DIST) tmp
-	rm -f web/ao-bin-dumps/*.gz
+	rm -rf $(DIST) tmp android/app/build android/.gradle
+	rm -f web/ao-bin-dumps/*.gz android/app/libs/*.aar
+
+install-mobile-tools: ## Install gomobile/gobind (Android SDK + NDK still required)
+	go install golang.org/x/mobile/cmd/gomobile@latest
+	go install golang.org/x/mobile/cmd/gobind@latest
+	go get -tool golang.org/x/mobile/cmd/gobind@latest
+	gomobile init
 
 install-tools: ## Install air, golangci-lint, git-cliff
 	go install github.com/air-verse/air@latest

@@ -17,6 +17,7 @@ FROM golang:1.27-bookworm AS builder
 # Build arguments for version injection
 ARG VERSION=dev
 ARG BUILD_TIME=unknown
+ARG RELAY_ADDR
 
 WORKDIR /app
 
@@ -35,7 +36,7 @@ COPY --from=frontend /app/web/styles/tailwind.css ./web/styles/tailwind.css
 COPY --from=frontend /app/web/styles/fonts ./web/styles/fonts
 COPY --from=frontend /app/web/scripts/vendors ./web/scripts/vendors
 RUN CGO_ENABLED=1 GOOS=linux GOARCH=amd64 \
-    go build -ldflags="-s -w -X main.Version=${VERSION} -X main.BuildTime=${BUILD_TIME}" \
+    go build -ldflags="-s -w -X main.Version=${VERSION} -X main.BuildTime=${BUILD_TIME} -X main.RelayDefaultAddr=${RELAY_ADDR}" \
     -o /out/OpenRadar-linux-amd64 ./cmd/radar
 
 # Export binary only
