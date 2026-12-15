@@ -110,7 +110,7 @@ raises a visible warning rather than a silent debug log.
 | `web/scripts/handlers/PlayersHandler.js` | detection, ignore list, alert gate, state |
 | `web/scripts/core/PlayerListRenderer.js` | player cards, badges, gear and spell icons |
 | `web/scripts/drawings/PlayersDrawing.js` | interpolation only, `invalidate` is a no-op |
-| `web/scripts/utils/AlertSound.js` | asks the Go process to play the threat sound |
+| `web/scripts/utils/AlertSound.js` | asks the Go process to play the threat sound (plays locally in the Android WebView, where the Go player is a stub) |
 | `internal/audio/player.go` | native playback, one sound at a time |
 | `internal/templates/pages/players.gohtml` | settings UI |
 | `internal/templates/pages/ignorelist.gohtml` | ignore list management |

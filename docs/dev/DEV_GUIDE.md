@@ -75,7 +75,7 @@ WS     WebSocket: ws://localhost:5001/ws
 
 The frontend builds the WebSocket URL from `window.location`, so a phone or second laptop loading `http://<server-ip>:5001` gets a working radar without configuration. Network interfaces, backend logs and pcap recording can only be changed from the PC running the radar. Another device can open Settings, but those controls are disabled.
 
-The threat alert sound plays on the machine running the radar, never on the machine showing the page. `POST /api/alert/play` hands a file name and a volume to the Go process, which owns the audio device. A LAN visitor sees the preview button work and hears nothing locally. This is deliberate: a browser tab that is not in front cannot be relied on to make a sound, and the player watching the game is on the capture host.
+The threat alert sound plays on the machine running the radar, never on the machine showing the page. `POST /api/alert/play` hands a file name and a volume to the Go process, which owns the audio device. A LAN visitor sees the preview button work and hears nothing locally. This is deliberate: a browser tab that is not in front cannot be relied on to make a sound, and the player watching the game is on the capture host. The one exception is the Android single APK: there the Go player is a stub (`internal/audio/player_android.go`) and the WebView runs on the same phone as the loopback-only server, so `AlertSound.js` detects the injected `window.OpenRadarNative` bridge and plays `/sounds/<file>` locally instead of POSTing to the backend.
 
 ## Build system
 

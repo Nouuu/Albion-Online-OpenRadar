@@ -203,6 +203,10 @@ func (s *HTTPServer) setupRoutes() {
 	s.mux.Handle("/images/Items/", s.fsHandlerWithFallback("/images/Items/", s.images, "Items", "_default.webp"))
 	s.mux.Handle("/images/Spells/", s.fsHandlerWithFallback("/images/Spells/", s.images, "Spells", "_default.webp"))
 	s.mux.Handle("/images/", s.fsHandler("/images/", s.images))
+	// Alert sounds: the backend plays them on desktop, but on Android the
+	// player is a stub (player_android.go) and the WebView — same phone as
+	// the server, loopback only — plays them itself (see AlertSound.js).
+	s.mux.Handle("/sounds/", s.fsHandler("/sounds/", s.sounds))
 	s.mux.Handle("/scripts/", s.gzipFSHandlerDirect("/scripts/", s.scripts))
 	s.mux.Handle("/styles/", s.gzipFSHandlerDirect("/styles/", s.styles))
 

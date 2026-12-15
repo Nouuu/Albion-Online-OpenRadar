@@ -4,9 +4,19 @@ import {DEFAULT_SOUND, findSound} from './AlertSoundCatalog.js';
 
 const UNAVAILABLE_MESSAGE = 'Threat sound unavailable. The machine running the radar could not play it.';
 
+/* The Android shell injects this bridge (window.OpenRadarNative, the same
+ * detection as FullscreenButton.js). There the Go audio player is a stub
+ * that always refuses, and the WebView runs on the same phone as the
+ * loopback-only server, so alerts play locally from /sounds/ instead of
+ * being POSTed to a backend that can never play them. */
+function isNativeWebView() {
+    return typeof window.OpenRadarNative?.toggleFullscreen === 'function';
+}
+
 export class AlertSound {
     constructor() {
         this.reported = false;
+        this.current = null;
     }
 
     async play() {
@@ -28,6 +38,7 @@ export class AlertSound {
 
     async emit(volume) {
         const file = this.resolve().file;
+        if (isNativeWebView()) return this.playLocally(file, volume);
         try {
             const {ok, status} = await fetch('/api/alert/play', {
                 method: 'POST',
@@ -35,6 +46,20 @@ export class AlertSound {
                 body: JSON.stringify({file, volume}),
             });
             if (!ok) return this.report(`alert play refused with HTTP ${status}`, status);
+            window.logger?.debug(CATEGORIES.PLAYERS, 'ThreatSoundPlayed', {file, volume});
+        } catch (err) {
+            this.report(err?.message);
+        }
+    }
+
+    async playLocally(file, volume) {
+        try {
+            // Fresh element per alert: reusing one drifts silent over long
+            // sessions, one per detection never does.
+            const audio = new Audio(`/sounds/${file}`);
+            audio.volume = Math.min(1, Math.max(0, volume));
+            this.current = audio;
+            await audio.play();
             window.logger?.debug(CATEGORIES.PLAYERS, 'ThreatSoundPlayed', {file, volume});
         } catch (err) {
             this.report(err?.message);
