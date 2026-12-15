@@ -42,13 +42,23 @@ No client modification, no memory injection, no proxy. Passive listening only.
 4. Open **http://localhost:5001**, or the LAN URL from a phone on the same network.
 5. Launch Albion.
 
+Building from source: see [docs/WINDOWS.md](docs/WINDOWS.md) (required materials + steps).
+
 Interfaces are auto-selected. Change them from **Settings -> Network** in the browser.
 
-### Android
+### Android APK (single file)
+
+One installable APK runs the whole radar on the phone itself: the Go server
+(bound here with GoMobile) plus a local Android VPN (`VpnService`) that
+captures the game's UDP 5056 traffic — no PC, no PCAPdroid needed. See
+[docs/ANDROID_SINGLE_APK.md](docs/ANDROID_SINGLE_APK.md) for the required
+materials and build steps (`make build-apk`, needs Android SDK + NDK + gomobile).
+
+### Android Mode Client
 
 Android traffic can be sent to OpenRadar over the local network using [PCAPdroid](https://github.com/emanuele-f/PCAPdroid):
 
-See the step-by-step [Android setup tutorial](docs/ANDROID_TUTORIAL.md).
+See the step-by-step [Android setup tutorial](docs/ANDROID_RELAY.md).
 
 1. Connect the phone and PC to the same Wi-Fi network, then start OpenRadar on the PC.
 2. In PCAPdroid, choose **TCP Exporter (pcap-over-ip)** as the dump mode.
@@ -58,6 +68,8 @@ See the step-by-step [Android setup tutorial](docs/ANDROID_TUTORIAL.md).
 OpenRadar reads only Albion UDP traffic on port `5056` from the PCAPdroid stream. The receiver listens on all PC network interfaces by default; restrict TCP port `5057` to your trusted LAN in the host firewall. Use `-mobile-pcap ""` to disable it, or `-mobile-pcap ":<port>"` to choose another listening port. This feed does not decrypt encrypted game traffic and detection remains subject to OpenRadar's protocol limitations.
 
 ### Linux
+
+Building from source: see [docs/LINUX.md](docs/LINUX.md) (required materials + steps).
 
 ```bash
 # 1. libpcap and ALSA (PulseAudio or PipeWire is used first when present)
@@ -291,14 +303,30 @@ Open bugs and feature requests live in [Issues](https://github.com/Nouuu/Albion-
 
 ## For Developers
 
-| Tool    | Version | Purpose                |
-|---------|---------|------------------------|
-| Go      | 1.27+   | backend                |
-| Npcap   | 1.87+   | Windows packet capture |
-| libpcap | latest  | Linux packet capture   |
-| ALSA    | latest  | Linux alert sound, PulseAudio preferred when running |
-| Node.js | 26+     | asset and data tooling |
-| Docker  | latest  | build for the other OS |
+### Required materials (build)
+
+| Tool | Version | Purpose |
+|------|---------|---------|
+| Go | 1.27+ | Backend toolchain (`go.mod`). |
+| Node.js | 26+ | Web assets (`npm ci`, Tailwind CSS, vendored JS/fonts; run automatically by the Makefile/Docker builds). |
+| GNU Make + bash | current | Build entry point. On Windows use Git Bash. |
+| Git | current | To clone the repository. |
+| Docker | latest | Cross-build the other desktop OS (and reproducible Linux/Windows builds). |
+| libpcap dev + ALSA dev headers | distro latest | **Linux native build only:** `libpcap-dev`, `libasound2-dev` (Debian/Ubuntu). The Docker build installs them. |
+| mingw-w64 GCC + Npcap SDK 1.16 | current / 1.16 | **Windows native build only.** The Docker build (`Dockerfile.windows`) installs/downloads both. Runtime also needs [Npcap](https://npcap.com/) 1.87+ on the gaming PC. |
+| JDK | 17 or 21 | **Android APK only.** Gradle wrapper 8.9 / Android Gradle Plugin 8.7.3 (no JDK 25+). |
+| Android SDK | platform `android-35`, build-tools `35.0.0`, platform-tools | **Android APK only**, via `sdkmanager`. |
+| Android NDK | 26.3.11579264 | **Android APK only:** gomobile links the Go `.so`; ndk-build compiles the zdtun tunnel. |
+| gomobile + gobind | latest | **Android APK only:** `make install-mobile-tools` (once). |
+
+Internet access is needed on the first build for Go modules, npm packages,
+Docker images and Android/Gradle dependencies. Toolchains may be kept anywhere
+on `PATH` — for example extracted or symlinked under `~/tools/` (`go/`,
+`jdk17/`, `gradle/`, `node/`, `android-sdk/`) and exported as
+`ANDROID_HOME`/`JAVA_HOME`/`PATH` (see
+[docs/ANDROID_SINGLE_APK.md](docs/ANDROID_SINGLE_APK.md)).
+
+### Build steps
 
 ```bash
 git clone https://github.com/Nouuu/Albion-Online-OpenRadar.git
@@ -307,10 +335,28 @@ cd Albion-Online-OpenRadar
 make run              # run
 make dev              # hot-reload (needs: make install-tools)
 make test             # Go tests + Vitest
-make build-windows    # Windows binary
-make build-linux      # Linux binary (Docker unless on Linux)
-make all-in-one       # both binaries + READMEs + checksums
+
+make build-linux      # -> dist/OpenRadar-linux-amd64   (native on Linux, Docker elsewhere)
+make build-windows    # -> dist/OpenRadar-windows-amd64.exe (Docker on Linux/macOS)
+make build-apk        # -> dist/OpenRadar-android-<version>.apk (needs the Android rows above; RELEASE=1 for release)
+make all-in-one       # both desktop binaries + platform READMEs + checksums-sha256.txt
+
+# Optional: control the Android PCAP-over-TCP receiver (port 5057) at build time
+# RELAY=on  (default)  - enable receiver, listens on :5057
+# RELAY=off            - disable receiver (can still enable at runtime with -mobile-pcap :5057)
+make build-linux RELAY=off
+make build-windows RELAY=on
+make build-apk RELAY=on
+make all-in-one RELAY=off
+
+cd dist && sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe OpenRadar-android-*.apk
 ```
+
+Per-platform required-materials tables, exact steps and troubleshooting:
+[docs/WINDOWS.md](docs/WINDOWS.md) ·
+[docs/LINUX.md](docs/LINUX.md) ·
+[docs/ANDROID_SINGLE_APK.md](docs/ANDROID_SINGLE_APK.md) ·
+[docs/ANDROID_RELAY.md](docs/ANDROID_RELAY.md) (PC + PCAPdroid mode).
 
 ```
 ├── cmd/radar/        # entry point, flags, app wiring
@@ -344,6 +390,10 @@ Full setup, build system and test strategy: [DEV_GUIDE.md](docs/dev/DEV_GUIDE.md
 | Guide                                                | Description                                     |
 |------------------------------------------------------|-------------------------------------------------|
 | [docs/](docs/)                                       | documentation index                             |
+| [WINDOWS.md](docs/WINDOWS.md)                        | Windows: runtime + build requirements and steps |
+| [LINUX.md](docs/LINUX.md)                            | Linux: runtime + build requirements and steps   |
+| [ANDROID_SINGLE_APK.md](docs/ANDROID_SINGLE_APK.md)  | single-APK Android build (GoMobile + local VPN) |
+| [ANDROID_RELAY.md](docs/ANDROID_RELAY.md)            | Android (PCAPdroid) to PC capture mode          |
 | [DEV_GUIDE.md](docs/dev/DEV_GUIDE.md)                | development setup, build system, testing        |
 | [docs/technical/](docs/technical/)                   | subsystem deep-dives                            |
 | [TODO.md](docs/project/TODO.md)                      | roadmap and open observations                   |

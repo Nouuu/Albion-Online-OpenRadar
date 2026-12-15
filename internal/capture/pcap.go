@@ -1,3 +1,5 @@
+//go:build !android
+
 package capture
 
 import (
@@ -20,13 +22,6 @@ import (
 )
 
 var reUnsafeFilename = regexp.MustCompile(`[^A-Za-z0-9_\-]`)
-
-type NetworkInterface struct {
-	Name        string
-	Description string
-	Address     string
-	Device      string
-}
 
 type Capturer struct {
 	handle    *pcap.Handle

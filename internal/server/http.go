@@ -21,6 +21,7 @@ import (
 // HTTPServer serves static files and WebSocket from embedded assets or filesystem
 type HTTPServer struct {
 	port      int
+	bindAddr  string // optional full listen address; empty means ":<port>"
 	mux       *http.ServeMux
 	server    *http.Server
 	logger    *logger.Logger
@@ -399,9 +400,16 @@ func setContentType(w http.ResponseWriter, path string) {
 	}
 }
 
+// SetListenAddr overrides the listen address (e.g. "127.0.0.1:5001" on
+// Android). Empty keeps the default ":<port>". Call before Start.
+func (s *HTTPServer) SetListenAddr(addr string) { s.bindAddr = addr }
+
 // Start starts the HTTP server
 func (s *HTTPServer) Start() error {
-	addr := fmt.Sprintf(":%d", s.port)
+	addr := s.bindAddr
+	if addr == "" {
+		addr = fmt.Sprintf(":%d", s.port)
+	}
 	s.server = &http.Server{
 		Addr:              addr,
 		Handler:           s.mux,
