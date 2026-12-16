@@ -484,3 +484,157 @@ describe('RadarRenderer player list rendering for PiP', () => {
         expect(fillStyles.some(c => c.includes('4ade80') || c.includes('74'))).toBe(true); // passive green
     });
 });
+
+describe('RadarRenderer player list edge cases', () => {
+    let renderer;
+    let ctx;
+    let handlers;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        window.itemsDatabase = {getItemById: vi.fn(() => null)};
+
+        handlers = {playersHandler: new PlayersHandler()};
+        renderer = new RadarRenderer({handlers, drawings: {}, drawingUtils: new DrawingUtils()});
+        ctx = createRecordingContext(makeCanvas(500));
+        renderer.contexts = {uiCanvas: ctx};
+
+        mockSettings({
+            bool: {
+                settingPlayersDetect: true,
+                settingPlayersPassive: true,
+                settingPlayersFaction: true,
+                settingPlayersHostile: true,
+                settingPlayersShowGuild: true,
+                settingPlayersShowTotalIp: true,
+                settingPlayersShowMounted: true,
+            },
+            number: {settingPlayersMaxDisplayed: 50},
+        });
+    });
+
+    // @verified 2026-12-16: renderPlayerList handles missing itemsDatabase gracefully
+    test('renderPlayerList handles missing itemsDatabase without error', () => {
+        delete window.itemsDatabase;
+
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'TestPlayer', 8: 'Guild', 53: 0, 51: null, 40: [5453, 5478], 43: []
+        }));
+
+        expect(() => renderer.renderPlayerList(ctx, 500, 1)).not.toThrow();
+    });
+
+    // @verified 2026-12-16: renderPlayerList handles very long names with truncation
+    test('renderPlayerList truncates very long player names', () => {
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'VeryLongPlayerNameThatExceedsCardWidth', 8: '', 53: 0, 51: null, 40: [], 43: []
+        }));
+
+        renderer.renderPlayerList(ctx, 500, 1);
+
+        const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        // Name should be truncated with ellipsis
+        expect(fillTexts.some(t => t.includes('…'))).toBe(true);
+    });
+
+    // @verified 2026-12-16: renderPlayerList handles empty guild/alliance
+    test('renderPlayerList does not show empty guild/alliance badge', () => {
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'NoGuildPlayer', 8: '', 53: 0, 51: null, 40: [], 43: []
+        }));
+
+        renderer.renderPlayerList(ctx, 500, 1);
+
+        const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        // Should not show empty brackets
+        expect(fillTexts.some(t => t.includes('[]') || t.includes('<>'))).toBe(false);
+        // Should show player name
+        expect(fillTexts.some(t => t.includes('NoGuildPlayer'))).toBe(true);
+    });
+
+    // @verified 2026-12-16: renderPlayerList respects settingPlayersShowGuild toggle
+    test('renderPlayerList hides guild when settingPlayersShowGuild is false', () => {
+        mockSettings({
+            bool: {
+                settingPlayersDetect: true,
+                settingPlayersPassive: true,
+                settingPlayersFaction: true,
+                settingPlayersHostile: true,
+                settingPlayersShowGuild: false, // OFF
+                settingPlayersShowTotalIp: true,
+                settingPlayersShowMounted: true,
+            },
+            number: {settingPlayersMaxDisplayed: 50},
+        });
+
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'TestPlayer', 8: 'GuildName', 53: 0, 51: null, 40: [], 43: []
+        }));
+
+        renderer.renderPlayerList(ctx, 500, 1);
+
+        const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        expect(fillTexts.some(t => t.includes('[GuildName]'))).toBe(false);
+        expect(fillTexts.some(t => t.includes('TestPlayer'))).toBe(true);
+    });
+
+    // @verified 2026-12-16: renderPlayerList respects settingPlayersShowTotalIp toggle
+    test('renderPlayerList hides IP when settingPlayersShowTotalIp is false', () => {
+        mockSettings({
+            bool: {
+                settingPlayersDetect: true,
+                settingPlayersPassive: true,
+                settingPlayersFaction: true,
+                settingPlayersHostile: true,
+                settingPlayersShowGuild: true,
+                settingPlayersShowTotalIp: false, // OFF
+                settingPlayersShowMounted: true,
+            },
+            number: {settingPlayersMaxDisplayed: 50},
+        });
+
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'TestPlayer', 8: 'Guild', 53: 0, 51: null, 40: [5453, 5478], 43: []
+        }));
+
+        // Mock itemsDatabase to return item power
+        window.itemsDatabase = {
+            getItemById: vi.fn((id) => {
+                if (id === 5453 || id === 5478) return {itempower: 1200, tier: 8, enchant: 0, name: 'ITEM'};
+                return null;
+            })
+        };
+
+        renderer.renderPlayerList(ctx, 500, 1);
+
+        const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        expect(fillTexts.some(t => t.includes('IP '))).toBe(false);
+    });
+
+    // @verified 2026-12-16: renderPlayerList respects settingPlayersShowMounted toggle
+    test('renderPlayerList hides mounted indicator when settingPlayersShowMounted is false', () => {
+        mockSettings({
+            bool: {
+                settingPlayersDetect: true,
+                settingPlayersPassive: true,
+                settingPlayersFaction: true,
+                settingPlayersHostile: true,
+                settingPlayersShowGuild: true,
+                settingPlayersShowTotalIp: true,
+                settingPlayersShowMounted: false, // OFF
+            },
+            number: {settingPlayersMaxDisplayed: 50},
+        });
+
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'MountedPlayer', 8: '', 53: 0, 51: null, 40: [], 43: []
+        }));
+        handlers.playersHandler.playersList[0].mounted = true;
+
+        renderer.renderPlayerList(ctx, 500, 1);
+
+        const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        expect(fillTexts.some(t => t.includes('🐎'))).toBe(false);
+    });
+});

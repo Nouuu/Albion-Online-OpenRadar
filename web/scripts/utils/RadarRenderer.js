@@ -418,8 +418,6 @@ export class RadarRenderer {
             hostile: '#f87171'    // red
         };
 
-        const FACTION_CITIES = ['', 'Martlock', 'Lymhurst', 'Bridgewatch', 'Fort Sterling', 'Thetford', 'Caerleon'];
-
         ctx.save();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
