@@ -325,7 +325,7 @@ describe('RadarRenderer player list rendering for PiP', () => {
         }));
 
         // Call the method
-        renderer.renderPlayerList(ctx, 500, 1);
+        renderer.renderPlayerList(ctx, false);
 
         // Verify draw calls for player entries (uses roundRect + fill)
         const roundRects = ctx.calls.filter(c => c[0] === 'roundRect');
@@ -364,9 +364,30 @@ describe('RadarRenderer player list rendering for PiP', () => {
             number: {settingPlayersMaxDisplayed: 50},
         });
 
-        renderer.renderPlayerList(ctx, 500, 1);
+        renderer.renderPlayerList(ctx, false);
 
         const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        expect(fillTexts.some(t => t.includes('HostilePlayer'))).toBe(true);
+        expect(fillTexts.some(t => t.includes('PassivePlayer'))).toBe(false);
+    });
+
+    // @verified 2026-12-16: renderPlayerList in PiP mode excludes passive, shows only faction + hostile
+    test('renderPlayerList in PiP mode shows only hostile + faction, excludes passive', () => {
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'PassivePlayer', 8: '', 53: 0, 51: null, 40: [], 43: []
+        }));
+        handlers.playersHandler.handleNewPlayerEvent(2, normalizeParams({
+            0: 2, 1: 'FactionPlayer', 8: '', 53: 1, 51: null, 40: [], 43: []
+        }));
+        handlers.playersHandler.handleNewPlayerEvent(3, normalizeParams({
+            0: 3, 1: 'HostilePlayer', 8: '', 53: 255, 51: null, 40: [], 43: []
+        }));
+
+        // PiP mode: true -> exclude passive
+        renderer.renderPlayerList(ctx, true);
+
+        const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        expect(fillTexts.some(t => t.includes('FactionPlayer'))).toBe(true);
         expect(fillTexts.some(t => t.includes('HostilePlayer'))).toBe(true);
         expect(fillTexts.some(t => t.includes('PassivePlayer'))).toBe(false);
     });
@@ -381,7 +402,7 @@ describe('RadarRenderer player list rendering for PiP', () => {
             bool: {settingPlayersDetect: false},
         });
 
-        renderer.renderPlayerList(ctx, 500, 1);
+        renderer.renderPlayerList(ctx, false);
 
         // Should only clear the context area for player list, no player entries
         const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
@@ -396,14 +417,14 @@ describe('RadarRenderer player list rendering for PiP', () => {
 
         // Test at small scale (300px radar)
         const ctxSmall = createRecordingContext(makeCanvas(300));
-        renderer.renderPlayerList(ctxSmall, 300, 0.6);
+        renderer.renderPlayerList(ctxSmall, false);
 
         const roundRectsSmall = ctxSmall.calls.filter(c => c[0] === 'roundRect');
         expect(roundRectsSmall.length).toBeGreaterThan(0);
 
         // Test at large scale (1200px radar)
         const ctxLarge = createRecordingContext(makeCanvas(1200));
-        renderer.renderPlayerList(ctxLarge, 1200, 2.4);
+        renderer.renderPlayerList(ctxLarge, false);
 
         const roundRectsLarge = ctxLarge.calls.filter(c => c[0] === 'roundRect');
         expect(roundRectsLarge.length).toBeGreaterThan(0);
@@ -420,12 +441,12 @@ describe('RadarRenderer player list rendering for PiP', () => {
 
         // At 300px - should show fewer
         const ctxSmall = createRecordingContext(makeCanvas(300));
-        renderer.renderPlayerList(ctxSmall, 300, 0.6);
+        renderer.renderPlayerList(ctxSmall, false);
         const roundRectsSmall = ctxSmall.calls.filter(c => c[0] === 'roundRect').length;
 
         // At 1200px - should show more
         const ctxLarge = createRecordingContext(makeCanvas(1200));
-        renderer.renderPlayerList(ctxLarge, 1200, 2.4);
+        renderer.renderPlayerList(ctxLarge, false);
         const roundRectsLarge = ctxLarge.calls.filter(c => c[0] === 'roundRect').length;
 
         expect(roundRectsLarge).toBeGreaterThan(roundRectsSmall);
@@ -438,7 +459,7 @@ describe('RadarRenderer player list rendering for PiP', () => {
         }));
 
         const ctxAndroid = createRecordingContext(makeCanvas(280));
-        renderer.renderPlayerList(ctxAndroid, 280, 0.56);
+        renderer.renderPlayerList(ctxAndroid, false);
 
         const roundRects = ctxAndroid.calls.filter(c => c[0] === 'roundRect');
         expect(roundRects.length).toBeGreaterThan(0);
@@ -457,7 +478,7 @@ describe('RadarRenderer player list rendering for PiP', () => {
         }
 
         // At 500px, maxVisible is ~2, so should show overflow
-        renderer.renderPlayerList(ctx, 500, 1);
+        renderer.renderPlayerList(ctx, false);
 
         const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
         expect(fillTexts.some(t => t.includes('+8 more') || t.includes('+9 more'))).toBe(true);
@@ -473,15 +494,15 @@ describe('RadarRenderer player list rendering for PiP', () => {
             0: 2, 1: 'PassivePlayer', 8: '', 53: 0, 51: null, 40: [], 43: []
         }));
 
-        renderer.renderPlayerList(ctx, 500, 1);
+        renderer.renderPlayerList(ctx, false);
 
         // Check fillStyle calls for faction colors
         const fillStyleCalls = ctx.calls.filter(c => c[0] === 'fillStyle');
         const fillStyles = fillStyleCalls.map(c => c[1]);
         console.log('fillStyles:', fillStyles);
-        // Colors used: hostile='#f87171', passive='#4ade80'
+        // Colors used: hostile='#f87171', passive='#a855f7' (purple)
         expect(fillStyles.some(c => c.includes('f87171') || c.includes('248'))).toBe(true); // hostile red
-        expect(fillStyles.some(c => c.includes('4ade80') || c.includes('74'))).toBe(true); // passive green
+        expect(fillStyles.some(c => c.includes('a855f7') || c.includes('168'))).toBe(true); // passive purple
     });
 });
 
@@ -522,7 +543,7 @@ describe('RadarRenderer player list edge cases', () => {
             0: 1, 1: 'TestPlayer', 8: 'Guild', 53: 0, 51: null, 40: [5453, 5478], 43: []
         }));
 
-        expect(() => renderer.renderPlayerList(ctx, 500, 1)).not.toThrow();
+        expect(() => renderer.renderPlayerList(ctx, false)).not.toThrow();
     });
 
     // @verified 2026-12-16: renderPlayerList handles very long names with truncation
@@ -531,7 +552,7 @@ describe('RadarRenderer player list edge cases', () => {
             0: 1, 1: 'VeryLongPlayerNameThatExceedsCardWidth', 8: '', 53: 0, 51: null, 40: [], 43: []
         }));
 
-        renderer.renderPlayerList(ctx, 500, 1);
+        renderer.renderPlayerList(ctx, false);
 
         const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
         // Name should be truncated with ellipsis
@@ -544,7 +565,7 @@ describe('RadarRenderer player list edge cases', () => {
             0: 1, 1: 'NoGuildPlayer', 8: '', 53: 0, 51: null, 40: [], 43: []
         }));
 
-        renderer.renderPlayerList(ctx, 500, 1);
+        renderer.renderPlayerList(ctx, false);
 
         const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
         // Should not show empty brackets
@@ -572,7 +593,7 @@ describe('RadarRenderer player list edge cases', () => {
             0: 1, 1: 'TestPlayer', 8: 'GuildName', 53: 0, 51: null, 40: [], 43: []
         }));
 
-        renderer.renderPlayerList(ctx, 500, 1);
+        renderer.renderPlayerList(ctx, false);
 
         const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
         expect(fillTexts.some(t => t.includes('[GuildName]'))).toBe(false);
@@ -606,7 +627,7 @@ describe('RadarRenderer player list edge cases', () => {
             })
         };
 
-        renderer.renderPlayerList(ctx, 500, 1);
+        renderer.renderPlayerList(ctx, false);
 
         const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
         expect(fillTexts.some(t => t.includes('IP '))).toBe(false);
@@ -632,7 +653,7 @@ describe('RadarRenderer player list edge cases', () => {
         }));
         handlers.playersHandler.playersList[0].mounted = true;
 
-        renderer.renderPlayerList(ctx, 500, 1);
+        renderer.renderPlayerList(ctx, false);
 
         const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
         expect(fillTexts.some(t => t.includes('🐎'))).toBe(false);
