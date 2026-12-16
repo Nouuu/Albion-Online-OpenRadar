@@ -408,4 +408,79 @@ describe('RadarRenderer player list rendering for PiP', () => {
         const roundRectsLarge = ctxLarge.calls.filter(c => c[0] === 'roundRect');
         expect(roundRectsLarge.length).toBeGreaterThan(0);
     });
+
+    // @verified 2026-12-16: renderPlayerList shows more players at larger canvas sizes
+    test('renderPlayerList shows more players at 1200px than at 300px', () => {
+        // Add 10 players
+        for (let i = 1; i <= 10; i++) {
+            handlers.playersHandler.handleNewPlayerEvent(i, normalizeParams({
+                0: i, 1: `Player${i}`, 8: '', 53: 0, 51: null, 40: [], 43: []
+            }));
+        }
+
+        // At 300px - should show fewer
+        const ctxSmall = createRecordingContext(makeCanvas(300));
+        renderer.renderPlayerList(ctxSmall, 300, 0.6);
+        const roundRectsSmall = ctxSmall.calls.filter(c => c[0] === 'roundRect').length;
+
+        // At 1200px - should show more
+        const ctxLarge = createRecordingContext(makeCanvas(1200));
+        renderer.renderPlayerList(ctxLarge, 1200, 2.4);
+        const roundRectsLarge = ctxLarge.calls.filter(c => c[0] === 'roundRect').length;
+
+        expect(roundRectsLarge).toBeGreaterThan(roundRectsSmall);
+    });
+
+    // @verified 2026-12-16: renderPlayerList handles Android PiP size (~200-300px)
+    test('renderPlayerList works at Android PiP size (280px)', () => {
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'AndroidPlayer', 8: 'Guild', 53: 255, 51: null, 40: [], 43: []
+        }));
+
+        const ctxAndroid = createRecordingContext(makeCanvas(280));
+        renderer.renderPlayerList(ctxAndroid, 280, 0.56);
+
+        const roundRects = ctxAndroid.calls.filter(c => c[0] === 'roundRect');
+        expect(roundRects.length).toBeGreaterThan(0);
+
+        const fillTexts = ctxAndroid.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        expect(fillTexts.some(t => t.includes('AndroidPlayer'))).toBe(true);
+    });
+
+    // @verified 2026-12-16: renderPlayerList shows overflow indicator when players exceed maxVisible
+    test('renderPlayerList shows +N more indicator when players exceed visible limit', () => {
+        // Add 10 players
+        for (let i = 1; i <= 10; i++) {
+            handlers.playersHandler.handleNewPlayerEvent(i, normalizeParams({
+                0: i, 1: `Player${i}`, 8: '', 53: 0, 51: null, 40: [], 43: []
+            }));
+        }
+
+        // At 500px, maxVisible is ~2, so should show overflow
+        renderer.renderPlayerList(ctx, 500, 1);
+
+        const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        expect(fillTexts.some(t => t.includes('+8 more') || t.includes('+9 more'))).toBe(true);
+    });
+
+    // @verified 2026-12-16: renderPlayerList draws faction indicator bars with correct colors
+    test('renderPlayerList draws faction indicator bars with correct colors', () => {
+        // Only add 2 players to fit in 500px (maxVisible=2)
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'HostilePlayer', 8: '', 53: 255, 51: null, 40: [], 43: []
+        }));
+        handlers.playersHandler.handleNewPlayerEvent(2, normalizeParams({
+            0: 2, 1: 'PassivePlayer', 8: '', 53: 0, 51: null, 40: [], 43: []
+        }));
+
+        renderer.renderPlayerList(ctx, 500, 1);
+
+        // Check fillStyle calls for faction colors
+        const fillStyleCalls = ctx.calls.filter(c => c[0] === 'fillStyle');
+        const fillStyles = fillStyleCalls.map(c => c[1]);
+        console.log('fillStyles:', fillStyles);
+        // Colors used: hostile='#f87171', passive='#4ade80'
+        expect(fillStyles.some(c => c.includes('f87171') || c.includes('248'))).toBe(true); // hostile red
+        expect(fillStyles.some(c => c.includes('4ade80') || c.includes('74'))).toBe(true); // passive green
+    });
 });

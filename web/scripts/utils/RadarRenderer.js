@@ -391,11 +391,12 @@ export class RadarRenderer {
         const canvasSize = ctx.canvas.width;
         const scale = Math.min(2.4, Math.max(0.6, canvasSize / 500));
 
-        // Responsive sizing
+        // Responsive sizing - card width grows slower than canvas to fit more at larger sizes
         const fontPx = Math.max(8, Math.round(11 * scale));
         const smallFontPx = Math.max(7, Math.round(9 * scale));
         const cardHeight = Math.round(50 * scale);
-        const cardWidth = Math.min(canvasSize * 0.9, Math.round(180 * scale));
+        // Base width 120px, grows with sqrt(scale) so it doesn't scale 1:1 with canvas
+        const cardWidth = Math.min(canvasSize * 0.85, Math.round(120 + 60 * Math.sqrt(scale)));
         const cardGap = Math.max(4, Math.round(6 * scale));
         const padding = Math.max(6, Math.round(8 * scale));
         const radius = Math.max(4, Math.round(6 * scale));

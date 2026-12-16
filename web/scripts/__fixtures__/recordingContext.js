@@ -12,8 +12,8 @@ export function createRecordingContext(canvas) {
         canvas,
         calls,
         font: '',
-        fillStyle: '',
-        strokeStyle: '',
+        _fillStyle: '',
+        _strokeStyle: '',
         lineWidth: 1,
         lineCap: 'butt',
         lineJoin: 'miter',
@@ -26,6 +26,10 @@ export function createRecordingContext(canvas) {
         globalAlpha: 1,
         measureText: text => ({width: String(text).length * 6}),
         createLinearGradient: () => ({addColorStop() {}}),
+        get fillStyle() { return this._fillStyle; },
+        set fillStyle(v) { this._fillStyle = v; calls.push(['fillStyle', v]); },
+        get strokeStyle() { return this._strokeStyle; },
+        set strokeStyle(v) { this._strokeStyle = v; calls.push(['strokeStyle', v]); },
     };
     for (const name of LOGGED_METHODS) {
         ctx[name] = (...args) => calls.push([name, ...args]);
