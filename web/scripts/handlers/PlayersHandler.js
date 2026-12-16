@@ -421,6 +421,16 @@ export class PlayersHandler {
         };
     }
 
+    /**
+     * Get players for PiP detection mode - prioritizes Enemy Faction & Hostile,
+     * excludes Passive players. Respects individual type settings.
+     * @returns {Player[]} - Hostile and faction players only
+     */
+    getPipPlayers() {
+        const byType = this.getPlayersByType();
+        return [...byType.hostile, ...byType.faction];
+    }
+
     getThreatPlayers() {
         if (!settingsSync.getBool('settingPlayersDetect')) return [];
         const pvpType = zonesDatabase.getPvpType(window.currentMapId);
