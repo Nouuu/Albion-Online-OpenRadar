@@ -30,6 +30,12 @@ export class RadarRenderer {
         this.lastFrameTime = 0;
         this.lastClusterUpdate = 0;
         this.cachedClusters = null;
+
+        // PiP detection mode: when true, only Enemy Faction & Hostile players are shown
+        this.pipMode = false;
+        this._onPipStatusChange = (e) => {
+            this.pipMode = !!e.detail?.isActive;
+        };
     }
 
     /**
@@ -38,6 +44,9 @@ export class RadarRenderer {
     initialize() {
         const { contexts } = this.canvasManager.initialize();
         this.contexts = contexts;
+
+        // Listen for Picture-in-Picture status changes to toggle detection mode
+        document.addEventListener('pipStatusChange', this._onPipStatusChange);
 
         window.logger?.info(CATEGORIES.MAP, 'RadarRendererInitialized', {});
     }
@@ -85,6 +94,7 @@ export class RadarRenderer {
     stop() {
         this.isRunning = false;
         document.removeEventListener('visibilitychange', this._onVisibilityChange);
+        document.removeEventListener('pipStatusChange', this._onPipStatusChange);
         if (this.animationFrameId !== null) {
             cancelAnimationFrame(this.animationFrameId);
             this.animationFrameId = null;
@@ -367,7 +377,7 @@ export class RadarRenderer {
         this.renderDistanceRings(ctx);
         if (settingsSync.getBool('settingRadarHudZoneInfo')) this.renderZoneInfo(ctx);
         if (settingsSync.getBool('settingRadarHudStats')) this.renderStatsBox(ctx);
-        if (settingsSync.getBool('settingPlayersDetect')) this.renderPlayerList(ctx);
+        if (settingsSync.getBool('settingPlayersDetect')) this.renderPlayerList(ctx, this.pipMode);
         this.renderThreatBorder(ctx);
         this.renderFlashOverlay(ctx);
     }
@@ -375,16 +385,16 @@ export class RadarRenderer {
     /**
      * Render compact detected players list for PiP mode
      * Draws at bottom of radar canvas, scales with canvas size
+     * @param {CanvasRenderingContext2D} ctx - Canvas context
+     * @param {boolean} pipMode - When true, only Enemy Faction & Hostile players are shown (Passive excluded)
      */
-    renderPlayerList(ctx) {
+    renderPlayerList(ctx, pipMode = false) {
         if (!this.handlers.playersHandler) return;
 
         const playersByType = this.handlers.playersHandler.getPlayersByType();
-        const allPlayers = [
-            ...playersByType.hostile,
-            ...playersByType.faction,
-            ...playersByType.passive
-        ];
+        const allPlayers = pipMode
+            ? [...playersByType.hostile, ...playersByType.faction]   // PiP: threat only, no passive
+            : [...playersByType.hostile, ...playersByType.faction, ...playersByType.passive];
 
         if (allPlayers.length === 0) return;
 
@@ -423,11 +433,16 @@ export class RadarRenderer {
         ctx.textBaseline = 'middle';
 
         let drawIndex = 0;
-        const playerTypes = [
-            {type: 'hostile', players: playersByType.hostile},
-            {type: 'faction', players: playersByType.faction},
-            {type: 'passive', players: playersByType.passive}
-        ];
+        const playerTypes = pipMode
+            ? [
+                {type: 'hostile', players: playersByType.hostile},
+                {type: 'faction', players: playersByType.faction}
+              ]
+            : [
+                {type: 'hostile', players: playersByType.hostile},
+                {type: 'faction', players: playersByType.faction},
+                {type: 'passive', players: playersByType.passive}
+              ];
 
         for (const {type, players} of playerTypes) {
             for (const player of players) {
