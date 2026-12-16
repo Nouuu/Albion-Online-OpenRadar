@@ -367,8 +367,148 @@ export class RadarRenderer {
         this.renderDistanceRings(ctx);
         if (settingsSync.getBool('settingRadarHudZoneInfo')) this.renderZoneInfo(ctx);
         if (settingsSync.getBool('settingRadarHudStats')) this.renderStatsBox(ctx);
+        if (settingsSync.getBool('settingPlayersDetect')) this.renderPlayerList(ctx);
         this.renderThreatBorder(ctx);
         this.renderFlashOverlay(ctx);
+    }
+
+    /**
+     * Render compact detected players list for PiP mode
+     * Draws at bottom of radar canvas, scales with canvas size
+     */
+    renderPlayerList(ctx) {
+        if (!this.handlers.playersHandler) return;
+
+        const playersByType = this.handlers.playersHandler.getPlayersByType();
+        const allPlayers = [
+            ...playersByType.hostile,
+            ...playersByType.faction,
+            ...playersByType.passive
+        ];
+
+        if (allPlayers.length === 0) return;
+
+        const canvasSize = ctx.canvas.width;
+        const scale = Math.min(2.4, Math.max(0.6, canvasSize / 500));
+
+        // Responsive sizing - card width grows slower than canvas to fit more at larger sizes
+        const fontPx = Math.max(8, Math.round(11 * scale));
+        const smallFontPx = Math.max(7, Math.round(9 * scale));
+        const cardHeight = Math.round(50 * scale);
+        // Base width 120px, grows with sqrt(scale) so it doesn't scale 1:1 with canvas
+        const cardWidth = Math.min(canvasSize * 0.85, Math.round(120 + 60 * Math.sqrt(scale)));
+        const cardGap = Math.max(4, Math.round(6 * scale));
+        const padding = Math.max(6, Math.round(8 * scale));
+        const radius = Math.max(4, Math.round(6 * scale));
+
+        // Layout: horizontal row at bottom, centered
+        const maxVisible = Math.min(
+            allPlayers.length,
+            Math.max(1, Math.floor((canvasSize - padding * 2) / (cardWidth + cardGap)))
+        );
+
+        const totalWidth = maxVisible * cardWidth + (maxVisible - 1) * cardGap;
+        const startX = (canvasSize - totalWidth) / 2;
+        const startY = canvasSize - cardHeight - padding;
+
+        // Faction color mapping
+        const factionColors = {
+            passive: '#4ade80',   // green
+            faction: '#60a5fa',   // blue
+            hostile: '#f87171'    // red
+        };
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        let drawIndex = 0;
+        const playerTypes = [
+            {type: 'hostile', players: playersByType.hostile},
+            {type: 'faction', players: playersByType.faction},
+            {type: 'passive', players: playersByType.passive}
+        ];
+
+        for (const {type, players} of playerTypes) {
+            for (const player of players) {
+                if (drawIndex >= maxVisible) break;
+
+                const x = startX + drawIndex * (cardWidth + cardGap);
+                const y = startY;
+
+                // Card background
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                ctx.beginPath();
+                ctx.roundRect(x, y, cardWidth, cardHeight, radius);
+                ctx.fill();
+
+                // Faction indicator bar (left edge)
+                ctx.fillStyle = factionColors[type] || '#888';
+                ctx.beginPath();
+                ctx.roundRect(x, y, 3, cardHeight, {topLeft: radius, bottomLeft: radius, topRight: 0, bottomRight: 0});
+                ctx.fill();
+
+                // Player name
+                ctx.font = `bold ${fontPx}px monospace`;
+                ctx.fillStyle = '#fff';
+                const maxNameWidth = cardWidth - 16;
+                const name = this._truncateText(ctx, player.nickname || 'Unknown', maxNameWidth);
+                ctx.fillText(name, x + cardWidth / 2, y + cardHeight * 0.3);
+
+                // Guild/Alliance
+                if (settingsSync.getBool('settingPlayersShowGuild')) {
+                    const guild = player.guildName || player.allianceName;
+                    if (guild) {
+                        ctx.font = `${smallFontPx}px monospace`;
+                        ctx.fillStyle = type === 'faction' ? '#60a5fa' : '#aaa';
+                        const guildText = player.guildName ? `[${guild}]` : `<${guild}>`;
+                        const truncatedGuild = this._truncateText(ctx, guildText, maxNameWidth);
+                        ctx.fillText(truncatedGuild, x + cardWidth / 2, y + cardHeight * 0.55);
+                    }
+                }
+
+                // Average IP
+                if (settingsSync.getBool('settingPlayersShowTotalIp')) {
+                    const avgIp = player.getAverageItemPower?.();
+                    if (avgIp) {
+                        ctx.font = `${smallFontPx}px monospace`;
+                        ctx.fillStyle = '#fbbf24'; // amber
+                        ctx.fillText(`IP ${avgIp}`, x + cardWidth / 2, y + cardHeight * 0.8);
+                    }
+                }
+
+                // Mounted indicator
+                if (settingsSync.getBool('settingPlayersShowMounted') && player.mounted) {
+                    ctx.font = `${smallFontPx}px monospace`;
+                    ctx.fillStyle = '#60a5fa';
+                    ctx.fillText('🐎', x + cardWidth - 10, y + cardHeight * 0.2);
+                }
+
+                drawIndex++;
+            }
+            if (drawIndex >= maxVisible) break;
+        }
+
+        // Overflow indicator
+        if (allPlayers.length > maxVisible) {
+            ctx.font = `${smallFontPx}px monospace`;
+            ctx.fillStyle = '#888';
+            ctx.fillText(`+${allPlayers.length - maxVisible} more`, canvasSize / 2, startY + cardHeight / 2);
+        }
+
+        ctx.restore();
+    }
+
+    /**
+     * Truncate text to fit within maxWidth
+     */
+    _truncateText(ctx, text, maxWidth) {
+        if (ctx.measureText(text).width <= maxWidth) return text;
+        let truncated = text;
+        while (truncated.length > 1 && ctx.measureText(truncated + '…').width > maxWidth) {
+            truncated = truncated.slice(0, -1);
+        }
+        return truncated + '…';
     }
 
     renderFlashOverlay(ctx) {
