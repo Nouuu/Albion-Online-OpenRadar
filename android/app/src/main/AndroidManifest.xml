@@ -37,7 +37,8 @@
             android:name=".TunService"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:permission="android.permission.BIND_VPN_SERVICE">
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:stopWithTask="true">
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
