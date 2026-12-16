@@ -500,9 +500,9 @@ describe('RadarRenderer player list rendering for PiP', () => {
         const fillStyleCalls = ctx.calls.filter(c => c[0] === 'fillStyle');
         const fillStyles = fillStyleCalls.map(c => c[1]);
         console.log('fillStyles:', fillStyles);
-        // Colors used: hostile='#f87171', passive='#4ade80'
+        // Colors used: hostile='#f87171', passive='#a855f7' (purple)
         expect(fillStyles.some(c => c.includes('f87171') || c.includes('248'))).toBe(true); // hostile red
-        expect(fillStyles.some(c => c.includes('4ade80') || c.includes('74'))).toBe(true); // passive green
+        expect(fillStyles.some(c => c.includes('a855f7') || c.includes('168'))).toBe(true); // passive purple
     });
 });
 

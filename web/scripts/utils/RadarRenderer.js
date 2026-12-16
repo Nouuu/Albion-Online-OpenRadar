@@ -421,10 +421,22 @@ export class RadarRenderer {
         const startX = (canvasSize - totalWidth) / 2;
         const startY = canvasSize - cardHeight - padding;
 
-        // Faction color mapping
+        // Faction city -> player name colors
+        // faction value: 0=passive, 1=Martlock, 2=Lymhurst, 3=Bridgewatch,
+        // 4=Fort Sterling, 5=Thetford, 6=Caerleon, 255=hostile
+        const FACTION_NAME_COLORS = {
+            1: '#06b6d4',   // Martlock  - Cyan
+            2: '#22c55e',   // Lymhurst  - Green
+            3: '#f97316',   // Bridgewatch - Orange
+            4: '#ffffff',   // Fort Sterling - White
+            5: '#d946ef',   // Thetford  - Magenta
+            6: '#000000',   // Caerleon  - Black
+            255: '#f87171', // Hostile   - Red
+        };
+
+        // Faction indicator bar colors by type (kept for passive/hostile bars)
         const factionColors = {
-            passive: '#4ade80',   // green
-            faction: '#60a5fa',   // blue
+            passive: '#a855f7',   // purple
             hostile: '#f87171'    // red
         };
 
@@ -457,17 +469,32 @@ export class RadarRenderer {
                 ctx.roundRect(x, y, cardWidth, cardHeight, radius);
                 ctx.fill();
 
-                // Faction indicator bar (left edge)
-                ctx.fillStyle = factionColors[type] || '#888';
+                // Player name color by faction city
+                let nameColor = '#fff';
+                if (player.isFactionPlayer?.()) {
+                    nameColor = FACTION_NAME_COLORS[player.faction] ?? '#fff';
+                } else if (player.isHostile?.()) {
+                    nameColor = FACTION_NAME_COLORS[255];
+                } else {
+                    nameColor = factionColors.passive; // passive - purple
+                }
+
+                const maxNameWidth = cardWidth - 16;
+                const name = this._truncateText(ctx, player.nickname || 'Unknown', maxNameWidth);
+
+                // Faction indicator bar (left edge) - type color, faction uses its city color
+                let barColor = factionColors[type] || '#888';
+                if (type === 'faction' && player.isFactionPlayer?.()) {
+                    barColor = FACTION_NAME_COLORS[player.faction] ?? barColor;
+                }
+                ctx.fillStyle = barColor;
                 ctx.beginPath();
                 ctx.roundRect(x, y, 3, cardHeight, {topLeft: radius, bottomLeft: radius, topRight: 0, bottomRight: 0});
                 ctx.fill();
 
                 // Player name
                 ctx.font = `bold ${fontPx}px monospace`;
-                ctx.fillStyle = '#fff';
-                const maxNameWidth = cardWidth - 16;
-                const name = this._truncateText(ctx, player.nickname || 'Unknown', maxNameWidth);
+                ctx.fillStyle = nameColor;
                 ctx.fillText(name, x + cardWidth / 2, y + cardHeight * 0.3);
 
                 // Guild/Alliance
