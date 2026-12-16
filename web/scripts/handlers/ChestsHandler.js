@@ -1,5 +1,23 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 
+// Normalized chest rarity range: 0 = Common, 1 = Uncommon, 2 = Rare,
+// 3 = Epic, 4 = Legendary. Raw Parameters[5] is not consistent across chest
+// types: Mists treasure carries 4, while Faction Warfare carries 8.
+// See backlog item #29 ("Chest rarity on the radar").
+
+function normalizeRarity(rawRarity) {
+    if (rawRarity === undefined || rawRarity === null) return null;
+    const rarity = Number(rawRarity);
+    if (!Number.isFinite(rarity)) return null;
+
+    // Already in the 0-4 normalized range.
+    if (rarity >= 0 && rarity <= 4) return rarity;
+
+    // Out-of-range raw values clamp to Legendary (4).
+    // Faction Warfare sends raw 8, Mists treasure sends raw 4 (already in range).
+    return 4;
+}
+
 class Chest {
     constructor(id, posX, posY, name, rarity = null) {
         this.id = id;
@@ -72,11 +90,13 @@ export class ChestsHandler {
         const chestId = Parameters[0];
         const chestsPosition = Parameters[1];
         let chestName = Parameters[3];
-        const rarity = Parameters[5] ?? null;
+        const rawRarity = Parameters[5] ?? null;
 
         if (typeof chestName === 'string' && chestName.toLowerCase().includes("mist")) {
             chestName = Parameters[4];
         }
+
+        const rarity = normalizeRarity(rawRarity);
         this.addChest(chestId, chestsPosition[0], chestsPosition[1], chestName, rarity);
     }
 }

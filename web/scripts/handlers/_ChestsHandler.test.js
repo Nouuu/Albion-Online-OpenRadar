@@ -74,6 +74,48 @@ describe('ChestsHandler', () => {
             expect(stored.rarity).toBe(p[5]);
         });
 
+        // @verified 2026-12-16: rarity 0-4 passes through unchanged for non-faction chests.
+        test('synthetic: rarity 0-4 passes through unchanged', () => {
+            const p = {0: 1, 1: [0, 0], 3: 'OPEN_WORLD_CHEST', 5: 2};
+            handler.addChestEvent(p);
+            expect(handler.chestsList[0].rarity).toBe(2);
+        });
+
+        // @verified 2026-12-16: Faction Warfare raw rarity 8 normalizes to 4 (Legendary).
+        test('synthetic: faction warfare rarity 8 normalizes to 4', () => {
+            const p = {0: 2, 1: [0, 0], 3: 'FACTION_WARFARE_CHEST', 5: 8};
+            handler.addChestEvent(p);
+            expect(handler.chestsList[0].rarity).toBe(4);
+        });
+
+        // @verified 2026-12-16: Mists treasure raw rarity 4 stays 4 (already normalized).
+        test('synthetic: mists treasure rarity 4 stays 4', () => {
+            const p = {0: 3, 1: [0, 0], 3: 'MISTS_TREASURE_CHEST', 5: 4};
+            handler.addChestEvent(p);
+            expect(handler.chestsList[0].rarity).toBe(4);
+        });
+
+        // @verified 2026-12-16: treasure chest raw rarity 4 stays 4 (already normalized).
+        test('synthetic: treasure chest rarity 4 stays 4', () => {
+            const p = {0: 4, 1: [0, 0], 3: 'TREASURE_CHEST_OPEN_WORLD', 5: 4};
+            handler.addChestEvent(p);
+            expect(handler.chestsList[0].rarity).toBe(4);
+        });
+
+        // @verified 2026-12-16: missing rarity stays null.
+        test('synthetic: missing rarity stays null', () => {
+            const p = {0: 5, 1: [0, 0], 3: 'OPEN_WORLD_CHEST'};
+            handler.addChestEvent(p);
+            expect(handler.chestsList[0].rarity).toBeNull();
+        });
+
+        // @verified 2026-12-16: out-of-range rarity for unknown chest type clamps to 4.
+        test('synthetic: out-of-range rarity for unknown chest type clamps to 4', () => {
+            const p = {0: 6, 1: [0, 0], 3: 'UNKNOWN_CHEST', 5: 99};
+            handler.addChestEvent(p);
+            expect(handler.chestsList[0].rarity).toBe(4);
+        });
+
         // @verified 2026-04-19: contract test, addChest without rarity defaults to null on the stored Chest entity.
         test('synthetic contract: addChest without rarity defaults to null', () => {
             handler.addChest(42, 0, 0, 'any-chest');
