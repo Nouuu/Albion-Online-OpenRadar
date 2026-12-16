@@ -985,6 +985,29 @@ describe('EventRouter', () => {
 
             expect(handlers.chestsHandler.addChestEvent).toHaveBeenCalledWith(p);
         });
+
+        // @verified 2026-12-16: legacy protocol code 391 (code drift) also routes to addChestEvent
+        // so chests are not dropped on servers still sending the old event code.
+        test('onEvent routes legacy NewLootChest (P[252]=391) to chestsHandler.addChestEvent', () => {
+            const p = {0: 42, 1: [10, 20], 3: 'TEST_LOOTCHEST', 5: 2, 252: 391};
+
+            EventRouter.onEvent(p);
+
+            expect(handlers.chestsHandler.addChestEvent).toHaveBeenCalledWith(p);
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // onEvent NewTreasureChest (117)
+    // -------------------------------------------------------------------------
+    describe('onEvent NewTreasureChest', () => {
+        test('onEvent routes NewTreasureChest (P[252]=117) to chestsHandler.addChestEvent', () => {
+            const p = {0: 777, 1: [50, 60], 3: 'TREASURE_CHEST_OPEN_WORLD', 5: 1, 252: 117};
+
+            EventRouter.onEvent(p);
+
+            expect(handlers.chestsHandler.addChestEvent).toHaveBeenCalledWith(p);
+        });
     });
 
     // -------------------------------------------------------------------------

@@ -456,7 +456,15 @@ export function onEvent(Parameters) {
             break;
         }
 
-        case EventCodes.NewLootChest:
+        // NewLootChest: 392 = current protocol (post 2026-10-12 patch),
+        // 391 = legacy protocol seen in older captures / some live servers.
+        // Accept both so chests are not dropped due to code drift.
+        case EventCodes.NewLootChest: // 392
+        case 391:                      // legacy
+            chestsHandler.addChestEvent(Parameters);
+            break;
+
+        case EventCodes.NewTreasureChest: // 117 — treasure chests, same parameter layout as NewLootChest
             chestsHandler.addChestEvent(Parameters);
             break;
 
