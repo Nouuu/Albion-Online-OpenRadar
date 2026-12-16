@@ -40,6 +40,15 @@
         return pageContent?.dataset?.page === 'radar';
     }
 
+    // Android WebView has no Document/Video PiP API, but the app shell
+    // injects window.OpenRadarNative, which puts the whole activity into
+    // real Android PiP instead. Chrome keeps using the web PiP manager.
+    function nativeBridge() {
+        return typeof window.OpenRadarNative?.togglePictureInPicture === 'function'
+            ? window.OpenRadarNative
+            : null;
+    }
+
     function updateVisibility() {
         const onRadar = isOnRadarPage();
 
@@ -53,9 +62,9 @@
 
         // PiP button
         if (pipBtn) {
-            const pipSupported = document.pictureInPictureEnabled === true;
+            const pipSupported = document.pictureInPictureEnabled === true || nativeBridge() !== null;
             pipBtn.style.display = (onRadar && pipSupported) ? 'flex' : 'none';
-            pipBtn.disabled = !onRadar || !window.pipManager;
+            pipBtn.disabled = !onRadar || !(window.pipManager || nativeBridge());
         }
     }
 
@@ -109,6 +118,12 @@
     // PiP button click handler
     if (pipBtn) {
         pipBtn.addEventListener('click', async () => {
+            const bridge = nativeBridge();
+            if (bridge) {
+                const isActive = bridge.togglePictureInPicture();
+                if (typeof isActive === 'boolean') updatePipButton(isActive);
+                return;
+            }
             if (window.pipManager) {
                 const isActive = await window.pipManager.toggle();
                 updatePipButton(isActive);

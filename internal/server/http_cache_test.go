@@ -134,6 +134,7 @@ var staticRoutes = []string{
 	"/images/Items/T4_BAG.webp",
 	"/images/Spells/SPELL_GENERIC.webp",
 	"/ao-bin-dumps/harvestables.min.json",
+	"/sounds/player.wav",
 }
 
 func TestETagDistinguishesTwoBuildsOfTheSameVersion(t *testing.T) {
@@ -338,6 +339,24 @@ func TestStaleIfNoneMatchReturnsFullBody(t *testing.T) {
 				t.Error("body is empty, want the asset")
 			}
 		})
+	}
+}
+
+// The Android WebView plays alert sounds itself (the Go player is a stub
+// there), so the WAV files must be served to it as audio.
+func TestSoundsAreServedAsAudioForWebViewPlayback(t *testing.T) {
+	s := newTestServer(t, "2.2.3", false)
+
+	rec := do(s, http.MethodGet, "/sounds/player.wav", nil)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /sounds/player.wav returned %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "wav") {
+		t.Errorf("Content-Type = %q, want an audio/wav type", ct)
+	}
+	if body := rec.Body.Bytes(); len(body) < 12 || string(body[:4]) != "RIFF" || string(body[8:12]) != "WAVE" {
+		t.Errorf("body is not a WAV file, want the bundled player.wav")
 	}
 }
 

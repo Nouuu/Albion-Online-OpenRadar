@@ -9,6 +9,22 @@ export class WebSocketEventQueue {
         this.flushScheduled = false;
         this.flushCallback = null;
         this.rafId = null;  // Track RAF for cleanup
+        this.flushTimerId = null;
+        this.onVisibilityChange = () => {
+            if (this.eventQueue.size === 0) return;
+            if (!document.hidden) {
+                this.flush();
+                return;
+            }
+
+            if (this.rafId !== null) {
+                cancelAnimationFrame(this.rafId);
+                this.rafId = null;
+                this.flushScheduled = false;
+            }
+            if (!this.flushScheduled) this.scheduleFlush();
+        };
+        document.addEventListener('visibilitychange', this.onVisibilityChange);
     }
 
     get enableCoalescing() {
@@ -62,10 +78,22 @@ export class WebSocketEventQueue {
     scheduleFlush() {
         if (this.flushScheduled) return;
         this.flushScheduled = true;
-        this.rafId = requestAnimationFrame(() => this.flush());
+        if (document.hidden) {
+            this.flushTimerId = setTimeout(() => this.flush(), 100);
+        } else {
+            this.rafId = requestAnimationFrame(() => this.flush());
+        }
     }
 
     flush() {
+        if (this.rafId !== null) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+        }
+        if (this.flushTimerId !== null) {
+            clearTimeout(this.flushTimerId);
+            this.flushTimerId = null;
+        }
         this.rafId = null;
         this.flushScheduled = false;
         if (this.eventQueue.size === 0) return;
@@ -80,10 +108,15 @@ export class WebSocketEventQueue {
     }
 
     destroy() {
+        document.removeEventListener('visibilitychange', this.onVisibilityChange);
         // Cancel pending RAF first
         if (this.rafId !== null) {
             cancelAnimationFrame(this.rafId);
             this.rafId = null;
+        }
+        if (this.flushTimerId !== null) {
+            clearTimeout(this.flushTimerId);
+            this.flushTimerId = null;
         }
         this.flushScheduled = false;
 

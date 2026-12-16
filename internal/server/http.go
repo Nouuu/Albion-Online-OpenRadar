@@ -21,6 +21,7 @@ import (
 // HTTPServer serves static files and WebSocket from embedded assets or filesystem
 type HTTPServer struct {
 	port      int
+	bindAddr  string // optional full listen address; empty means ":<port>"
 	mux       *http.ServeMux
 	server    *http.Server
 	logger    *logger.Logger
@@ -202,6 +203,10 @@ func (s *HTTPServer) setupRoutes() {
 	s.mux.Handle("/images/Items/", s.fsHandlerWithFallback("/images/Items/", s.images, "Items", "_default.webp"))
 	s.mux.Handle("/images/Spells/", s.fsHandlerWithFallback("/images/Spells/", s.images, "Spells", "_default.webp"))
 	s.mux.Handle("/images/", s.fsHandler("/images/", s.images))
+	// Alert sounds: the backend plays them on desktop, but on Android the
+	// player is a stub (player_android.go) and the WebView — same phone as
+	// the server, loopback only — plays them itself (see AlertSound.js).
+	s.mux.Handle("/sounds/", s.fsHandler("/sounds/", s.sounds))
 	s.mux.Handle("/scripts/", s.gzipFSHandlerDirect("/scripts/", s.scripts))
 	s.mux.Handle("/styles/", s.gzipFSHandlerDirect("/styles/", s.styles))
 
@@ -399,9 +404,16 @@ func setContentType(w http.ResponseWriter, path string) {
 	}
 }
 
+// SetListenAddr overrides the listen address (e.g. "127.0.0.1:5001" on
+// Android). Empty keeps the default ":<port>". Call before Start.
+func (s *HTTPServer) SetListenAddr(addr string) { s.bindAddr = addr }
+
 // Start starts the HTTP server
 func (s *HTTPServer) Start() error {
-	addr := fmt.Sprintf(":%d", s.port)
+	addr := s.bindAddr
+	if addr == "" {
+		addr = fmt.Sprintf(":%d", s.port)
+	}
 	s.server = &http.Server{
 		Addr:              addr,
 		Handler:           s.mux,

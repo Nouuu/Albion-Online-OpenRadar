@@ -10,6 +10,44 @@
 [data-sections="3"] .player-cards {
     grid-template-columns: 1fr;
 }
+/* Native PiP (Android app): mirror browser PiP, which shows only the
+ * composite radar canvas. MainActivity adds this class to <body> while the
+ * activity is in PiP, so the square map fills the PiP window instead of
+ * the whole page chrome being shrunk into it. */
+body.openradar-native-pip #desktop-sidebar,
+body.openradar-native-pip #mobile-sidebar,
+body.openradar-native-pip #mobile-overlay,
+body.openradar-native-pip header,
+body.openradar-native-pip #playersSection,
+body.openradar-native-pip #radarSettingsPanel {
+    display: none !important;
+}
+body.openradar-native-pip #page-content {
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+body.openradar-native-pip #page-content > div {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+body.openradar-native-pip #radarLayout {
+    gap: 0 !important;
+}
+body.openradar-native-pip #radarLayout > div {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+body.openradar-native-pip .card-body {
+    padding: 0 !important;
+    display: block !important;
+}
+body.openradar-native-pip #canvasContainer {
+    margin: 0 auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
 </style>
 <div id="radarLayout" class="flex flex-col gap-4 data-[players-beside]:flex-row data-[players-beside]:items-start">
     <!-- Canvas Section -->

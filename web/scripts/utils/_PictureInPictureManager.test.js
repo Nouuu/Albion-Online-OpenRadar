@@ -78,3 +78,60 @@ describe('PictureInPictureManager.createVideoElement', () => {
         expect([style.opacity, style.pointerEvents]).toEqual(['0', 'none']);
     });
 });
+
+describe('PictureInPictureManager with player list integration', () => {
+    let ctx;
+    let canvases;
+    let pipCanvas;
+
+    beforeEach(() => {
+        localStorage.clear();
+        pipCanvas = document.createElement('canvas');
+        pipCanvas.width = SIZE;
+        pipCanvas.height = SIZE;
+        ctx = createRecordingContext(pipCanvas);
+        canvases = makeCanvases();
+
+        pictureInPictureManager.pipCanvas = pipCanvas;
+        pictureInPictureManager.pipCtx = ctx;
+        pictureInPictureManager.size = SIZE;
+        pictureInPictureManager.canvasManager = {canvases};
+    });
+
+    afterEach(() => {
+        pictureInPictureManager.pipCanvas = null;
+        pictureInPictureManager.pipCtx = null;
+        pictureInPictureManager.canvasManager = null;
+    });
+
+    // @verified 2026-12-16: PiP composite includes player list from uiCanvas
+    test('compositeFrame includes uiCanvas which contains player list', () => {
+        // Draw something on uiCanvas to simulate player list
+        const uiCtx = createRecordingContext(canvases.uiCanvas);
+        uiCtx.fillStyle = '#f87171';
+        uiCtx.fillRect(100, 400, 100, 50); // Simulated player card
+
+        // Composite to PiP
+        pictureInPictureManager.compositeFrame();
+
+        // Verify uiCanvas was drawn (includes our player list drawing)
+        const drawImageCalls = ctx.calls.filter(c => c[0] === 'drawImage');
+        const uiCanvasDraw = drawImageCalls.find(c => c[1] === canvases.uiCanvas);
+        expect(uiCanvasDraw).toBeDefined();
+        expect(uiCanvasDraw).toEqual(['drawImage', canvases.uiCanvas, 0, 0]);
+    });
+
+    // @verified 2026-12-16: PiP resizes correctly when radar canvas size changes
+    test('compositeFrame resizes PiP canvas when radar size changes', () => {
+        const newSize = 358;
+        Object.values(canvases).forEach(canvas => {
+            canvas.width = newSize;
+            canvas.height = newSize;
+        });
+
+        pictureInPictureManager.compositeFrame();
+
+        expect([pictureInPictureManager.pipCanvas.width, pictureInPictureManager.pipCanvas.height]).toEqual([newSize, newSize]);
+        expect(pictureInPictureManager.size).toBe(newSize);
+    });
+});

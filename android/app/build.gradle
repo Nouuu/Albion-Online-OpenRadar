@@ -1,0 +1,92 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Optional release signing: create android/keystore.properties (git-ignored):
+//   storeFile=/path/to/keystore.jks
+//   storePassword=...
+//   keyAlias=...
+//   keyPassword=...
+// Without it, assembleRelease produces an unsigned APK (assembleDebug is
+// signed with the stable debug key and installs fine).
+def keystorePropsFile = rootProject.file("keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+
+android {
+    namespace 'com.nospy.openradar'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.nospy.openradar'
+        minSdk 26
+        targetSdk 35
+        def vn = project.findProperty('openradar.versionName')
+        versionName vn != null ? vn.toString().trim() : '2.3.0'
+        def vc = project.findProperty('openradar.versionCode')
+        versionCode vc != null ? vc.toString().trim().toInteger() : 1
+
+        // Keep the APK to ABIs gomobile builds (see `make mobile-aar`).
+        // The embedded web images dominate libgojni.so (~63 MB per ABI), so
+        // dropping an ABI saves ~63 MB. Add 'arm64-v8a' only for a slim APK.
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+        }
+
+        // Native zdtun tunnel (libopenradar_tun.so) via ndk-build; see
+        // src/main/cpp/Android.mk. APP_ABI in Application.mk matches above.
+        externalNativeBuild {
+            ndkBuild {
+                arguments 'APP_PLATFORM=android-26'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        ndkBuild {
+            path file('src/main/cpp/Android.mk')
+        }
+    }
+
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            release {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources {
+            excludes += ['/META-INF/{AL2.0,LGPL2.1}']
+        }
+    }
+}
+
+dependencies {
+    // mobilecore.aar is produced by `make mobile-aar` (gomobile bind).
+    implementation fileTree(dir: 'libs', include: ['*.aar'])
+}

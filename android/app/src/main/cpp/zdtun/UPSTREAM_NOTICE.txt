@@ -1,0 +1,18 @@
+Vendored zdtun source
+======================
+
+Upstream: https://github.com/emanuele-f/zdtun
+Commit:   4a53fbbbfc16ed012af676a871dd989f3583a5e6
+License:  GNU Lesser General Public License v3.0 (see COPYING)
+
+This is the exact commit PCAPdroid (emanuele-f/pcapdroid) pins in its
+submodules/zdtun — i.e. the production-proven version, deliberately not
+upstream HEAD (newer SOCKS5-UDP/DNS changes are unproven in the field).
+
+Files vendored for the Android build:
+  zdtun.c, zdtun.h, utils.c, utils.h, socks5.c, socks5.h
+  third_party/uthash.h, third_party/net_headers.h
+
+These files are copied verbatim from upstream; OpenRadar's own JNI glue
+lives in ../openradar_tun_jni.c. The upstream sample programs
+(zdtun_gateway.c, zdtun_client.c, zdtun_pivot.c, tests/) are not vendored.

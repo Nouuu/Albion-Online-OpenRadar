@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenRadar</string>
+    <string name="capture_channel_name">Capture</string>
+    <string name="capture_running">OpenRadar capture running — radar at 127.0.0.1:5001</string>
+    <!-- Index 0 = AUTO (ISP resolver), 1 = PUBLIC (8.8.8.8/1.1.1.1); keep in sync with MainActivity. -->
+    <string-array name="dns_modes">
+        <item>DNS: ISP</item>
+        <item>DNS: Publik</item>
+    </string-array>
+</resources>

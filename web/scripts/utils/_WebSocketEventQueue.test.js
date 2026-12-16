@@ -68,4 +68,65 @@ describe('WebSocketEventQueue', () => {
         queue.flush();
         expect(delivered).toEqual(['3:1:a', '3:1:b']);
     });
+
+    test('flushes queued events on a timer while the document is hidden', () => {
+        const hiddenDescriptor = Object.getOwnPropertyDescriptor(document, 'hidden');
+        vi.useFakeTimers();
+        vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
+        Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+
+        try {
+            queue.queueRawMessage(batch(event(3, 1, 'hidden')));
+
+            expect(requestAnimationFrame).not.toHaveBeenCalled();
+            expect(delivered).toEqual([]);
+
+            vi.advanceTimersByTime(100);
+
+            expect(delivered).toEqual(['3:1:hidden']);
+        } finally {
+            vi.useRealTimers();
+            if (hiddenDescriptor) Object.defineProperty(document, 'hidden', hiddenDescriptor);
+            else delete document.hidden;
+        }
+    });
+
+    test('moves a pending animation-frame flush to a timer when the document becomes hidden', () => {
+        const hiddenDescriptor = Object.getOwnPropertyDescriptor(document, 'hidden');
+        vi.useFakeTimers();
+        vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
+        vi.stubGlobal('cancelAnimationFrame', vi.fn());
+
+        try {
+            queue.queueRawMessage(batch(event(3, 1, 'pip')));
+            expect(requestAnimationFrame).toHaveBeenCalledOnce();
+
+            Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+            document.dispatchEvent(new Event('visibilitychange'));
+            vi.advanceTimersByTime(100);
+
+            expect(cancelAnimationFrame).toHaveBeenCalledWith(1);
+            expect(delivered).toEqual(['3:1:pip']);
+        } finally {
+            vi.useRealTimers();
+            if (hiddenDescriptor) Object.defineProperty(document, 'hidden', hiddenDescriptor);
+            else delete document.hidden;
+        }
+    });
+
+    test('flushes queued events immediately when the document becomes visible', () => {
+        const hiddenDescriptor = Object.getOwnPropertyDescriptor(document, 'hidden');
+        Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+
+        try {
+            queue.queueRawMessage(batch(event(3, 1, 'resumed')));
+            Object.defineProperty(document, 'hidden', {configurable: true, value: false});
+            document.dispatchEvent(new Event('visibilitychange'));
+
+            expect(delivered).toEqual(['3:1:resumed']);
+        } finally {
+            if (hiddenDescriptor) Object.defineProperty(document, 'hidden', hiddenDescriptor);
+            else delete document.hidden;
+        }
+    });
 });
