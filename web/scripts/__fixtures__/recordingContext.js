@@ -2,7 +2,7 @@ import {vi} from 'vitest';
 
 const LOGGED_METHODS = [
     'arc', 'beginPath', 'clearRect', 'closePath', 'drawImage', 'fill', 'fillRect', 'fillText',
-    'lineTo', 'moveTo', 'quadraticCurveTo', 'restore', 'rotate', 'save', 'scale', 'setLineDash',
+    'lineTo', 'moveTo', 'quadraticCurveTo', 'restore', 'rotate', 'roundRect', 'save', 'scale', 'setLineDash',
     'stroke', 'strokeRect', 'translate',
 ];
 

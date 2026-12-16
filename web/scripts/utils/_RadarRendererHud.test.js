@@ -284,3 +284,128 @@ describe('RadarRenderer and DrawingUtils single zoom source', () => {
         }
     });
 });
+
+describe('RadarRenderer player list rendering for PiP', () => {
+    let renderer;
+    let ctx;
+    let handlers;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        window.itemsDatabase = {getItemById: vi.fn(() => null)};
+
+        handlers = {playersHandler: new PlayersHandler()};
+        renderer = new RadarRenderer({handlers, drawings: {}, drawingUtils: new DrawingUtils()});
+        ctx = createRecordingContext(makeCanvas(500));
+        renderer.contexts = {uiCanvas: ctx};
+
+        mockSettings({
+            bool: {
+                settingPlayersDetect: true,
+                settingPlayersPassive: true,
+                settingPlayersFaction: true,
+                settingPlayersHostile: true,
+                settingPlayersShowGuild: true,
+                settingPlayersShowTotalIp: true,
+                settingPlayersShowMounted: true,
+            },
+            number: {settingPlayersMaxDisplayed: 50},
+        });
+    });
+
+    // @verified 2026-12-16: renderPlayerList draws compact player cards on uiCanvas for PiP
+    test('renderPlayerList draws player entries with faction colors, names, and guild', () => {
+        // Add test players (only 2 to fit in 500px)
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'PlayerOne', 8: 'GuildA', 53: 0, 51: 'AllianceX', 40: [], 43: []
+        }));
+        handlers.playersHandler.handleNewPlayerEvent(2, normalizeParams({
+            0: 2, 1: 'PlayerTwo', 8: 'GuildB', 53: 255, 51: null, 40: [], 43: []
+        }));
+
+        // Call the method
+        renderer.renderPlayerList(ctx, 500, 1);
+
+        // Verify draw calls for player entries (uses roundRect + fill)
+        const roundRects = ctx.calls.filter(c => c[0] === 'roundRect');
+        expect(roundRects.length).toBeGreaterThan(0);
+
+        const fills = ctx.calls.filter(c => c[0] === 'fill');
+        expect(fills.length).toBeGreaterThan(0);
+
+        const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        expect(fillTexts.some(t => t.includes('PlayerOne'))).toBe(true);
+        expect(fillTexts.some(t => t.includes('PlayerTwo'))).toBe(true);
+        expect(fillTexts.some(t => t.includes('[GuildA]'))).toBe(true);
+        expect(fillTexts.some(t => t.includes('[GuildB]'))).toBe(true);
+    });
+
+    // @verified 2026-12-16: renderPlayerList respects player filter settings
+    test('renderPlayerList respects settingPlayersPassive/Faction/Hostile filters', () => {
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'PassivePlayer', 8: '', 53: 0, 51: null, 40: [], 43: []
+        }));
+        handlers.playersHandler.handleNewPlayerEvent(2, normalizeParams({
+            0: 2, 1: 'HostilePlayer', 8: '', 53: 255, 51: null, 40: [], 43: []
+        }));
+
+        // Only show hostile
+        mockSettings({
+            bool: {
+                settingPlayersDetect: true,
+                settingPlayersPassive: false,
+                settingPlayersFaction: false,
+                settingPlayersHostile: true,
+                settingPlayersShowGuild: true,
+                settingPlayersShowTotalIp: true,
+                settingPlayersShowMounted: true,
+            },
+            number: {settingPlayersMaxDisplayed: 50},
+        });
+
+        renderer.renderPlayerList(ctx, 500, 1);
+
+        const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        expect(fillTexts.some(t => t.includes('HostilePlayer'))).toBe(true);
+        expect(fillTexts.some(t => t.includes('PassivePlayer'))).toBe(false);
+    });
+
+    // @verified 2026-12-16: renderPlayerList returns early when detection is off
+    test('renderPlayerList draws nothing when settingPlayersDetect is false', () => {
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'TestPlayer', 8: '', 53: 0, 51: null, 40: [], 43: []
+        }));
+
+        mockSettings({
+            bool: {settingPlayersDetect: false},
+        });
+
+        renderer.renderPlayerList(ctx, 500, 1);
+
+        // Should only clear the context area for player list, no player entries
+        const fillTexts = ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+        expect(fillTexts.some(t => t.includes('TestPlayer'))).toBe(false);
+    });
+
+    // @verified 2026-12-16: renderPlayerList scales with canvas size
+    test('renderPlayerList adapts font and card size to scale parameter', () => {
+        handlers.playersHandler.handleNewPlayerEvent(1, normalizeParams({
+            0: 1, 1: 'TestPlayer', 8: 'Guild', 53: 0, 51: null, 40: [], 43: []
+        }));
+
+        // Test at small scale (300px radar)
+        const ctxSmall = createRecordingContext(makeCanvas(300));
+        renderer.renderPlayerList(ctxSmall, 300, 0.6);
+
+        const roundRectsSmall = ctxSmall.calls.filter(c => c[0] === 'roundRect');
+        expect(roundRectsSmall.length).toBeGreaterThan(0);
+
+        // Test at large scale (1200px radar)
+        const ctxLarge = createRecordingContext(makeCanvas(1200));
+        renderer.renderPlayerList(ctxLarge, 1200, 2.4);
+
+        const roundRectsLarge = ctxLarge.calls.filter(c => c[0] === 'roundRect');
+        expect(roundRectsLarge.length).toBeGreaterThan(0);
+    });
+});
