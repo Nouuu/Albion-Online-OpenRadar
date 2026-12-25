@@ -435,3 +435,10 @@ describe('ZonesDatabase map image name', () => {
         expect(zonesDatabase.getMapImageName('@MISTS@abc')).toBe('@MISTS@abc');
     });
 });
+
+test('@verified 2026-12-25: -1, the map before the first zone, is no zone and logs no warning', () => {
+    window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+    zonesDatabase.unresolved.clear();
+    expect(zonesDatabase.getZone(-1)).toBeNull();
+    expect(window.logger.warn).not.toHaveBeenCalled();
+});
