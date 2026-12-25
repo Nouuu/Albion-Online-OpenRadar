@@ -1,7 +1,7 @@
 // synthetic: one entity per kind drawn through its real drawing on a recording context, compared between radar sizes, zooms and icon sizes.
 
 import {describe, test, expect, beforeEach, vi} from 'vitest';
-import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, loadRealZonesDatabase, defaultZonesDatabase as zonesDatabase} from '../__fixtures__/realDatabases.js';
 
 const radar = vi.hoisted(() => ({size: 500, zoom: 1, icon: 1}));
 
@@ -125,6 +125,60 @@ describe('the zoom', () => {
     });
 });
 
+describe('the map behind', () => {
+    beforeEach(() => {
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        zonesDatabase.loaded = true;
+    });
+
+    test('@verified 2026-12-25: the zones used here include maps that are not centred on the origin', () => {
+        expect(zonesDatabase.getMapAssetCenter('5000')).toEqual({x: 95, y: -5});
+        expect(zonesDatabase.getMapAssetCenter('1006')).toEqual({x: 115, y: 115});
+    });
+
+    function onCanvas(zone, player, worldX, worldY) {
+        const map = {id: zone, hX: 0, hY: 0};
+        const drawing = new MapDrawing();
+        drawing.interpolate(map, player.x, player.y, 1);
+        let m = [1, 0, 0, 1, 0, 0];
+        const mul = ([a, b, c, d, e, f]) => { m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
+        let at;
+        drawing.draw({
+            save() {}, restore() {}, fillRect() {},
+            scale: (x, y) => mul([x, 0, 0, y, 0, 0]),
+            translate: (x, y) => mul([1, 0, 0, 1, x, y]),
+            rotate: r => mul([Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]),
+            drawImage(image, x, y, width, height) {
+                const extent = zonesDatabase.getMapAssetExtent(zone);
+                const center = zonesDatabase.getMapAssetCenter(zone);
+                const u = x + width * (0.5 + (worldX - center.x) / extent);
+                const v = y + height * (0.5 + (worldY - center.y) / extent);
+                at = {x: m[0] * u + m[2] * v + m[4], y: m[1] * u + m[3] * v + m[5]};
+            },
+        }, map);
+        return at;
+    }
+
+    test.each([
+        ['3305', {x: 0, y: 0}, [25, 40]],
+        ['3305', {x: -120, y: 85}, [-90, 60]],
+        ['1355', {x: 210, y: -40}, [180, -75]],
+        ['5000', {x: 12, y: 30}, [60, -8]],
+        ['1006', {x: 100, y: 120}, [130, 95]],
+    ])('@verified 2026-12-25: in zone %s a thing is drawn on its own spot of the map', (zone, player, [posX, posY]) => {
+        for (const settings of [{}, {size: 1000}, {size: 300, zoom: 0.5}, {zoom: 2, icon: 2}]) {
+            Object.assign(radar, {size: 500, zoom: 1, icon: 1}, settings);
+            const drawing = new DrawingUtils();
+            const thing = {posX, posY, hX: 0, hY: 0};
+            drawing.interpolateEntity(thing, player.x, player.y, 1);
+            const spot = onCanvas(zone, player, posX, posY);
+            const drawn = drawing.transformPoint(thing.hX, thing.hY);
+            expect(drawn.x).toBeCloseTo(spot.x, 3);
+            expect(drawn.y).toBeCloseTo(spot.y, 3);
+        }
+    });
+});
+
 describe('the lines under a picture', () => {
     const SCALES = [{}, {zoom: 0.1}, {zoom: 0.3}, {zoom: 2}, {size: 300}, {icon: 0.5}, {icon: 0.5, zoom: 0.3}, {icon: 2, size: 1000}];
     const ONE = {...KINDS, 'a node with its badges and names': ctx => new HarvestablesDrawing().invalidate(ctx, nodes(14))};
@@ -139,7 +193,7 @@ describe('the lines under a picture', () => {
             const calls = record(draw, settings);
             const {size, zoom, icon} = radar;
             const scale = zoom * size / 500;
-            const y = size / 2 + (at.hX * -0.785398 + at.hY * -0.785398) * 4 * scale;
+            const y = size / 2 - (at.hX + at.hY) * Math.SQRT1_2 * 4 * scale;
             const bars = calls.filter(([name]) => name === 'frame').map(([, , top, , height]) => top + height + size / 2);
             let floor = Math.max(y + 11 * scale * icon, ...bars);
             expect(lines.length).toBeGreaterThan(0);
@@ -178,7 +232,7 @@ describe('the ring around a cluster', () => {
 
 describe('the icon size', () => {
     test.each(Object.entries(KINDS))('@verified 2026-12-25: doubled, %s and its labels are twice as large around the same point', (_, draw) => {
-        const [px, py] = [(at.hX * -0.785398 - at.hY * -0.785398) * 4, (at.hX * -0.785398 + at.hY * -0.785398) * 4];
+        const [px, py] = [(at.hY - at.hX) * Math.SQRT1_2 * 4, -(at.hX + at.hY) * Math.SQRT1_2 * 4];
         const around = calls => calls.map(([name, ...v]) => {
             const points = {curve: 4}[name] ?? 2;
             return [name, ...v.map((value, i) => i < points ? value - (i % 2 ? py : px) : value)];

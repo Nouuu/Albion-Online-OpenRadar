@@ -165,16 +165,9 @@ export class DrawingUtils {
     }
 
     transformPoint(x, y) {
-        const angle = -0.785398;
-        let newX = x * angle - y * angle;
-        let newY = x * angle + y * angle;
-        const scale = this.getPixelsPerUnit();
-        newX *= scale;
-        newY *= scale;
+        const scale = this.getPixelsPerUnit() * Math.SQRT1_2;
         const center = this.getCanvasCenter();
-        newX += center;
-        newY += center;
-        return { x: newX, y: newY };
+        return {x: center + (y - x) * scale, y: center - (x + y) * scale};
     }
 
     drawText(xTemp, yTemp, text, ctx) {

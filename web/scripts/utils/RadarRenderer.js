@@ -368,9 +368,9 @@ export class RadarRenderer {
             ctx.setLineDash([]);
             ctx.font = `${9 * labelScale}px monospace`;
             ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-            ctx.textAlign = 'left';
+            ctx.textAlign = 'right';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`${dist}m`, center + radius + 4 * labelScale, center);
+            ctx.fillText(`${dist}m`, center + radius - 4 * labelScale, center);
             ctx.setLineDash([4, 6]);
         });
 

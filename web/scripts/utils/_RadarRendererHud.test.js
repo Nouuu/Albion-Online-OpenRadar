@@ -252,9 +252,19 @@ describe('RadarRenderer and DrawingUtils single zoom source', () => {
 
     test('@verified 2026-12-25: a ring that does not fit in the radar is not drawn, whatever the window width', () => {
         window.innerWidth = 390;
-        expect(Object.keys(ringsAt(500, 1))).toEqual(['5m', '10m']);
-        expect(Object.keys(ringsAt(500, 2))).toEqual(['5m']);
-        expect(Object.keys(ringsAt(500, 0.5))).toEqual(['5m', '10m', '20m']);
+        expect(Object.keys(ringsAt(500, 1))).toEqual(['5m', '10m', '20m']);
+        expect(Object.keys(ringsAt(500, 1.5))).toEqual(['5m', '10m']);
+        expect(Object.keys(ringsAt(500, 3))).toEqual(['5m']);
+    });
+
+    test.each([300, 500, 1000])('@verified 2026-12-25: radar %i px: every ring label is written inside the radar', (size) => {
+        mockSettings({float: {settingRadarZoom: 1}, number: {settingRadarSize: size}});
+        const canvas = createRecordingContext(makeCanvas(size));
+        const ends = [];
+        canvas.fillText = (text, x) => ends.push(canvas.textAlign === 'right' ? x : x + text.length * parseFloat(canvas.font) * 0.6);
+        renderer.renderDistanceRings(canvas);
+        expect(ends).toHaveLength(3);
+        expect(Math.max(...ends)).toBeLessThan(size);
     });
 
     test('@verified 2026-12-25: a radar twice as large draws the zone box and the counters twice as large', () => {
