@@ -6,6 +6,7 @@ import {HarvestablesDatabase} from '../data/HarvestablesDatabase.js';
 import {ItemsDatabase} from '../data/ItemsDatabase.js';
 import {MobsDatabase} from '../data/MobsDatabase.js';
 import {SpellsDatabase} from '../data/SpellsDatabase.js';
+import {TreasuresDatabase} from '../data/TreasuresDatabase.js';
 import zonesDatabase, {ZonesDatabase} from '../data/ZonesDatabase.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -55,9 +56,16 @@ export function loadRealZonesDatabase() {
     return db;
 }
 
+export function loadRealTreasuresDatabase() {
+    const db = new TreasuresDatabase();
+    db.types = readJSON('treasures.min.json');
+    return db;
+}
+
 export function installRealDatabasesOnWindow() {
     window.harvestablesDatabase = loadRealHarvestablesDatabase();
     window.mobsDatabase = loadRealMobsDatabase();
+    window.treasuresDatabase = loadRealTreasuresDatabase();
     return {
         harvestablesDatabase: window.harvestablesDatabase,
         mobsDatabase: window.mobsDatabase,

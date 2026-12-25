@@ -73,6 +73,20 @@ interface MinifiedHarvestable {
     t: Record<string, {y: number[]}>;
 }
 
+/**
+ * Minified zone treasure, null for a type the radar does not draw.
+ * Index in array = treasure type on the wire: two fixed slots, each treasure at its first reference in
+ * GameobjectDistribution of treasuredistribution.xml, then the ones never referenced.
+ */
+interface MinifiedTreasure {
+    h?: string; // resource family
+    t?: number; // resource tier
+    a?: 1;      // the resource is a living animal
+    c?: 1;      // loot chest
+    i?: string; // icon of a zone objective
+    s?: number; // seconds from its start time to its closing (dragon portals)
+}
+
 // ============================================================================
 // Minification Functions
 // ============================================================================
@@ -260,6 +274,72 @@ export function minifySpellsXml(xml: string): (MinifiedSpell | null)[] {
 
     if (depth !== 0 || spells.length === 0) throw new Error('spells.xml is empty or unbalanced');
     return spells;
+}
+
+const TREASURE_FAMILIES: Record<string, string> = {WOOD: 'Log', ROCK: 'Rock', ORE: 'Ore', FIBER: 'Fiber', HIDE: 'Hide'};
+
+const OBJECTIVE_ICONS: Record<string, string> = {
+    smuggler_crates: 'smuggler_crates',
+    dragons_portal_small: 'dragon_portal_small',
+    dragons_portal_medium: 'dragon_portal_medium',
+    dragons_portal_big: 'dragon_portal_big',
+    dragon_shadow: 'DRAGONFIRE1',
+    minimap_hideout_power_core_standard_storm: 'power_core_0',
+    minimap_hideout_power_core_uncommon_storm: 'power_core_1',
+    minimap_hideout_power_core_rare_storm: 'power_core_2',
+    minimap_hideout_power_core_legendary_storm: 'power_core_3',
+    minimap_wisp_power_core_storm: 'power_core_wisp',
+};
+
+function minifyTreasure(tag: string, attrs: string, openSeconds: Map<string | undefined, number>): MinifiedTreasure | null {
+    const icon = xmlAttr(attrs, 'minimapicon');
+    if (!icon) return null;
+    if (OBJECTIVE_ICONS[icon]) {
+        if (tag !== 'TreasureDragonAreaEntrance') return {i: OBJECTIVE_ICONS[icon]};
+        const seconds = openSeconds.get(xmlAttr(attrs, 'entrancetype'));
+        if (!seconds) throw new Error(`no times for the dragon area entrance ${attrs}`);
+        return {i: OBJECTIVE_ICONS[icon], s: seconds};
+    }
+    if (icon.startsWith('treasure_resource_')) {
+        const [, tier, locked, family] = xmlAttr(attrs, 'mob')?.match(/^T(\d)_MOB_(UNIQUE_)?TREASURE_([A-Z]+)/)
+            ?? [null, xmlAttr(attrs, 'tier'), true, xmlAttr(attrs, 'harvestable')?.split('_')[0]];
+        return locked ? {h: TREASURE_FAMILIES[family ?? ''], t: Number(tier)} : {h: 'Hide', t: Number(tier), a: 1};
+    }
+    return tag === 'TreasureLootchest' && !icon.startsWith('treasure_chest_castle') ? {c: 1} : null;
+}
+
+export function minifyTreasuresXml(xml: string, dragonAreaXml: string): (MinifiedTreasure | null)[] {
+    const openSeconds = new Map<string | undefined, number>();
+    for (const [, , tag, attrs] of dragonAreaXml.matchAll(XML_TOKEN)) {
+        if (tag !== 'entrancetype' || !attrs) continue;
+        openSeconds.set(xmlAttr(attrs, 'name'), Number(xmlAttr(attrs, 'locktime')) + Number(xmlAttr(attrs, 'lifetime')));
+    }
+
+    const order = new Set<string>();
+    const definitions = new Map<string, MinifiedTreasure | null>();
+    let inDistribution = false;
+    for (const [, closing, tag, attrs] of xml.matchAll(XML_TOKEN)) {
+        if (tag === 'GameobjectDistribution') inDistribution = !closing;
+        if (closing || !tag?.startsWith('Treasure')) continue;
+        const name = xmlAttr(attrs, inDistribution ? 'name' : 'uniquename');
+        if (!name) continue;
+        if (inDistribution) order.add(`${tag} ${name}`);
+        else definitions.set(`${tag} ${name}`, minifyTreasure(tag, attrs, openSeconds));
+    }
+    if (order.size === 0) throw new Error('treasuredistribution.xml places no treasure');
+    for (const key of definitions.keys()) order.add(key);
+
+    return [null, null, ...[...order].map(key => {
+        const treasure = definitions.get(key);
+        if (treasure === undefined) throw new Error(`treasuredistribution.xml places ${key} without defining it`);
+        return treasure;
+    })];
+}
+
+async function fetchText(filename: string): Promise<string> {
+    const res = await downloadFile(`${GITHUB_RAW_BASE}/${filename}`);
+    if (res.status !== DownloadStatus.SUCCESS || !res.buffer) throw new Error(`Failed to download ${filename}: ${res.message}`);
+    return res.buffer.toString('utf-8');
 }
 
 function chargeYields(tier: any): number[] {
@@ -554,6 +634,8 @@ async function main() {
     results.push(await downloadAndMinify('mobs.json', minifyMobs, 'mobs.min.json'));
     results.push(await downloadAndMinify('spells.xml', minifySpellsXml, 'spells.min.json', text => text));
     results.push(await downloadAndMinify('harvestables.json', minifyHarvestablesAndReportPositions, 'harvestables.min.json'));
+    const dragonAreaXml = await fetchText('dragonarea.xml');
+    results.push(await downloadAndMinify('treasuredistribution.xml', xml => minifyTreasuresXml(xml, dragonAreaXml), 'treasures.min.json', text => text));
 
     // Process zones
     const zonesResult = await processWorldJson();

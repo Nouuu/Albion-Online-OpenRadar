@@ -3,6 +3,7 @@ import {ItemsDatabase} from './ItemsDatabase.js';
 import {SpellsDatabase} from './SpellsDatabase.js';
 import {HarvestablesDatabase} from './HarvestablesDatabase.js';
 import {MobsDatabase} from './MobsDatabase.js';
+import {TreasuresDatabase} from './TreasuresDatabase.js';
 import {ZonesDatabase} from './ZonesDatabase.js';
 import {LocalizationDatabase} from './LocalizationDatabase.js';
 
@@ -14,6 +15,7 @@ const databases = [
     ['SpellsDatabase', () => new SpellsDatabase(), '/ao-bin-dumps/spells.min.json'],
     ['HarvestablesDatabase', () => new HarvestablesDatabase(), '/ao-bin-dumps/harvestables.min.json'],
     ['MobsDatabase', () => new MobsDatabase(), '/ao-bin-dumps/mobs.min.json'],
+    ['TreasuresDatabase', () => new TreasuresDatabase(), '/ao-bin-dumps/treasures.min.json'],
     ['ZonesDatabase', () => new ZonesDatabase(), '/ao-bin-dumps/zones.json'],
     ['LocalizationDatabase', () => new LocalizationDatabase(), '/ao-bin-dumps/localization.json'],
 ];

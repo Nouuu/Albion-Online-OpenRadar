@@ -5,6 +5,7 @@ import {ItemsDatabase} from '../data/ItemsDatabase.js';
 import {SpellsDatabase} from '../data/SpellsDatabase.js';
 import {HarvestablesDatabase} from '../data/HarvestablesDatabase.js';
 import {MobsDatabase} from '../data/MobsDatabase.js';
+import {TreasuresDatabase} from '../data/TreasuresDatabase.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 
@@ -17,6 +18,7 @@ window.databaseLoadingProgress = {
     spells: false,
     harvestables: false,
     mobs: false,
+    treasures: false,
     zones: false
 };
 
@@ -84,7 +86,8 @@ export async function load() {
         window.itemsDatabase &&
         window.spellsDatabase &&
         window.harvestablesDatabase &&
-        window.mobsDatabase) {
+        window.mobsDatabase &&
+        window.treasuresDatabase) {
         window.logger?.info(CATEGORIES.SYSTEM, 'DatabasesCached', {});
         return;
     }
@@ -95,6 +98,7 @@ export async function load() {
     const spellsDatabase = new SpellsDatabase();
     const harvestablesDatabase = new HarvestablesDatabase();
     const mobsDatabase = new MobsDatabase();
+    const treasuresDatabase = new TreasuresDatabase();
 
     const promises = [
         loadDatabaseWithRetry(itemsDatabase, '/ao-bin-dumps/items.min.json', 'Items')
@@ -129,6 +133,15 @@ export async function load() {
                 if (result.success) {
                     window.databaseLoadingProgress.mobs = true;
                     window.mobsDatabase = result.database;
+                }
+                return result;
+            }),
+
+        loadDatabaseWithRetry(treasuresDatabase, '/ao-bin-dumps/treasures.min.json', 'Treasures')
+            .then(result => {
+                if (result.success) {
+                    window.databaseLoadingProgress.treasures = true;
+                    window.treasuresDatabase = result.database;
                 }
                 return result;
             }),
