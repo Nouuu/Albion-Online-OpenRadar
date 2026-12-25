@@ -26,7 +26,7 @@ function isNear({id}, {harvestables, mobs}) {
     return [harvestables, mobs].some(list => list.some(entity => entity.id === id));
 }
 
-function iconOf({area, h, t, a, c, i, enchant, closesAt, chest}) {
+function iconOf({area, h, t, a, c, r, i, enchant, closesAt, chest}) {
     if (area) {
         return isStaticResourceTicked(area, key => settingsSync.getJSON(key)) ? {image: `area_${area.toLowerCase()}`, size: ICON_SIZES.standard} : null;
     }
@@ -35,7 +35,7 @@ function iconOf({area, h, t, a, c, i, enchant, closesAt, chest}) {
         return {image: `${h.toLowerCase()}_${t}_${enchant}`, size: ICON_SIZES.padded};
     }
     if (c) {
-        const image = ChestsDrawing.prototype.chestImage(chest ?? {rarity: -1});
+        const image = ChestsDrawing.prototype.chestImage(chest ?? {rarity: r ?? -1});
         return image && {image, size: ICON_SIZES.padded};
     }
     const setting = i.startsWith('power_core') ? 'settingChestsPowerCores' : i === 'smuggler_crates' ? 'settingChestsCrates' : 'settingChestsDragons';

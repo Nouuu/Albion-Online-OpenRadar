@@ -147,7 +147,7 @@ describe('minifyTreasuresXml', () => {
         + '<TreasureMob uniquename="STATUE" mob="X" minimapicon="treasure_anniversary_statue_legendary"/></Section>'
         + '<Section><TreasureLootchest uniquename="SOLO" chestcategory="Chest" minimapicon="treasure_chest_solo"/>'
         + '<TreasureLootchest uniquename="CORE" chestcategory="Chest" minimapicon="hell_treasure_chest_small"/>'
-        + '<TreasureLootchest uniquename="CASTLE" chestcategory="OutpostChest" minimapicon="treasure_chest_castle_legendary_locked"/></Section>'
+        + '<TreasureLootchest uniquename="CASTLE_RARE" chestcategory="OutpostChest" minimapicon="treasure_chest_castle_legendary_locked"/></Section>'
         + '<Section><TreasureMob uniquename="CRATES" minimapicon="smuggler_crates"/></Section>'
         + '<Section><TreasureDragonAreaEntrance uniquename="PORTAL" entrancetype="BLACK_SMALL" minimapicon="dragons_portal_small"/></Section>';
     const file = (references: string) => `<?xml version="1.0"?><TreasureDistribution><GameobjectDistribution>${references}</GameobjectDistribution>${DEFINITIONS}</TreasureDistribution>`;
@@ -171,9 +171,9 @@ describe('minifyTreasuresXml', () => {
         expect(out.slice(2, 4)).toEqual([{c: 1, l: 0}, {i: 'power_core_2'}]);
     });
 
-    test('@verified 2026-12-25: a locked deposit is a static one of its family, a kind without a marker keeps its slot', () => {
-        const out = table('<Distribute><TreasureMob name="LOCKED_T8"/><TreasureHarvestable name="MISTS_ROCK_T6"/><TreasureMob name="STATUE"/><TreasureLootchest name="CASTLE"/><TreasureLootchest name="SOLO"/></Distribute>');
-        expect(out.slice(2, 7)).toEqual([{h: 'Fiber', t: 8}, null, null, {c: 1, l: 0}, {c: 1, l: 0}]);
+    test('@verified 2026-12-25: a locked deposit is a static one of its family, a kind without a marker keeps its slot, a chest named after its rarity carries it', () => {
+        const out = table('<Distribute><TreasureMob name="LOCKED_T8"/><TreasureHarvestable name="MISTS_ROCK_T6"/><TreasureMob name="STATUE"/><TreasureLootchest name="CASTLE_RARE"/><TreasureLootchest name="SOLO"/></Distribute>');
+        expect(out.slice(2, 7)).toEqual([{h: 'Fiber', t: 8}, null, null, {c: 1, l: 0, r: 2}, {c: 1, l: 0}]);
     });
 
     test('@verified 2026-12-25: what opens at a set time carries its lock in seconds, the others do not', () => {

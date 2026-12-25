@@ -82,6 +82,7 @@ interface MinifiedTreasure {
     i?: string;
     l?: number;
     s?: number;
+    r?: number;
 }
 
 // ============================================================================
@@ -283,6 +284,8 @@ const OBJECTIVE_ICONS: Record<string, string> = {
     minimap_wisp_power_core_storm: 'power_core_wisp',
 };
 
+const CHEST_RARITIES = ['STANDARD', 'UNCOMMON', 'RARE', 'LEGENDARY'];
+
 function minifyTreasure(tag: string, attrs: string, entrances: Map<string | undefined, {l: number; s: number}>): MinifiedTreasure | null {
     const icon = xmlAttr(attrs, 'minimapicon');
     if (!icon) return null;
@@ -298,7 +301,9 @@ function minifyTreasure(tag: string, attrs: string, entrances: Map<string | unde
             ?? [null, xmlAttr(attrs, 'tier'), true, xmlAttr(attrs, 'harvestable')?.split('_')[0]];
         return locked ? {h: TREASURE_FAMILIES[family ?? ''], t: Number(tier)} : {h: 'Hide', t: Number(tier), a: 1};
     }
-    return tag === 'TreasureLootchest' ? {c: 1, l: 0} : null;
+    if (tag !== 'TreasureLootchest') return null;
+    const rarity = CHEST_RARITIES.indexOf(xmlAttr(attrs, 'uniquename')?.split('_').at(-1) ?? '');
+    return rarity < 0 ? {c: 1, l: 0} : {c: 1, l: 0, r: rarity};
 }
 
 export function minifyTreasuresXml(xml: string, dragonAreaXml: string): (MinifiedTreasure | null)[] {
