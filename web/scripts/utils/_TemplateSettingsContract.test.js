@@ -25,9 +25,6 @@ const LABELS = {
     settingRadarResourceCount: 'Resource count',
     settingRadarResourceDistance: 'Resource distance',
     settingRadarResourceTierBadges: 'Resource tier color badges',
-    settingRadarResourceClusters: 'Resource clusters',
-    settingRadarClusterRadius: 'Cluster radius (m)',
-    settingRadarClusterMinSize: 'Min nodes per cluster',
     settingUiRadarSettingsOpen: 'Radar settings',
     settingPlayersDetect: 'Detect players',
     settingPlayersShowGuild: 'Show Guild Name',
@@ -69,9 +66,6 @@ const TOOLTIPS = {
     settingRadarResourceCount: 'Resources left in the node, from game data, bonuses excluded. Fishing shows spawned/total fish.',
     settingRadarResourceDistance: 'Distance in meters: hidden under 2 m, green under 10 m, yellow 10-19 m, orange 20 m+.',
     settingRadarResourceTierBadges: 'Colored squares by type instead of icons, with tier. Living creatures get a gold border.',
-    settingRadarClusterRadius: 'Groups same-type, same-tier resources within this range. Default 30 m.',
-    settingRadarClusterMinSize: 'Smallest group drawn as a cluster. Default: 2.',
-    settingRadarResourceClusters: 'Circles groups of nearby same-type nodes, with count and distance. Only nodes your filters show are grouped.',
     settingPlayersDetect: 'Tracks players in range. Off: no player list, no player counts, no flash, border or sound.',
     settingPlayersShowTotalIp: 'Average item power of the gear the player wears.',
     settingPlayersHostile: 'Players flagged hostile, meaning everyone in black zones. Does not affect alerts.',
@@ -339,8 +333,7 @@ describe('template settings contract', () => {
 describe('page removals', () => {
     test('resources page holds no radar display control and no stale logging tip', () => {
         const template = templateOf('resources');
-        for (const key of ['settingRadarResourceCount', 'settingRadarResourceDistance', 'settingRadarResourceClusters',
-            'settingRadarClusterRadius', 'settingRadarClusterMinSize']) {
+        for (const key of ['settingRadarResourceCount', 'settingRadarResourceDistance']) {
             expect(template).not.toContain(key);
         }
         expect(template).not.toContain('ResourcesHelper');
@@ -542,7 +535,7 @@ describe('settings control tile contract', () => {
     const KIND = {
         toggle: ['settingRadarFitToScreen', 'settingRadarMapBackground', 'settingRadarHudZoneInfo', 'settingRadarHudStats',
             'settingRadarPlayersBeside', 'settingRadarKeepAwake', 'settingRadarResourceCount', 'settingRadarResourceDistance',
-            'settingRadarResourceTierBadges', 'settingRadarResourceClusters', 'settingPlayersDetect', 'settingPlayersShowEquipment',
+            'settingRadarResourceTierBadges', 'settingPlayersDetect', 'settingPlayersShowEquipment',
             'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowTotalIp', 'settingPlayersShowMounted',
             'settingPlayersShowHealthBars', 'settingAlertFlash', 'settingAlertBorder', 'settingAlertSound',
             'settingEnemiesMinHealthFilter', 'settingEnemiesShowHealthBars', 'settingResourcesFishing', 'settingResourcesShowHealthBars',

@@ -23,8 +23,6 @@
     "settingResourcesFishing": "true",
     "settingRadarResourceCount": "true",
     "settingRadarResourceDistance": "true",
-    "settingRadarResourceClusters": "true",
-    "settingRadarClusterRadius": "0",
     "settingRadarSize": "700",
     "settingRadarZoom": "1.5",
     "settingRadarIconSize": "1.2",

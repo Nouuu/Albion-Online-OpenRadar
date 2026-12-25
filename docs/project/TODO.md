@@ -148,9 +148,7 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **`HarvestablesHandler` keeps `mobsHandler` and `stats`**. Nothing reads either. Remove both.
 - **Resource debug tooltips describe the old model**. Show ID says "internal type ID" and Show DB Name "mapped from the
   wire type ID". They draw the node's position and its `harvestables.xml` entry name. Needs the settings change loop.
-- **Functions above CRAP 10**. `drawClusterInfoBox` (23) and `drawClusterRingsFromCluster` (15) in `DrawingUtils.js`,
-  `cleanupStaleEntities` (34) in `Utils.js`.
-- **`drawClusterIndicator` has no caller** in `DrawingUtils.js`. Remove it.
+- **Function above CRAP 10**. `cleanupStaleEntities` (34) in `Utils.js`.
 - **Radar canvases ignore `devicePixelRatio`**. `RadarSettingsPanel.js` sets each canvas backing store to its CSS size,
   so the radar is blurry on HiDPI screens and under Windows display scaling.
 - **`MapsDrawing` background fill reads `ctx.width`**. A 2D context has no `width`, so the dark fill behind the map

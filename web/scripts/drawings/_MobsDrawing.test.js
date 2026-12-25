@@ -263,6 +263,24 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
+    test.each([
+        ['Hide', 'hide', 10],
+        ['Wood', 'log', 4],
+        ['Rock', 'rock', 8],
+        ['Ore', 'ore', 4],
+        ['Fiber', 'fiber', 4],
+    ])('@verified 2026-12-26: pcap-derived: Living %s alone draws the %s pictures of the capture, %i of them', async (family, picture, count) => {
+        mockSettings(livingOn(family));
+        const fx = await loadFixture('mobs', 'living-tier');
+        for (const m of fx.messages) mobsHandler.NewMobEvent(normalizeParams(m.parameters));
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        const names = drawing.DrawCustomImage.mock.calls.map(call => call[3]);
+        expect(names).toHaveLength(count);
+        expect(names.every(name => name.startsWith(`${picture}_`))).toBe(true);
+    });
+
     test('@verified 2026-12-25: pcap-derived: living resources never show the enemy Tier, Name or Category Badge overlays', async () => {
         mockSettings(...['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(livingOn));
         settingsSync.getBool.mockImplementation(key => ['settingDebugEnemiesTier', 'settingDebugEnemiesName', 'settingDebugEnemiesCategoryBadge'].includes(key));

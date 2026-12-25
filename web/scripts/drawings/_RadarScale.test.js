@@ -201,21 +201,6 @@ describe('the labels', () => {
     });
 });
 
-describe('the ring around a cluster', () => {
-    const cluster = {count: 2, type: 'Ore', tier: 7, x: 12, y: -7, resources: [{hX: 12, hY: -7, count: 9}, {hX: 14, hY: -7, count: 9}]};
-
-    test('@verified 2026-12-25: it follows the map at any scale, without a failed drawing', () => {
-        vi.useFakeTimers({now: 0});
-        const rings = settings => record(ctx => new DrawingUtils().drawClusterRingsFromCluster(ctx, cluster), settings).map(c => c[3]);
-        const reference = rings({});
-        expect(reference).toHaveLength(2);
-        for (const zoom of [0.1, 0.3, 2]) rings({zoom}).forEach((radius, i) => expect(Math.abs(radius - reference[i] * zoom)).toBeLessThanOrEqual(1));
-        expect(Math.min(...rings({zoom: 0.1}))).toBeGreaterThan(0);
-        expect(window.logger.error).not.toHaveBeenCalled();
-        vi.useRealTimers();
-    });
-});
-
 describe('the pictures', () => {
     const images = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', 'Resources');
 
