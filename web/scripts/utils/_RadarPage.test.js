@@ -423,6 +423,15 @@ describe('resource areas of a zone', () => {
         expect(await enter('3305')).toEqual([]);
         contexts.mockRestore();
     });
+
+    test('@verified 2026-12-25: they show on a page opened inside the zone', async () => {
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        sessionStorage.setItem('lastMapDisplayed', JSON.stringify({mapId: '0208', timestamp: Date.now()}));
+        const contexts = installRecordingContext();
+        await page.init();
+        expect(window.radarRenderer.resourceAreas.map(({area}) => area)).toEqual(['Fiber']);
+        contexts.mockRestore();
+    });
 });
 
 describe('static entity cleanup', () => {

@@ -23,7 +23,7 @@ export function placeMarkers(points, size, margin, spacing) {
 }
 
 function isNear({id, guid}, {harvestables, mobs, chests}) {
-    return [harvestables, mobs].some(list => list.some(entity => entity.id === id)) 
+    return [harvestables, mobs].some(list => list.some(entity => entity.id === id))
         || (guid !== undefined && chests.some(chest => chest.guid === guid));
 }
 

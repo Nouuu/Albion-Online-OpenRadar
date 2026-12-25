@@ -76,7 +76,6 @@ describe('placeMarkers', () => {
 });
 
 describe('TreasuresDrawing', () => {
-    const db = () => window.treasuresDatabase;
     const ALL = Object.fromEntries([0, 1, 2, 3, 4].map(e => [`e${e}`, Array(8).fill(true)]));
     const RESOURCES = Object.fromEntries(['Static', 'Living'].flatMap(origin => ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(family => [`settingResources${origin}${family}`, ALL])));
     const LISTS = {ore4: 0, rocks: 1, portals: 2, core: 5, solo: 6};
@@ -197,7 +196,7 @@ describe('TreasuresDrawing', () => {
         radar.settings = {settingChestsPowerCores: false};
         expect(draw('core', 200, 0).names).not.toContain('power_core_0');
         radar.settings = {settingChestsDragons: false};
-        const fireDragon = {...lists[LISTS.solo], 2: [db().types.findIndex(row => row?.i === 'DRAGONFIRE1')], 3: [0], 4: [1], 5: [0, 0], 6: [0]};
+        const fireDragon = {...lists[LISTS.solo], 2: [window.treasuresDatabase.types.findIndex(row => row?.i === 'DRAGONFIRE1')], 3: [0], 4: [1], 5: [0, 0], 6: [0]};
         expect(draw(fireDragon, 0, 0).names).toEqual([]);
     });
 
@@ -219,7 +218,10 @@ describe('TreasuresDrawing', () => {
 
         test('@verified 2026-12-25: pcap-derived: the time left before a portal and a chest open shows in orange under the distance', () => {
             at('21:46:48');
-            expect(labels(draw(list, 0, 0))).toEqual([['78m', 'white'], ['12:10', ORANGE], ['125m', 'white'], ['3:01', ORANGE]]);
+            const drawn = draw(list, 0, 0);
+            expect(labels(drawn)).toEqual([['78m', 'white'], ['12:10', ORANGE], ['125m', 'white'], ['3:01', ORANGE]]);
+            const heights = drawn.calls.filter(c => c[0] === 'fillText').map(c => c[3]);
+            expect([heights[1] - heights[0], heights[3] - heights[2]]).toEqual([12, 12]);
         });
 
         test('@verified 2026-12-25: pcap-derived: an open chest has no time, an open portal shows in green when it closes, then goes', () => {
