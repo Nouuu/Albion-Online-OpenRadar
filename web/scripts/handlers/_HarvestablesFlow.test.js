@@ -30,6 +30,7 @@ function buildDrawing() {
     drawing.drawText = vi.fn();
     drawing.drawDistanceIndicator = vi.fn();
     drawing.drawResourceCountBadge = vi.fn();
+    drawing.drawHalo = vi.fn();
     drawing.calculateDistance = vi.fn(() => 10);
     drawing.getScaledSize = vi.fn(s => s);
     drawing.getMarkerSize = vi.fn(s => s);

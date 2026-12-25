@@ -28,6 +28,7 @@ function buildDrawing() {
     drawing.getScaledFontSize = vi.fn(s => s);
     drawing.drawDistanceIndicator = vi.fn();
     drawing.drawResourceCountBadge = vi.fn();
+    drawing.drawHalo = vi.fn();
     drawing.calculateDistance = vi.fn(() => 10);
     drawing.getScaledSize = vi.fn(s => s);
     drawing.getMarkerSize = vi.fn(s => s);
@@ -614,5 +615,64 @@ describe('HarvestablesDrawing count badge from the game data yields', () => {
 
         expect(drawing.drawResourceCountBadge).toHaveBeenCalledTimes(ids.length);
         for (const call of drawing.drawResourceCountBadge.mock.calls) expect(call[3]).toBe(count);
+    });
+});
+
+describe('HarvestablesDrawing rich deposits', () => {
+    let drawing;
+    let order;
+    let bools;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        installRealDatabasesOnWindow();
+        drawing = buildDrawing();
+        order = [];
+        drawing.drawHalo = vi.fn((_, x, y, size) => order.push(['halo', x, y, size]));
+        drawing.DrawCustomImage = vi.fn((_, x, y, name) => order.push([name, x, y]));
+        drawing.drawResourceBadge = vi.fn((_, x, y, size, category, tier) => order.push([`${category} T${tier}`, x, y]));
+        bools = new Set();
+        settingsSync.getBool.mockImplementation(key => bools.has(key));
+        settingsSync.getJSON.mockReturnValue(allTrue());
+    });
+
+    async function draw(scenario, override = {}) {
+        const fx = await loadFixture('harvestables', scenario);
+        const handler = new HarvestablesHandler(null);
+        for (const msg of fx.messages) {
+            const p = {...normalizeParams(msg.parameters), ...override};
+            handler.newHarvestableObject(p[0], p);
+        }
+        drawing.invalidate({}, handler.getHarvestableList());
+        return handler.getHarvestableList();
+    }
+
+    test('@verified 2026-12-25: pcap-derived: each rich deposit gets a halo under its icon', async () => {
+        await draw('treasure');
+        expect(order).toEqual([['halo', 0, 0, 32], ['rock_7_1', 0, 0], ['halo', 0, 0, 32], ['fiber_7_0', 0, 0]]);
+    });
+
+    test('@verified 2026-12-25: pcap-derived: the halo stays under the tier badges', async () => {
+        bools.add('settingRadarResourceTierBadges');
+        await draw('treasure');
+        expect(order.map(o => o[0])).toEqual(['halo', 'Rock T7', 'halo', 'Fiber T7']);
+    });
+
+    test('@verified 2026-12-25: pcap-derived: common nodes get no halo', async () => {
+        await draw('single-spawn');
+        expect(drawing.DrawCustomImage).toHaveBeenCalled();
+        expect(drawing.drawHalo).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-25: synthetic charge 0: an emptied deposit draws neither halo nor icon', async () => {
+        await draw('treasure', {10: 0});
+        expect(order).toEqual([]);
+    });
+
+    test('@verified 2026-12-25: pcap-derived: the count badge of the full fiber deposit reads 30', async () => {
+        bools.add('settingRadarResourceCount');
+        await draw('treasure');
+        expect(drawing.drawResourceCountBadge.mock.calls.map(c => c[3])).toEqual([1, 30]);
     });
 });

@@ -61,6 +61,19 @@ export class DrawingUtils {
         }
     }
 
+    drawHalo(ctx, x, y, baseSize) {
+        const radius = this.getMarkerSize(baseSize) * 0.75;
+        ctx.save();
+        const glow = ctx.createRadialGradient(x, y, radius * 0.5, x, y, radius);
+        glow.addColorStop(0, 'rgba(255, 217, 90, 1)');
+        glow.addColorStop(1, 'rgba(255, 217, 90, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
     drawResourceBadge(ctx, x, y, baseSize, category, tier, enchant, isLiving) {
         const size = this.getMarkerSize(baseSize);
         const color = this.getResourceCategoryColor(category) || '#4169E1';

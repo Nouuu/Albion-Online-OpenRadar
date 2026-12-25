@@ -114,6 +114,8 @@ export class MobsDrawing extends DrawingUtils
 
             this.lastVisibleCount++;
 
+            if (mobOne.richDeposit) this.drawHalo(ctx, point.x, point.y, 32);
+
             if (imageName !== undefined && imageFolder !== undefined) {
                 const useBadge = isLivingResource && settingsSync.getBool('settingRadarResourceTierBadges');
                 const category = useBadge ? this.getResourceCategory(mobOne.name) : null;

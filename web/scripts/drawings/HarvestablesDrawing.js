@@ -89,6 +89,8 @@ export class HarvestablesDrawing extends DrawingUtils  {
 
             this.lastVisibleCount++;
 
+            if (harvestableOne.richDeposit) this.drawHalo(ctx, point.x, point.y, 32);
+
             const useBadge = settingsSync.getBool('settingRadarResourceTierBadges');
             const category = useBadge ? this.getResourceCategory(harvestableOne.stringType) : null;
             if (useBadge && category) {

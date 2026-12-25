@@ -827,6 +827,7 @@ describe('MobsDrawing locked .4 deposits', () => {
         drawing = new MobsDrawing();
         drawing.DrawCustomImage = vi.fn();
         drawing.drawResourceBadge = vi.fn();
+        drawing.drawHalo = vi.fn();
         drawing.drawHealthBar = vi.fn();
         drawing.transformPoint = vi.fn((x, y) => ({x, y}));
         drawing.getScaledSize = vi.fn(s => s);
@@ -855,6 +856,21 @@ describe('MobsDrawing locked .4 deposits', () => {
         matrix = `settingResourcesStatic${family}`;
         draw(uniqueName);
         expect(drawing.DrawCustomImage.mock.calls.map(c => c.slice(3))).toEqual([[icon, 'Resources', 32]]);
+    });
+
+    test.each([
+        ['T8_MOB_UNIQUE_TREASURE_ORE_MOUNTAIN_DEAD_LEVEL4_LOCKED', 1],
+        ['T7_MOB_TREASURE_RHINO', 1],
+        ['T7_MOB_HIDE_STEPPE_RHINO', 0],
+        ['T8_MOB_UNDEAD_CHEST', 0],
+    ])('@verified 2026-12-25: synthetic: %s draws %d halo under its icon', (uniqueName, halos) => {
+        settingsSync.getJSON.mockReturnValue({e0: Array(8).fill(true), e4: Array(8).fill(true)});
+        bools.add('settingChestsHiddenTreasures');
+        draw(uniqueName);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(1);
+        expect(drawing.drawHalo).toHaveBeenCalledTimes(halos);
+        if (halos) expect(drawing.drawHalo.mock.invocationCallOrder[0]).toBeLessThan(drawing.DrawCustomImage.mock.invocationCallOrder[0]);
     });
 
     test('@verified 2026-12-25: synthetic: a locked deposit has no living border and no living health bar', () => {
