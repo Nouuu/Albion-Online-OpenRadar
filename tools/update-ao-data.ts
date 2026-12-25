@@ -16,6 +16,7 @@ interface ZoneInfo {
     tier: number;
     file: string;
     bounds?: {min: [number, number], max: [number, number]};
+    areas?: [string, number, number][];
 }
 
 // ============================================================================
@@ -272,7 +273,7 @@ export function minifySpellsXml(xml: string): (MinifiedSpell | null)[] {
     return spells;
 }
 
-const TREASURE_FAMILIES: Record<string, string> = {WOOD: 'Log', ROCK: 'Rock', ORE: 'Ore', FIBER: 'Fiber', HIDE: 'Hide'};
+const TREASURE_FAMILIES: Record<string, string> = {WOOD: 'Log', ROCK: 'Rock', STONE: 'Rock', ORE: 'Ore', FIBER: 'Fiber', HIDE: 'Hide'};
 
 const OBJECTIVE_ICONS: Record<string, string> = {
     smuggler_crates: 'smuggler_crates',
@@ -434,6 +435,15 @@ function extractTier(file: string): number {
     return tierMatch ? parseInt(tierMatch[1], 10) : 0;
 }
 
+export function resourceAreas(cluster: any): ZoneInfo['areas'] {
+    const areas = [].concat(cluster.minimapmarkers?.marker ?? []).flatMap((marker: any) => {
+        const family = TREASURE_FAMILIES[marker['@type'].toUpperCase()];
+        const [x, y] = marker['@pos'].split(' ').map(Number);
+        return family ? [[family, x, y] as [string, number, number]] : [];
+    });
+    return areas.length > 0 ? areas : undefined;
+}
+
 async function processWorldJson(): Promise<{ success: boolean, zonesCount: number }> {
     const worldJsonUrl = `${GITHUB_RAW_BASE}/cluster/world.json`;
     const outputPath = path.join(OUTPUT_DIR, 'zones.json');
@@ -490,6 +500,7 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
                 }
             }
 
+            zone.areas = resourceAreas(cluster);
             zones[id] = zone;
         }
 

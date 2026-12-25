@@ -1,6 +1,6 @@
 // synthetic: hand-built upstream harvestables, spells.xml and treasuredistribution.xml shapes, tests the transforms only.
 import {describe, expect, test} from 'vitest';
-import {diffHarvestablePositions, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml} from './update-ao-data';
+import {diffHarvestablePositions, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, resourceAreas} from './update-ao-data';
 
 const input = {
     'AO-Harvestables': {
@@ -186,5 +186,16 @@ describe('minifyTreasuresXml', () => {
         expect(() => table('')).toThrow();
         expect(() => minifyTreasuresXml(file('<Distribute><TreasureLootchest name="SOLO"/></Distribute>'), '<dragonarea/>')).toThrow();
         expect(() => table('<Distribute><TreasureLootchest name="UNKNOWN"/></Distribute>')).toThrow();
+    });
+});
+
+describe('resourceAreas', () => {
+    const marker = (type: string, pos: string) => ({'@type': type, '@pos': pos});
+
+    test('@verified 2026-12-25: the resource markers of a zone give their family and their spot, whether there are none, one or several', () => {
+        expect(resourceAreas({minimapmarkers: {marker: marker('Fiber', '192 -202')}})).toEqual([['Fiber', 192, -202]]);
+        expect(resourceAreas({minimapmarkers: {marker: [marker('Bank', '1 2'), marker('Wood', '-3.5 4'), marker('Stone', '5 -6')]}})).toEqual([['Log', -3.5, 4], ['Rock', 5, -6]]);
+        expect(resourceAreas({minimapmarkers: {marker: marker('Bank', '1 2')}})).toBeUndefined();
+        expect(resourceAreas({})).toBeUndefined();
     });
 });

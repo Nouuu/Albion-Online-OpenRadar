@@ -261,6 +261,34 @@ describe('TreasuresDrawing', () => {
         });
     });
 
+    describe('resource areas', () => {
+        const fiberField = () => ({area: 'Fiber', posX: 192, posY: -202, hX: 0, hY: 0});
+        const drawArea = (x, y) => {
+            const area = fiberField();
+            const drawing = new TreasuresDrawing();
+            drawing.interpolate([area], x, y, 1);
+            const ctx = createRecordingContext();
+            drawing.draw(ctx, [area], {harvestables: [], mobs: [], chests: [{guid: undefined}]});
+            return {
+                names: ctx.calls.filter(c => c[0] === 'drawImage').map(c => c[1].src.match(/([^/]+)\.webp$/)[1]),
+                texts: ctx.calls.filter(c => c[0] === 'fillText').map(c => c[1]),
+            };
+        };
+
+        test('@verified 2026-12-25: a resource area points from the edge with its distance, then sits on its spot', () => {
+            expect(drawArea(0, 0)).toEqual({names: ['area_fiber'], texts: ['93m']});
+            expect(drawArea(180, -190)).toEqual({names: ['area_fiber'], texts: []});
+        });
+
+        test('@verified 2026-12-25: it shows while one static box of its resource is ticked', () => {
+            const none = Object.fromEntries([0, 1, 2, 3, 4].map(e => [`e${e}`, Array(8).fill(false)]));
+            radar.settings = {...RESOURCES, settingResourcesStaticFiber: none};
+            expect(drawArea(0, 0).names).toEqual([]);
+            radar.settings = {settingResourcesStaticFiber: {...none, e3: [false, false, false, false, false, true, false, false]}};
+            expect(drawArea(0, 0).names).toEqual(['area_fiber']);
+        });
+    });
+
     test('@verified 2026-12-25: a radar twice as large draws the edge markers twice as large and twice as far', () => {
         const at = size => { radar.settings = {...RESOURCES, settingRadarSize: size}; return draw('portals', 0, 0); };
         const [small, large] = [at(500), at(1000)];

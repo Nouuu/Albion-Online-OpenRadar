@@ -1,6 +1,6 @@
 import {DrawingUtils, ICON_SIZES} from '../utils/DrawingUtils.js';
 import settingsSync from '../utils/SettingsSync.js';
-import {shouldRenderLivingResource, shouldRenderStaticResource} from '../utils/LivingResourceFilter.js';
+import {isStaticResourceTicked, shouldRenderLivingResource, shouldRenderStaticResource} from '../utils/LivingResourceFilter.js';
 import {ChestsDrawing} from './ChestsDrawing.js';
 
 export function placeMarkers(points, size, margin, spacing) {
@@ -23,10 +23,14 @@ export function placeMarkers(points, size, margin, spacing) {
 }
 
 function isNear({id, guid}, {harvestables, mobs, chests}) {
-    return [harvestables, mobs].some(list => list.some(entity => entity.id === id)) || chests.some(chest => chest.guid === guid);
+    return [harvestables, mobs].some(list => list.some(entity => entity.id === id)) 
+        || (guid !== undefined && chests.some(chest => chest.guid === guid));
 }
 
-function iconOf({h, t, a, c, i, enchant, closesAt}) {
+function iconOf({area, h, t, a, c, i, enchant, closesAt}) {
+    if (area) {
+        return isStaticResourceTicked(area, key => settingsSync.getJSON(key)) ? {image: `area_${area.toLowerCase()}`, size: ICON_SIZES.standard} : null;
+    }
     if (h) {
         const shouldRender = a ? shouldRenderLivingResource : shouldRenderStaticResource;
         if (!shouldRender({name: h, tier: t, enchantmentLevel: enchant}, key => settingsSync.getJSON(key))) return null;

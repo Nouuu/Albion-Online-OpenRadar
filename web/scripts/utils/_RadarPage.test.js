@@ -16,7 +16,8 @@ import {initRadarSettingsPanel} from './RadarSettingsPanel.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {loadRealTreasuresDatabase} from '../__fixtures__/realDatabases.js';
+import {loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
+import zonesDatabase from '../data/ZonesDatabase.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
 vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
@@ -395,6 +396,31 @@ describe('zone treasure list', () => {
         expect(Object.entries(near).map(([kind, list]) => [kind, list.map(({id}) => id)]))
             .toEqual([['harvestables', [node[0]]], ['mobs', [mob[0]]], ['chests', [chest[0]]]]);
         draw.mockRestore();
+        contexts.mockRestore();
+    });
+});
+
+describe('resource areas of a zone', () => {
+    // pcap-derived Join response, synthetic zone and position
+    test('@verified 2026-12-25: they show from the entry of the zone, and go with it', async () => {
+        const join = (await loadFixture('router', 'join-finished')).messages[0].parameters;
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        const contexts = installRecordingContext();
+        await page.init();
+        const receive = WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
+        const enter = async zone => {
+            receive(JSON.stringify({type: 'batch', messages: [{code: 'response', dictionary: {parameters: {...join, 8: zone, 9: [180, -190]}}}]}));
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const draw = vi.spyOn(TreasuresDrawing.prototype, 'draw');
+            window.radarRenderer.update();
+            window.radarRenderer.render();
+            const [, drawn] = draw.mock.calls.at(-1);
+            draw.mockRestore();
+            return drawn.map(({area, posX, posY, hX, hY}) => [area, posX, posY, hX !== 0 || hY !== 0]);
+        };
+
+        expect(await enter('0208')).toEqual([['Fiber', 192, -202, true]]);
+        expect(await enter('3305')).toEqual([]);
         contexts.mockRestore();
     });
 });

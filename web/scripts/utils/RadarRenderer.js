@@ -17,6 +17,7 @@ export class RadarRenderer {
         this.lpX = 0;
         this.lpY = 0;
         this.map = null;
+        this.resourceAreas = [];
 
         this.previousTime = performance.now();
         this.animationFrameId = null;
@@ -55,6 +56,7 @@ export class RadarRenderer {
      */
     setMap(mapData) {
         this.map = mapData;
+        this.resourceAreas = (zonesDatabase.getZone(mapData.id)?.areas ?? []).map(([area, posX, posY]) => ({area, posX, posY, hX: 0, hY: 0}));
     }
 
 
@@ -179,7 +181,7 @@ export class RadarRenderer {
 
         if (this.handlers.treasuresHandler && this.drawings.treasuresDrawing) {
             this.drawings.treasuresDrawing.interpolate(
-                this.handlers.treasuresHandler.treasureList,
+                this.handlers.treasuresHandler.treasureList.concat(this.resourceAreas),
                 this.lpX, this.lpY, t
             );
         }
@@ -301,7 +303,7 @@ export class RadarRenderer {
             if (this.drawings.treasuresDrawing && this.handlers.treasuresHandler) {
                 this.drawings.treasuresDrawing.draw(
                     context,
-                    this.handlers.treasuresHandler.treasureList,
+                    this.handlers.treasuresHandler.treasureList.concat(this.resourceAreas),
                     {
                         harvestables: this.handlers.harvestablesHandler.harvestableList,
                         mobs: this.handlers.mobsHandler.mobsList,

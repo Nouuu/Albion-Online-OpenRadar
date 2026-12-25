@@ -39,6 +39,10 @@ export function shouldRenderStaticResource(entity, getSetting) {
     return resolveSettingsCell(entity, getSetting, STATIC_SETTINGS_KEY_BY_NAME);
 }
 
+export function isStaticResourceTicked(name, getSetting) {
+    return Object.values(getSetting(STATIC_SETTINGS_KEY_BY_NAME[name]) ?? {}).flat().some(Boolean);
+}
+
 export function shouldRenderMobResource(mob, getSetting) {
     return mob.lockedDeposit ? shouldRenderStaticResource(mob, getSetting) : shouldRenderLivingResource(mob, getSetting);
 }
