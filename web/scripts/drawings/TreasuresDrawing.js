@@ -1,7 +1,7 @@
 import {DrawingUtils, ICON_SIZES} from '../utils/DrawingUtils.js';
 import settingsSync from '../utils/SettingsSync.js';
 import {shouldRenderLivingResource, shouldRenderStaticResource} from '../utils/LivingResourceFilter.js';
-import {chestImage} from './ChestsDrawing.js';
+import {ChestsDrawing} from './ChestsDrawing.js';
 
 export function placeMarkers(points, size, margin, spacing) {
     const center = size / 2;
@@ -32,7 +32,7 @@ function iconOf({h, t, a, c, i, enchant, closesAt}) {
         if (!shouldRender({name: h, tier: t, enchantmentLevel: enchant}, key => settingsSync.getJSON(key))) return null;
         return {image: `${h.toLowerCase()}_${t}_${enchant}`, size: ICON_SIZES.padded};
     }
-    if (c) return {image: chestImage({rarity: -1}), size: ICON_SIZES.padded};
+    if (c) return {image: ChestsDrawing.prototype.chestImage({rarity: -1}), size: ICON_SIZES.padded};
     if (closesAt <= Date.now() || !settingsSync.getBool('settingChestsZoneObjectives')) return null;
     return {image: i, size: ICON_SIZES.standard};
 }
