@@ -65,6 +65,12 @@ describe('SettingsSync registry reads', () => {
         return sync;
     }
 
+    test('@verified 2026-12-05: stored dungeon settings that predate the lair filters read both lair filters on', async () => {
+        const s = await freshSync({settingDungeonsSolo: 'false', settingDungeonsHellgate: 'false'});
+        expect(s.getBool('settingDungeonsLairSolo')).toBe(true);
+        expect(s.getBool('settingDungeonsLairGroup')).toBe(true);
+    });
+
     test('an unset key reads its registry default', async () => {
         const s = await freshSync();
         expect(s.getBool('settingPlayersHostile')).toBe(true);

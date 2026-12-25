@@ -98,6 +98,8 @@ const TABLE = [
     ['settingDungeonE4', 'settingDungeonsEnchant4', 'product'],
     ['settingDungeonCorrupted', 'settingDungeonsCorrupted', 'product'],
     ['settingDungeonHellgate', 'settingDungeonsHellgate', 'product'],
+    [null, 'settingDungeonsLairSolo', 'new'],
+    [null, 'settingDungeonsLairGroup', 'new'],
     ['logLevel', 'settingLogLevel', 'rename'],
     ['categorySystem', 'settingLogCategorySystem', 'rename'],
     ['categoryNetwork', 'settingLogCategoryNetwork', 'rename'],
@@ -155,7 +157,7 @@ describe('SettingsRegistry', () => {
         expect(SETTINGS.some(e => e.key === 'settingSchemaVersion')).toBe(false);
     });
 
-    test('MIGRATION_ROWS maps the 134 rows of the registry table with their class', () => {
+    test('MIGRATION_ROWS maps the 136 rows of the registry table with their class', () => {
         expect(MIGRATION_ROWS).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
     });
 
@@ -206,6 +208,7 @@ describe('SettingsRegistry', () => {
             settingDungeonsSolo: true, settingDungeonsGroup: true, settingDungeonsEnchant0: true,
             settingDungeonsEnchant1: true, settingDungeonsEnchant2: true, settingDungeonsEnchant3: true,
             settingDungeonsEnchant4: true, settingDungeonsCorrupted: true, settingDungeonsHellgate: true,
+            settingDungeonsLairSolo: true, settingDungeonsLairGroup: true,
             settingLogLevel: 'WARN', settingLogCategorySystem: false, settingLogCategoryNetwork: false,
             settingLogCategoryMap: false, settingLogCategoryPlayers: false, settingLogCategoryMobs: false,
             settingLogCategoryResources: false, settingLogCategoryDungeons: false, settingLogCategoryFishing: false,
@@ -341,6 +344,8 @@ describe('SettingsRegistry control location', () => {
         ['settingUiChestsRaritiesOpen', 'Chests', 'Chests'],
         ['settingUiChestsMistsOpen', 'Chests', 'Mists'],
         ['settingDungeonsHellgate', 'Chests', 'Dungeons'],
+        ['settingDungeonsLairSolo', 'Chests', 'Dungeons'],
+        ['settingDungeonsLairGroup', 'Chests', 'Dungeons'],
         ['settingUiChestsDungeonsOpen', 'Chests', 'Dungeons'],
         ['settingDebugEnemiesTier', 'Settings', 'Debug > Enemies'],
         ['settingDebugPlayersIds', 'Settings', 'Debug > Players'],

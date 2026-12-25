@@ -1,0 +1,29 @@
+{
+  "scenario": "lair.json",
+  "handler": "dungeons",
+  "messages": [
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 19162,
+        "1": [
+          183,
+          90
+        ],
+        "15": 0,
+        "17": -1,
+        "18": 1,
+        "20": 0,
+        "21": "",
+        "25": 1,
+        "252": 324,
+        "3": "T5_KEEPER_BOSSROOM_SOLO",
+        "4": "RD_DUNGEON_BLACK_2",
+        "6": "FOREST_RED_RANDOM_EXIT_10x10_PORTAL_SOLO_B",
+        "7": 381,
+        "8": true,
+        "9": 0
+      }
+    }
+  ]
+}

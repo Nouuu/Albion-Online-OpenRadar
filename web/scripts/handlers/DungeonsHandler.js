@@ -5,7 +5,9 @@ const DungeonType =
     Solo: 0,
     Group: 1,
     Corrupted: 2,
-    Hellgate: 3
+    Hellgate: 3,
+    LairSolo: 4,
+    LairGroup: 5
 };
 
 class Dungeon
@@ -52,6 +54,14 @@ class Dungeon
 
             case DungeonType.Hellgate:
                 this.drawName = "hellgate";
+                break;
+
+            case DungeonType.LairSolo:
+                this.drawName = "lair_solo";
+                break;
+
+            case DungeonType.LairGroup:
+                this.drawName = "lair_group";
                 break;
         }
     }
@@ -116,6 +126,16 @@ export class DungeonsHandler
             } else {
                 dungeonType = DungeonType.Group;
                 settingKeys = ["settingMistsDuo", "settingMistsEnchant" + enchant];
+            }
+        }
+        else if (upperCaseName.includes("_BOSSROOM_"))
+        {
+            if (upperCaseName.includes("SOLO")) {
+                dungeonType = DungeonType.LairSolo;
+                settingKeys = ["settingDungeonsLairSolo"];
+            } else {
+                dungeonType = DungeonType.LairGroup;
+                settingKeys = ["settingDungeonsLairGroup"];
             }
         }
         // Corrupted dungeons have "solo" in their names
