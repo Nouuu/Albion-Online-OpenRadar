@@ -58,7 +58,7 @@ type WebSocketHandler struct {
 	batchTicker *time.Ticker
 	stopBatch   chan struct{}
 
-	zoneTreasures atomic.Pointer[photon.EventData]
+	zoneTreasures atomic.Pointer[map[string]any]
 
 	// Stats
 	batchesSent  uint64
@@ -203,7 +203,7 @@ func (ws *WebSocketHandler) sendZoneTreasures(conn *websocket.Conn) {
 	if treasures == nil {
 		return
 	}
-	data, err := encodeBatch([]any{wsMessage("event", eventPayload(treasures))})
+	data, err := encodeBatch([]any{map[string]any{"code": "event", "dictionary": *treasures}})
 	if err == nil {
 		err = conn.WriteMessage(websocket.TextMessage, data)
 	}
@@ -272,26 +272,25 @@ func (ws *WebSocketHandler) CloseAllClients() {
 
 // broadcastPayload adds a message to the batch buffer
 func (ws *WebSocketHandler) broadcastPayload(code string, payload any) {
-	msg := wsMessage(code, payload)
+	msg := map[string]any{
+		"code":       code,
+		"dictionary": payload,
+	}
 	ws.batchMu.Lock()
 	ws.batchBuffer = append(ws.batchBuffer, msg)
 	ws.batchMu.Unlock()
 }
 
-func wsMessage(code string, payload any) map[string]any {
-	return map[string]any{"code": code, "dictionary": payload}
-}
-
 // BroadcastEvent broadcasts an event to all clients
 func (ws *WebSocketHandler) BroadcastEvent(event *photon.EventData) {
-	if event.Parameters[252] == int16(eventcodes.LocalTreasuresUpdate) {
-		ws.zoneTreasures.Store(event)
+	payload := map[string]any{
+		"code":       event.Code,
+		"parameters": event.Parameters,
 	}
-	ws.broadcastPayload("event", eventPayload(event))
-}
-
-func eventPayload(event *photon.EventData) map[string]any {
-	return map[string]any{"code": event.Code, "parameters": event.Parameters}
+	if event.Parameters[252] == int16(eventcodes.LocalTreasuresUpdate) {
+		ws.zoneTreasures.Store(&payload)
+	}
+	ws.broadcastPayload("event", payload)
 }
 
 // BroadcastRequest broadcasts a request to all clients

@@ -625,7 +625,7 @@ describe('HarvestablesDrawing rich deposits', () => {
         installRealDatabasesOnWindow();
         drawing = buildDrawing();
         order = [];
-        drawing.drawHalo = vi.fn((_, x, y, size) => order.push(['halo', x, y, size]));
+        drawing.drawHalo = vi.fn((_, x, y) => order.push(['halo', x, y]));
         drawing.DrawCustomImage = vi.fn((_, x, y, name) => order.push([name, x, y]));
         drawing.drawResourceBadge = vi.fn((_, x, y, size, category, tier) => order.push([`${category} T${tier}`, x, y]));
         bools = new Set();
@@ -646,7 +646,7 @@ describe('HarvestablesDrawing rich deposits', () => {
 
     test('@verified 2026-12-25: pcap-derived: each rich deposit gets a halo under its icon', async () => {
         await draw('treasure');
-        expect(order).toEqual([['halo', 0, 0, 26], ['rock_7_1', 0, 0], ['halo', 0, 0, 26], ['fiber_7_0', 0, 0]]);
+        expect(order).toEqual([['halo', 0, 0], ['rock_7_1', 0, 0], ['halo', 0, 0], ['fiber_7_0', 0, 0]]);
     });
 
     test('@verified 2026-12-25: pcap-derived: common nodes get no halo', async () => {

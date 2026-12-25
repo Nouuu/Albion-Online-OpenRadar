@@ -1,6 +1,6 @@
 import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
-import {isLivingNode, shouldRenderLivingResource, shouldRenderStaticResource} from '../utils/LivingResourceFilter.js';
+import {isLivingNode, shouldRenderResource} from '../utils/LivingResourceFilter.js';
 
 const ICON_FAMILY = new Map([
     ['log', 'log'], ['wood', 'log'], ['logs', 'log'],
@@ -74,8 +74,7 @@ export class HarvestablesDrawing extends DrawingUtils  {
                 tier: harvestableOne.tier,
                 enchantmentLevel: harvestableOne.rareState,
             };
-            const filterFn = isLivingNode(harvestableOne.mobileTypeId) ? shouldRenderLivingResource : shouldRenderStaticResource;
-            if (!filterFn(filterEntity, key => settingsSync.getJSON(key))) {
+            if (!shouldRenderResource(filterEntity, isLivingNode(harvestableOne.mobileTypeId), key => settingsSync.getJSON(key))) {
                 continue;
             }
 
@@ -89,7 +88,7 @@ export class HarvestablesDrawing extends DrawingUtils  {
 
             this.lastVisibleCount++;
 
-            if (harvestableOne.richDeposit) this.drawHalo(ctx, point.x, point.y, ICON_SIZES.padded);
+            if (harvestableOne.richDeposit) this.drawHalo(ctx, point.x, point.y);
 
             const useBadge = settingsSync.getBool('settingRadarResourceTierBadges');
             const category = useBadge ? this.getResourceCategory(harvestableOne.stringType) : null;

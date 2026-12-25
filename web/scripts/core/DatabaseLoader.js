@@ -18,7 +18,6 @@ window.databaseLoadingProgress = {
     spells: false,
     harvestables: false,
     mobs: false,
-    treasures: false,
     zones: false
 };
 
@@ -140,7 +139,6 @@ export async function load() {
         loadDatabaseWithRetry(treasuresDatabase, '/ao-bin-dumps/treasures.min.json', 'Treasures')
             .then(result => {
                 if (result.success) {
-                    window.databaseLoadingProgress.treasures = true;
                     window.treasuresDatabase = result.database;
                 }
                 return result;

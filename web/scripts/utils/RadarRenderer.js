@@ -2,7 +2,7 @@ import {CanvasManager} from './CanvasManager.js';
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "./SettingsSync.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
-import {isLivingNode, shouldRenderLivingResource, shouldRenderMobResource, shouldRenderStaticResource} from './LivingResourceFilter.js';
+import {isLivingNode, shouldRenderResource} from './LivingResourceFilter.js';
 import {EnemyType} from '../handlers/MobsHandler.js';
 
 export class RadarRenderer {
@@ -502,14 +502,12 @@ export class RadarRenderer {
         const getSetting = key => settingsSync.getJSON(key);
         const staticList = (this.handlers.harvestablesHandler?.harvestableList || []).filter(h => {
             const entity = {name: h.stringType, tier: h.tier, enchantmentLevel: h.rareState};
-            return isLivingNode(h.mobileTypeId)
-                ? shouldRenderLivingResource(entity, getSetting)
-                : shouldRenderStaticResource(entity, getSetting);
+            return shouldRenderResource(entity, isLivingNode(h.mobileTypeId), getSetting);
         });
         const livingList = (this.handlers.mobsHandler?.mobsList || [])
             .filter(mob => mob.type === EnemyType.LivingHarvestable
                 || mob.type === EnemyType.LivingSkinnable)
-            .filter(mob => shouldRenderMobResource(mob, getSetting));
+            .filter(mob => shouldRenderResource(mob, !mob.lockedDeposit, getSetting));
         return staticList.concat(livingList);
     }
 }

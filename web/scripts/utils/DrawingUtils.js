@@ -6,7 +6,6 @@ const SCALE_FACTOR = 1.0;
 const BASE_ZOOM = 4;
 
 export const ICON_SIZES = {standard: 22, padded: 26, boss: 28};
-export const ENEMY_DOT_RADIUS = 5;
 
 export class DrawingUtils {
     constructor() {
@@ -63,8 +62,8 @@ export class DrawingUtils {
         }
     }
 
-    drawHalo(ctx, x, y, baseSize) {
-        const radius = this.getScaledSize(baseSize) * 0.75;
+    drawHalo(ctx, x, y) {
+        const radius = this.getScaledSize(ICON_SIZES.padded) * 0.75;
         const glow = ctx.createRadialGradient(x, y, radius * 0.5, x, y, radius);
         glow.addColorStop(0, 'rgba(255, 217, 90, 1)');
         glow.addColorStop(1, 'rgba(255, 217, 90, 0)');

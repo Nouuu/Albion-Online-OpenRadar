@@ -1,8 +1,8 @@
-import {DrawingUtils, ENEMY_DOT_RADIUS, ICON_SIZES} from "../utils/DrawingUtils.js";
+import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import {EnemyType, getSettingNameForEnemyType} from "../handlers/MobsHandler.js";
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "../utils/SettingsSync.js";
-import {shouldRenderMobResource} from "../utils/LivingResourceFilter.js";
+import {shouldRenderResource} from "../utils/LivingResourceFilter.js";
 
 export class MobsDrawing extends DrawingUtils
 {
@@ -47,7 +47,7 @@ export class MobsDrawing extends DrawingUtils
             {
                 isLivingResource = true;
                 iconSize = ICON_SIZES.padded;
-                if (!shouldRenderMobResource(mobOne, key => settingsSync.getJSON(key))) {
+                if (!shouldRenderResource(mobOne, !mobOne.lockedDeposit, key => settingsSync.getJSON(key))) {
                     continue;
                 }
                 // Only set imageName if mob has been identified (has name from mobinfo or cross-ref)
@@ -89,23 +89,18 @@ export class MobsDrawing extends DrawingUtils
 
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
-            else if (mobOne.type == EnemyType.MistBoss || mobOne.type == EnemyType.WorldBoss)
+            else if (mobOne.type == EnemyType.MistBoss || mobOne.type == EnemyType.WorldBoss || mobOne.type == EnemyType.Treasure)
             {
-                const boss = mobOne.mistBoss ?? mobOne.worldBoss;
-                if (!boss || !settingsSync.getBool(boss.setting)) continue;
+                const marker = mobOne.mistBoss ?? mobOne.worldBoss ?? mobOne.treasure;
+                if (!marker || !settingsSync.getBool(marker.setting)) continue;
 
-                imageName = boss.icon;
+                imageName = marker.icon;
                 imageFolder = "Resources";
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
-            }
-            else if (mobOne.type == EnemyType.Treasure)
-            {
-                if (!settingsSync.getBool(mobOne.treasure.setting)) continue;
-
-                imageName = mobOne.treasure.icon;
-                imageFolder = "Resources";
-                iconSize = ICON_SIZES.standard;
-                drawHealthBar = false;
+                if (mobOne.type == EnemyType.Treasure) {
+                    iconSize = ICON_SIZES.standard;
+                    drawHealthBar = false;
+                }
             }
             else if (mobOne.type == EnemyType.Events)
             {
@@ -123,7 +118,7 @@ export class MobsDrawing extends DrawingUtils
 
             this.lastVisibleCount++;
 
-            if (mobOne.richDeposit) this.drawHalo(ctx, point.x, point.y, ICON_SIZES.padded);
+            if (mobOne.richDeposit) this.drawHalo(ctx, point.x, point.y);
 
             if (imageName !== undefined && imageFolder !== undefined) {
                 const useBadge = isLivingResource && settingsSync.getBool('settingRadarResourceTierBadges');
@@ -152,7 +147,7 @@ export class MobsDrawing extends DrawingUtils
                     mobOne._debugLogged = true;
                 }
 
-                this.drawFilledCircle(ctx, point.x, point.y, this.getScaledSize(ENEMY_DOT_RADIUS), color);
+                this.drawFilledCircle(ctx, point.x, point.y, this.getScaledSize(5), color);
             }
 
             // 📍 Distance indicator for living resources (if enabled) - use game-units (hX/hY)

@@ -140,13 +140,8 @@ async function buildItemsArray(itemsJsonRaw: any): Promise<(MinifiedItem | null)
         }
     }
 
-    const itemsTxtUrl = `${GITHUB_RAW_BASE}/formatted/items.txt`;
     console.log(`📥 Downloading items.txt for canonical IDs...`);
-    const txtRes = await downloadFile(itemsTxtUrl);
-    if (txtRes.status !== DownloadStatus.SUCCESS || !txtRes.buffer) {
-        throw new Error(`Failed to download items.txt: ${txtRes.message}`);
-    }
-    const txtContent = txtRes.buffer.toString('utf-8');
+    const txtContent = await fetchText('formatted/items.txt');
 
     // Line format: "8952: T7_HEAD_PLATE_AVALON@2   : Avalonian Plate Helmet"
     const result: (MinifiedItem | null)[] = [];
