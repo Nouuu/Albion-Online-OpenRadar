@@ -152,10 +152,16 @@ describe('TreasuresDrawing', () => {
         expect(draw('core', 190, 40).names).toEqual(['ore_6_0']);
     });
 
-    test('@verified 2026-12-25: synthetic: a listed chest is not drawn again while the chest handler holds its id', () => {
-        expect(draw('solo', -339, -21).names).toContain('unknown');
-        near.chests.addChest(18169, -339, -21, 'X', 1);
-        expect(draw('solo', -339, -21).names).not.toContain('unknown');
+    test('@verified 2026-12-25: pcap-derived: a listed chest is not drawn again once near, although its object carries another id', async () => {
+        const list = normalizeParams((await loadFixture('treasures', 'listed-chest')).messages[0].parameters);
+        const chest = normalizeParams((await loadFixture('chests', 'update')).messages[0].parameters);
+        expect([list[4][0], chest[0]]).toEqual([2706, 2707]);
+        expect(draw(list, 20, -100).names).toContain('unknown');
+
+        near.chests.addChestEvent(chest);
+        expect(draw(list, 20, -100).names).not.toContain('unknown');
+        near.chests.chestsList[0].guid = '948561aa-f61e-50dd-9f03-a11f0e662854';
+        expect(draw(list, 20, -100).names).toContain('unknown');
     });
 
     test('@verified 2026-12-25: deposits follow the static checkboxes by family, tier and enchant, animals the living ones', () => {

@@ -22,8 +22,8 @@ export function placeMarkers(points, size, margin, spacing) {
     return markers;
 }
 
-function isNear({id}, {harvestables, mobs, chests}) {
-    return [harvestables, mobs, chests].some(list => list.some(entity => entity.id === id));
+function isNear({id, guid}, {harvestables, mobs, chests}) {
+    return [harvestables, mobs].some(list => list.some(entity => entity.id === id)) || chests.some(chest => chest.guid === guid);
 }
 
 function iconOf({h, t, a, c, i, enchant, closesAt}) {
