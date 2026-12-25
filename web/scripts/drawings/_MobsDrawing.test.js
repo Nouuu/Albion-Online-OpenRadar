@@ -5,9 +5,8 @@ import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
-import sharp from 'sharp';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {installRealDatabasesOnWindow, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, newMobParams} from '../__fixtures__/realDatabases.js';
 
 const {registryDefault} = await vi.hoisted(() => import('../utils/SettingsRegistry.js'));
 
@@ -21,7 +20,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {MobsDrawing} = await import('./MobsDrawing.js');
-const {EnemyType, MobsHandler, findMistBoss} = await import('../handlers/MobsHandler.js');
+const {EnemyType, MobsHandler} = await import('../handlers/MobsHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
 describe('MobsDrawing living resource filter at render', () => {
@@ -569,7 +568,7 @@ describe('MobsDrawing debug log category', () => {
     });
 });
 
-describe('MobsDrawing world bosses', () => {
+describe('MobsDrawing world bosses and treasures', () => {
     let drawing;
     let ctx;
     let mobsHandler;
@@ -695,106 +694,89 @@ describe('MobsDrawing world bosses', () => {
 
         expect(calls).toHaveLength(categorised.length);
     });
-});
 
-describe('MobsDrawing treasures', () => {
-    let drawing;
-    let ctx;
-    let mobsHandler;
-    let off;
-    let on;
+    describe('treasures', () => {
+        let off;
+        let on;
 
-    beforeEach(() => {
-        vi.clearAllMocks();
-        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
-        installRealDatabasesOnWindow();
-        drawing = new MobsDrawing();
-        drawing.DrawCustomImage = vi.fn();
-        drawing.transformPoint = vi.fn((x, y) => ({x, y}));
-        drawing.drawTextItems = vi.fn();
-        drawing.drawFilledCircle = vi.fn();
-        drawing.drawHealthBar = vi.fn();
-        drawing.getScaledSize = vi.fn(s => s);
-        ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
-        off = new Set();
-        on = new Set();
-        settingsSync.getJSON.mockReturnValue(null);
-        settingsSync.getNumber.mockImplementation(key => registryDefault(key));
-        settingsSync.getBool.mockImplementation(key => on.has(key) || (!off.has(key) && registryDefault(key)));
-        mobsHandler = new MobsHandler();
-    });
+        beforeEach(() => {
+            off = new Set();
+            on = new Set();
+            settingsSync.getBool.mockImplementation(key => on.has(key) || (!off.has(key) && registryDefault(key)));
+        });
 
-    async function spawnFixture() {
-        const fx = await loadFixture('mobs', 'hidden-treasure');
-        for (const m of fx.messages) mobsHandler.NewMobEvent(normalizeParams(m.parameters));
-    }
+        async function spawnFixture() {
+            const fx = await loadFixture('mobs', 'hidden-treasure');
+            for (const m of fx.messages) mobsHandler.NewMobEvent(normalizeParams(m.parameters));
+        }
 
-    function spawnVeteran() {
-        mobsHandler.NewMobEvent(newMobParams('T8_MOB_UNDEAD_CHEST_VETERAN'));
-    }
+        function spawnVeteran() {
+            mobsHandler.NewMobEvent(newMobParams('T8_MOB_UNDEAD_CHEST_VETERAN'));
+        }
 
-    function draw() {
-        drawing.invalidate(ctx, mobsHandler.getMobList());
-        return drawing.DrawCustomImage.mock.calls.map(c => c.slice(3));
-    }
+        function draw() {
+            drawing.invalidate(ctx, mobsHandler.getMobList());
+            return drawing.DrawCustomImage.mock.calls.map(c => c.slice(3));
+        }
 
-    test('@verified 2026-12-25: pcap-derived: with default settings every Hidden Treasure draws its portrait at chest size', async () => {
-        await spawnFixture();
+        test('@verified 2026-12-25: pcap-derived: with default settings every Hidden Treasure draws its portrait at chest size', async () => {
+            await spawnFixture();
 
-        expect(draw()).toEqual([
-            ['ROAMINGCHESTSWAMP1', 'Resources', 22],
-            ['ROAMINGCHESTSWAMP1', 'Resources', 22],
-            ['ROAMINGCHESTHIGHLAND1', 'Resources', 22],
-            ['ROAMINGCHESTFOREST1', 'Resources', 22],
-            ['ROAMINGCHESTSTEPPE1', 'Resources', 22],
-        ]);
-        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
-    });
+            expect(draw()).toEqual([
+                ['ROAMINGCHESTSWAMP1', 'Resources', 22],
+                ['ROAMINGCHESTSWAMP1', 'Resources', 22],
+                ['ROAMINGCHESTHIGHLAND1', 'Resources', 22],
+                ['ROAMINGCHESTFOREST1', 'Resources', 22],
+                ['ROAMINGCHESTSTEPPE1', 'Resources', 22],
+            ]);
+            expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+        });
 
-    test('@verified 2026-12-25: synthetic veteran chest: Mini-Boss off keeps it, Hidden treasures off hides it with Mini-Boss on', () => {
-        spawnVeteran();
-        off.add('settingEnemiesMiniBoss');
-        expect(draw()).toEqual([['UNDEADCHEST1', 'Resources', 22]]);
+        test('@verified 2026-12-25: synthetic veteran chest: Mini-Boss off keeps it, Hidden treasures off hides it with Mini-Boss on', () => {
+            spawnVeteran();
+            off.add('settingEnemiesMiniBoss');
+            expect(draw()).toEqual([['UNDEADCHEST1', 'Resources', 22]]);
 
-        off = new Set(['settingChestsHiddenTreasures']);
-        drawing.DrawCustomImage.mockClear();
-        expect(draw()).toEqual([]);
-        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
-    });
+            off = new Set(['settingChestsHiddenTreasures']);
+            drawing.DrawCustomImage.mockClear();
+            expect(draw()).toEqual([]);
+            expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+        });
 
-    test('@verified 2026-12-25: pcap-derived: a power core draws its map icon without a health bar, and only Power cores hides it', async () => {
-        const fx = await loadFixture('mobs', 'power-core');
-        mobsHandler.NewMobEvent(normalizeParams(fx.messages[0].parameters));
-        on.add('settingEnemiesShowHealthBars');
-        off.add('settingEnemiesNormal').add('settingChestsHiddenTreasures');
-        expect(draw()).toEqual([['power_core_0', 'Resources', 22]]);
-        expect(drawing.drawHealthBar).not.toHaveBeenCalled();
+        test('@verified 2026-12-25: pcap-derived: a power core draws its map icon without a health bar, and only Power cores hides it', async () => {
+            const fx = await loadFixture('mobs', 'power-core');
+            mobsHandler.NewMobEvent(normalizeParams(fx.messages[0].parameters));
+            on.add('settingEnemiesShowHealthBars');
+            off.add('settingEnemiesNormal').add('settingChestsHiddenTreasures');
+            expect(draw()).toEqual([['power_core_0', 'Resources', 22]]);
+            expect(drawing.drawHealthBar).not.toHaveBeenCalled();
 
-        off = new Set(['settingChestsPowerCores']);
-        on.add('settingEnemiesNormal');
-        drawing.DrawCustomImage.mockClear();
-        expect(draw()).toEqual([]);
-        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
-    });
+            off = new Set(['settingChestsPowerCores']);
+            on.add('settingEnemiesNormal');
+            drawing.DrawCustomImage.mockClear();
+            expect(draw()).toEqual([]);
+            expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+        });
 
-    test('@verified 2026-12-25: synthetic: the open world Fire Dragon draws its portrait at boss size, and only Dragons hides it', () => {
-        mobsHandler.NewMobEvent(newMobParams('T7_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS'));
-        off.add('settingEnemiesMiniBoss');
-        expect(draw()).toEqual([['DRAGONFIRE1', 'Resources', 28]]);
+        test('@verified 2026-12-25: synthetic: the open world Fire Dragon draws its portrait at boss size, and only Dragons hides it', () => {
+            mobsHandler.NewMobEvent(newMobParams('T7_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS'));
+            off.add('settingEnemiesMiniBoss');
+            expect(draw()).toEqual([['DRAGONFIRE1', 'Resources', 28]]);
 
-        off = new Set(['settingChestsDragons']);
-        on.add('settingEnemiesMiniBoss');
-        drawing.DrawCustomImage.mockClear();
-        expect(draw()).toEqual([]);
-        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
-    });
+            off = new Set(['settingChestsDragons']);
+            on.add('settingEnemiesMiniBoss');
+            drawing.DrawCustomImage.mockClear();
+            expect(draw()).toEqual([]);
+            expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+        });
 
-    test('@verified 2026-12-25: pcap-derived: the minimum HP filter and the enemy health bars skip chests', async () => {
-        await spawnFixture();
-        on.add('settingEnemiesShowHealthBars').add('settingEnemiesMinHealthFilter');
+        test('@verified 2026-12-25: pcap-derived: the minimum HP filter and the enemy health bars skip chests', async () => {
+            await spawnFixture();
+            on.add('settingEnemiesShowHealthBars').add('settingEnemiesMinHealthFilter');
 
-        expect(draw()).toHaveLength(5);
-        expect(drawing.drawHealthBar).not.toHaveBeenCalled();
+            expect(draw()).toHaveLength(5);
+            expect(drawing.drawHealthBar).not.toHaveBeenCalled();
+        });
     });
 });
 
@@ -852,23 +834,5 @@ describe('MobsDrawing locked .4 deposits', () => {
         expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(1);
         expect(drawing.drawHalo).toHaveBeenCalledTimes(halos);
         if (halos) expect(drawing.drawHalo.mock.invocationCallOrder[0]).toBeLessThan(drawing.DrawCustomImage.mock.invocationCallOrder[0]);
-    });
-});
-
-describe('mob portraits', () => {
-    const rows = readJSON('mobs.min.json');
-    const portraits = [
-        ...['T8_MOB_MISTS_FAIRYDRAGON', 'T8_MOB_MISTS_GRIFFIN', 'T8_MOB_MISTS_SPIDER'].map(name => findMistBoss(name).icon),
-        ...new Set(rows.filter(m => m.wb || m.c === 'chest').map(m => m.avatar)),
-        'DRAGONFIRE1',
-    ];
-
-    test.each(portraits)('@verified 2026-12-25: %s fills its image, no empty margin shrinks it on the radar', async (name) => {
-        const here = dirname(fileURLToPath(import.meta.url));
-        const file = join(here, '..', '..', 'images', 'Resources', `${name}.webp`);
-        const {width} = await sharp(file).metadata();
-        const {info} = await sharp(file).trim().toBuffer({resolveWithObject: true});
-
-        expect(info.width / width).toBeGreaterThanOrEqual(0.95);
     });
 });

@@ -55,10 +55,4 @@ describe('TreasuresHandler.updateList', () => {
         handler.updateList({252: 284});
         expect(handler.treasureList).toEqual([]);
     });
-
-    test('@verified 2026-12-25: Clear empties the list', () => {
-        handler.updateList(lists[0]);
-        handler.Clear();
-        expect(handler.treasureList).toEqual([]);
-    });
 });

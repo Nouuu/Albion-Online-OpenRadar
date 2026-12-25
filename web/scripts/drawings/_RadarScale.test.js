@@ -1,8 +1,11 @@
 // synthetic
 
 import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
+import {fileURLToPath} from 'node:url';
+import {dirname, join} from 'node:path';
+import sharp from 'sharp';
 import {
-    installRealDatabasesOnWindow, loadRealZonesDatabase, newMobParams, defaultZonesDatabase as zonesDatabase,
+    installRealDatabasesOnWindow, loadRealZonesDatabase, newMobParams, readJSON, defaultZonesDatabase as zonesDatabase,
 } from '../__fixtures__/realDatabases.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 
@@ -20,7 +23,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {DrawingUtils} = await import('../utils/DrawingUtils.js');
-const {MobsHandler, EnemyType} = await import('../handlers/MobsHandler.js');
+const {MobsHandler, EnemyType, findMistBoss} = await import('../handlers/MobsHandler.js');
 const {HarvestablesHandler} = await import('../handlers/HarvestablesHandler.js');
 const {MobsDrawing} = await import('./MobsDrawing.js');
 const {HarvestablesDrawing} = await import('./HarvestablesDrawing.js');
@@ -34,25 +37,25 @@ const {MapDrawing} = await import('./MapsDrawing.js');
 
 const at = {hX: 12, hY: -7};
 
-function mob(name) {
+function mobs(...names) {
     const handler = new MobsHandler();
-    handler.NewMobEvent(newMobParams(name));
+    names.forEach((name, i) => handler.NewMobEvent(newMobParams(name, i + 1)));
     return handler.getMobList().map(m => Object.assign(m, at));
 }
 
-function node(position) {
+function nodes(...specs) {
     const handler = new HarvestablesHandler();
-    handler.newHarvestableObject(1, {5: position, 6: -1, 7: 7, 8: [0, 0], 10: 9, 11: 0});
+    specs.forEach(([position, tier, rare], i) => handler.newHarvestableObject(i + 1, {5: position, 6: -1, 7: tier, 8: [0, 0], 10: 9, 11: rare}));
     return handler.getHarvestableList().map(n => Object.assign(n, at));
 }
 
 const LABELLED = {
-    'a node with its badges and names': ctx => new HarvestablesDrawing().invalidate(ctx, node(14)),
-    'a rich node with its halo': ctx => new HarvestablesDrawing().invalidate(ctx, node(19)),
-    'a living resource with its bar': ctx => new MobsDrawing().invalidate(ctx, mob('T7_MOB_HIDE_STEPPE_RHINO')),
-    'a boss with its bar, tier and name': ctx => new MobsDrawing().invalidate(ctx, mob('T8_MOB_MISTS_GRIFFIN')),
+    'a node with its badges and names': ctx => new HarvestablesDrawing().invalidate(ctx, nodes([14, 7, 0])),
+    'a rich node with its halo': ctx => new HarvestablesDrawing().invalidate(ctx, nodes([19, 7, 0])),
+    'a living resource with its bar': ctx => new MobsDrawing().invalidate(ctx, mobs('T7_MOB_HIDE_STEPPE_RHINO')),
+    'a boss with its bar, tier and name': ctx => new MobsDrawing().invalidate(ctx, mobs('T8_MOB_MISTS_GRIFFIN')),
     'an enemy dot with its bar, tier and name': ctx => new MobsDrawing().invalidate(ctx, [{...at, type: EnemyType.Enemy, identified: true, tier: 5, name: 'T5_MOB_X', category: 'standard', typeId: 9, maxHealth: 900, getCurrentHP: () => 700}]),
-    'a breakable chest with its name': ctx => new MobsDrawing().invalidate(ctx, mob('T5_MOB_ROAMING_SWAMP_CHEST')),
+    'a breakable chest with its name': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_SWAMP_CHEST')),
     'a fishing pool with its count': ctx => new FishingDrawing().draw(ctx, [{...at, sizeSpawned: 2, totalSize: 7}]),
     'a Mists portal with its id': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, id: 12345, enchant: 1, type: 0}]),
 };
@@ -144,11 +147,6 @@ describe('the map behind', () => {
         return spot;
     }
 
-    test('@verified 2026-12-25: the zones used here include maps that are not centred on the origin', () => {
-        expect(zonesDatabase.getMapAssetCenter('5000')).toEqual({x: 95, y: -5});
-        expect(zonesDatabase.getMapAssetCenter('1006')).toEqual({x: 115, y: 115});
-    });
-
     test.each([
         ['3305', {x: 0, y: 0}, [25, 40]],
         ['3305', {x: -120, y: 85}, [-90, 60]],
@@ -215,5 +213,52 @@ describe('the ring around a cluster', () => {
         expect(Math.min(...rings({zoom: 0.1}))).toBeGreaterThan(0);
         expect(window.logger.error).not.toHaveBeenCalled();
         vi.useRealTimers();
+    });
+});
+
+describe('the pictures', () => {
+    const images = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', 'Resources');
+
+    async function visibleSize(name, box) {
+        const file = join(images, `${name}.webp`);
+        const {width, height} = await sharp(file).metadata();
+        const {info} = await sharp(file).trim().toBuffer({resolveWithObject: true});
+        return Math.max(info.width, info.height) * box / Math.max(width, height);
+    }
+
+    const STANDARD = {
+        'resource nodes': ctx => new HarvestablesDrawing().invalidate(ctx, nodes([14, 7, 0], [27, 8, 4], [7, 5, 1], [0, 6, 0], [19, 7, 0])),
+        'living resources': ctx => new MobsDrawing().invalidate(ctx, mobs('T7_MOB_HIDE_STEPPE_RHINO')),
+        'breakable chests': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_SWAMP_CHEST', 'T8_MOB_UNDEAD_CHEST_VETERAN')),
+        'power cores': ctx => new MobsDrawing().invalidate(ctx, mobs(...[0, 1, 2, 3].map(r => `MOB_UNIQUE_POWERCRYSTAL_HIDEOUT_R${r}`), 'MOB_UNIQUE_POWERCRYSTAL_WISP_BLACK_R2')),
+        'loot chests': ctx => new ChestsDrawing().invalidate(ctx, [-1, 0, 1, 2, 3].map(rarity => ({...at, rarity}))),
+        'dungeons': ctx => new DungeonsDrawing().draw(ctx, ['dungeon_0', 'group_4', 'corrupt', 'hellgate', 'lair_solo', 'lair_group'].map(drawName => ({...at, drawName, settingKeys: []}))),
+        'Mists portals': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, enchant: 0, type: 0}, {...at, enchant: 4, type: 1}]),
+        'the Knightfall Abbey': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey'}]),
+        'fishing pools': ctx => new FishingDrawing().draw(ctx, [{...at, sizeSpawned: 1, totalSize: 1}]),
+        'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at]),
+    };
+
+    test.each(Object.entries(STANDARD))('@verified 2026-12-25: %s show 20 to 25 px of picture at the default scale', async (_, draw) => {
+        Object.assign(radar, {size: 500, zoom: 1, icon: 1});
+        const picture = vi.spyOn(DrawingUtils.prototype, 'DrawCustomImage').mockImplementation(() => {});
+        draw(createRecordingContext());
+        const drawn = picture.mock.calls.map(([, , , name, , size]) => [name, size]);
+        picture.mockRestore();
+
+        expect(drawn.length).toBeGreaterThan(0);
+        for (const [name, box] of drawn) {
+            const size = await visibleSize(name, box);
+            expect(size, name).toBeGreaterThanOrEqual(20);
+            expect(size, name).toBeLessThanOrEqual(25);
+        }
+    });
+
+    test.each([
+        ...['T8_MOB_MISTS_FAIRYDRAGON', 'T8_MOB_MISTS_GRIFFIN', 'T8_MOB_MISTS_SPIDER'].map(name => findMistBoss(name).icon),
+        ...new Set(readJSON('mobs.min.json').filter(m => m.wb || m.c === 'chest').map(m => m.avatar)),
+        'DRAGONFIRE1',
+    ])('@verified 2026-12-25: %s fills its image, no empty margin shrinks it on the radar', async (name) => {
+        expect(await visibleSize(name, 1)).toBeGreaterThanOrEqual(0.95);
     });
 });

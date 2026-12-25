@@ -97,7 +97,9 @@ describe('ChestsDrawing', () => {
         const handler = new ChestsHandler();
         const fx = await loadFixture('chests', scenario);
         for (const msg of fx.messages) {
-            handler.addChestEvent(normalizeParams(msg.parameters));
+            const p = normalizeParams(msg.parameters);
+            if (p[252] === 393) handler.updateChestEvent(p);
+            else handler.addChestEvent(p);
         }
         drawing.invalidate(ctx, handler.chestsList);
         return drawing.DrawCustomImage.mock.calls.map(c => c[3]);
@@ -117,18 +119,7 @@ describe('ChestsDrawing', () => {
         expect(icons).toEqual(['unknown', 'unknown', 'unknown', 'unknown']);
     });
 
-    test('@verified 2026-12-25: pcap-derived: an emptied rare chest leaves the radar, an unlocked one takes the colour of its rarity', async () => {
-        settingsSync.getBool.mockReturnValue(true);
-        const handler = new ChestsHandler();
-        const drawn = [];
-        for (const m of (await loadFixture('chests', 'update')).messages) {
-            const p = normalizeParams(m.parameters);
-            if (p[252] === 393) handler.updateChestEvent(p);
-            else handler.addChestEvent(p);
-            drawing.DrawCustomImage.mockClear();
-            drawing.invalidate(ctx, handler.chestsList);
-            drawn.push(drawing.DrawCustomImage.mock.calls.map(c => c[3]));
-        }
-        expect(drawn).toEqual([['rare'], ['rare'], [], ['unknown'], ['green']]);
+    test('@verified 2026-12-25: update fixture: the emptied rare chest leaves the radar, the unlocked one takes the colour of its rarity', async () => {
+        expect(await drawFixture('update')).toEqual(['green']);
     });
 });

@@ -845,6 +845,11 @@ describe('MobsHandler', () => {
         });
     });
 
+    function spawnNamed(uniqueName, id = 97000) {
+        handler.NewMobEvent(newMobParams(uniqueName, id));
+        return handler.getMobList().find(m => m.id === id);
+    }
+
     describe('locked .4 deposits', () => {
         const LOCKED = [
             ['T8_MOB_UNIQUE_TREASURE_ORE_MOUNTAIN_DEAD_LEVEL4_LOCKED', 'Ore', 8],
@@ -852,11 +857,6 @@ describe('MobsHandler', () => {
             ['T5_MOB_UNIQUE_TREASURE_FIBER_SWAMP_RED_LEVEL4_LOCKED', 'Fiber', 5],
             ['T7_MOB_UNIQUE_TREASURE_HIDE_STEPPE_LEVEL4_LOCKED', 'Hide', 7],
         ];
-
-        function spawnNamed(uniqueName) {
-            handler.NewMobEvent(newMobParams(uniqueName));
-            return handler.getMobList()[0];
-        }
 
         test.each(LOCKED)('@verified 2026-12-25: synthetic: %s is a locked %s deposit of tier %d, enchant 4', (uniqueName, name, tier) => {
             expect(spawnNamed(uniqueName)).toMatchObject({name, tier, enchantmentLevel: 4, lockedDeposit: true, richDeposit: true});
@@ -871,11 +871,6 @@ describe('MobsHandler', () => {
     });
 
     describe('treasures', () => {
-        function spawnNamed(uniqueName, id = 97000) {
-            handler.NewMobEvent(newMobParams(uniqueName, id));
-            return handler.getMobList().find(m => m.id === id);
-        }
-
         test('@verified 2026-12-25: synthetic: all 98 chest mobs of the game data are breakable chests, the 19 veteran ones included', () => {
             const names = readJSON('mobs.min.json').filter(m => m.c === 'chest').map(m => m.u);
             expect(names).toHaveLength(98);

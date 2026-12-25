@@ -1030,9 +1030,6 @@ describe('EventRouter', () => {
         });
     });
 
-    // -------------------------------------------------------------------------
-    // onEvent NewCagedObject (532) + CagedObjectStateUpdated (533)
-    // -------------------------------------------------------------------------
     describe('onEvent UpdateLootChest', () => {
         test('@verified 2026-12-25: pcap-derived: a chest update goes to chestsHandler.updateChestEvent', async () => {
             const p = (await loadFixture('chests', 'update')).messages.map(m => normalizeParams(m.parameters)).find(m => m[252] === 393);
@@ -1054,6 +1051,9 @@ describe('EventRouter', () => {
         });
     });
 
+    // -------------------------------------------------------------------------
+    // onEvent NewCagedObject (532) + CagedObjectStateUpdated (533)
+    // -------------------------------------------------------------------------
     describe('onEvent WispCage', () => {
         // @verified 2026-10-24: pcap-derived from the 2026-10-24 capture, real P[252]=532.
         test('onEvent routes NewCagedObject (P[252]=532) to wispCageHandler.newCageEvent', async () => {

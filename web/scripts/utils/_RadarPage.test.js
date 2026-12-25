@@ -330,6 +330,19 @@ describe('radar.gohtml registration', () => {
     });
 });
 
+const receiver = () => WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
+const send = (code, parameters) => receiver()(JSON.stringify({type: 'batch', messages: [{code, dictionary: {parameters}}]}));
+const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+function drawnTreasures() {
+    const draw = vi.spyOn(TreasuresDrawing.prototype, 'draw');
+    window.radarRenderer.update();
+    window.radarRenderer.render();
+    const call = draw.mock.calls.at(-1);
+    draw.mockRestore();
+    return call;
+}
+
 describe('zone entry', () => {
     // pcap-derived: the spawns and the Join response; synthetic: the frame that falls between them and the shared position.
     test('@verified 2026-12-25: the mob, node and player sent just before the Join response are on the radar once the zone is joined', async () => {
@@ -337,9 +350,6 @@ describe('zone entry', () => {
             ['mobs', 'living-tier'], ['harvestables', 'single-spawn'], ['players', 'spawn'], ['router', 'join-finished'],
         ].map(async ([folder, scenario]) => (await loadFixture(folder, scenario)).messages[0].parameters));
         await page.init();
-        const receive = WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
-        const send = (code, parameters) => receive(JSON.stringify({type: 'batch', messages: [{code, dictionary: {parameters}}]}));
-        const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
         send('response', {253: 0});
         send('event', mob);
@@ -366,9 +376,6 @@ describe('zone treasure list', () => {
         window.treasuresDatabase = loadRealTreasuresDatabase();
         const contexts = installRecordingContext();
         await page.init();
-        const receive = WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
-        const send = (code, parameters) => receive(JSON.stringify({type: 'batch', messages: [{code, dictionary: {parameters}}]}));
-        const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const ids = () => window.handlers.treasures.treasureList.map(t => t.id);
 
         send('event', first);
@@ -386,16 +393,12 @@ describe('zone treasure list', () => {
         window.handlers.harvestables.newHarvestableObject(node[0], node);
         window.handlers.chests.addChestEvent(chest);
 
-        const draw = vi.spyOn(TreasuresDrawing.prototype, 'draw');
-        window.radarRenderer.update();
-        window.radarRenderer.render();
-        const [ctx, drawn, near] = draw.mock.calls.at(-1);
+        const [ctx, drawn, near] = drawnTreasures();
         expect(ctx.canvas.id).toBe('drawCanvas');
         expect(drawn.map(t => t.id)).toEqual([5168, 27163, 28520]);
         expect(drawn.every(t => t.hX !== 0 || t.hY !== 0)).toBe(true);
         expect(Object.entries(near).map(([kind, list]) => [kind, list.map(({id}) => id)]))
             .toEqual([['harvestables', [node[0]]], ['mobs', [mob[0]]], ['chests', [chest[0]]]]);
-        draw.mockRestore();
         contexts.mockRestore();
     });
 });
@@ -407,16 +410,10 @@ describe('resource areas of a zone', () => {
         zonesDatabase.zones = loadRealZonesDatabase().zones;
         const contexts = installRecordingContext();
         await page.init();
-        const receive = WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
         const enter = async zone => {
-            receive(JSON.stringify({type: 'batch', messages: [{code: 'response', dictionary: {parameters: {...join, 8: zone, 9: [180, -190]}}}]}));
-            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-            const draw = vi.spyOn(TreasuresDrawing.prototype, 'draw');
-            window.radarRenderer.update();
-            window.radarRenderer.render();
-            const [, drawn] = draw.mock.calls.at(-1);
-            draw.mockRestore();
-            return drawn.map(({area, posX, posY, hX, hY}) => [area, posX, posY, hX !== 0 || hY !== 0]);
+            send('response', {...join, 8: zone, 9: [180, -190]});
+            await frame();
+            return drawnTreasures()[1].map(({area, posX, posY, hX, hY}) => [area, posX, posY, hX !== 0 || hY !== 0]);
         };
 
         expect(await enter('0208')).toEqual([['Fiber', 192, -202, true]]);

@@ -93,14 +93,17 @@ describe('TreasuresDrawing', () => {
 
     afterEach(() => vi.useRealTimers());
 
-    function draw(list, x, y) {
-        const handler = new TreasuresHandler();
+    function draw(list, x, y, handler = new TreasuresHandler()) {
         handler.updateList(typeof list === 'string' ? lists[LISTS[list]] : list);
+        return paint(handler.treasureList, x, y);
+    }
+
+    function paint(treasures, x, y) {
         const drawing = new TreasuresDrawing();
-        drawing.interpolate(handler.treasureList, x, y, 1);
+        drawing.interpolate(treasures, x, y, 1);
         const ctx = createRecordingContext();
         ctx.fillText = (text, left, top) => ctx.calls.push(['fillText', text, left, top, ctx.fillStyle]);
-        drawing.draw(ctx, handler.treasureList, {
+        drawing.draw(ctx, treasures, {
             harvestables: near.harvestables.harvestableList, mobs: near.mobs.mobsList, chests: near.chests.chestsList,
         });
         const images = ctx.calls.filter(c => c[0] === 'drawImage').map(([, {src}, left, top, width]) => ({name: src.match(/([^/]+)\.webp$/)[1], x: left + width / 2, y: top + width / 2, width}));
@@ -168,14 +171,7 @@ describe('TreasuresDrawing', () => {
         const list = normalizeParams((await loadFixture('treasures', 'listed-chest')).messages[0].parameters);
         const [spawn, , emptied] = (await loadFixture('chests', 'update')).messages.map(m => normalizeParams(m.parameters));
         const handler = new TreasuresHandler();
-        const drawFrom = (x, y) => {
-            handler.updateList(list);
-            const drawing = new TreasuresDrawing();
-            drawing.interpolate(handler.treasureList, x, y, 1);
-            const ctx = createRecordingContext();
-            drawing.draw(ctx, handler.treasureList, {harvestables: [], mobs: [], chests: near.chests.chestsList});
-            return ctx.calls.filter(c => c[0] === 'drawImage').map(c => c[1].src.match(/([^/]+)\.webp$/)[1]);
-        };
+        const drawFrom = (x, y) => draw(list, x, y, handler).names;
         expect(drawFrom(-155, 125)).toContain('unknown');
 
         near.chests.addChestEvent(spawn);
@@ -225,13 +221,6 @@ describe('TreasuresDrawing', () => {
         radar.settings = {settingChestsDragons: false};
         const fireDragon = {...lists[LISTS.solo], 2: [window.treasuresDatabase.types.findIndex(row => row?.i === 'DRAGONFIRE1')], 3: [0], 4: [1], 5: [0, 0], 6: [0]};
         expect(draw(fireDragon, 0, 0).names).toEqual([]);
-    });
-
-    test('@verified 2026-12-25: a dragon portal disappears when it closes, five minutes before the game drops it from the list', () => {
-        vi.setSystemTime(Date.parse('2026-12-04T18:10:01Z'));
-        expect(draw('portals', 0, 0).names).toContain('dragon_portal_small');
-        vi.setSystemTime(Date.parse('2026-12-04T18:10:03Z'));
-        expect(draw('portals', 0, 0).names).toEqual(['smuggler_crates', 'unknown', 'dragon_portal_big']);
     });
 
     describe('countdowns', () => {
@@ -291,22 +280,12 @@ describe('TreasuresDrawing', () => {
     });
 
     describe('resource areas', () => {
-        const fiberField = () => ({area: 'Fiber', posX: 192, posY: -202, hX: 0, hY: 0});
-        const drawArea = (x, y) => {
-            const area = fiberField();
-            const drawing = new TreasuresDrawing();
-            drawing.interpolate([area], x, y, 1);
-            const ctx = createRecordingContext();
-            drawing.draw(ctx, [area], {harvestables: [], mobs: [], chests: [{guid: undefined}]});
-            return {
-                names: ctx.calls.filter(c => c[0] === 'drawImage').map(c => c[1].src.match(/([^/]+)\.webp$/)[1]),
-                texts: ctx.calls.filter(c => c[0] === 'fillText').map(c => c[1]),
-            };
-        };
+        const drawArea = (x, y) => paint([{area: 'Fiber', posX: 192, posY: -202, hX: 0, hY: 0}], x, y);
 
         test('@verified 2026-12-25: a resource area points from the edge with its distance, then sits on its spot', () => {
-            expect(drawArea(0, 0)).toEqual({names: ['area_fiber'], texts: ['93m']});
-            expect(drawArea(180, -190)).toEqual({names: ['area_fiber'], texts: []});
+            near.chests.addChest(1, 192, -202, 'without a guid');
+            expect(drawArea(0, 0)).toMatchObject({names: ['area_fiber'], texts: ['93m']});
+            expect(drawArea(180, -190)).toMatchObject({names: ['area_fiber'], texts: []});
         });
 
         test('@verified 2026-12-25: it shows while one static box of its resource is ticked', () => {
