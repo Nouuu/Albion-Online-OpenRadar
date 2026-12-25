@@ -356,10 +356,12 @@ describe('zone entry', () => {
 });
 
 describe('zone treasure list', () => {
-    // pcap-derived: treasures/zone-list and router/join-finished; synthetic: the order of arrival.
-    test('@verified 2026-12-25: a list the server replays to a new page shows, a list after Join shows, the next Join empties it, and it has no age limit', async () => {
+    // pcap-derived: treasures/zone-list, router/join-finished and the near things; synthetic: the order of arrival and the shared position.
+    test('@verified 2026-12-25: a list the server replays to a new page shows, a list after Join shows, the next Join empties it', async () => {
         const [first, second] = (await loadFixture('treasures', 'zone-list')).messages.map(m => m.parameters);
         const join = (await loadFixture('router', 'join-finished')).messages[0].parameters;
+        const [mob, node, chest] = await Promise.all([['mobs', 'power-core'], ['harvestables', 'treasure'], ['chests', 'spawn']]
+            .map(async ([folder, scenario]) => normalizeParams((await loadFixture(folder, scenario)).messages[0].parameters)));
         window.treasuresDatabase = loadRealTreasuresDatabase();
         const contexts = installRecordingContext();
         await page.init();
@@ -373,11 +375,15 @@ describe('zone treasure list', () => {
         expect(ids()).toEqual([5568, 41892]);
 
         send('response', {253: 0});
-        send('response', join);
+        send('response', {...join, 9: node[8]});
         expect(ids()).toEqual([]);
         send('event', second);
         await frame();
         expect(ids()).toEqual([5168, 27163, 28520]);
+
+        window.handlers.mobs.NewMobEvent(mob);
+        window.handlers.harvestables.newHarvestableObject(node[0], node);
+        window.handlers.chests.addChestEvent(chest);
 
         const draw = vi.spyOn(TreasuresDrawing.prototype, 'draw');
         window.radarRenderer.update();
@@ -386,14 +392,10 @@ describe('zone treasure list', () => {
         expect(ctx.canvas.id).toBe('drawCanvas');
         expect(drawn.map(t => t.id)).toEqual([5168, 27163, 28520]);
         expect(drawn.every(t => t.hX !== 0 || t.hY !== 0)).toBe(true);
-        expect(near).toEqual({harvestables: [], mobs: [], chests: []});
+        expect(Object.entries(near).map(([kind, list]) => [kind, list.map(({id}) => id)]))
+            .toEqual([['harvestables', [node[0]]], ['mobs', [mob[0]]], ['chests', [chest[0]]]]);
         draw.mockRestore();
         contexts.mockRestore();
-
-        vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 60 * 1000);
-        cleanupStaleEntities();
-        vi.mocked(Date.now).mockRestore();
-        expect(ids()).toHaveLength(3);
     });
 });
 

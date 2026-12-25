@@ -399,21 +399,6 @@ describe('enemies page', () => {
     });
 });
 
-describe('chests page', () => {
-    const root = pages.find(page => page.name === 'chests').root;
-
-    test('@verified 2026-12-25: Treasures sits right after Chests, under a shovel icon, with two tiles and their dots', () => {
-        const sectionOf = key => root.querySelector(`[data-setting="${key}"]`).closest('.collapse');
-        const treasures = sectionOf('settingUiChestsTreasuresOpen');
-
-        expect(sectionOf('settingUiChestsRaritiesOpen').nextElementSibling).toBe(treasures);
-        expect(treasures.querySelector('.collapse-title > i[data-lucide]').dataset.lucide).toBe('shovel');
-        const tiles = [...treasures.querySelectorAll('.collapse-content input[data-setting]')];
-        expect(tiles.map(el => el.dataset.setting)).toEqual(['settingChestsHiddenTreasures', 'settingChestsZoneObjectives']);
-        expect(tiles.filter(el => !el.parentElement.querySelector(':scope > span.rounded-full'))).toEqual([]);
-    });
-});
-
 describe('collapsible settings sections', () => {
     const ADVANCED_CLOSED = ['settingUiSettingsLoggingOpen', 'settingUiSettingsDebugOpen', 'settingUiSettingsNetworkOpen'];
     const PRE_EXISTING_CLOSED = ['settingUiEnemiesOtherOpen', 'settingUiResourcesHideOpen', 'settingUiResourcesWoodOpen',

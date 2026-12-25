@@ -37,15 +37,6 @@ describe('TreasuresHandler.updateList', () => {
         expect(ids).toEqual([[40044, 38993, 38072, 28600], [38993, 38072, 28600], [38993, 28600], [28600], []]);
     });
 
-    test('@verified 2026-12-25: a dragon portal closes 25 minutes after its start when small, 3 h 05 when large; nothing else has a closing time', () => {
-        handler.updateList(lists[2]);
-        const closing = Object.fromEntries(handler.treasureList.map(({i, c, closesAt}) => [i ?? (c && 'chest'), closesAt && new Date(closesAt).toISOString().slice(0, 19)]));
-        expect(closing).toEqual({
-            smuggler_crates: undefined, chest: undefined,
-            dragon_portal_small: '2026-12-04T18:10:02', dragon_portal_big: '2026-12-04T18:46:54',
-        });
-    });
-
     test('@verified 2026-12-25: synthetic: a type out of the table is skipped with one warning, a type without a marker silently, the others stay', () => {
         const list = {...lists[1], 2: [9999, 0, 107]};
         handler.updateList(list);

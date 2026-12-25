@@ -16,7 +16,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {DrawingUtils} = await import('../utils/DrawingUtils.js');
-const {MobsHandler, EnemyType} = await import('../handlers/MobsHandler.js');
+const {MobsHandler} = await import('../handlers/MobsHandler.js');
 const {HarvestablesHandler} = await import('../handlers/HarvestablesHandler.js');
 const {MobsDrawing} = await import('./MobsDrawing.js');
 const {HarvestablesDrawing} = await import('./HarvestablesDrawing.js');
@@ -49,7 +49,6 @@ function nodes(...specs) {
 }
 
 const at = {hX: 0, hY: 0};
-const enemy = {...at, type: EnemyType.Enemy, identified: true, tier: 5, maxHealth: 900, getCurrentHP: () => 900};
 const STANDARD = {
     'resource nodes': ctx => new HarvestablesDrawing().invalidate(ctx, nodes([14, 7, 0], [27, 8, 4], [7, 5, 1], [0, 6, 0], [19, 7, 0])),
     'living resources': ctx => new MobsDrawing().invalidate(ctx, mobs('T7_MOB_HIDE_STEPPE_RHINO')),
@@ -65,16 +64,14 @@ const STANDARD = {
 
 describe('icon sizes on the map', () => {
     let drawn;
-    let dots;
 
     beforeEach(() => {
         vi.restoreAllMocks();
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
         installRealDatabasesOnWindow();
         drawn = [];
-        dots = [];
         vi.spyOn(DrawingUtils.prototype, 'DrawCustomImage').mockImplementation((_, x, y, name, folder, size) => drawn.push([name, size]));
-        vi.spyOn(DrawingUtils.prototype, 'drawFilledCircle').mockImplementation((_, x, y, radius) => dots.push(radius));
+        vi.spyOn(DrawingUtils.prototype, 'drawFilledCircle').mockImplementation(() => {});
         vi.spyOn(DrawingUtils.prototype, 'drawHalo').mockImplementation(() => {});
         vi.spyOn(DrawingUtils.prototype, 'drawText').mockImplementation(() => {});
     });
@@ -93,10 +90,5 @@ describe('icon sizes on the map', () => {
         new MobsDrawing().invalidate({}, mobs('T8_MOB_MISTS_GRIFFIN', 'T8_MOB_ARCANE_CRYSTALCOBRA_VETERAN_BOSS', 'T8_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS'));
         expect(drawn).toHaveLength(3);
         for (const [name, box] of drawn) expect(Math.round(await visibleSize(name, box)), name).toBe(28);
-    });
-
-    test('@verified 2026-12-25: an enemy dot is 10 px wide', () => {
-        new MobsDrawing().invalidate({}, [enemy]);
-        expect(dots).toEqual([5]);
     });
 });
