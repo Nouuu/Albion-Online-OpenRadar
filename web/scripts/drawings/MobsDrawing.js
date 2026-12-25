@@ -57,7 +57,7 @@ export class MobsDrawing extends DrawingUtils
                     imageFolder = "Resources";
                 }
 
-                drawHealthBar = !mobOne.lockedDeposit && settingsSync.getBool("settingResourcesShowHealthBars");
+                drawHealthBar = settingsSync.getBool("settingResourcesShowHealthBars");
                 drawId = settingsSync.getBool("settingDebugResourcesTypeId");
             }
             else if (mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.Boss)
@@ -131,7 +131,7 @@ export class MobsDrawing extends DrawingUtils
                 if (useBadge && category) {
                     this.drawResourceBadge(
                         ctx, point.x, point.y, iconSize,
-                        category, mobOne.tier, mobOne.enchantmentLevel, !mobOne.lockedDeposit
+                        category, mobOne.tier, mobOne.enchantmentLevel, true
                     );
                 } else {
                     this.DrawCustomImage(ctx, point.x, point.y, imageName, imageFolder, iconSize);

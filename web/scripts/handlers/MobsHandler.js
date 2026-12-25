@@ -329,7 +329,7 @@ export class MobsHandler {
         const enchantmentLevel = parameters[1];
         const found = this.mobsList.find(m => m.id === mobId);
         if (found) {
-            if (!found.lockedDeposit) found.enchantmentLevel = enchantmentLevel;
+            found.enchantmentLevel = enchantmentLevel;
             found.touch();
         }
     }

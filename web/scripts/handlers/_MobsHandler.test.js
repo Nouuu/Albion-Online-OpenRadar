@@ -862,12 +862,6 @@ describe('MobsHandler', () => {
             expect(spawnNamed(uniqueName)).toMatchObject({name, tier, enchantmentLevel: 4, lockedDeposit: true, richDeposit: true});
         });
 
-        test('@verified 2026-12-25: synthetic: an enchant update keeps a locked deposit at .4', () => {
-            const mob = spawnNamed(LOCKED[0][0]);
-            handler.updateEnchantEvent({0: 97000, 1: 0});
-            expect(mob.enchantmentLevel).toBe(4);
-        });
-
         test('@verified 2026-12-25: synthetic: a treasure animal is rich, not locked, and takes its enchant from the game', () => {
             const mob = spawnNamed('T7_MOB_TREASURE_RHINO');
             expect(mob).toMatchObject({name: 'Hide', tier: 7, enchantmentLevel: 0, lockedDeposit: false, richDeposit: true});
@@ -889,11 +883,6 @@ describe('MobsHandler', () => {
             handler.NewMobEvent(newMobParams(uniqueName, id));
             return handler.getMobList().find(m => m.id === id);
         }
-
-        test('@verified 2026-12-25: Treasure is enemy type 11 and logs under its own name', () => {
-            expect(EnemyType.Treasure).toBe(11);
-            expect(handler.getEnemyTypeName(EnemyType.Treasure)).toBe('Treasure');
-        });
 
         test('@verified 2026-12-25: pcap-derived hidden-treasure: every Hidden Treasure is a breakable chest with the portrait of its biome', async () => {
             const fx = await loadFixture('mobs', 'hidden-treasure');

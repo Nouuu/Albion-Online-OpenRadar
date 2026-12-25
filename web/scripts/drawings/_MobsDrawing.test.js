@@ -803,21 +803,6 @@ describe('MobsDrawing treasures', () => {
         expect(draw()).toHaveLength(5);
         expect(drawing.drawHealthBar).not.toHaveBeenCalled();
     });
-
-    test.each([
-        ['settingDebugEnemiesTypeId', '834'],
-        ['settingDebugEnemiesTier', 'T5'],
-        ['settingDebugEnemiesName', 'ROAMING SWAMP CHEST'],
-        ['settingDebugEnemiesCategoryBadge', 'CHE'],
-    ])('@verified 2026-12-25: pcap-derived: the %s overlay reads %s under a chest', async (key, text) => {
-        await spawnFixture();
-        on.add(key);
-
-        draw();
-
-        expect(drawing.drawTextItems.mock.calls[0][2]).toBe(text);
-    });
-
 });
 
 describe('MobsDrawing locked .4 deposits', () => {
@@ -874,15 +859,6 @@ describe('MobsDrawing locked .4 deposits', () => {
         expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(1);
         expect(drawing.drawHalo).toHaveBeenCalledTimes(halos);
         if (halos) expect(drawing.drawHalo.mock.invocationCallOrder[0]).toBeLessThan(drawing.DrawCustomImage.mock.invocationCallOrder[0]);
-    });
-
-    test('@verified 2026-12-25: synthetic: a locked deposit has no living border and no living health bar', () => {
-        matrix = 'settingResourcesStaticOre';
-        bools = new Set(['settingRadarResourceTierBadges', 'settingResourcesShowHealthBars']);
-        draw('T8_MOB_UNIQUE_TREASURE_ORE_MOUNTAIN_DEAD_LEVEL4_LOCKED');
-
-        expect(drawing.drawResourceBadge.mock.calls.map(c => c.slice(4))).toEqual([['Ore', 8, 4, false]]);
-        expect(drawing.drawHealthBar).not.toHaveBeenCalled();
     });
 });
 

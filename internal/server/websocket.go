@@ -13,7 +13,6 @@ import (
 	"github.com/nospy/albion-openradar/internal/logger"
 	"github.com/nospy/albion-openradar/internal/photon"
 	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
-	"github.com/nospy/albion-openradar/internal/photon/operationcodes"
 )
 
 const (
@@ -306,9 +305,6 @@ func (ws *WebSocketHandler) BroadcastRequest(req *photon.OperationRequest) {
 
 // BroadcastResponse broadcasts a response to all clients
 func (ws *WebSocketHandler) BroadcastResponse(resp *photon.OperationResponse) {
-	if resp.Parameters[253] == int16(operationcodes.Join) {
-		ws.zoneTreasures.Store(nil)
-	}
 	ws.broadcastPayload("response", map[string]any{
 		"operationCode": resp.OperationCode,
 		"returnCode":    resp.ReturnCode,

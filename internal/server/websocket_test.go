@@ -11,7 +11,6 @@ import (
 
 	"github.com/nospy/albion-openradar/internal/photon"
 	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
-	"github.com/nospy/albion-openradar/internal/photon/operationcodes"
 )
 
 // synthetic
@@ -51,10 +50,6 @@ func zoneTreasures(ids ...int16) *photon.EventData {
 	}}
 }
 
-func joinResponse() *photon.OperationResponse {
-	return &photon.OperationResponse{OperationCode: 1, Parameters: map[byte]any{253: int16(operationcodes.Join)}}
-}
-
 func openPage(t *testing.T, ws *WebSocketHandler) *websocket.Conn {
 	t.Helper()
 	server := httptest.NewServer(ws)
@@ -92,23 +87,6 @@ func TestNewPage_GetsTheLastZoneTreasures(t *testing.T) {
 	require.Contains(t, msg, `"code":"event"`)
 	require.Contains(t, msg, `"252":284`)
 	require.Contains(t, msg, `28600`)
-	require.NotContains(t, msg, `20731`)
-}
-
-// synthetic
-func TestNewPage_GetsNoTreasuresOfThePreviousZone(t *testing.T) {
-	ws := newQuietHandler()
-	ws.BroadcastEvent(zoneTreasures(20731))
-	ws.BroadcastResponse(joinResponse())
-	ws.flushBatch()
-
-	conn := openPage(t, ws)
-	require.Eventually(t, func() bool { return ws.ClientCount() == 1 }, 2*time.Second, 5*time.Millisecond)
-	ws.BroadcastEvent(&photon.EventData{Code: 1, Parameters: map[byte]any{252: int16(eventcodes.Leave), 0: int32(777)}})
-	ws.flushBatch()
-
-	msg := nextMessage(t, conn)
-	require.Contains(t, msg, `777`)
 	require.NotContains(t, msg, `20731`)
 }
 
