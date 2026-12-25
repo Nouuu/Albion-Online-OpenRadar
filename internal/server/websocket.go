@@ -198,7 +198,6 @@ func (ws *WebSocketHandler) handleConnection(w http.ResponseWriter, r *http.Requ
 	go ws.handleMessages(conn)
 }
 
-// The game sends the list on zone entry and on change only: a page opened later would miss it.
 func (ws *WebSocketHandler) sendZoneTreasures(conn *websocket.Conn) {
 	treasures := ws.zoneTreasures.Load()
 	if treasures == nil {

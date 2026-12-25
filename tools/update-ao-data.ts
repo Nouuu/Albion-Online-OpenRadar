@@ -73,18 +73,13 @@ interface MinifiedHarvestable {
     t: Record<string, {y: number[]}>;
 }
 
-/**
- * Minified zone treasure, null for a type the radar does not draw.
- * Index in array = treasure type on the wire: two fixed slots, each treasure at its first reference in
- * GameobjectDistribution of treasuredistribution.xml, then the ones never referenced.
- */
 interface MinifiedTreasure {
-    h?: string; // resource family
-    t?: number; // resource tier
-    a?: 1;      // the resource is a living animal
-    c?: 1;      // loot chest
-    i?: string; // icon of a zone objective
-    s?: number; // seconds from its start time to its closing (dragon portals)
+    h?: string;
+    t?: number;
+    a?: 1;
+    c?: 1;
+    i?: string;
+    s?: number;
 }
 
 // ============================================================================

@@ -1,4 +1,4 @@
-// pcap-derived: treasures/zone-list with the node and the power core later seen under the same ids; synthetic: placeMarkers and what a title says so.
+// pcap-derived, synthetic where the title says so
 
 import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';

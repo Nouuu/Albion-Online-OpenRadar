@@ -1,4 +1,4 @@
-// synthetic: one entity per kind drawn through its real drawing, measured on the shipped image files.
+// synthetic
 
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {fileURLToPath} from 'node:url';

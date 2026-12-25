@@ -1,4 +1,4 @@
-// synthetic: one entity per kind drawn through its real drawing on a recording context, compared between radar sizes, zooms and icon sizes.
+// synthetic
 
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {

@@ -356,7 +356,7 @@ describe('zone entry', () => {
 });
 
 describe('zone treasure list', () => {
-    // pcap-derived: treasures/zone-list, router/join-finished and the near things; synthetic: the order of arrival and the shared position.
+    // pcap-derived, synthetic order of arrival and position
     test('@verified 2026-12-25: a list the server replays to a new page shows, a list after Join shows, the next Join empties it', async () => {
         const [first, second] = (await loadFixture('treasures', 'zone-list')).messages.map(m => m.parameters);
         const join = (await loadFixture('router', 'join-finished')).messages[0].parameters;

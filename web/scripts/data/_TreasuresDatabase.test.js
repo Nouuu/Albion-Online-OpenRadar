@@ -1,4 +1,4 @@
-// synthetic: the shipped table against the shipped pictures.
+// synthetic
 
 import {existsSync} from 'node:fs';
 import {dirname, join} from 'node:path';

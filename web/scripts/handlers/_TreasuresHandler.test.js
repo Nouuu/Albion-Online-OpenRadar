@@ -1,4 +1,4 @@
-// pcap-derived: treasures/zone-list, the zone treasure lists of two captures; synthetic where the title says so.
+// pcap-derived, synthetic where the title says so
 
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {TreasuresHandler} from './TreasuresHandler.js';
