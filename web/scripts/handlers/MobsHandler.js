@@ -13,6 +13,7 @@ export const EnemyType =
         MistBoss: 8,
         Events: 9,
         WorldBoss: 10,
+        BreakableChest: 11,
     };
 
 const MIST_PORTAL_NAME_PREFIX = 'MISTS_';
@@ -240,8 +241,10 @@ export class MobsHandler {
             mob.worldBoss = mob.mistBoss ? null : findWorldBoss(dbInfo.worldBossFamily, dbInfo.avatar);
             if (mob.mistBoss) mob.type = EnemyType.MistBoss;
             else if (mob.worldBoss) mob.type = EnemyType.WorldBoss;
+            else if (dbInfo.category === 'chest') mob.type = EnemyType.BreakableChest;
             else mob.type = this._getEnemyTypeFromCategory(dbInfo.category, dbInfo.uniqueName);
             mob.name = dbInfo.uniqueName;
+            mob.avatar = dbInfo.avatar;
             mob.tier = dbInfo.tier || 0;   // Store tier for hostile mobs
             mob.category = dbInfo.category || null;  // Store category for badge display
             mob.namelocatag = dbInfo.namelocatag || null;  // Store localization tag for translated name
@@ -581,11 +584,10 @@ export class MobsHandler {
 
             // Categories ignored (non-hostile or special):
             // - environment: Non-hostile objects
-            // - chest: Treasure chests
             // - harmless: Non-hostile NPCs
             // - vanity: Cosmetic entities
             // - critter: Living resources (handled separately via isHarvestable)
-            // - hiddentreasures, crystalcreatures: Non-mob entities
+            // - crystalcreatures: Non-mob entities
             // These shouldn't reach this point as they have isHarvestable=false or shouldn't be spawned
         }
     }
@@ -616,7 +618,8 @@ export class MobsHandler {
             7: "Drone",
             8: "MistBoss",
             9: "Events",
-            10: "WorldBoss"
+            10: "WorldBoss",
+            11: "BreakableChest"
         };
         return names[type] || `Unknown(${type})`;
     }

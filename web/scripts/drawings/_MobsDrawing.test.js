@@ -6,7 +6,7 @@ import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, readJSON} from '../__fixtures__/realDatabases.js';
 
 const {registryDefault} = await vi.hoisted(() => import('../utils/SettingsRegistry.js'));
 
@@ -704,5 +704,111 @@ describe('MobsDrawing world bosses', () => {
         const calls = overlayCalls('settingDebugEnemiesCategoryBadge', '#FF69B4');
 
         expect(calls).toHaveLength(categorised.length);
+    });
+});
+
+describe('MobsDrawing breakable chests', () => {
+    let drawing;
+    let ctx;
+    let mobsHandler;
+    let off;
+    let on;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        installRealDatabasesOnWindow();
+        drawing = new MobsDrawing();
+        drawing.DrawCustomImage = vi.fn();
+        drawing.transformPoint = vi.fn((x, y) => ({x, y}));
+        drawing.drawTextItems = vi.fn();
+        drawing.drawFilledCircle = vi.fn();
+        drawing.drawHealthBar = vi.fn();
+        drawing.getScaledSize = vi.fn(s => s);
+        drawing.getMarkerSize = vi.fn(s => s);
+        drawing.getScaledFontSize = vi.fn(s => s);
+        ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
+        off = new Set();
+        on = new Set();
+        settingsSync.getJSON.mockReturnValue(null);
+        settingsSync.getNumber.mockImplementation(key => registryDefault(key));
+        settingsSync.getBool.mockImplementation(key => on.has(key) || (!off.has(key) && registryDefault(key)));
+        mobsHandler = new MobsHandler();
+    });
+
+    async function spawnFixture() {
+        const fx = await loadFixture('mobs', 'hidden-treasure');
+        for (const m of fx.messages) mobsHandler.NewMobEvent(normalizeParams(m.parameters));
+    }
+
+    function spawnVeteran() {
+        const typeId = window.mobsDatabase.getTypeIdByName('T8_MOB_UNDEAD_CHEST_VETERAN');
+        mobsHandler.NewMobEvent(normalizeParams({'0': 98500, '1': typeId, '2': 255, '7': [0, 0], '13': 7067, '34': 0}));
+    }
+
+    function draw() {
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+        return drawing.DrawCustomImage.mock.calls.map(c => c.slice(3));
+    }
+
+    test('@verified 2026-12-25: pcap-derived: with default settings every Hidden Treasure draws its portrait at chest size', async () => {
+        await spawnFixture();
+
+        expect(draw()).toEqual([
+            ['ROAMINGCHESTSWAMP1', 'Resources', 35],
+            ['ROAMINGCHESTSWAMP1', 'Resources', 35],
+            ['ROAMINGCHESTHIGHLAND1', 'Resources', 35],
+            ['ROAMINGCHESTFOREST1', 'Resources', 35],
+            ['ROAMINGCHESTSTEPPE1', 'Resources', 35],
+        ]);
+        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-25: pcap-derived: the minimum HP filter does not hide chests', async () => {
+        await spawnFixture();
+        on.add('settingEnemiesMinHealthFilter');
+
+        expect(draw()).toHaveLength(5);
+    });
+
+    test('@verified 2026-12-25: synthetic veteran chest: Mini-Boss off keeps it, Hidden treasures off hides it with Mini-Boss on', () => {
+        spawnVeteran();
+        off.add('settingEnemiesMiniBoss');
+        expect(draw()).toEqual([['UNDEADCHEST1', 'Resources', 35]]);
+
+        off = new Set(['settingChestsHiddenTreasures']);
+        drawing.DrawCustomImage.mockClear();
+        expect(draw()).toEqual([]);
+        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-25: pcap-derived: the enemy health bars skip chests', async () => {
+        await spawnFixture();
+        on.add('settingEnemiesShowHealthBars');
+
+        expect(draw()).toHaveLength(5);
+        expect(drawing.drawHealthBar).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        ['settingDebugEnemiesTypeId', '834'],
+        ['settingDebugEnemiesTier', 'T5'],
+        ['settingDebugEnemiesName', 'ROAMING SWAMP CHEST'],
+        ['settingDebugEnemiesCategoryBadge', 'CHE'],
+    ])('@verified 2026-12-25: pcap-derived: the %s overlay reads %s under a chest', async (key, text) => {
+        await spawnFixture();
+        on.add(key);
+
+        draw();
+
+        expect(drawing.drawTextItems.mock.calls[0][2]).toBe(text);
+    });
+
+    test('@verified 2026-12-25: the portrait of every chest mob ships with the radar', () => {
+        const here = dirname(fileURLToPath(import.meta.url));
+        const avatars = new Set(readJSON('mobs.min.json').filter(m => m.c === 'chest').map(m => m.avatar));
+        expect(avatars.size).toBe(13);
+
+        expect([...avatars].filter(a => !existsSync(join(here, '..', '..', 'images', 'Resources', `${a}.webp`)))).toEqual([]);
     });
 });

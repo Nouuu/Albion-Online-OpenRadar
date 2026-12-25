@@ -46,6 +46,8 @@ const LABELS = {
     settingDebugPlayersIds: 'Show Player IDs',
     settingDungeonsLairSolo: 'Solo lair',
     settingDungeonsLairGroup: 'Group lair',
+    settingChestsHiddenTreasures: 'Hidden treasures',
+    settingUiChestsTreasuresOpen: 'Treasures',
     settingLogToServer: 'Save browser logs',
     settingDebugBackendLogs: 'Save backend logs',
     settingDebugWsCoalescing: 'Merge entity updates per frame',
@@ -78,6 +80,7 @@ const TOOLTIPS = {
     settingEnemiesMinHealthFilter: 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses, events and living resources are exempt.',
     settingDungeonsLairSolo: 'Solo boss lair portals, opened from a Lair Map in a monster camp.',
     settingDungeonsLairGroup: 'Group boss lair portals, opened from a Lair Map in a monster camp.',
+    settingChestsHiddenTreasures: 'Chests you break open: Hidden Treasures, camp and dungeon chests, urns and seasonal chests.',
     settingEnemiesEvent: NOT_DETECTED,
     settingEnemiesWorldBossCrystal: 'Crystal Spider, Crystal Cobra and Crystal Beetle.',
     settingEnemiesWorldBossKeeper: 'Earthmother, Seer and the event Keeper bosses.',
@@ -394,6 +397,21 @@ describe('enemies page', () => {
     });
 });
 
+describe('chests page', () => {
+    const root = pages.find(page => page.name === 'chests').root;
+
+    test('@verified 2026-12-25: Treasures sits right after Chests, under a shovel icon, with one tile and its dot', () => {
+        const sectionOf = key => root.querySelector(`[data-setting="${key}"]`).closest('.collapse');
+        const treasures = sectionOf('settingUiChestsTreasuresOpen');
+
+        expect(sectionOf('settingUiChestsRaritiesOpen').nextElementSibling).toBe(treasures);
+        expect(treasures.querySelector('.collapse-title > i[data-lucide]').dataset.lucide).toBe('shovel');
+        const tiles = [...treasures.querySelectorAll('.collapse-content input[data-setting]')];
+        expect(tiles.map(el => el.dataset.setting)).toEqual(['settingChestsHiddenTreasures']);
+        expect(tiles.filter(el => !el.parentElement.querySelector(':scope > span.rounded-full'))).toEqual([]);
+    });
+});
+
 describe('collapsible settings sections', () => {
     const ADVANCED_CLOSED = ['settingUiSettingsLoggingOpen', 'settingUiSettingsDebugOpen', 'settingUiSettingsNetworkOpen'];
     const PRE_EXISTING_CLOSED = ['settingUiEnemiesOtherOpen', 'settingUiResourcesHideOpen', 'settingUiResourcesWoodOpen',
@@ -549,6 +567,7 @@ describe('settings control tile contract', () => {
             'settingEnemiesAvalonianDrones', 'settingEnemiesEvent', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
             'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo', 'settingDungeonsSolo', 'settingDungeonsGroup',
             'settingDungeonsCorrupted', 'settingDungeonsHellgate', 'settingDungeonsLairSolo', 'settingDungeonsLairGroup',
+            'settingChestsHiddenTreasures',
             ...[0, 1, 2, 3, 4].flatMap(level => [`settingMistsEnchant${level}`, `settingDungeonsEnchant${level}`]),
             ...SETTINGS.filter(entry => entry.key.startsWith('settingLogCategory')).map(entry => entry.key)],
     };

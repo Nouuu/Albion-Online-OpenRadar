@@ -48,6 +48,7 @@ var scenarios = []Scenario{
 	{Name: "mobs/spawn", Handler: "mobs", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewMob}, Limit: 20},
 	{Name: "mobs/change-state", Handler: "mobs", Match: MatchCriteria{Kind: "event", Code: eventcodes.MobChangeState}, Limit: 5},
 	{Name: "mobs/world-boss", Handler: "mobs", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewMob, Where: map[byte]func(any) bool{1: intIn(380, 383, 384, 387)}}, Limit: 6},
+	{Name: "mobs/hidden-treasure", Handler: "mobs", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewMob, Where: map[byte]func(any) bool{1: intIn(828, 829, 834, 836, 837)}}, Limit: 4},
 
 	{Name: "chests/spawn", Handler: "chests", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewLootChest}, Limit: 8},
 	{Name: "fishing/spawn", Handler: "fishing", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewFishingZoneObject}, Limit: 5},

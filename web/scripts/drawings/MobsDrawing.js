@@ -90,6 +90,14 @@ export class MobsDrawing extends DrawingUtils
                 imageFolder = "Resources";
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
+            else if (mobOne.type == EnemyType.BreakableChest)
+            {
+                if (!settingsSync.getBool("settingChestsHiddenTreasures")) continue;
+
+                imageName = mobOne.avatar;
+                imageFolder = "Resources";
+                drawHealthBar = false;
+            }
             else if (mobOne.type == EnemyType.Events)
             {
                 if (!settingsSync.getBool("settingEnemiesEvent")) continue;
@@ -109,7 +117,7 @@ export class MobsDrawing extends DrawingUtils
             if (imageName !== undefined && imageFolder !== undefined) {
                 const useBadge = isLivingResource && settingsSync.getBool('settingRadarResourceTierBadges');
                 const category = useBadge ? this.getResourceCategory(mobOne.name) : null;
-                const baseSize = isLivingResource ? 32 : 40;
+                const baseSize = isLivingResource ? 32 : mobOne.type === EnemyType.BreakableChest ? 35 : 40;
                 if (useBadge && category) {
                     this.drawResourceBadge(
                         ctx, point.x, point.y, baseSize,

@@ -845,6 +845,60 @@ describe('MobsHandler', () => {
         });
     });
 
+    describe('breakable chests', () => {
+        const CAPTURED = {
+            828: ['T4_MOB_ROAMING_HIGHLAND_CHEST', 'ROAMINGCHESTHIGHLAND1'],
+            829: ['T4_MOB_ROAMING_SWAMP_CHEST', 'ROAMINGCHESTSWAMP1'],
+            834: ['T5_MOB_ROAMING_SWAMP_CHEST', 'ROAMINGCHESTSWAMP1'],
+            836: ['T5_MOB_ROAMING_STEPPE_CHEST', 'ROAMINGCHESTSTEPPE1'],
+            837: ['T6_MOB_ROAMING_FOREST_CHEST', 'ROAMINGCHESTFOREST1'],
+        };
+
+        function spawnNamed(uniqueName, id = 97000) {
+            handler.NewMobEvent(normalizeParams({
+                '0': id, '1': dbs.mobsDatabase.getTypeIdByName(uniqueName), '2': 255, '7': [0, 0], '13': 120, '34': 0,
+            }));
+            return handler.getMobList().find(m => m.id === id);
+        }
+
+        test('@verified 2026-12-25: BreakableChest is enemy type 11 and logs under its own name', () => {
+            expect(EnemyType.BreakableChest).toBe(11);
+            expect(handler.getEnemyTypeName(EnemyType.BreakableChest)).toBe('BreakableChest');
+        });
+
+        test('@verified 2026-12-25: pcap-derived hidden-treasure: every Hidden Treasure is a breakable chest with the portrait of its biome', async () => {
+            const fx = await loadFixture('mobs', 'hidden-treasure');
+            for (const msg of fx.messages) handler.NewMobEvent(normalizeParams(msg.parameters));
+
+            const mobs = handler.getMobList();
+            expect(mobs.map(m => m.typeId).sort()).toEqual(Object.keys(CAPTURED).map(Number));
+            for (const mob of mobs) {
+                expect([mob.name, mob.avatar]).toEqual(CAPTURED[mob.typeId]);
+                expect(mob.type).toBe(EnemyType.BreakableChest);
+            }
+        });
+
+        test('@verified 2026-12-25: synthetic: all 98 chest mobs of the game data are breakable chests, the 19 veteran ones included', () => {
+            const names = readJSON('mobs.min.json').filter(m => m.c === 'chest').map(m => m.u);
+            expect(names).toHaveLength(98);
+            expect(names.filter(name => name.includes('_VETERAN'))).toHaveLength(19);
+
+            const types = names.map((name, i) => [name, spawnNamed(name, 97000 + i).type]);
+
+            expect(types.filter(([, type]) => type !== EnemyType.BreakableChest)).toEqual([]);
+        });
+
+        test('@verified 2026-12-25: pcap-derived spawn, synthetic health: an opened chest leaves the list', async () => {
+            const fx = await loadFixture('mobs', 'hidden-treasure');
+            const params = normalizeParams(fx.messages[0].parameters);
+            handler.NewMobEvent(params);
+
+            handler.updateMobHealth({0: params[0]});
+
+            expect(handler.getMobList()).toEqual([]);
+        });
+    });
+
     // -------------------------------------------------------------------------
     // Health update paths
     // -------------------------------------------------------------------------
