@@ -82,6 +82,9 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **Listed loot chest and the chest on the spot** (#212). No capture holds a chest of the zone list (event 284) seen up
   close, so the radar takes their ids as equal. A chest drawn twice would prove them different: compare `[1]` of the
   list with `[20]` of `NewLootChest` then.
+- **Enchant of a listed treasure animal** (#212). The radar reads `[3]` of event 284 as the enchant of deposits and of
+  animals. Captures prove it for deposits only: the one listed animal, `[3]` = 1, was never seen up close. Needs a
+  capture of a treasure animal listed, then met.
 - **Feu follet rarity slot**. Every fixture sample is Common (`Parameters[33]=0`). Live play shows an Uncommon portal
   labelled as such in game, so the rarity is carried somewhere. Needs a multi-rarity capture.
 - **Smuggler cages on the wisp cage layer**. `NewCagedObject` also announces `SHARED_CAGED_SMUGGLER` (seen with
