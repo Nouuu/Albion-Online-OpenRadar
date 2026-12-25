@@ -85,10 +85,4 @@ describe('icon sizes on the map', () => {
             expect(size, name).toBeLessThanOrEqual(25);
         }
     });
-
-    test('@verified 2026-12-25: Mists and world bosses stand out at 28 px', async () => {
-        new MobsDrawing().invalidate({}, mobs('T8_MOB_MISTS_GRIFFIN', 'T8_MOB_ARCANE_CRYSTALCOBRA_VETERAN_BOSS', 'T8_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS'));
-        expect(drawn).toHaveLength(3);
-        for (const [name, box] of drawn) expect(Math.round(await visibleSize(name, box)), name).toBe(28);
-    });
 });

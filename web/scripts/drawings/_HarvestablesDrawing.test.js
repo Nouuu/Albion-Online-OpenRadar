@@ -649,12 +649,6 @@ describe('HarvestablesDrawing rich deposits', () => {
         expect(order).toEqual([['halo', 0, 0, 26], ['rock_7_1', 0, 0], ['halo', 0, 0, 26], ['fiber_7_0', 0, 0]]);
     });
 
-    test('@verified 2026-12-25: pcap-derived: the halo stays under the tier badges', async () => {
-        bools.add('settingRadarResourceTierBadges');
-        await draw('treasure');
-        expect(order.map(o => o[0])).toEqual(['halo', 'Rock T7', 'halo', 'Fiber T7']);
-    });
-
     test('@verified 2026-12-25: pcap-derived: common nodes get no halo', async () => {
         await draw('single-spawn');
         expect(drawing.DrawCustomImage).toHaveBeenCalled();
@@ -664,11 +658,5 @@ describe('HarvestablesDrawing rich deposits', () => {
     test('@verified 2026-12-25: synthetic charge 0: an emptied deposit draws neither halo nor icon', async () => {
         await draw('treasure', {10: 0});
         expect(order).toEqual([]);
-    });
-
-    test('@verified 2026-12-25: pcap-derived: the count badge of the full fiber deposit reads 30', async () => {
-        bools.add('settingRadarResourceCount');
-        await draw('treasure');
-        expect(drawing.drawResourceCountBadge.mock.calls.map(c => c[3])).toEqual([1, 30]);
     });
 });

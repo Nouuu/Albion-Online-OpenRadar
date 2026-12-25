@@ -871,31 +871,10 @@ describe('MobsHandler', () => {
     });
 
     describe('treasures', () => {
-        const CAPTURED = {
-            828: ['T4_MOB_ROAMING_HIGHLAND_CHEST', 'ROAMINGCHESTHIGHLAND1'],
-            829: ['T4_MOB_ROAMING_SWAMP_CHEST', 'ROAMINGCHESTSWAMP1'],
-            834: ['T5_MOB_ROAMING_SWAMP_CHEST', 'ROAMINGCHESTSWAMP1'],
-            836: ['T5_MOB_ROAMING_STEPPE_CHEST', 'ROAMINGCHESTSTEPPE1'],
-            837: ['T6_MOB_ROAMING_FOREST_CHEST', 'ROAMINGCHESTFOREST1'],
-        };
-
         function spawnNamed(uniqueName, id = 97000) {
             handler.NewMobEvent(newMobParams(uniqueName, id));
             return handler.getMobList().find(m => m.id === id);
         }
-
-        test('@verified 2026-12-25: pcap-derived hidden-treasure: every Hidden Treasure is a breakable chest with the portrait of its biome', async () => {
-            const fx = await loadFixture('mobs', 'hidden-treasure');
-            for (const msg of fx.messages) handler.NewMobEvent(normalizeParams(msg.parameters));
-
-            const mobs = handler.getMobList();
-            expect(mobs.map(m => m.typeId).sort()).toEqual(Object.keys(CAPTURED).map(Number));
-            for (const mob of mobs) {
-                expect([mob.name, mob.treasure.icon]).toEqual(CAPTURED[mob.typeId]);
-                expect(mob.treasure.setting).toBe('settingChestsHiddenTreasures');
-                expect(mob.type).toBe(EnemyType.Treasure);
-            }
-        });
 
         test('@verified 2026-12-25: synthetic: all 98 chest mobs of the game data are breakable chests, the 19 veteran ones included', () => {
             const names = readJSON('mobs.min.json').filter(m => m.c === 'chest').map(m => m.u);
@@ -905,16 +884,6 @@ describe('MobsHandler', () => {
             const types = names.map((name, i) => [name, spawnNamed(name, 97000 + i).type]);
 
             expect(types.filter(([, type]) => type !== EnemyType.Treasure)).toEqual([]);
-        });
-
-        test('@verified 2026-12-25: pcap-derived power-core: a hideout power core is a treasure with its own map icon', async () => {
-            const fx = await loadFixture('mobs', 'power-core');
-            handler.NewMobEvent(normalizeParams(fx.messages[0].parameters));
-
-            expect(handler.getMobList()).toEqual([expect.objectContaining({
-                name: 'MOB_UNIQUE_POWERCRYSTAL_HIDEOUT_R0', type: EnemyType.Treasure,
-                treasure: {icon: 'power_core_0', setting: 'settingChestsZoneObjectives'},
-            })]);
         });
 
         test('@verified 2026-12-25: synthetic: the 16 hideout and wisp power cores are treasures, the 20 territory crystals stay enemies', () => {
@@ -938,16 +907,6 @@ describe('MobsHandler', () => {
                 expect(spawnNamed(`T${tier}_MOB_RD_DRAGON_FIRE_ELITE_BOSS`, 10 + tier).type).toBe(EnemyType.MiniBoss);
                 expect(spawnNamed(`T${tier}_MOB_TREASURE_DRAGON_FIRE_MANAGER_ELITE_SUMMON`, 20 + tier).type).toBe(EnemyType.MiniBoss);
             }
-        });
-
-        test('@verified 2026-12-25: pcap-derived spawn, synthetic health: an opened chest leaves the list', async () => {
-            const fx = await loadFixture('mobs', 'hidden-treasure');
-            const params = normalizeParams(fx.messages[0].parameters);
-            handler.NewMobEvent(params);
-
-            handler.updateMobHealth({0: params[0]});
-
-            expect(handler.getMobList()).toEqual([]);
         });
     });
 

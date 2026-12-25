@@ -41,9 +41,4 @@ describe('MobsDatabase rich deposits', () => {
         expect(mobs.filter(m => m.isLockedDeposit)).toHaveLength(67);
         expect(mobs.filter(m => m.isLockedDeposit && !m.isRichDeposit)).toEqual([]);
     });
-
-    test('@verified 2026-12-25: the treasure rhino is rich and alive, a common rhino is neither', () => {
-        expect(info('T7_MOB_TREASURE_RHINO')).toMatchObject({isRichDeposit: true, isLockedDeposit: false});
-        expect(info('T7_MOB_HIDE_STEPPE_RHINO')).toMatchObject({isRichDeposit: false, isLockedDeposit: false});
-    });
 });

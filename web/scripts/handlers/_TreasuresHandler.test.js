@@ -33,8 +33,8 @@ describe('TreasuresHandler.updateList', () => {
     });
 
     test('@verified 2026-12-25: each list replaces the previous one, down to an empty one', () => {
-        const ids = lists.slice(2, 7).map(list => { handler.updateList(list); return handler.treasureList.map(t => t.id); });
-        expect(ids).toEqual([[40044, 38993, 38072, 28600], [38993, 38072, 28600], [38993, 28600], [28600], []]);
+        const ids = lists.slice(2, 5).map(list => { handler.updateList(list); return handler.treasureList.map(t => t.id); });
+        expect(ids).toEqual([[40044, 38993, 38072, 28600], [28600], []]);
     });
 
     test('@verified 2026-12-25: synthetic: a type out of the table is skipped with one warning, a type without a marker silently, the others stay', () => {

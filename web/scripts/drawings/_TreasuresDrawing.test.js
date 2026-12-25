@@ -78,7 +78,7 @@ describe('placeMarkers', () => {
 describe('TreasuresDrawing', () => {
     const ALL = Object.fromEntries([0, 1, 2, 3, 4].map(e => [`e${e}`, Array(8).fill(true)]));
     const RESOURCES = Object.fromEntries(['Static', 'Living'].flatMap(origin => ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(family => [`settingResources${origin}${family}`, ALL])));
-    const LISTS = {ore4: 0, rocks: 1, portals: 2, core: 8, solo: 9};
+    const LISTS = {ore4: 0, rocks: 1, portals: 2, core: 5, solo: 6};
     let lists;
     let near;
 

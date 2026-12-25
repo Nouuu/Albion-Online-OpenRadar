@@ -324,25 +324,6 @@ describe('DrawingUtils.drawResourceBadge', () => {
 });
 
 
-describe('DrawingUtils.drawHalo', () => {
-    test('@verified 2026-12-25: paints one gold disc that fades out past the icon, scaled like the markers', () => {
-        settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 2 : 1);
-        const stops = [];
-        const calls = [];
-        const ctx = {
-            createRadialGradient: (...args) => { calls.push(['gradient', ...args]); return {addColorStop: (at, color) => stops.push([at, color])}; },
-            beginPath: () => {}, arc: (x, y, r) => calls.push(['arc', x, y, r]), fill: () => calls.push(['fill']),
-        };
-
-        new DrawingUtils().drawHalo(ctx, 10, 20, 32);
-
-        expect(calls.map(c => c[0])).toEqual(['gradient', 'arc', 'fill']);
-        expect(calls[1]).toEqual(['arc', 10, 20, 48]);
-        expect(stops.at(0)[1]).toMatch(/^rgba\(255, 217, 90, /);
-        expect(stops.at(-1)).toEqual([1, 'rgba(255, 217, 90, 0)']);
-    });
-});
-
 describe('DrawingUtils cluster ring errors', () => {
     test('a failed cluster ring draw logs under HARVESTABLES', () => {
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};

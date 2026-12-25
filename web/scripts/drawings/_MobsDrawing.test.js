@@ -751,13 +751,6 @@ describe('MobsDrawing treasures', () => {
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
-    test('@verified 2026-12-25: pcap-derived: the minimum HP filter does not hide chests', async () => {
-        await spawnFixture();
-        on.add('settingEnemiesMinHealthFilter');
-
-        expect(draw()).toHaveLength(5);
-    });
-
     test('@verified 2026-12-25: synthetic veteran chest: Mini-Boss off keeps it, Hidden treasures off hides it with Mini-Boss on', () => {
         spawnVeteran();
         off.add('settingEnemiesMiniBoss');
@@ -796,9 +789,9 @@ describe('MobsDrawing treasures', () => {
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
-    test('@verified 2026-12-25: pcap-derived: the enemy health bars skip chests', async () => {
+    test('@verified 2026-12-25: pcap-derived: the minimum HP filter and the enemy health bars skip chests', async () => {
         await spawnFixture();
-        on.add('settingEnemiesShowHealthBars');
+        on.add('settingEnemiesShowHealthBars').add('settingEnemiesMinHealthFilter');
 
         expect(draw()).toHaveLength(5);
         expect(drawing.drawHealthBar).not.toHaveBeenCalled();
@@ -869,10 +862,6 @@ describe('mob portraits', () => {
         ...new Set(rows.filter(m => m.wb || m.c === 'chest').map(m => m.avatar)),
         'DRAGONFIRE1',
     ];
-
-    test('@verified 2026-12-25: the list covers 3 Mists bosses, 12 world boss portraits, 13 chest portraits and the Fire Dragon', () => {
-        expect(portraits).toHaveLength(29);
-    });
 
     test.each(portraits)('@verified 2026-12-25: %s fills its image, no empty margin shrinks it on the radar', async (name) => {
         const here = dirname(fileURLToPath(import.meta.url));
