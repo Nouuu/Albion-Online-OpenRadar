@@ -79,6 +79,7 @@ interface MinifiedTreasure {
     a?: 1;
     c?: 1;
     i?: string;
+    l?: number;
     s?: number;
 }
 
@@ -286,28 +287,29 @@ const OBJECTIVE_ICONS: Record<string, string> = {
     minimap_wisp_power_core_storm: 'power_core_wisp',
 };
 
-function minifyTreasure(tag: string, attrs: string, openSeconds: Map<string | undefined, number>): MinifiedTreasure | null {
+function minifyTreasure(tag: string, attrs: string, entrances: Map<string | undefined, {l: number; s: number}>): MinifiedTreasure | null {
     const icon = xmlAttr(attrs, 'minimapicon');
     if (!icon) return null;
     if (OBJECTIVE_ICONS[icon]) {
+        if (icon === 'smuggler_crates') return {i: OBJECTIVE_ICONS[icon], l: 0};
         if (tag !== 'TreasureDragonAreaEntrance') return {i: OBJECTIVE_ICONS[icon]};
-        const seconds = openSeconds.get(xmlAttr(attrs, 'entrancetype'));
-        if (!seconds) throw new Error(`no times for the dragon area entrance ${attrs}`);
-        return {i: OBJECTIVE_ICONS[icon], s: seconds};
+        const times = entrances.get(xmlAttr(attrs, 'entrancetype'));
+        if (!times?.l || !times.s) throw new Error(`no times for the dragon area entrance ${attrs}`);
+        return {i: OBJECTIVE_ICONS[icon], ...times};
     }
     if (icon.startsWith('treasure_resource_')) {
         const [, tier, locked, family] = xmlAttr(attrs, 'mob')?.match(/^T(\d)_MOB_(UNIQUE_)?TREASURE_([A-Z]+)/)
             ?? [null, xmlAttr(attrs, 'tier'), true, xmlAttr(attrs, 'harvestable')?.split('_')[0]];
         return locked ? {h: TREASURE_FAMILIES[family ?? ''], t: Number(tier)} : {h: 'Hide', t: Number(tier), a: 1};
     }
-    return tag === 'TreasureLootchest' ? {c: 1} : null;
+    return tag === 'TreasureLootchest' ? {c: 1, l: 0} : null;
 }
 
 export function minifyTreasuresXml(xml: string, dragonAreaXml: string): (MinifiedTreasure | null)[] {
-    const openSeconds = new Map<string | undefined, number>();
+    const entrances = new Map<string | undefined, {l: number; s: number}>();
     for (const [, , tag, attrs] of dragonAreaXml.matchAll(XML_TOKEN)) {
         if (tag !== 'entrancetype' || !attrs) continue;
-        openSeconds.set(xmlAttr(attrs, 'name'), Number(xmlAttr(attrs, 'locktime')) + Number(xmlAttr(attrs, 'lifetime')));
+        entrances.set(xmlAttr(attrs, 'name'), {l: Number(xmlAttr(attrs, 'locktime')), s: Number(xmlAttr(attrs, 'lifetime'))});
     }
 
     const order = new Set<string>();
@@ -319,7 +321,7 @@ export function minifyTreasuresXml(xml: string, dragonAreaXml: string): (Minifie
         const name = xmlAttr(attrs, inDistribution ? 'name' : 'uniquename');
         if (!name) continue;
         if (inDistribution) order.add(`${tag} ${name}`);
-        else definitions.set(`${tag} ${name}`, minifyTreasure(tag, attrs, openSeconds));
+        else definitions.set(`${tag} ${name}`, minifyTreasure(tag, attrs, entrances));
     }
     if (order.size === 0) throw new Error('treasuredistribution.xml places no treasure');
     for (const key of definitions.keys()) order.add(key);

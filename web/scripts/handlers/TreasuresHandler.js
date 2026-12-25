@@ -17,10 +17,11 @@ export class TreasuresHandler {
             if (treasure === undefined) window.logger?.warn(CATEGORIES.MAP, 'unknown_treasure_type', {type: types[i]});
             const [posX, posY] = [positions[i * 2], positions[i * 2 + 1]];
             if (!treasure || posX === undefined || posY === undefined) return [];
+            const opensAt = starts[i] / 1e4 + YEAR_ONE_MS + treasure.l * 1000;
             return [{
                 ...treasure, id, posX, posY, hX: 0, hY: 0, enchant: enchants[i],
                 guid: GUID_BYTES.map(k => k === '-' ? k : guids[i * 16 + k]?.toString(16).padStart(2, '0')).join(''),
-                closesAt: treasure.s && starts[i] / 1e4 + YEAR_ONE_MS + treasure.s * 1000,
+                opensAt, closesAt: opensAt + treasure.s * 1000,
             }];
         });
     }

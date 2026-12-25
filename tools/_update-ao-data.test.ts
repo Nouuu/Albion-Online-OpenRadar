@@ -148,6 +148,7 @@ describe('minifyTreasuresXml', () => {
         + '<Section><TreasureLootchest uniquename="SOLO" chestcategory="Chest" minimapicon="treasure_chest_solo"/>'
         + '<TreasureLootchest uniquename="CORE" chestcategory="Chest" minimapicon="hell_treasure_chest_small"/>'
         + '<TreasureLootchest uniquename="CASTLE" chestcategory="OutpostChest" minimapicon="treasure_chest_castle_legendary_locked"/></Section>'
+        + '<Section><TreasureMob uniquename="CRATES" minimapicon="smuggler_crates"/></Section>'
         + '<Section><TreasureDragonAreaEntrance uniquename="PORTAL" entrancetype="BLACK_SMALL" minimapicon="dragons_portal_small"/></Section>';
     const file = (references: string) => `<?xml version="1.0"?><TreasureDistribution><GameobjectDistribution>${references}</GameobjectDistribution>${DEFINITIONS}</TreasureDistribution>`;
     const table = (references: string) => minifyTreasuresXml(file(references), DRAGONS);
@@ -155,24 +156,29 @@ describe('minifyTreasuresXml', () => {
     test('@verified 2026-12-25: two fixed slots, then each treasure at its first reference, whatever its kind and depth', () => {
         const out = table('<Distribute><ClusterTier><Event><TreasureMob name="HIDE_T7"/><TreasureHarvestable name="WOOD_T5"/><None/></Event></ClusterTier></Distribute>'
             + '<!-- <TreasureLootchest name="SOLO"/> --><Distribute><TreasureHarvestable name="WOOD_T5"/><TreasureLootchest name="SOLO"/></Distribute>');
-        expect(out.slice(0, 5)).toEqual([null, null, {h: 'Hide', t: 7, a: 1}, {h: 'Log', t: 5}, {c: 1}]);
+        expect(out.slice(0, 5)).toEqual([null, null, {h: 'Hide', t: 7, a: 1}, {h: 'Log', t: 5}, {c: 1, l: 0}]);
     });
 
     test('@verified 2026-12-25: treasures no zone refers to come after, in the order of their definitions', () => {
         const out = table('<Distribute><TreasureHarvestable name="WOOD_T5"/></Distribute>');
-        expect(out).toHaveLength(2 + 11);
+        expect(out).toHaveLength(2 + 12);
         expect(out[3]).toEqual({h: 'Ore', t: 4});
-        expect(out.at(-1)).toEqual({i: 'dragon_portal_small', s: 1500});
+        expect(out.at(-1)).toEqual({i: 'dragon_portal_small', l: 900, s: 600});
     });
 
     test('@verified 2026-12-25: one name in two kinds is two entries', () => {
         const out = table('<Distribute><TreasureLootchest name="CORE"/><TreasureMob name="CORE"/></Distribute>');
-        expect(out.slice(2, 4)).toEqual([{c: 1}, {i: 'power_core_2'}]);
+        expect(out.slice(2, 4)).toEqual([{c: 1, l: 0}, {i: 'power_core_2'}]);
     });
 
     test('@verified 2026-12-25: a locked deposit is a static one of its family, a kind without a marker keeps its slot', () => {
         const out = table('<Distribute><TreasureMob name="LOCKED_T8"/><TreasureHarvestable name="MISTS_ROCK_T6"/><TreasureMob name="STATUE"/><TreasureLootchest name="CASTLE"/><TreasureLootchest name="SOLO"/></Distribute>');
-        expect(out.slice(2, 7)).toEqual([{h: 'Fiber', t: 8}, null, null, {c: 1}, {c: 1}]);
+        expect(out.slice(2, 7)).toEqual([{h: 'Fiber', t: 8}, null, null, {c: 1, l: 0}, {c: 1, l: 0}]);
+    });
+
+    test('@verified 2026-12-25: what opens at a set time carries its lock in seconds, the others do not', () => {
+        const out = table('<Distribute><TreasureLootchest name="SOLO"/><TreasureMob name="CRATES"/><TreasureDragonAreaEntrance name="PORTAL"/><TreasureMob name="CORE"/></Distribute>');
+        expect(out.slice(2, 6)).toEqual([{c: 1, l: 0}, {i: 'smuggler_crates', l: 0}, {i: 'dragon_portal_small', l: 900, s: 600}, {i: 'power_core_2'}]);
     });
 
     test('@verified 2026-12-25: a file without references, or a portal without its times, throws instead of writing a wrong table', () => {

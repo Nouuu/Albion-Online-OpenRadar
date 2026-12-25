@@ -100,6 +100,7 @@ describe('TreasuresDrawing', () => {
         const drawing = new TreasuresDrawing();
         drawing.interpolate(handler.treasureList, x, y, 1);
         const ctx = createRecordingContext();
+        ctx.fillText = (text, left, top) => ctx.calls.push(['fillText', text, left, top, ctx.fillStyle]);
         drawing.draw(ctx, handler.treasureList, {
             harvestables: near.harvestables.harvestableList, mobs: near.mobs.mobsList, chests: near.chests.chestsList,
         });
@@ -110,7 +111,7 @@ describe('TreasuresDrawing', () => {
     test('@verified 2026-12-25: far treasures are pinned on the edge with their icon and their distance in metres', () => {
         const {names, texts, images, calls} = draw('rocks', 0, -30);
         expect(names).toEqual(['rock_5_1', 'rock_5_1', 'unknown']);
-        expect(texts).toEqual(['127m', '60m']);
+        expect(texts).toEqual(['127m', '60m', '16:43']);
         expect(calls.filter(c => c[0] === 'arc')).toHaveLength(2);
         for (const {x, y} of images.slice(0, 2)) expect(Math.max(Math.abs(x - 250), Math.abs(y - 250))).toBeCloseTo(218, 6);
     });
@@ -205,6 +206,59 @@ describe('TreasuresDrawing', () => {
         expect(draw('portals', 0, 0).names).toContain('dragon_portal_small');
         vi.setSystemTime(Date.parse('2026-12-04T18:10:03Z'));
         expect(draw('portals', 0, 0).names).toEqual(['smuggler_crates', 'unknown', 'dragon_portal_big']);
+    });
+
+    describe('countdowns', () => {
+        const ORANGE = '#FFA500';
+        const GREEN = '#7CFC00';
+        const at = time => vi.setSystemTime(Date.parse(`2026-12-25T${time}Z`));
+        const labels = ({calls}) => calls.filter(c => c[0] === 'fillText').map(c => [c[1], c[4]]);
+        let list;
+
+        beforeEach(async () => { list = normalizeParams((await loadFixture('treasures', 'unlock-times')).messages[0].parameters); });
+
+        test('@verified 2026-12-25: pcap-derived: the time left before a portal and a chest open shows in orange under the distance', () => {
+            at('21:46:48');
+            expect(labels(draw(list, 0, 0))).toEqual([['78m', 'white'], ['12:10', ORANGE], ['125m', 'white'], ['3:01', ORANGE]]);
+        });
+
+        test('@verified 2026-12-25: pcap-derived: an open chest has no time, an open portal shows in green when it closes, then goes', () => {
+            at('21:59:57');
+            expect(labels(draw(list, 0, 0))).toEqual([['78m', 'white'], ['9:01', GREEN], ['125m', 'white']]);
+            at('22:08:58');
+            expect(draw(list, 0, 0).names).toEqual(['unknown']);
+        });
+
+        test('@verified 2026-12-25: synthetic: above an hour the time is in hours and minutes', () => {
+            at('21:43:57');
+            expect(labels(draw({...list, 2: [7, 104]}, 0, 0))[1]).toEqual(['3h00', ORANGE]);
+        });
+
+        test('@verified 2026-12-25: a treasure in view has its time right under its icon, without a distance', () => {
+            at('21:46:48');
+            const drawn = draw(list, 295, 231);
+            const [text] = drawn.calls.filter(c => c[0] === 'fillText' && c[1] === '3:01');
+            const icon = drawn.images[1];
+            expect(text[2]).toBeCloseTo(icon.x, 6);
+            expect(text[3]).toBeGreaterThan(icon.y + 11);
+            expect(labels(drawn).filter(([label]) => label.endsWith('m'))).toHaveLength(1);
+        });
+
+        test('@verified 2026-12-25: a near chest keeps its time while it is locked, unless its checkboxes hide it', async () => {
+            at('21:35:00');
+            const locked = normalizeParams((await loadFixture('treasures', 'listed-chest')).messages[0].parameters);
+            near.chests.addChestEvent(normalizeParams((await loadFixture('chests', 'update')).messages[0].parameters));
+            const drawn = draw(locked, 20, -100);
+            expect(drawn.names).toEqual(['log_6_0']);
+            expect(labels(drawn)).toContainEqual(['0:41', ORANGE]);
+            radar.settings = {settingChestsGreen: false, settingChestsBlue: false, settingChestsPurple: false, settingChestsYellow: false};
+            expect(labels(draw(locked, 20, -100))).toEqual([['29m', 'white']]);
+        });
+
+        test('@verified 2026-12-25: deposits, animals and power cores have no time', () => {
+            vi.setSystemTime(0);
+            for (const name of ['ore4', 'core']) expect(labels(draw(name, 0, 0)).filter(([label]) => !label.endsWith('m')), name).toEqual([]);
+        });
     });
 
     test('@verified 2026-12-25: a radar twice as large draws the edge markers twice as large and twice as far', () => {

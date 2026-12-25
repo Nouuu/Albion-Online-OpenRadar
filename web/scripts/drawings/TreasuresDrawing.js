@@ -32,10 +32,26 @@ function iconOf({h, t, a, c, i, enchant, closesAt}) {
         if (!shouldRender({name: h, tier: t, enchantmentLevel: enchant}, key => settingsSync.getJSON(key))) return null;
         return {image: `${h.toLowerCase()}_${t}_${enchant}`, size: ICON_SIZES.padded};
     }
-    if (c) return {image: ChestsDrawing.prototype.chestImage({rarity: -1}), size: ICON_SIZES.padded};
+    if (c) {
+        const image = ChestsDrawing.prototype.chestImage({rarity: -1});
+        return image && {image, size: ICON_SIZES.padded};
+    }
     const setting = i.startsWith('power_core') ? 'settingChestsPowerCores' : i === 'smuggler_crates' ? 'settingChestsCrates' : 'settingChestsDragons';
     if (closesAt <= Date.now() || !settingsSync.getBool(setting)) return null;
     return {image: i, size: ICON_SIZES.standard};
+}
+
+function countdownOf({opensAt, closesAt}) {
+    const now = Date.now();
+    if (now < opensAt) return [formatTime(opensAt - now), '#FFA500'];
+    return now < closesAt ? [formatTime(closesAt - now), '#7CFC00'] : null;
+}
+
+function formatTime(ms) {
+    const seconds = Math.ceil(ms / 1000);
+    const minutes = Math.floor(seconds / 60);
+    const two = n => String(n).padStart(2, '0');
+    return minutes < 60 ? `${minutes}:${two(seconds % 60)}` : `${Math.floor(minutes / 60)}h${two(minutes % 60)}`;
 }
 
 export class TreasuresDrawing extends DrawingUtils {
@@ -44,19 +60,24 @@ export class TreasuresDrawing extends DrawingUtils {
     }
 
     draw(ctx, treasures, near) {
-        const shown = treasures.filter(treasure => !isNear(treasure, near))
-            .map(treasure => ({treasure, ...iconOf(treasure)}))
-            .filter(({image}) => image);
-        const spots = placeMarkers(shown.map(({treasure}) => this.transformPoint(treasure.hX, treasure.hY)), this.getCanvasSize(),
-            this.getScaledSize(32), this.getScaledSize(38));
+        const shown = [];
+        for (const treasure of treasures) {
+            const icon = iconOf(treasure);
+            if (!icon) continue;
+            const {x, y} = this.transformPoint(treasure.hX, treasure.hY);
+            if (isNear(treasure, near)) this.drawLabels(ctx, x, y, false, [countdownOf(treasure)]);
+            else shown.push({treasure, ...icon, x, y});
+        }
+        const spots = placeMarkers(shown, this.getCanvasSize(),
+            this.getScaledSize(32), this.getScaledSize(50));
 
         shown.forEach(({treasure, image, size}, i) => {
             const {x, y, angle, inside} = spots[i];
             if (treasure.h) this.drawHalo(ctx, x, y, size);
             this.DrawCustomImage(ctx, x, y, image, 'Resources', size);
-            if (inside) return;
-            this.drawArrow(ctx, x, y, angle);
-            this.drawDistance(ctx, x, y, angle, treasure);
+            if (!inside) this.drawArrow(ctx, x, y, angle);
+            const distance = `${this.convertGameUnitsToMeters(Math.hypot(treasure.hX, treasure.hY))}m`;
+            this.drawLabels(ctx, x, y, Math.sin(angle) > 0.5, [inside ? null : [distance, this.textColor], countdownOf(treasure)]);
         });
     }
 
@@ -80,15 +101,17 @@ export class TreasuresDrawing extends DrawingUtils {
         ctx.restore();
     }
 
-    drawDistance(ctx, x, y, angle, {hX, hY}) {
-        const offset = this.getScaledSize(ICON_SIZES.standard / 2);
-        const baseline = Math.sin(angle) > 0.5 ? y - offset - this.getScaledSize(4) : y + offset + this.getScaledSize(11);
+    drawLabels(ctx, x, y, above, labels) {
+        const lines = labels.filter(Boolean);
         ctx.save();
-        ctx.textAlign = 'left';
+        ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
         ctx.shadowColor = 'rgba(0,0,0,0.9)';
         ctx.shadowBlur = 3;
-        this.drawText(x, baseline, `${this.convertGameUnitsToMeters(Math.hypot(hX, hY))}m`, ctx);
+        lines.forEach(([text, color], i) => {
+            const baseline = above ? -15 - 12 * (lines.length - 1 - i) : 22 + 12 * i;
+            this.drawTextItems(x, y + this.getScaledSize(baseline), text, ctx, `${this.getScaledSize(12)}px`, color);
+        });
         ctx.restore();
     }
 }
