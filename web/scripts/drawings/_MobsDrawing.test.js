@@ -5,6 +5,7 @@ import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
+import sharp from 'sharp';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import {installRealDatabasesOnWindow, readJSON} from '../__fixtures__/realDatabases.js';
 
@@ -20,7 +21,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {MobsDrawing} = await import('./MobsDrawing.js');
-const {EnemyType, MobsHandler} = await import('../handlers/MobsHandler.js');
+const {EnemyType, MobsHandler, findMistBoss} = await import('../handlers/MobsHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
 describe('MobsDrawing living resource filter at render', () => {
@@ -810,5 +811,26 @@ describe('MobsDrawing breakable chests', () => {
         expect(avatars.size).toBe(13);
 
         expect([...avatars].filter(a => !existsSync(join(here, '..', '..', 'images', 'Resources', `${a}.webp`)))).toEqual([]);
+    });
+});
+
+describe('mob portraits', () => {
+    const rows = readJSON('mobs.min.json');
+    const portraits = [
+        ...['T8_MOB_MISTS_FAIRYDRAGON', 'T8_MOB_MISTS_GRIFFIN', 'T8_MOB_MISTS_SPIDER'].map(name => findMistBoss(name).icon),
+        ...new Set(rows.filter(m => m.wb || m.c === 'chest').map(m => m.avatar)),
+    ];
+
+    test('@verified 2026-12-25: the list covers 3 Mists bosses, 12 world boss portraits and 13 chest portraits', () => {
+        expect(portraits).toHaveLength(28);
+    });
+
+    test.each(portraits)('@verified 2026-12-25: %s fills its image, no empty margin shrinks it on the radar', async (name) => {
+        const here = dirname(fileURLToPath(import.meta.url));
+        const file = join(here, '..', '..', 'images', 'Resources', `${name}.webp`);
+        const {width} = await sharp(file).metadata();
+        const {info} = await sharp(file).trim().toBuffer({resolveWithObject: true});
+
+        expect(info.width / width).toBeGreaterThanOrEqual(0.95);
     });
 });
