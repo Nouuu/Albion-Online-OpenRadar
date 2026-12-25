@@ -89,12 +89,13 @@ A living mob has no `count`. Its cluster share is a fixed value by tier: 3 up to
 
 ## Living vs static resources
 
-The mob key (`Parameters[6]` of event 40) splits the two origins. `isMobOrigin(mobileTypeId)` in `web/scripts/utils/LivingResourceFilter.js` is true for a number that is neither `-1` nor `65535`.
+The mob key (`Parameters[6]` of event 40) splits the two origins. `isLivingNode(mobileTypeId)` in `web/scripts/utils/LivingResourceFilter.js` is true for a number that is neither `-1` nor `65535`, locked .4 deposits excepted.
 
 | Mob key | Origin | Filter |
 |---|---|---|
 | none (event 39) | static | Static settings |
 | `-1` or `65535` | static | Static settings |
+| mob named `*_LEVEL4_LOCKED` | locked .4 deposit | Static settings |
 | any other number | left by a mob | Living settings |
 
 `HarvestablesDrawing.invalidate` and the cluster candidate list in `RadarRenderer` apply `shouldRenderLivingResource` to a node left by a mob and `shouldRenderStaticResource` to a static node. Both helpers share `resolveSettingsCell`: tier 1 to 8, rare state 0 to 4, and one setting cell per family. `MobsDrawing.invalidate` always applies `shouldRenderLivingResource` to `LivingHarvestable` and `LivingSkinnable` mobs. Filtering happens every frame at the drawing layer, not at spawn.
@@ -154,7 +155,7 @@ Canvas (drawCanvas layer)
 | `web/scripts/data/HarvestablesDatabase.js` | `entryAt`, `getResource`, `countAt` over `harvestables.min.json` |
 | `web/scripts/drawings/HarvestablesDrawing.js` | node rendering, count badge, debug overlays |
 | `web/scripts/drawings/MobsDrawing.js` | living resource and mob rendering |
-| `web/scripts/utils/LivingResourceFilter.js` | `isMobOrigin`, per-frame settings gate (static and living) |
+| `web/scripts/utils/LivingResourceFilter.js` | `isLivingNode`, per-frame settings gate (static and living) |
 | `web/scripts/utils/LivingResourceTier.js` | living mob tier |
 | `web/scripts/utils/DrawingUtils.js` | cluster detection and cluster totals |
 | `tools/update-ao-data.ts` | `minifyHarvestables`, `diffHarvestablePositions` |

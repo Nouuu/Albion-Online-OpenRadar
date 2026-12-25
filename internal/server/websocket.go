@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -53,11 +54,12 @@ type WebSocketHandler struct {
 	logger    *logger.Logger
 
 	// Batching
-	batchBuffer   []any
-	zoneTreasures any
-	batchMu       sync.Mutex
-	batchTicker   *time.Ticker
-	stopBatch     chan struct{}
+	batchBuffer []any
+	batchMu     sync.Mutex
+	batchTicker *time.Ticker
+	stopBatch   chan struct{}
+
+	zoneTreasures atomic.Pointer[photon.EventData]
 
 	// Stats
 	batchesSent  uint64
@@ -199,13 +201,11 @@ func (ws *WebSocketHandler) handleConnection(w http.ResponseWriter, r *http.Requ
 
 // The game sends the list on zone entry and on change only: a page opened later would miss it.
 func (ws *WebSocketHandler) sendZoneTreasures(conn *websocket.Conn) {
-	ws.batchMu.Lock()
-	treasures := ws.zoneTreasures
-	ws.batchMu.Unlock()
+	treasures := ws.zoneTreasures.Load()
 	if treasures == nil {
 		return
 	}
-	data, err := encodeBatch([]any{treasures})
+	data, err := encodeBatch([]any{wsMessage("event", eventPayload(treasures))})
 	if err == nil {
 		err = conn.WriteMessage(websocket.TextMessage, data)
 	}
@@ -274,8 +274,9 @@ func (ws *WebSocketHandler) CloseAllClients() {
 
 // broadcastPayload adds a message to the batch buffer
 func (ws *WebSocketHandler) broadcastPayload(code string, payload any) {
+	msg := wsMessage(code, payload)
 	ws.batchMu.Lock()
-	ws.batchBuffer = append(ws.batchBuffer, wsMessage(code, payload))
+	ws.batchBuffer = append(ws.batchBuffer, msg)
 	ws.batchMu.Unlock()
 }
 
@@ -285,14 +286,14 @@ func wsMessage(code string, payload any) map[string]any {
 
 // BroadcastEvent broadcasts an event to all clients
 func (ws *WebSocketHandler) BroadcastEvent(event *photon.EventData) {
-	payload := map[string]any{
-		"code":       event.Code,
-		"parameters": event.Parameters,
-	}
 	if event.Parameters[252] == int16(eventcodes.LocalTreasuresUpdate) {
-		ws.setZoneTreasures(wsMessage("event", payload))
+		ws.zoneTreasures.Store(event)
 	}
-	ws.broadcastPayload("event", payload)
+	ws.broadcastPayload("event", eventPayload(event))
+}
+
+func eventPayload(event *photon.EventData) map[string]any {
+	return map[string]any{"code": event.Code, "parameters": event.Parameters}
 }
 
 // BroadcastRequest broadcasts a request to all clients
@@ -306,7 +307,7 @@ func (ws *WebSocketHandler) BroadcastRequest(req *photon.OperationRequest) {
 // BroadcastResponse broadcasts a response to all clients
 func (ws *WebSocketHandler) BroadcastResponse(resp *photon.OperationResponse) {
 	if resp.Parameters[253] == int16(operationcodes.Join) {
-		ws.setZoneTreasures(nil)
+		ws.zoneTreasures.Store(nil)
 	}
 	ws.broadcastPayload("response", map[string]any{
 		"operationCode": resp.OperationCode,
@@ -314,12 +315,6 @@ func (ws *WebSocketHandler) BroadcastResponse(resp *photon.OperationResponse) {
 		"debugMessage":  resp.DebugMessage,
 		"parameters":    resp.Parameters,
 	})
-}
-
-func (ws *WebSocketHandler) setZoneTreasures(msg any) {
-	ws.batchMu.Lock()
-	ws.zoneTreasures = msg
-	ws.batchMu.Unlock()
 }
 
 // ClientCount returns the number of connected clients

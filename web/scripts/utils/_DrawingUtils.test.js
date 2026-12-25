@@ -121,6 +121,14 @@ describe('DrawingUtils.DrawCustomImage uses marker scaling', () => {
         expect(ctx.drawImage).toHaveBeenCalledWith(preloadedImage, 100 - 40, 100 - 40, 80, 80);
     });
 
+    test('@verified 2026-12-25: an image that is not square keeps its proportions', () => {
+        settingsSync.getFloat.mockReturnValue(1);
+        const wide = {width: 100, height: 50};
+        imageCache.GetPreloadedImage.mockReturnValue(wide);
+        utils.DrawCustomImage(ctx, 100, 100, 'fish', 'Resources', 40);
+        expect(ctx.drawImage).toHaveBeenCalledWith(wide, 80, 90, 40, 20);
+    });
+
     // @verified 2026-05-01: when the image is missing (null), the loading-fallback circle uses getMarkerSize too.
     test('loading-fallback circle uses getMarkerSize(10) and the royal blue color', () => {
         settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 1.5 : null);
@@ -323,20 +331,19 @@ describe('DrawingUtils.drawResourceBadge', () => {
 
 
 describe('DrawingUtils.drawHalo', () => {
-    test('@verified 2026-12-25: paints one gold disc that fades out past the icon, scaled like the markers, and restores the context', () => {
+    test('@verified 2026-12-25: paints one gold disc that fades out past the icon, scaled like the markers', () => {
         settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 2 : 1);
         const stops = [];
         const calls = [];
         const ctx = {
             createRadialGradient: (...args) => { calls.push(['gradient', ...args]); return {addColorStop: (at, color) => stops.push([at, color])}; },
-            save: () => calls.push(['save']), restore: () => calls.push(['restore']),
             beginPath: () => {}, arc: (x, y, r) => calls.push(['arc', x, y, r]), fill: () => calls.push(['fill']),
         };
 
         new DrawingUtils().drawHalo(ctx, 10, 20, 32);
 
-        expect(calls.map(c => c[0])).toEqual(['save', 'gradient', 'arc', 'fill', 'restore']);
-        expect(calls[2]).toEqual(['arc', 10, 20, 48]);
+        expect(calls.map(c => c[0])).toEqual(['gradient', 'arc', 'fill']);
+        expect(calls[1]).toEqual(['arc', 10, 20, 48]);
         expect(stops.at(0)[1]).toMatch(/^rgba\(255, 217, 90, /);
         expect(stops.at(-1)).toEqual([1, 'rgba(255, 217, 90, 0)']);
     });

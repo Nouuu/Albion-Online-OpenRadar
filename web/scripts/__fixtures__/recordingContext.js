@@ -24,8 +24,9 @@ export function createRecordingContext(canvas) {
         shadowOffsetX: 0,
         shadowOffsetY: 0,
         globalAlpha: 1,
-        measureText: text => ({width: String(text).length * 6}),
+        measureText: text => ({width: String(text).length * 0.6 * parseFloat(ctx.font.match(/([\d.]+)px/)?.[1] ?? 10)}),
         createLinearGradient: () => ({addColorStop() {}}),
+        createRadialGradient: () => ({addColorStop() {}}),
     };
     for (const name of LOGGED_METHODS) {
         ctx[name] = (...args) => calls.push([name, ...args]);

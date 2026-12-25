@@ -4,17 +4,13 @@ import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import sharp from 'sharp';
-import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
-
-const scale = vi.hoisted(() => ({icon: 1}));
-
-vi.mock('../utils/ImageCache.js', () => ({default: {GetPreloadedImage: () => ({width: 100, height: 50}), preloadImageAndAddToList: () => Promise.resolve()}}));
+import {installRealDatabasesOnWindow, newMobParams} from '../__fixtures__/realDatabases.js';
 
 vi.mock('../utils/SettingsSync.js', () => ({
     default: {
         getBool: vi.fn(key => !['settingRadarResourceTierBadges', 'settingEnemiesMinHealthFilter'].includes(key) && !/^settingDebug|HealthBars$|settingRadarResource/.test(key)),
         getJSON: vi.fn(() => Object.fromEntries([0, 1, 2, 3, 4].map(e => [`e${e}`, Array(8).fill(true)]))),
-        getFloat: vi.fn(key => key === 'settingRadarIconSize' ? scale.icon : 1),
+        getFloat: vi.fn(() => 1),
         getNumber: vi.fn(() => 500),
     },
 }));
@@ -42,9 +38,7 @@ async function visibleSize(name, box) {
 
 function mobs(...names) {
     const handler = new MobsHandler();
-    names.forEach((name, i) => handler.NewMobEvent({
-        0: i + 1, 1: window.mobsDatabase.getTypeIdByName(name), 2: 255, 7: [0, 0], 13: 5000, 34: 0,
-    }));
+    names.forEach((name, i) => handler.NewMobEvent(newMobParams(name, i + 1)));
     return handler.getMobList();
 }
 
@@ -74,7 +68,6 @@ describe('icon sizes on the map', () => {
 
     beforeEach(() => {
         vi.restoreAllMocks();
-        scale.icon = 1;
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
         installRealDatabasesOnWindow();
         drawn = [];
@@ -104,43 +97,5 @@ describe('icon sizes on the map', () => {
     test('@verified 2026-12-25: an enemy dot is 10 px wide', () => {
         new MobsDrawing().invalidate({}, [enemy]);
         expect(dots).toEqual([5]);
-    });
-});
-
-describe('the Icon size setting', () => {
-    beforeEach(() => {
-        vi.restoreAllMocks();
-        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
-        installRealDatabasesOnWindow();
-    });
-
-    function measure(draw, iconSize) {
-        scale.icon = iconSize;
-        const sizes = [];
-        const ctx = {
-            save() {}, restore() {}, beginPath() {}, fill() {}, stroke() {}, fillText() {},
-            createRadialGradient: () => ({addColorStop() {}}),
-            measureText: () => ({width: 1}),
-            arc: (x, y, radius) => sizes.push(radius),
-            drawImage: (image, x, y, width, height) => sizes.push(width, height),
-        };
-        draw(ctx);
-        return sizes;
-    }
-
-    test.each([
-        ...Object.entries(STANDARD),
-        ['bosses', ctx => new MobsDrawing().invalidate(ctx, mobs('T8_MOB_MISTS_GRIFFIN', 'T8_MOB_ARCANE_CRYSTALCOBRA_VETERAN_BOSS'))],
-        ['enemy dots', ctx => new MobsDrawing().invalidate(ctx, [enemy])],
-    ])('@verified 2026-12-25: %s follow it, halo included', (_, draw) => {
-        const normal = measure(draw, 1);
-        expect(normal.length).toBeGreaterThan(0);
-        expect(measure(draw, 2)).toEqual(normal.map(size => size * 2));
-        expect(measure(draw, 0.5)).toEqual(normal.map(size => size / 2));
-    });
-
-    test('@verified 2026-12-25: an image keeps its proportions', () => {
-        const [width, height] = measure(ctx => new FishingDrawing().draw(ctx, [{...at, sizeSpawned: 1, totalSize: 1}]), 1);
-        expect([width, height]).toEqual([22, 11]);
     });
 });

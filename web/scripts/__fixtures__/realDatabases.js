@@ -64,4 +64,8 @@ export function installRealDatabasesOnWindow() {
     };
 }
 
+export function newMobParams(uniqueName, id = 97000, maxHealth = 5000) {
+    return {0: id, 1: window.mobsDatabase.getTypeIdByName(uniqueName), 2: 255, 7: [0, 0], 13: maxHealth, 34: 0};
+}
+
 export {zonesDatabase as defaultZonesDatabase};

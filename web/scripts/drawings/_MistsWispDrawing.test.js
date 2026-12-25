@@ -27,7 +27,6 @@ describe('MistsWispDrawing', () => {
         drawing.interpolateEntity = vi.fn();
         drawing.drawTextItems = vi.fn();
         drawing.getScaledSize = vi.fn(s => s);
-        drawing.getScaledFontSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
     });
 

@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {installRealDatabasesOnWindow, readJSON} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
 
 // pcap-derived: fixture corpus from the 2026-07-05 Mists capture (post 2026-06-29 patch)
 // synthetic: constructed parameters with no pcap origin; wire ids derived by uniqueName
@@ -854,9 +854,7 @@ describe('MobsHandler', () => {
         ];
 
         function spawnNamed(uniqueName) {
-            handler.NewMobEvent(normalizeParams({
-                '0': 96000, '1': dbs.mobsDatabase.getTypeIdByName(uniqueName), '2': 255, '7': [0, 0], '13': 9999, '34': 0,
-            }));
+            handler.NewMobEvent(newMobParams(uniqueName));
             return handler.getMobList()[0];
         }
 
@@ -866,14 +864,14 @@ describe('MobsHandler', () => {
 
         test('@verified 2026-12-25: synthetic: an enchant update keeps a locked deposit at .4', () => {
             const mob = spawnNamed(LOCKED[0][0]);
-            handler.updateEnchantEvent({0: 96000, 1: 0});
+            handler.updateEnchantEvent({0: 97000, 1: 0});
             expect(mob.enchantmentLevel).toBe(4);
         });
 
         test('@verified 2026-12-25: synthetic: a treasure animal is rich, not locked, and takes its enchant from the game', () => {
             const mob = spawnNamed('T7_MOB_TREASURE_RHINO');
             expect(mob).toMatchObject({name: 'Hide', tier: 7, enchantmentLevel: 0, lockedDeposit: false, richDeposit: true});
-            handler.updateEnchantEvent({0: 96000, 1: 2});
+            handler.updateEnchantEvent({0: 97000, 1: 2});
             expect(mob.enchantmentLevel).toBe(2);
         });
     });
@@ -888,9 +886,7 @@ describe('MobsHandler', () => {
         };
 
         function spawnNamed(uniqueName, id = 97000) {
-            handler.NewMobEvent(normalizeParams({
-                '0': id, '1': dbs.mobsDatabase.getTypeIdByName(uniqueName), '2': 255, '7': [0, 0], '13': 120, '34': 0,
-            }));
+            handler.NewMobEvent(newMobParams(uniqueName, id));
             return handler.getMobList().find(m => m.id === id);
         }
 

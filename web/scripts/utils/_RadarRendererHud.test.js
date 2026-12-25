@@ -271,11 +271,11 @@ describe('RadarRenderer and DrawingUtils single zoom source', () => {
         renderer.setMap({id: '3305'});
         const boxes = size => {
             const canvas = createRecordingContext(makeCanvas(size));
-            canvas.measureText = text => ({width: text.length * parseFloat(canvas.font.match(/([\d.]+)px/)[1]) * 0.6});
             renderer.contexts = {uiCanvas: canvas};
             mockSettings({number: {settingRadarSize: size}});
             renderer.renderUI();
-            return canvas.calls.filter(c => c[0] === 'fillRect').map(c => c.slice(1));
+            const [, scale] = canvas.calls.find(c => c[0] === 'scale');
+            return canvas.calls.filter(c => c[0] === 'fillRect').map(c => c.slice(1).map(value => value * scale));
         };
         const reference = boxes(500);
         expect(reference).toHaveLength(2);

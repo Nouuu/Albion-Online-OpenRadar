@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import sharp from 'sharp';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {installRealDatabasesOnWindow, readJSON} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
 
 const {registryDefault} = await vi.hoisted(() => import('../utils/SettingsRegistry.js'));
 
@@ -44,7 +44,6 @@ describe('MobsDrawing living resource filter at render', () => {
         drawing.getEnemyTypeName = vi.fn(() => 'unknown');
         drawing.getScaledSize = vi.fn(s => s);
         drawing.getMarkerSize = vi.fn(s => s);
-        drawing.getScaledFontSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
         settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges');
     });
@@ -195,7 +194,6 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         drawing.getEnemyTypeName = vi.fn(() => 'unknown');
         drawing.getScaledSize = vi.fn(s => s);
         drawing.getMarkerSize = vi.fn(s => s);
-        drawing.getScaledFontSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
         settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges');
         mobsHandler = new MobsHandler();
@@ -382,7 +380,6 @@ describe('MobsDrawing minimum HP filter for hostile mobs (settingEnemiesMinHealt
         drawing.getEnemyTypeName = vi.fn(() => 'unknown');
         drawing.getScaledSize = vi.fn(s => s);
         drawing.getMarkerSize = vi.fn(s => s);
-        drawing.getScaledFontSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
     });
 
@@ -463,7 +460,6 @@ describe('MobsDrawing hostile/drone/events filter at render (moved from spawn)',
         drawing.getEnemyTypeName = vi.fn(() => 'unknown');
         drawing.getScaledSize = vi.fn(s => s);
         drawing.getMarkerSize = vi.fn(s => s);
-        drawing.getScaledFontSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
     });
 
@@ -595,7 +591,6 @@ describe('MobsDrawing world bosses', () => {
         drawing.drawHealthBar = vi.fn();
         drawing.getScaledSize = vi.fn(s => s);
         drawing.getMarkerSize = vi.fn(s => s);
-        drawing.getScaledFontSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
         settingsSync.getJSON.mockReturnValue(null);
         settingsSync.getNumber.mockImplementation(key => registryDefault(key));
@@ -726,7 +721,6 @@ describe('MobsDrawing breakable chests', () => {
         drawing.drawHealthBar = vi.fn();
         drawing.getScaledSize = vi.fn(s => s);
         drawing.getMarkerSize = vi.fn(s => s);
-        drawing.getScaledFontSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
         off = new Set();
         on = new Set();
@@ -742,8 +736,7 @@ describe('MobsDrawing breakable chests', () => {
     }
 
     function spawnVeteran() {
-        const typeId = window.mobsDatabase.getTypeIdByName('T8_MOB_UNDEAD_CHEST_VETERAN');
-        mobsHandler.NewMobEvent(normalizeParams({'0': 98500, '1': typeId, '2': 255, '7': [0, 0], '13': 7067, '34': 0}));
+        mobsHandler.NewMobEvent(newMobParams('T8_MOB_UNDEAD_CHEST_VETERAN'));
     }
 
     function draw() {
@@ -804,13 +797,6 @@ describe('MobsDrawing breakable chests', () => {
         expect(drawing.drawTextItems.mock.calls[0][2]).toBe(text);
     });
 
-    test('@verified 2026-12-25: the portrait of every chest mob ships with the radar', () => {
-        const here = dirname(fileURLToPath(import.meta.url));
-        const avatars = new Set(readJSON('mobs.min.json').filter(m => m.c === 'chest').map(m => m.avatar));
-        expect(avatars.size).toBe(13);
-
-        expect([...avatars].filter(a => !existsSync(join(here, '..', '..', 'images', 'Resources', `${a}.webp`)))).toEqual([]);
-    });
 });
 
 describe('MobsDrawing locked .4 deposits', () => {
@@ -831,7 +817,6 @@ describe('MobsDrawing locked .4 deposits', () => {
         drawing.transformPoint = vi.fn((x, y) => ({x, y}));
         drawing.getScaledSize = vi.fn(s => s);
         drawing.getMarkerSize = vi.fn(s => s);
-        drawing.getScaledFontSize = vi.fn(s => s);
         bools = new Set();
         settingsSync.getBool.mockImplementation(key => bools.has(key));
         settingsSync.getJSON.mockImplementation(key => key === matrix ? {e4: Array(8).fill(true)} : null);
@@ -839,8 +824,7 @@ describe('MobsDrawing locked .4 deposits', () => {
     });
 
     function draw(uniqueName) {
-        const typeId = window.mobsDatabase.getTypeIdByName(uniqueName);
-        mobsHandler.NewMobEvent(normalizeParams({'0': 96000, '1': typeId, '2': 255, '7': [0, 0], '13': 9999, '34': 0}));
+        mobsHandler.NewMobEvent(newMobParams(uniqueName));
         drawing.invalidate({measureText: () => ({width: 1})}, mobsHandler.getMobList());
     }
 

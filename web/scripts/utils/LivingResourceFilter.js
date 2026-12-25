@@ -14,7 +14,7 @@ const STATIC_SETTINGS_KEY_BY_NAME = {
     Rock: 'settingResourcesStaticRock',
 };
 
-export function isMobOrigin(mobileTypeId) {
+export function isLivingNode(mobileTypeId) {
     return typeof mobileTypeId === 'number' && mobileTypeId !== -1 && mobileTypeId !== 65535
         && !window.mobsDatabase?.getMobInfo(mobileTypeId)?.isLockedDeposit;
 }

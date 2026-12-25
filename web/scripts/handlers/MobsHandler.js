@@ -243,7 +243,6 @@ export class MobsHandler {
             mob.worldBoss = mob.mistBoss ? null : findWorldBoss(dbInfo.worldBossFamily, dbInfo.avatar);
             if (mob.mistBoss) mob.type = EnemyType.MistBoss;
             else if (mob.worldBoss) mob.type = EnemyType.WorldBoss;
-            else if (dbInfo.category === 'chest') mob.type = EnemyType.BreakableChest;
             else mob.type = this._getEnemyTypeFromCategory(dbInfo.category, dbInfo.uniqueName);
             mob.name = dbInfo.uniqueName;
             mob.avatar = dbInfo.avatar;
@@ -518,6 +517,8 @@ export class MobsHandler {
     _getEnemyTypeFromCategory(category, uniqueName = '') {
         const cat = (category || '').toLowerCase();
         const name = (uniqueName || '').toUpperCase();
+
+        if (cat === 'chest') return EnemyType.BreakableChest;
 
         // 🔍 Name-based heuristics (checked FIRST, before category)
         // These override category-based classification

@@ -27,7 +27,6 @@ export class DrawingUtils {
     getMarkerScale() { return this.getZoomLevel() * this.getCanvasScale() * this.getIconSizeMultiplier(); }
     getMarkerSize(baseSize) { return baseSize * this.getMarkerScale(); }
     getScaledSize(baseSize) { return baseSize * Math.max(MIN_LABEL_SCALE, this.getMarkerScale()); }
-    getScaledFontSize(baseFontSize, minFontSize = 7) { return Math.max(minFontSize, this.getScaledSize(baseFontSize)); }
     getPixelsPerUnit() { return BASE_ZOOM * this.getZoomLevel() * this.getCanvasScale(); }
     getCanvasSize() {
         if (typeof document !== 'undefined') {
@@ -69,15 +68,10 @@ export class DrawingUtils {
 
     drawHalo(ctx, x, y, baseSize) {
         const radius = this.getMarkerSize(baseSize) * 0.75;
-        ctx.save();
         const glow = ctx.createRadialGradient(x, y, radius * 0.5, x, y, radius);
         glow.addColorStop(0, 'rgba(255, 217, 90, 1)');
         glow.addColorStop(1, 'rgba(255, 217, 90, 0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        this.drawFilledCircle(ctx, x, y, radius, glow);
     }
 
     drawResourceBadge(ctx, x, y, baseSize, category, tier, enchant, isLiving) {
@@ -149,9 +143,9 @@ export class DrawingUtils {
         }
 
         if (preloadedImage) {
-            const {width = 1, height = 1} = preloadedImage;
-            const w = scaledSize * width / Math.max(width, height);
-            const h = scaledSize * height / Math.max(width, height);
+            const ratio = scaledSize / Math.max(preloadedImage.width, preloadedImage.height);
+            const w = preloadedImage.width * ratio;
+            const h = preloadedImage.height * ratio;
             ctx.drawImage(preloadedImage, x - w / 2, y - h / 2, w, h);
         } else {
             imageCache.preloadImageAndAddToList(src, folder)
@@ -171,7 +165,7 @@ export class DrawingUtils {
     }
 
     drawText(xTemp, yTemp, text, ctx) {
-        const scaledFontSize = `${this.getScaledFontSize(12, 8)}px`;
+        const scaledFontSize = `${this.getScaledSize(12)}px`;
         ctx.font = scaledFontSize + " " + this.fontFamily;
         ctx.fillStyle = this.textColor;
         const textWidth = ctx.measureText(text).width;
@@ -188,7 +182,7 @@ export class DrawingUtils {
         const text = count.toString();
         ctx.save();
 
-        const fontSize = this.getScaledFontSize(10, 7);
+        const fontSize = this.getScaledSize(10);
         ctx.font = `bold ${fontSize}px monospace`;
         const textWidth = ctx.measureText(text).width;
 
@@ -261,7 +255,7 @@ export class DrawingUtils {
         if (realDistanceFloat <= 2) { ctx.restore(); return; }
 
         const realDistance = Math.round(realDistanceFloat);
-        const fontSize = this.getScaledFontSize(9, 6);
+        const fontSize = this.getScaledSize(9);
         ctx.font = `bold ${fontSize}px monospace`;
         const text = realDistance < 1000 ? `${realDistance}m` : `${(realDistance / 1000).toFixed(1)}km`;
 
@@ -328,7 +322,7 @@ export class DrawingUtils {
         ctx.lineWidth = 1;
         ctx.strokeRect(barX, barY, width, height);
 
-        const hpFontSize = this.getScaledFontSize(11, 7);
+        const hpFontSize = this.getScaledSize(11);
         ctx.font = `bold ${hpFontSize}px monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -362,7 +356,7 @@ export class DrawingUtils {
         ctx.strokeStyle = `rgba(100,200,255,${0.6 * pulse})`;
         ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, radius30 * pulse, 0, 2 * Math.PI); ctx.stroke();
 
-        const fontSize = this.getScaledFontSize(11, 8);
+        const fontSize = this.getScaledSize(11);
         const text = `×${count}`; ctx.font = `bold ${fontSize}px monospace`;
         const textWidth = ctx.measureText(text).width;
         const padding = this.getScaledSize(4);
@@ -381,7 +375,7 @@ export class DrawingUtils {
         ctx.shadowColor = "rgba(0,0,0,0.9)"; ctx.shadowBlur = 3; ctx.fillStyle = "#FFFFFF"; ctx.fillText(text, rectX + padding, rectY + fontSize);
 
         if (clusterType) {
-            const typeFontSize = this.getScaledFontSize(8, 6);
+            const typeFontSize = this.getScaledSize(8);
             ctx.font = `bold ${typeFontSize}px monospace`;
             const typeWidth = ctx.measureText(clusterType).width;
             const typeX = x - typeWidth / 2;
@@ -458,8 +452,8 @@ export class DrawingUtils {
         const line1 = `${countText}${typeText ? ' ' + typeText : ''}${tierText ? ' ' + tierText : ''}`;
         const line2 = `${stacksText} stacks · ${distText}${clusterRadiusMeters ? ' · R:' + clusterRadiusMeters + 'm' : ''}`;
 
-        const fontSize1 = this.getScaledFontSize(12, 8);
-        const fontSize2 = this.getScaledFontSize(11, 7);
+        const fontSize1 = this.getScaledSize(12);
+        const fontSize2 = this.getScaledSize(11);
         ctx.font = `bold ${fontSize1}px monospace`;
         const w1 = ctx.measureText(line1).width;
         ctx.font = `${fontSize2}px monospace`;

@@ -25,7 +25,6 @@ function buildDrawing() {
     drawing.interpolateEntity = vi.fn();
     drawing.drawText = vi.fn();
     drawing.drawTextItems = vi.fn();
-    drawing.getScaledFontSize = vi.fn(s => s);
     drawing.drawDistanceIndicator = vi.fn();
     drawing.drawResourceCountBadge = vi.fn();
     drawing.drawHalo = vi.fn();
@@ -397,7 +396,6 @@ describe('HarvestablesDrawing type ID overlay', () => {
 describe('HarvestablesDrawing distance badge against its tooltip', () => {
     function badgeFill(distance) {
         const drawing = new HarvestablesDrawing();
-        drawing.getScaledFontSize = () => 9;
         drawing.getScaledSize = size => size;
         drawing.getMarkerSize = size => size;
         const fills = [];

@@ -24,12 +24,19 @@ export class MobsDrawing extends DrawingUtils
         // Note: cluster detection & drawing is handled centrally in Utils.render (merged static + living resources)
         this.lastVisibleCount = 0;
 
+        const offset12 = this.getScaledSize(12);
+        const offsetUnderIcon = this.getMarkerSize(16) + this.getScaledSize(10);
+        const offsetUnderBar = this.getMarkerSize(16) + this.getScaledSize(20);
+        const fontSize10 = `${this.getScaledSize(10)}px`;
+        const fontSize9 = `${this.getScaledSize(9)}px`;
+
         for (const mobOne of mobs)
         {
             const point = this.transformPoint(mobOne.hX, mobOne.hY);
 
             let imageName = undefined;
             let imageFolder = undefined;
+            let iconSize = ICON_SIZES.boss;
 
             /* Set by default to enemy, since there are more, so we don't add at each case */
             let drawHealthBar = settingsSync.getBool("settingEnemiesShowHealthBars");
@@ -39,6 +46,7 @@ export class MobsDrawing extends DrawingUtils
             if (mobOne.type == EnemyType.LivingSkinnable || mobOne.type == EnemyType.LivingHarvestable)
             {
                 isLivingResource = true;
+                iconSize = ICON_SIZES.padded;
                 if (!shouldRenderMobResource(mobOne, key => settingsSync.getJSON(key))) {
                     continue;
                 }
@@ -96,6 +104,7 @@ export class MobsDrawing extends DrawingUtils
 
                 imageName = mobOne.avatar;
                 imageFolder = "Resources";
+                iconSize = ICON_SIZES.standard;
                 drawHealthBar = false;
             }
             else if (mobOne.type == EnemyType.Events)
@@ -119,15 +128,13 @@ export class MobsDrawing extends DrawingUtils
             if (imageName !== undefined && imageFolder !== undefined) {
                 const useBadge = isLivingResource && settingsSync.getBool('settingRadarResourceTierBadges');
                 const category = useBadge ? this.getResourceCategory(mobOne.name) : null;
-                const baseSize = isLivingResource ? ICON_SIZES.padded
-                    : mobOne.type === EnemyType.BreakableChest ? ICON_SIZES.standard : ICON_SIZES.boss;
                 if (useBadge && category) {
                     this.drawResourceBadge(
-                        ctx, point.x, point.y, baseSize,
+                        ctx, point.x, point.y, iconSize,
                         category, mobOne.tier, mobOne.enchantmentLevel, !mobOne.lockedDeposit
                     );
                 } else {
-                    this.DrawCustomImage(ctx, point.x, point.y, imageName, imageFolder, baseSize);
+                    this.DrawCustomImage(ctx, point.x, point.y, imageName, imageFolder, iconSize);
                 }
             }
             else {
@@ -166,12 +173,7 @@ export class MobsDrawing extends DrawingUtils
             }
 
             // 📊 Display enemy information below the mob (offsets scaled with zoom)
-            const offset12 = this.getScaledSize(12);
-            let currentYOffset = this.getMarkerSize(16) + this.getScaledSize(drawHealthBar ? 20 : 10);
-
-            // Scale font sizes for mob info display
-            const fontSize10 = `${this.getScaledFontSize(10, 7)}px`;
-            const fontSize9 = `${this.getScaledFontSize(9, 6)}px`;
+            let currentYOffset = drawHealthBar ? offsetUnderBar : offsetUnderIcon;
 
             if (drawId)
             {

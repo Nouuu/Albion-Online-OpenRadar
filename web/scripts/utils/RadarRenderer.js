@@ -2,7 +2,7 @@ import {CanvasManager} from './CanvasManager.js';
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "./SettingsSync.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
-import {isMobOrigin, shouldRenderLivingResource, shouldRenderMobResource, shouldRenderStaticResource} from './LivingResourceFilter.js';
+import {isLivingNode, shouldRenderLivingResource, shouldRenderMobResource, shouldRenderStaticResource} from './LivingResourceFilter.js';
 import {EnemyType} from '../handlers/MobsHandler.js';
 
 export class RadarRenderer {
@@ -319,8 +319,12 @@ export class RadarRenderer {
         ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
         this.renderDistanceRings(ctx);
+        const hudScale = Math.max(1, ctx.canvas.width / 500);
+        ctx.save();
+        ctx.scale(hudScale, hudScale);
         if (settingsSync.getBool('settingRadarHudZoneInfo')) this.renderZoneInfo(ctx);
         if (settingsSync.getBool('settingRadarHudStats')) this.renderStatsBox(ctx);
+        ctx.restore();
         this.renderThreatBorder(ctx);
         this.renderFlashOverlay(ctx);
     }
@@ -349,7 +353,6 @@ export class RadarRenderer {
         const center = canvasSize / 2;
         const distances = [5, 10, 20];
         const labelScale = Math.max(1, canvasSize / 500);
-        const origin = this.drawingUtils.transformPoint(0, 0);
 
         ctx.save();
         ctx.setLineDash([4, 6]);
@@ -357,8 +360,7 @@ export class RadarRenderer {
         ctx.lineWidth = 1;
 
         distances.forEach(dist => {
-            const edge = this.drawingUtils.transformPoint(this.drawingUtils.metersToGameUnits(dist), 0);
-            const radius = Math.hypot(edge.x - origin.x, edge.y - origin.y);
+            const radius = this.drawingUtils.metersToGameUnits(dist) * this.drawingUtils.getPixelsPerUnit();
             if (radius > center - 5) return;
 
             ctx.beginPath();
@@ -393,24 +395,23 @@ export class RadarRenderer {
         };
         const style = pvpStyles[pvpType] || pvpStyles.safe;
 
-        const scale = ctx.canvas.width / 500;
-        const gap = Math.max(1, scale);
+        const scale = Math.min(1, ctx.canvas.width / 500);
         const fontPx = Math.max(8, Math.round(11 * scale));
-        const boxH = Math.round(22 * scale + 4 * gap);
+        const boxH = Math.round(22 * scale) + 4;
         const zoneText = `${zoneName}${tier ? ` (${tier})` : ''} ${style.icon}`;
         ctx.font = `bold ${fontPx}px monospace`;
         const textWidth = ctx.measureText(zoneText).width;
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-        ctx.fillRect(10 * gap, 10 * gap, textWidth + 16 * gap, boxH);
+        ctx.fillRect(10, 10, textWidth + 16, boxH);
         ctx.strokeStyle = style.color;
         ctx.lineWidth = 1;
-        ctx.strokeRect(10 * gap, 10 * gap, textWidth + 16 * gap, boxH);
+        ctx.strokeRect(10, 10, textWidth + 16, boxH);
 
         ctx.fillStyle = style.color;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(zoneText, 18 * gap, 16 * gap);
+        ctx.fillText(zoneText, 18, 16);
     }
 
     /**
@@ -428,9 +429,8 @@ export class RadarRenderer {
         stats.push({ emoji: '📦', count: resourceCount, label: 'resources', color: '#00d4ff' });
         stats.push({ emoji: '👾', count: mobCount, label: 'mobs', color: '#ff6b6b' });
 
-        const canvasSize = ctx.canvas.width;
+        const canvasSize = Math.min(500, ctx.canvas.width);
         const scale = canvasSize / 500;
-        const gap = Math.max(1, scale);
         const fontPx = Math.max(8, Math.round(11 * scale));
         const lineHeight = Math.max(11, Math.round(14 * scale));
         const padX = Math.max(4, Math.round(8 * scale));
@@ -441,8 +441,8 @@ export class RadarRenderer {
         const maxTextWidth = labels.reduce((m, t) => Math.max(m, ctx.measureText(t).width), 0);
         const boxWidth = Math.ceil(maxTextWidth) + padX * 2;
         const boxHeight = padY + stats.length * lineHeight + padY;
-        const boxX = canvasSize - boxWidth - 10 * gap;
-        const boxY = 10 * gap;
+        const boxX = canvasSize - boxWidth - 10;
+        const boxY = 10;
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
         ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
@@ -485,7 +485,7 @@ export class RadarRenderer {
         const getSetting = key => settingsSync.getJSON(key);
         const staticList = (this.handlers.harvestablesHandler?.harvestableList || []).filter(h => {
             const entity = {name: h.stringType, tier: h.tier, enchantmentLevel: h.rareState};
-            return isMobOrigin(h.mobileTypeId)
+            return isLivingNode(h.mobileTypeId)
                 ? shouldRenderLivingResource(entity, getSetting)
                 : shouldRenderStaticResource(entity, getSetting);
         });
