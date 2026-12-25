@@ -157,6 +157,7 @@ call and your risk.
 | **Dungeons**  | Solo and Group with per-enchant filters E0-E4, Corrupted, Hellgate, solo and group boss lairs   |
 | **Fishing**   | Spawns detected and drawn                                                                       |
 | **Chests**    | Colour-coded by rarity. A chest whose rarity is not revealed yet shows a "?" icon, an empty chest is not drawn |
+| **Treasures** | Hidden Treasures and other breakable chests with their portrait, rich resource deposits with a golden halo. Treasures the zone announces (deposits, chests, smuggler crates, dragon portals, Fire Dragon, power cores) show on the edge of the radar with an arrow and a distance |
 
 ### Threat alerts
 

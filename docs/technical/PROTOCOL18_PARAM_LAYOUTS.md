@@ -11,7 +11,7 @@ below carries the current codes.
 Use as a baseline for regression tests and frontend compatibility checks.
 Expect shifts when Albion patches gameplay payload layouts.
 
-*Last verified against code: 2026-10-24.*
+*Last verified against code: 2026-12-25.*
 
 ## Convention
 
@@ -58,6 +58,7 @@ Representative layouts observed:
 | 40        | NewHarvestableObject         | `params[5]` typeNumber, `params[6]` mobileTypeId, `params[7]` tier, `params[8]` **`[]float32`** packed X/Y, `params[10]` size, `params[11]` enchant |
 | 91        | ?                            | `params[2..3,5]` float32, `params[6]` int64 |
 | 123       | NewMob                       | `params[1]` typeId, `params[7]` `[]float32` X/Y, `params[13]` max HP, `params[19]` rarity, `params[31]` server name (Mists creatures carry a `MISTS_` prefix), `params[33]` portal tag string on wisps only, `params[34]` enchant |
+| 284       | LocalTreasuresUpdate         | whole list of the zone's treasures, arrays share one index: `params[2]` type, `params[3]` enchant of deposits and animals, `params[4]` object ids, `params[5]` `[]float32` X/Y pairs, `params[6]` start time in ticks of 100 ns, `params[8]` group names |
 | 324       | NewRandomDungeonExit         | `params[1]` `[]float32` X/Y, `params[3]` name, `params[4]` template on random dungeons only, `params[6]` template, `params[7]` variant, `params[9]` enchant, `params[16]` `MISTS_*` tag on Mists entrances |
 
 **Frontend layout note (real code 40):**
@@ -70,6 +71,14 @@ decode the same wire shape.
 
 Mobs and living resources do not arrive on code 40. They arrive on `NewMob`,
 currently code 123. See `HARVEST_EVENTS.md`.
+
+**Zone treasure list (real code 284).** The server sends it right after the Join response and again when it changes.
+Each message replaces the previous one, and an entry that is missing is gone. The ids are the ones the object carries
+once near the player (NewMob, NewHarvestableObject, dragon portal). `params[2]` is a row of
+`web/ao-bin-dumps/treasures.min.json`: rows 0 and 1 are fixed, then every treasure at its first reference in the
+`GameobjectDistribution` of `treasuredistribution.xml`, then the ones never referenced. The rows move with game updates,
+so refresh the file with `make update-ao-data`. A dragon portal closes at `params[6]` plus the seconds of its row, and
+stays listed for five more minutes. Arrays of small numbers arrive as byte arrays.
 
 **Dragonfire (2026-08-31) index shifts.** The update inserted one parameter on
 `NewMob` at `[32]` and one on `NewRandomDungeonExit` at `[4]`. On `NewMob` the

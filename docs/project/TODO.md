@@ -14,6 +14,7 @@
 | Mists | working | Solo and Duo portals with rarity, feu follets, wisp cages, Knightfall Abbey |
 | Dungeons | working | per-type filters (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), per-enchant E0-E4 on Solo and Group. Avalonian families and per-difficulty filters still missing |
 | Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed, empty chests hidden. The icon does not change after the chest appears |
+| Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait, not as enemies (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar |
 | Fishing | working | spawns detected and drawn. The end-of-fishing event reaches the radar but is not visualized |
 
 ## Backlog
@@ -29,8 +30,6 @@
       far. Route it once a capture holds one.
 - [ ] **HarvestFinished `[8]` is not read**. Event 61 carries the node's charge level after a harvest. The radar waits
       for event 46, which always followed with the same value in captures.
-- [ ] **Treasure list ahead of the nodes**. Event 284 `LocalTreasuresUpdate` lists nearby treasure node ids with their
-      tier names before their event 40 arrives. Could flag rich nodes early.
 - [ ] **End-of-fishing state** and fishing zones on the radar.
 - [ ] **Mists event routing**. Codes 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance`,
       525 `NewMistsWispSpawn` and 531 `MistsEntranceDataChanged` reach the frontend and no handler consumes them. They
@@ -80,6 +79,8 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 
 - **Chest spawn without a rarity** (#29). `NewLootChest` carries the rarity at `Parameters[21]`, -1 until the unlock. The
   radar reads a missing `[21]` as not revealed. Needs a capture holding a chest without it.
+- **Listed loot chest and the chest on the spot** (#212). No capture holds a chest of the zone list (event 284) seen up
+  close, so the radar hides the listed one by id or by position. A capture would tell whether the ids match.
 - **Feu follet rarity slot**. Every fixture sample is Common (`Parameters[33]=0`). Live play shows an Uncommon portal
   labelled as such in game, so the rarity is carried somewhere. Needs a multi-rarity capture.
 - **Smuggler cages on the wisp cage layer**. `NewCagedObject` also announces `SHARED_CAGED_SMUGGLER` (seen with
@@ -147,11 +148,11 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   wire type ID". They draw the node's position and its `harvestables.xml` entry name. Needs the settings change loop.
 - **Functions above CRAP 10**. `drawClusterInfoBox` (23) and `drawClusterRingsFromCluster` (15) in `DrawingUtils.js`,
   `cleanupStaleEntities` (34) in `Utils.js`.
+- **`drawClusterIndicator` has no caller** in `DrawingUtils.js`. Remove it.
+- **A timing test fails now and then**. `re-arms on every request` in `tools/_map-download-server.test.ts` sleeps on real
+  timers with a 50 ms margin. Use fake timers.
 - **Radar canvases ignore `devicePixelRatio`**. `RadarSettingsPanel.js` sets each canvas backing store to its CSS size,
   so the radar is blurry on HiDPI screens and under Windows display scaling.
-- **Distance rings and entities use different scales**. `renderDistanceRings` derives pixels per meter from the canvas
-  width, `transformPoint` from a fixed factor per game unit. The 10 m and 20 m rings match entity distances only on a
-  canvas of about 800 px.
 - **`MapsDrawing` background fill reads `ctx.width`**. A 2D context has no `width`, so the dark fill behind the map
   image never paints. It should read `ctx.canvas.width`.
 - **`lucide.createIcons({nodes})` re-renders every icon**. The vendored lucide takes `root`, not `nodes`, so the
