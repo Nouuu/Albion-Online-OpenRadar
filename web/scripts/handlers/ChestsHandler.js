@@ -86,4 +86,14 @@ export class ChestsHandler {
         chest.state = Parameters[5] ?? null;
         chest.secondState = Parameters[23] ?? null;
     }
+
+    updateChestEvent(Parameters) {
+        const chest = this.chestsList.find(c => c.id === Parameters[0]);
+        if (!chest) return;
+        // UpdateLootChest [1] state, [16] second state, [13] rarity (left out when 0): chests/update.json
+        chest.state = Parameters[1];
+        chest.secondState = Parameters[16];
+        chest.rarity = Parameters[13] ?? 0;
+        chest.touch();
+    }
 }

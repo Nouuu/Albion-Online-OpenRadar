@@ -52,6 +52,7 @@ var scenarios = []Scenario{
 	{Name: "mobs/power-core", Handler: "mobs", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewMob, Where: map[byte]func(any) bool{1: intIn(155)}}, Limit: 1},
 
 	{Name: "chests/spawn", Handler: "chests", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewLootChest}, Limit: 8},
+	{Name: "chests/update", Handler: "chests", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewLootChest, Where: map[byte]func(any) bool{0: intIn(2707, 211870)}}, FollowUps: []MatchCriteria{{Kind: "event", Code: eventcodes.UpdateLootChest, Where: map[byte]func(any) bool{1: intIn(6, 8)}}}, CorrelateBy: 0, Limit: 3},
 	{Name: "fishing/spawn", Handler: "fishing", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewFishingZoneObject}, Limit: 5},
 	{Name: "fishing/finished", Handler: "fishing", Match: MatchCriteria{Kind: "event", Code: eventcodes.FishingFinished}, Limit: 2},
 	{Name: "dungeons/spawn", Handler: "dungeons", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewRandomDungeonExit}, Limit: 10},
@@ -60,6 +61,8 @@ var scenarios = []Scenario{
 	{Name: "wispcage/opened", Handler: "wispcage", Match: MatchCriteria{Kind: "event", Code: eventcodes.CagedObjectStateUpdated}, Limit: 2},
 
 	{Name: "treasures/zone-list", Handler: "treasures", Match: MatchCriteria{Kind: "event", Code: eventcodes.LocalTreasuresUpdate}, Limit: 20},
+	{Name: "treasures/listed-chest", Handler: "treasures", Match: MatchCriteria{Kind: "event", Code: eventcodes.LocalTreasuresUpdate, Where: map[byte]func(any) bool{2: arrayContains(111)}}, Limit: 1},
+	{Name: "treasures/unlock-times", Handler: "treasures", Match: MatchCriteria{Kind: "event", Code: eventcodes.LocalTreasuresUpdate, Where: map[byte]func(any) bool{2: arrayContains(104)}}, Limit: 1},
 
 	{Name: "router/join-finished", Handler: "router", Match: MatchCriteria{Kind: "response", Code: operationcodes.Join}, Limit: 2},
 	{Name: "router/change-cluster", Handler: "router", Match: MatchCriteria{Kind: "response", Code: operationcodes.ChangeCluster}, Limit: 4},
