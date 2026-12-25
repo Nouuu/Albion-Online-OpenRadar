@@ -80,7 +80,8 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **Chest spawn without a rarity** (#29). `NewLootChest` carries the rarity at `Parameters[21]`, -1 until the unlock. The
   radar reads a missing `[21]` as not revealed. Needs a capture holding a chest without it.
 - **Listed loot chest and the chest on the spot** (#212). No capture holds a chest of the zone list (event 284) seen up
-  close, so the radar hides the listed one by id or by position. A capture would tell whether the ids match.
+  close, so the radar takes their ids as equal. A chest drawn twice would prove them different: compare `[1]` of the
+  list with `[20]` of `NewLootChest` then.
 - **Feu follet rarity slot**. Every fixture sample is Common (`Parameters[33]=0`). Live play shows an Uncommon portal
   labelled as such in game, so the rarity is carried somewhere. Needs a multi-rarity capture.
 - **Smuggler cages on the wisp cage layer**. `NewCagedObject` also announces `SHARED_CAGED_SMUGGLER` (seen with

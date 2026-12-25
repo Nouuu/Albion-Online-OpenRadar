@@ -98,7 +98,7 @@ The mob key (`Parameters[6]` of event 40) splits the two origins. `isLivingNode(
 | mob named `*_LEVEL4_LOCKED` | locked .4 deposit | Static settings |
 | any other number | left by a mob | Living settings |
 
-`HarvestablesDrawing.invalidate` and the cluster candidate list in `RadarRenderer` apply `shouldRenderLivingResource` to a node left by a mob and `shouldRenderStaticResource` to a static node. Both helpers share `resolveSettingsCell`: tier 1 to 8, rare state 0 to 4, and one setting cell per family. `MobsDrawing.invalidate` always applies `shouldRenderLivingResource` to `LivingHarvestable` and `LivingSkinnable` mobs. Filtering happens every frame at the drawing layer, not at spawn.
+`HarvestablesDrawing.invalidate` and the cluster candidate list in `RadarRenderer` apply `shouldRenderLivingResource` to a node left by a mob and `shouldRenderStaticResource` to a static node. Both helpers share `resolveSettingsCell`: tier 1 to 8, rare state 0 to 4, and one setting cell per family. `MobsDrawing.invalidate` and the cluster list apply `shouldRenderMobResource` to `LivingHarvestable` and `LivingSkinnable` mobs: static settings for a locked .4 deposit, living settings for the others. Filtering happens every frame at the drawing layer, not at spawn.
 
 ## Living resource tier
 
