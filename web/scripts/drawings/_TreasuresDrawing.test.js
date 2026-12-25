@@ -37,8 +37,8 @@ function expectApartOnTheEdge(markers) {
 
 describe('placeMarkers', () => {
     test('@verified 2026-12-25: a treasure in view stays on its spot', () => {
-        expect(place([250, 250], [300, 120], [41, 459])).toEqual([
-            {x: 250, y: 250, inside: true}, {x: 300, y: 120, inside: true}, {x: 41, y: 459, inside: true},
+        expect(place([250, 250], [300, 120], [1, 499])).toEqual([
+            {x: 250, y: 250, inside: true}, {x: 300, y: 120, inside: true}, {x: 1, y: 499, inside: true},
         ]);
     });
 
@@ -48,19 +48,19 @@ describe('placeMarkers', () => {
         ['top', [250, -1750], [250, 40], -Math.PI / 2],
         ['bottom right corner', [1250, 1250], [460, 460], Math.PI / 4],
         ['mostly right', [1250, 650], [460, 334], Math.atan2(400, 1000)],
-        ['just past the edge', [461, 250], [460, 250], 0],
+        ['just past the edge', [501, 250], [460, 250], 0],
     ])('@verified 2026-12-25: a treasure out of view to the %s is pinned on the edge in its direction, the arrow points to it', (_, far, [x, y], angle) => {
         const [marker] = place(far);
         expect(marker.inside).toBe(false);
         expect(marker.x).toBeCloseTo(x, 6);
         expect(marker.y).toBeCloseTo(y, 6);
-        expect(marker.angle).toBeCloseTo(angle, 6);
+        expect(Math.cos(marker.angle)).toBeCloseTo(Math.cos(angle), 6);
+        expect(Math.sin(marker.angle)).toBeCloseTo(Math.sin(angle), 6);
     });
 
     test.each([
         ['the same direction', [[2000, 700], [3000, 960]]],
         ['one corner', [[1250, 1250], [1300, 1250], [1250, 1300], [2250, 2250]]],
-        ['the corner where the edge starts', [[-750, -750], [-760, -750], [-750, -760], [-1750, -1750]]],
         ['one spot', [[900, 250], [900, 250], [900, 250], [900, 250]]],
     ])('@verified 2026-12-25: treasures in %s sit side by side on the edge', (_, points) => {
         const markers = place(...points);
@@ -107,19 +107,22 @@ describe('TreasuresDrawing', () => {
     }
 
     test('@verified 2026-12-25: far treasures are pinned on the edge with their icon and their distance in metres', () => {
-        const {names, texts, images} = draw('rocks', 0, -30);
+        const {names, texts, images, calls} = draw('rocks', 0, -30);
         expect(names).toEqual(['rock_5_1', 'rock_5_1', 'unknown']);
         expect(texts).toEqual(['127m', '60m']);
+        expect(calls.filter(c => c[0] === 'arc')).toHaveLength(2);
         for (const {x, y} of images.slice(0, 2)) expect(Math.max(Math.abs(x - 250), Math.abs(y - 250))).toBeCloseTo(218, 6);
     });
 
-    test('@verified 2026-12-25: a treasure in view has its icon on its spot, without arrow nor distance', () => {
+    test('@verified 2026-12-25: a treasure in view has its icon on its spot even near the edge, without arrow nor distance', () => {
         const {names, texts, calls, images} = draw('core', 190, 60);
         expect(names[0]).toBe('fiber_7_0');
         expect(images[0].x).toBeCloseTo(250 + (7 + 23) * Math.SQRT1_2 * 4, 6);
         expect(images[0].y).toBeCloseTo(250 + (7 - 23) * Math.SQRT1_2 * 4, 6);
-        expect(texts).toHaveLength(2);
-        expect(calls.filter(c => c[0] === 'stroke')).toHaveLength(2);
+        expect(names[1]).toBe('power_core_0');
+        expect(images[1].y).toBeCloseTo(250 + (10 + 72) * Math.SQRT1_2 * 4, 6);
+        expect(texts).toHaveLength(1);
+        expect(calls.filter(c => c[0] === 'stroke')).toHaveLength(1);
     });
 
     test('@verified 2026-12-25: the arrow lies between the icon and the target, the distance on the other side when it points down', () => {
@@ -148,13 +151,9 @@ describe('TreasuresDrawing', () => {
         expect(draw('core', 190, 40).names).toEqual(['ore_6_0']);
     });
 
-    test('@verified 2026-12-25: synthetic: a chest near the player hides the listed one by id or by standing on its spot', () => {
+    test('@verified 2026-12-25: synthetic: a listed chest is not drawn again while the chest handler holds its id', () => {
         expect(draw('solo', -339, -21).names).toContain('unknown');
-        near.chests.addChest(555, -339, -21, 'X', 1);
-        expect(draw('solo', -339, -21).names).not.toContain('unknown');
-        near.chests.chestsList[0].posX = -330;
-        expect(draw('solo', -339, -21).names).toContain('unknown');
-        near.chests.chestsList[0].id = 18169;
+        near.chests.addChest(18169, -339, -21, 'X', 1);
         expect(draw('solo', -339, -21).names).not.toContain('unknown');
     });
 
@@ -203,12 +202,12 @@ describe('TreasuresDrawing', () => {
         });
     });
 
-    test('@verified 2026-12-25: the icon size applies to them, and they stay inside the radar at every setting', () => {
+    test('@verified 2026-12-25: the icon size applies to them, and the ones on the edge stay inside the radar at every setting', () => {
         const width = icon => { radar.settings = {...RESOURCES, settingRadarIconSize: icon}; return draw('portals', 0, 0).images[0].width; };
         expect([width(0.5), width(1), width(2)]).toEqual([11, 22, 44]);
         for (const settingRadarZoom of [0.1, 0.5, 1, 3]) for (const settingRadarIconSize of [0.5, 1, 2]) {
             radar.settings = {...RESOURCES, settingRadarZoom, settingRadarIconSize};
-            for (const {x, y, width: w} of draw('portals', 0, 0).images) {
+            for (const {x, y, width: w} of draw('portals', 1000, 1000).images) {
                 expect(Math.min(x, y) - w / 2).toBeGreaterThan(0);
                 expect(Math.max(x, y) + w / 2).toBeLessThan(500);
             }

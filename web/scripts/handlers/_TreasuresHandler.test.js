@@ -54,6 +54,11 @@ describe('TreasuresHandler.updateList', () => {
         expect(window.logger.warn).toHaveBeenCalledWith('MAP', 'unknown_treasure_type', {type: 9999});
     });
 
+    test('@verified 2026-12-25: synthetic: an entry without its whole position is left out, the others stay', () => {
+        handler.updateList({...lists[1], 5: lists[1][5].slice(0, 5)});
+        expect(summary().map(([id]) => id)).toEqual([5168, 27163]);
+    });
+
     test('@verified 2026-12-25: synthetic: a message without its arrays empties the list instead of failing', () => {
         handler.updateList(lists[0]);
         handler.updateList({252: 284});

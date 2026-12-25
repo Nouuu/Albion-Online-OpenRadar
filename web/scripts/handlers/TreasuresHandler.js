@@ -14,9 +14,10 @@ export class TreasuresHandler {
         this.treasureList = ids.flatMap((id, i) => {
             const treasure = window.treasuresDatabase?.at(types[i]);
             if (treasure === undefined) window.logger?.warn(CATEGORIES.MAP, 'unknown_treasure_type', {type: types[i]});
-            if (!treasure) return [];
+            const [posX, posY] = [positions[i * 2], positions[i * 2 + 1]];
+            if (!treasure || posX === undefined || posY === undefined) return [];
             return [{
-                ...treasure, id, posX: positions[i * 2], posY: positions[i * 2 + 1], hX: 0, hY: 0, enchant: enchants[i],
+                ...treasure, id, posX, posY, hX: 0, hY: 0, enchant: enchants[i],
                 closesAt: treasure.s && starts[i] / 1e4 + YEAR_ONE_MS + treasure.s * 1000,
             }];
         });
