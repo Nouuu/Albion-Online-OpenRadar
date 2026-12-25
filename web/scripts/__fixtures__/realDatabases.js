@@ -11,7 +11,7 @@ import zonesDatabase, {ZonesDatabase} from '../data/ZonesDatabase.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const dumps = join(here, '..', '..', 'ao-bin-dumps');
 
-function readJSON(name) {
+export function readJSON(name) {
     return JSON.parse(readFileSync(join(dumps, name), 'utf8'));
 }
 

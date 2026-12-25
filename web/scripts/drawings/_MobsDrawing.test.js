@@ -234,12 +234,13 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), 'FAIRYDRAGON', 'Resources', expect.any(Number));
     });
 
-    // @verified 2026-09-04: every Mists boss icon the drawing asks for exists on disk at the path
+    // @verified 2026-12-25: every boss icon the drawing asks for exists on disk at the path
     // DrawCustomImage composes, so the embedded server can serve it.
     test.each([
         'T6_MOB_MISTS_FAIRYDRAGON',
         'T7_MOB_MISTS_GRIFFIN',
         'T5_MOB_MISTS_SPIDER',
+        'T6_MOB_ARCANE_CRYSTALSPIDER_BOSS',
     ])('full-flow: %s asks for an icon that exists under web/images', (uniqueName) => {
         const typeId = window.mobsDatabase.getTypeIdByName(uniqueName);
         expect(typeId).not.toBeNull();
@@ -254,18 +255,6 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         expect(existsSync(file), file).toBe(true);
     });
 
-    test('@verified 2026-12-13: synthetic: the crystal spider carries a world boss icon that exists under web/images/Resources', () => {
-        const typeId = window.mobsDatabase.getTypeIdByName('T6_MOB_ARCANE_CRYSTALSPIDER_BOSS');
-        expect(typeId).not.toBeNull();
-
-        mobsHandler.NewMobEvent(normalizeParams({'0': 95000 + typeId, '1': typeId, '2': 255, '7': [0, 0], '13': 3000, '34': 0}));
-
-        const mob = mobsHandler.getMobList()[0];
-        expect(mob.type).toBe(EnemyType.WorldBoss);
-        const file = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', 'Resources', `${mob.worldBoss.icon}.webp`);
-        expect(existsSync(file), file).toBe(true);
-    });
-
     test('full-flow: fairy dragon is skipped when settingEnemiesMistsFairyDragon is off', async () => {
         const fx = await loadFixture('mobs', 'mist-boss-spawn');
         const p = normalizeParams(fx.messages.find(m => m.parameters['1'] === 416).parameters);
@@ -276,6 +265,18 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
 
         expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-25: pcap-derived: living resources never show the enemy Tier, Name or Category Badge overlays', async () => {
+        mockSettings(...['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(livingOn));
+        settingsSync.getBool.mockImplementation(key => ['settingDebugEnemiesTier', 'settingDebugEnemiesName', 'settingDebugEnemiesCategoryBadge'].includes(key));
+        const fx = await loadFixture('mobs', 'living-tier');
+        for (const m of fx.messages) mobsHandler.NewMobEvent(normalizeParams(m.parameters));
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalled();
+        expect(drawing.drawTextItems).not.toHaveBeenCalled();
     });
 
     // @verified 2026-11-01: name-derived T6_MOB_ROAMING_AVALON_TREASURE_MINION_RARE (no drone in the post-patch

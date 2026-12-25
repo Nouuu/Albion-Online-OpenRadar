@@ -27,16 +27,16 @@ export function findMistBoss(uniqueName) {
     return MIST_BOSSES.find(b => typeof uniqueName === 'string' && uniqueName.includes(b.match)) ?? null;
 }
 
-const WORLD_BOSSES = [
-    {family: 'crystalspider', setting: 'settingEnemiesWorldBossCrystal'},
-    {family: 'keeper', setting: 'settingEnemiesWorldBossKeeper'},
-    {family: 'morgana', setting: 'settingEnemiesWorldBossMorgana'},
-    {family: 'undead', setting: 'settingEnemiesWorldBossUndead'},
-];
+const WORLD_BOSS_SETTINGS = {
+    crystalspider: 'settingEnemiesWorldBossCrystal',
+    keeper: 'settingEnemiesWorldBossKeeper',
+    morgana: 'settingEnemiesWorldBossMorgana',
+    undead: 'settingEnemiesWorldBossUndead',
+};
 
-export function findWorldBoss(family, avatar) {
-    const boss = WORLD_BOSSES.find(b => b.family === family);
-    return boss ? {...boss, icon: avatar} : null;
+function findWorldBoss(family, avatar) {
+    const setting = WORLD_BOSS_SETTINGS[family];
+    return setting ? {icon: avatar, setting} : null;
 }
 
 export function isMistPortalName(name) {

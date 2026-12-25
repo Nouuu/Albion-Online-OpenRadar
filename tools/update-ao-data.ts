@@ -204,8 +204,9 @@ export function minifyMobs(rawData: any): MinifiedMob[] {
         if (mob['@avatar']) minMob.avatar = mob['@avatar'];
         if (mob['@dangerstate']) minMob.danger = mob['@dangerstate'];
 
-        const marker: string = [].concat(mob.MinimapDisplay ?? [])
-            .map((d: any) => d['@minimapmarker'] ?? '').find((m: string) => m.startsWith(WORLD_BOSS_MARKER)) ?? '';
+        const marker = [].concat(mob.MinimapDisplay ?? [])
+            .map((d: any): string => d['@minimapmarker'] ?? '')
+            .find(m => m.startsWith(WORLD_BOSS_MARKER));
         if (marker) minMob.wb = marker.slice(WORLD_BOSS_MARKER.length);
 
         const harvestable = mob?.Loot?.Harvestable;

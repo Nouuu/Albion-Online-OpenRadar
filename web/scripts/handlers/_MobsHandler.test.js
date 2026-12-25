@@ -1,9 +1,9 @@
-import {existsSync, readFileSync} from 'node:fs';
+import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, readJSON} from '../__fixtures__/realDatabases.js';
 
 // pcap-derived: fixture corpus from the 2026-07-05 Mists capture (post 2026-06-29 patch)
 // synthetic: constructed parameters with no pcap origin; wire ids derived by uniqueName
@@ -16,7 +16,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
     },
 }));
 
-const {MobsHandler, EnemyType, findWorldBoss} = await import('./MobsHandler.js');
+const {MobsHandler, EnemyType} = await import('./MobsHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
 const allTrueSettings = {
@@ -768,7 +768,6 @@ describe('MobsHandler', () => {
     });
 
     describe('world boss classification', () => {
-        const CRYSTAL = {family: 'crystalspider', setting: 'settingEnemiesWorldBossCrystal'};
         const CAPTURED = {
             380: 'T8_MOB_ARCANE_CRYSTALSPIDER_VETERAN_BOSS',
             383: 'T7_MOB_ARCANE_CRYSTALCOBRA_VETERAN_BOSS',
@@ -801,7 +800,7 @@ describe('MobsHandler', () => {
                     expect(mob.name).toBe(CAPTURED[mob.typeId]);
                     expect(avatar).toBeTruthy();
                     expect(mob.type).toBe(EnemyType.WorldBoss);
-                    expect(mob.worldBoss).toEqual({...CRYSTAL, icon: avatar});
+                    expect(mob.worldBoss).toEqual({setting: 'settingEnemiesWorldBossCrystal', icon: avatar});
                     expect(mob.mistBoss).toBeNull();
                 }
             }
@@ -820,7 +819,7 @@ describe('MobsHandler', () => {
             const mob = spawn(typeId);
 
             expect(mob.type).toBe(EnemyType.WorldBoss);
-            expect(mob.worldBoss).toEqual({family, setting, icon: dbs.mobsDatabase.getMobInfo(typeId).avatar});
+            expect(mob.worldBoss).toEqual({setting, icon: dbs.mobsDatabase.getMobInfo(typeId).avatar});
             expect(mob.mistBoss).toBeNull();
         });
 
@@ -832,12 +831,6 @@ describe('MobsHandler', () => {
             const mob = handler.getMobList()[0];
             expect(mob.type).toBe(EnemyType.MistBoss);
             expect(mob.worldBoss).toBeNull();
-        });
-
-        test('@verified 2026-12-13: synthetic: findWorldBoss knows the four families and returns null for any other', () => {
-            expect(findWorldBoss('keeper', 'KEEPEREARTHMOTHER1')).toEqual({family: 'keeper', setting: 'settingEnemiesWorldBossKeeper', icon: 'KEEPEREARTHMOTHER1'});
-            expect(findWorldBoss('dragon', 'X')).toBeNull();
-            expect(findWorldBoss(null, null)).toBeNull();
         });
 
         test('@verified 2026-12-13: synthetic: a mob with an unknown world boss family keeps its category type', () => {
@@ -1251,10 +1244,9 @@ describe('MobsHandler', () => {
 describe('world boss icons', () => {
     // synthetic: reads the committed mob data and image folder, no capture involved
     test('@verified 2026-12-05: synthetic: every world boss avatar in the mob data has an image in web/images/Resources', () => {
-        const web = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-        const rows = JSON.parse(readFileSync(join(web, 'ao-bin-dumps', 'mobs.min.json'), 'utf8'));
-        const avatars = [...new Set(rows.filter(r => r.wb).map(r => r.avatar))];
-        const missing = avatars.filter(a => !existsSync(join(web, 'images', 'Resources', `${a}.webp`)));
+        const icons = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', 'Resources');
+        const avatars = [...new Set(readJSON('mobs.min.json').filter(r => r.wb).map(r => r.avatar))];
+        const missing = avatars.filter(a => !existsSync(join(icons, `${a}.webp`)));
         expect(avatars).toHaveLength(12);
         expect(missing).toEqual([]);
     });

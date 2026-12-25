@@ -1,12 +1,9 @@
-import {readFileSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
-import {dirname, join} from 'node:path';
 import {describe, test, expect} from 'vitest';
-import {loadRealMobsDatabase} from '../__fixtures__/realDatabases.js';
+import {loadRealMobsDatabase, readJSON} from '../__fixtures__/realDatabases.js';
 
 // upstream: the committed mob catalog of game 1.32.050.348616.
 
-const rows = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'ao-bin-dumps', 'mobs.min.json'), 'utf8'));
+const rows = readJSON('mobs.min.json');
 const info = name => {
     const db = loadRealMobsDatabase();
     return db.getMobInfo(db.getTypeIdByName(name));
