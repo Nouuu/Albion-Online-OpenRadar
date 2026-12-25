@@ -172,7 +172,7 @@ describe('minifyTreasuresXml', () => {
 
     test('@verified 2026-12-25: a locked deposit is a static one of its family, a kind without a marker keeps its slot', () => {
         const out = table('<Distribute><TreasureMob name="LOCKED_T8"/><TreasureHarvestable name="MISTS_ROCK_T6"/><TreasureMob name="STATUE"/><TreasureLootchest name="CASTLE"/><TreasureLootchest name="SOLO"/></Distribute>');
-        expect(out.slice(2, 7)).toEqual([{h: 'Fiber', t: 8}, null, null, null, {c: 1}]);
+        expect(out.slice(2, 7)).toEqual([{h: 'Fiber', t: 8}, null, null, {c: 1}, {c: 1}]);
     });
 
     test('@verified 2026-12-25: a file without references, or a portal without its times, throws instead of writing a wrong table', () => {

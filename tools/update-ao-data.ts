@@ -305,7 +305,7 @@ function minifyTreasure(tag: string, attrs: string, openSeconds: Map<string | un
             ?? [null, xmlAttr(attrs, 'tier'), true, xmlAttr(attrs, 'harvestable')?.split('_')[0]];
         return locked ? {h: TREASURE_FAMILIES[family ?? ''], t: Number(tier)} : {h: 'Hide', t: Number(tier), a: 1};
     }
-    return tag === 'TreasureLootchest' && !icon.startsWith('treasure_chest_castle') ? {c: 1} : null;
+    return tag === 'TreasureLootchest' ? {c: 1} : null;
 }
 
 export function minifyTreasuresXml(xml: string, dragonAreaXml: string): (MinifiedTreasure | null)[] {
@@ -526,7 +526,7 @@ interface ProcessResult {
 
 async function downloadAndMinify<T>(
     filename: string,
-    minifyFn: (data: any) => T,
+    minifyFn: (data: any) => T | Promise<T>,
     outputFilename: string,
     parse: (text: string) => any = JSON.parse
 ): Promise<ProcessResult> {
@@ -546,7 +546,7 @@ async function downloadAndMinify<T>(
 
     try {
         const rawData = parse(res.buffer.toString('utf-8'));
-        const minified = minifyFn(rawData);
+        const minified = await minifyFn(rawData);
 
         const minifiedJson = JSON.stringify(minified);
         fs.writeFileSync(outputPath, minifiedJson);
@@ -634,8 +634,7 @@ async function main() {
     results.push(await downloadAndMinify('mobs.json', minifyMobs, 'mobs.min.json'));
     results.push(await downloadAndMinify('spells.xml', minifySpellsXml, 'spells.min.json', text => text));
     results.push(await downloadAndMinify('harvestables.json', minifyHarvestablesAndReportPositions, 'harvestables.min.json'));
-    const dragonAreaXml = await fetchText('dragonarea.xml');
-    results.push(await downloadAndMinify('treasuredistribution.xml', xml => minifyTreasuresXml(xml, dragonAreaXml), 'treasures.min.json', text => text));
+    results.push(await downloadAndMinify('treasuredistribution.xml', async xml => minifyTreasuresXml(xml, await fetchText('dragonarea.xml')), 'treasures.min.json', text => text));
 
     // Process zones
     const zonesResult = await processWorldJson();
