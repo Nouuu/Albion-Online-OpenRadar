@@ -58,7 +58,7 @@ describe('FishingDrawing render-time filter', () => {
     test('settingRadarResourceCount=true calls drawText with n/total', () => {
         settingsSync.getBool.mockImplementation(key => key === 'settingResourcesFishing' || key === 'settingRadarResourceCount');
         drawing.draw(ctx, [makePool({id: 1, sizeSpawned: 3, total: 5})]);
-        expect(drawing.drawText).toHaveBeenCalledWith(10, 38, '3/5', ctx);
+        expect(drawing.drawText).toHaveBeenCalledWith(10, 41, '3/5', ctx);
     });
 
     // @verified 2026-04-24: lastVisibleCount reflects rendered pools; zero when settingResourcesFishing is off.

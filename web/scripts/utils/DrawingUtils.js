@@ -7,7 +7,7 @@ const BASE_ZOOM = 4;
 
 export const ICON_SIZES = {standard: 22, padded: 26, boss: 28};
 export const ENEMY_DOT_RADIUS = 5;
-const MIN_MARKER_SCALE = 0.7;
+const MIN_LABEL_SCALE = 0.7;
 
 export class DrawingUtils {
     constructor() {
@@ -24,9 +24,9 @@ export class DrawingUtils {
         return settingsSync.getFloat('settingRadarIconSize');
     }
     getCanvasScale() { return this.getCanvasSize() / 500; }
-    getMarkerScale() { return Math.max(MIN_MARKER_SCALE, this.getZoomLevel() * this.getCanvasScale()) * this.getIconSizeMultiplier(); }
+    getMarkerScale() { return this.getZoomLevel() * this.getCanvasScale() * this.getIconSizeMultiplier(); }
     getMarkerSize(baseSize) { return baseSize * this.getMarkerScale(); }
-    getScaledSize(baseSize) { return baseSize * Math.max(MIN_MARKER_SCALE, this.getMarkerScale()); }
+    getScaledSize(baseSize) { return baseSize * Math.max(MIN_LABEL_SCALE, this.getMarkerScale()); }
     getScaledFontSize(baseFontSize, minFontSize = 7) { return Math.max(minFontSize, this.getScaledSize(baseFontSize)); }
     getPixelsPerUnit() { return BASE_ZOOM * this.getZoomLevel() * this.getCanvasScale(); }
     getCanvasSize() {
@@ -278,7 +278,7 @@ export class DrawingUtils {
         const rectHeight = this.getScaledSize(12);
         const radius = this.getScaledSize(3);
         const rectX = x - rectWidth - this.getMarkerSize(8);
-        const rectY = y - this.getMarkerSize(20);
+        const rectY = y - this.getMarkerSize(8) - rectHeight;
 
         let color;
         if (realDistance < 10) color = "rgba(0,200,0,0.85)";
@@ -413,7 +413,7 @@ export class DrawingUtils {
             const cx = sumX / pts.length, cy = sumY / pts.length;
 
             let maxDist = 0; for (const p of pts) { const dx = p.x - cx, dy = p.y - cy; const d = Math.sqrt(dx * dx + dy * dy); if (d > maxDist) maxDist = d; }
-            const minRadius = this.getScaledSize(24); const padding = this.getScaledSize(18) + Math.log(Math.max(1, cluster.count)) * this.getScaledSize(6); const visualRadius = Math.max(minRadius, Math.ceil(maxDist) + padding);
+            const minRadius = this.getMarkerSize(24); const padding = this.getMarkerSize(18) + Math.log(Math.max(1, cluster.count)) * this.getMarkerSize(6); const visualRadius = Math.max(minRadius, Math.ceil(maxDist) + padding);
 
             const totalStacks = this.clusterStacks(cluster);
 
@@ -431,7 +431,7 @@ export class DrawingUtils {
 
             ctx.strokeStyle = color.inner.replace(/,\s*0.65\)/, `, ${0.6 * pulse})`);
             ctx.lineWidth = Math.max(1, Math.min(4, Math.log(cluster.count + 1) * 1.2));
-            ctx.beginPath(); ctx.arc(cx, cy, (visualRadius - 6) * pulse, 0, 2 * Math.PI); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy, (visualRadius - this.getMarkerSize(6)) * pulse, 0, 2 * Math.PI); ctx.stroke();
             ctx.restore();
         } catch (e) {
             window.logger?.error(CATEGORIES.HARVESTABLES, 'cluster_draw_failed', e);
@@ -447,7 +447,7 @@ export class DrawingUtils {
         const cx = sumX / pts.length, cy = sumY / pts.length;
 
         let maxDist = 0; for (const p of pts) { const dx = p.x - cx, dy = p.y - cy; const d = Math.sqrt(dx * dx + dy * dy); if (d > maxDist) maxDist = d; }
-        const minRadius = this.getScaledSize(24); const paddingVal = this.getScaledSize(18) + Math.log(Math.max(1, cluster.count)) * this.getScaledSize(6); const visualRadius = Math.max(minRadius, Math.ceil(maxDist) + paddingVal);
+        const minRadius = this.getMarkerSize(24); const paddingVal = this.getMarkerSize(18) + Math.log(Math.max(1, cluster.count)) * this.getMarkerSize(6); const visualRadius = Math.max(minRadius, Math.ceil(maxDist) + paddingVal);
 
         const totalStacks = this.clusterStacks(cluster);
 

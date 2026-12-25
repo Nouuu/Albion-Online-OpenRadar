@@ -8,7 +8,7 @@ beforeEach(() => {
 });
 
 describe('CanvasManager.setupOurPlayerCanvas', () => {
-    test.each([[343, 3.5], [500, 5], [1000, 10]])('@verified 2026-12-25: on a %i px radar the blue dot sits at the centre with a radius of %d', (size, radius) => {
+    test.each([[300, 3], [500, 5], [1000, 10]])('@verified 2026-12-25: on a %i px radar the blue dot sits at the centre with a radius of %d', (size, radius) => {
         const op = {width: size, height: size};
         const ctx = {
             clearRect: vi.fn(),

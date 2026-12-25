@@ -16,6 +16,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
     },
 }));
 
+const {DrawingUtils} = await import('../utils/DrawingUtils.js');
 const {MobsHandler, EnemyType} = await import('../handlers/MobsHandler.js');
 const {HarvestablesHandler} = await import('../handlers/HarvestablesHandler.js');
 const {MobsDrawing} = await import('./MobsDrawing.js');
@@ -114,14 +115,64 @@ describe('the zoom', () => {
         expectScaled(record(draw, {zoom: 2}), record(draw), 2);
     });
 
-    const local = (calls, factor) => {
-        const [px, py] = [(at.hX * -0.785398 - at.hY * -0.785398) * 4 * factor, (at.hX * -0.785398 + at.hY * -0.785398) * 4 * factor];
-        const PAIRS = {moveTo: 1, lineTo: 1, curve: 2, arc: 1, rect: 1, frame: 1, image: 1, text: 1};
-        return calls.map(([name, ...values]) => [name, ...values.map((v, i) => i < PAIRS[name] * 2 ? v - (i % 2 ? py : px) : v)]);
-    };
+    test.each(Object.entries(KINDS))('@verified 2026-12-25: at any scale the picture of %s keeps its proportion to the map', (_, draw) => {
+        const pictures = settings => record(draw, settings).filter(([name]) => name === 'image' || name === 'arc');
+        const reference = pictures({});
+        expect(reference.length).toBeGreaterThan(0);
+        for (const zoom of [0.1, 0.3, 0.6, 3]) expectScaled(pictures({zoom}), reference, zoom);
+        expectScaled(pictures({size: 300}), reference, 0.6);
+        expectScaled(pictures({size: 300, zoom: 0.5}), reference, 0.3);
+    });
+});
 
-    test.each(Object.entries(KINDS))('@verified 2026-12-25: far out, %s stops shrinking, icon and labels together', (_, draw) => {
-        expectScaled(local(record(draw, {zoom: 0.1}), 0.1), local(record(draw, {zoom: 0.7}), 0.7), 1);
+describe('the lines under a picture', () => {
+    const SCALES = [{}, {zoom: 0.1}, {zoom: 0.3}, {zoom: 2}, {size: 300}, {icon: 0.5}, {icon: 0.5, zoom: 0.3}, {icon: 2, size: 1000}];
+    const ONE = {...KINDS, 'a node with its badges and names': ctx => new HarvestablesDrawing().invalidate(ctx, nodes(14))};
+    const {'a chest': _chest, 'a dungeon': _dungeon, ...LABELLED} = ONE;
+
+    test.each(Object.entries(LABELLED))('@verified 2026-12-25: %s keeps them readable, off the picture and apart from each other', (_, draw) => {
+        const lines = [];
+        const items = vi.spyOn(DrawingUtils.prototype, 'drawTextItems').mockImplementation((x, y, text, ctx, size) => lines.push([y, parseFloat(size)]));
+        const text = vi.spyOn(DrawingUtils.prototype, 'drawText').mockImplementation(function (x, y) { lines.push([y, this.getScaledFontSize(12, 8)]); });
+        for (const settings of SCALES) {
+            lines.length = 0;
+            const calls = record(draw, settings);
+            const {size, zoom, icon} = radar;
+            const scale = zoom * size / 500;
+            const y = size / 2 + (at.hX * -0.785398 + at.hY * -0.785398) * 4 * scale;
+            const bars = calls.filter(([name]) => name === 'frame').map(([, , top, , height]) => top + height + size / 2);
+            let floor = Math.max(y + 11 * scale * icon, ...bars);
+            expect(lines.length).toBeGreaterThan(0);
+            for (const [baseline, font] of lines) {
+                expect(font).toBeGreaterThanOrEqual(6);
+                expect(baseline - font * 0.72, JSON.stringify(settings)).toBeGreaterThanOrEqual(floor);
+                floor = baseline;
+            }
+        }
+        items.mockRestore();
+        text.mockRestore();
+    });
+
+    test('@verified 2026-12-25: the distance box of a node ends above the middle of its picture', () => {
+        for (const settings of SCALES) {
+            const calls = record(ctx => new DrawingUtils().drawDistanceIndicator(ctx, radar.size / 2, radar.size / 2, 60), settings);
+            expect(Math.max(...calls.filter(([name]) => name === 'curve').map(c => c[4])), JSON.stringify(settings)).toBeLessThan(0);
+        }
+    });
+});
+
+describe('the ring around a cluster', () => {
+    const cluster = {count: 2, type: 'Ore', tier: 7, x: 12, y: -7, resources: [{hX: 12, hY: -7, count: 9}, {hX: 14, hY: -7, count: 9}]};
+
+    test('@verified 2026-12-25: it follows the map at any scale, without a failed drawing', () => {
+        vi.useFakeTimers({now: 0});
+        const rings = settings => record(ctx => new DrawingUtils().drawClusterRingsFromCluster(ctx, cluster), settings).map(c => c[3]);
+        const reference = rings({});
+        expect(reference).toHaveLength(2);
+        for (const zoom of [0.1, 0.3, 2]) rings({zoom}).forEach((radius, i) => expect(Math.abs(radius - reference[i] * zoom)).toBeLessThanOrEqual(1));
+        expect(Math.min(...rings({zoom: 0.1}))).toBeGreaterThan(0);
+        expect(window.logger.error).not.toHaveBeenCalled();
+        vi.useRealTimers();
     });
 });
 
