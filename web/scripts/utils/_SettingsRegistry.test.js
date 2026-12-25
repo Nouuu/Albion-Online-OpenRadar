@@ -104,7 +104,9 @@ const TABLE = [
     [null, 'settingDungeonsLairSolo', 'new'],
     [null, 'settingDungeonsLairGroup', 'new'],
     [null, 'settingChestsHiddenTreasures', 'new'],
-    [null, 'settingChestsZoneObjectives', 'new'],
+    [null, 'settingChestsDragons', 'new'],
+    [null, 'settingChestsCrates', 'new'],
+    [null, 'settingChestsPowerCores', 'new'],
     ['logLevel', 'settingLogLevel', 'rename'],
     ['categorySystem', 'settingLogCategorySystem', 'rename'],
     ['categoryNetwork', 'settingLogCategoryNetwork', 'rename'],
@@ -164,7 +166,7 @@ describe('SettingsRegistry', () => {
         expect(SETTINGS.some(e => e.key === 'settingSchemaVersion')).toBe(false);
     });
 
-    test('@verified 2026-12-25: MIGRATION_ROWS maps the 144 rows of the registry table with their class', () => {
+    test('@verified 2026-12-25: MIGRATION_ROWS maps the 146 rows of the registry table with their class', () => {
         expect(MIGRATION_ROWS).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
     });
 
@@ -218,7 +220,9 @@ describe('SettingsRegistry', () => {
             settingDungeonsEnchant4: true, settingDungeonsCorrupted: true, settingDungeonsHellgate: true,
             settingDungeonsLairSolo: true, settingDungeonsLairGroup: true,
             settingChestsHiddenTreasures: true,
-            settingChestsZoneObjectives: true,
+            settingChestsDragons: true,
+            settingChestsCrates: true,
+            settingChestsPowerCores: true,
             settingLogLevel: 'WARN', settingLogCategorySystem: false, settingLogCategoryNetwork: false,
             settingLogCategoryMap: false, settingLogCategoryPlayers: false, settingLogCategoryMobs: false,
             settingLogCategoryResources: false, settingLogCategoryDungeons: false, settingLogCategoryFishing: false,
@@ -356,7 +360,9 @@ describe('SettingsRegistry control location', () => {
         ['settingMistsWisps', 'Chests', 'Mists'],
         ['settingUiChestsRaritiesOpen', 'Chests', 'Chests'],
         ['settingChestsHiddenTreasures', 'Chests', 'Treasures'],
-        ['settingChestsZoneObjectives', 'Chests', 'Treasures'],
+        ['settingChestsDragons', 'Chests', 'Treasures'],
+        ['settingChestsCrates', 'Chests', 'Treasures'],
+        ['settingChestsPowerCores', 'Chests', 'Treasures'],
         ['settingUiChestsTreasuresOpen', 'Chests', 'Treasures'],
         ['settingUiChestsMistsOpen', 'Chests', 'Mists'],
         ['settingDungeonsHellgate', 'Chests', 'Dungeons'],

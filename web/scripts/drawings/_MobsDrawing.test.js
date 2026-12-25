@@ -762,7 +762,7 @@ describe('MobsDrawing treasures', () => {
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
-    test('@verified 2026-12-25: pcap-derived: a power core draws its map icon without a health bar, and only Zone objectives hides it', async () => {
+    test('@verified 2026-12-25: pcap-derived: a power core draws its map icon without a health bar, and only Power cores hides it', async () => {
         const fx = await loadFixture('mobs', 'power-core');
         mobsHandler.NewMobEvent(normalizeParams(fx.messages[0].parameters));
         on.add('settingEnemiesShowHealthBars');
@@ -770,19 +770,19 @@ describe('MobsDrawing treasures', () => {
         expect(draw()).toEqual([['power_core_0', 'Resources', 22]]);
         expect(drawing.drawHealthBar).not.toHaveBeenCalled();
 
-        off = new Set(['settingChestsZoneObjectives']);
+        off = new Set(['settingChestsPowerCores']);
         on.add('settingEnemiesNormal');
         drawing.DrawCustomImage.mockClear();
         expect(draw()).toEqual([]);
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
-    test('@verified 2026-12-25: synthetic: the open world Fire Dragon draws its portrait at boss size, and only Zone objectives hides it', () => {
+    test('@verified 2026-12-25: synthetic: the open world Fire Dragon draws its portrait at boss size, and only Dragons hides it', () => {
         mobsHandler.NewMobEvent(newMobParams('T7_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS'));
         off.add('settingEnemiesMiniBoss');
         expect(draw()).toEqual([['DRAGONFIRE1', 'Resources', 28]]);
 
-        off = new Set(['settingChestsZoneObjectives']);
+        off = new Set(['settingChestsDragons']);
         on.add('settingEnemiesMiniBoss');
         drawing.DrawCustomImage.mockClear();
         expect(draw()).toEqual([]);

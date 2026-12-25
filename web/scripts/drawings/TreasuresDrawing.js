@@ -33,7 +33,8 @@ function iconOf({h, t, a, c, i, enchant, closesAt}) {
         return {image: `${h.toLowerCase()}_${t}_${enchant}`, size: ICON_SIZES.padded};
     }
     if (c) return {image: ChestsDrawing.prototype.chestImage({rarity: -1}), size: ICON_SIZES.padded};
-    if (closesAt <= Date.now() || !settingsSync.getBool('settingChestsZoneObjectives')) return null;
+    const setting = i.startsWith('power_core') ? 'settingChestsPowerCores' : i === 'smuggler_crates' ? 'settingChestsCrates' : 'settingChestsDragons';
+    if (closesAt <= Date.now() || !settingsSync.getBool(setting)) return null;
     return {image: i, size: ICON_SIZES.standard};
 }
 

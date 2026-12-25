@@ -37,14 +37,14 @@ const WORLD_BOSS_SETTINGS = {
 
 function findWorldBoss({worldBossFamily, uniqueName, avatar}) {
     const setting = uniqueName.endsWith('_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS')
-        ? 'settingChestsZoneObjectives' : WORLD_BOSS_SETTINGS[worldBossFamily];
+        ? 'settingChestsDragons' : WORLD_BOSS_SETTINGS[worldBossFamily];
     return setting ? {icon: avatar, setting} : null;
 }
 
 function findTreasure({category, uniqueName, avatar}) {
     if (category === 'chest') return {icon: avatar, setting: 'settingChestsHiddenTreasures'};
     const [, kind, rarity] = uniqueName.match(/_POWERCRYSTAL_(HIDEOUT|WISP)\w*_R(\d)$/) ?? [];
-    return kind ? {icon: `power_core_${kind === 'WISP' ? 'wisp' : rarity}`, setting: 'settingChestsZoneObjectives'} : null;
+    return kind ? {icon: `power_core_${kind === 'WISP' ? 'wisp' : rarity}`, setting: 'settingChestsPowerCores'} : null;
 }
 
 export function isMistPortalName(name) {

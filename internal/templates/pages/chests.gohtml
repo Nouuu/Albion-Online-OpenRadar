@@ -55,7 +55,7 @@
             <span id="label-settingUiChestsTreasuresOpen" data-setting-label="settingUiChestsTreasuresOpen">Treasures</span>
         </div>
         <div class="collapse-content">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
                 <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
                     <input type="checkbox" data-setting="settingChestsHiddenTreasures" aria-labelledby="label-settingChestsHiddenTreasures" class="checkbox checkbox-primary checkbox-xs">
                     <span class="w-3 h-3 rounded-full bg-warning"></span>
@@ -65,11 +65,27 @@
                     </div>
                 </label>
                 <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingChestsZoneObjectives" aria-labelledby="label-settingChestsZoneObjectives" class="checkbox checkbox-primary checkbox-xs">
+                    <input type="checkbox" data-setting="settingChestsDragons" aria-labelledby="label-settingChestsDragons" class="checkbox checkbox-primary checkbox-xs">
                     <span class="w-3 h-3 rounded-full bg-error"></span>
-                    <span id="label-settingChestsZoneObjectives" data-setting-label="settingChestsZoneObjectives" class="text-base-content/80 text-xs group-hover:text-base-content">Zone objectives</span>
-                    <div class="tooltip" data-setting-tip="settingChestsZoneObjectives" data-tip="Smuggler crates, dragon portals, the Fire Dragon and power cores announced in the zone.">
-                        <span tabindex="0" role="img" aria-label="Smuggler crates, dragon portals, the Fire Dragon and power cores announced in the zone." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
+                    <span id="label-settingChestsDragons" data-setting-label="settingChestsDragons" class="text-base-content/80 text-xs group-hover:text-base-content">Dragons</span>
+                    <div class="tooltip" data-setting-tip="settingChestsDragons" data-tip="Dragon portals and the open world Fire Dragon.">
+                        <span tabindex="0" role="img" aria-label="Dragon portals and the open world Fire Dragon." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
+                    </div>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
+                    <input type="checkbox" data-setting="settingChestsCrates" aria-labelledby="label-settingChestsCrates" class="checkbox checkbox-primary checkbox-xs">
+                    <span class="w-3 h-3 rounded-full bg-secondary"></span>
+                    <span id="label-settingChestsCrates" data-setting-label="settingChestsCrates" class="text-base-content/80 text-xs group-hover:text-base-content">Smuggler crates</span>
+                    <div class="tooltip" data-setting-tip="settingChestsCrates" data-tip="Piles of smuggler crates announced in the zone.">
+                        <span tabindex="0" role="img" aria-label="Piles of smuggler crates announced in the zone." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
+                    </div>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
+                    <input type="checkbox" data-setting="settingChestsPowerCores" aria-labelledby="label-settingChestsPowerCores" class="checkbox checkbox-primary checkbox-xs">
+                    <span class="w-3 h-3 rounded-full bg-info"></span>
+                    <span id="label-settingChestsPowerCores" data-setting-label="settingChestsPowerCores" class="text-base-content/80 text-xs group-hover:text-base-content">Power cores</span>
+                    <div class="tooltip" data-setting-tip="settingChestsPowerCores" data-tip="Hideout and wisp power cores.">
+                        <span tabindex="0" role="img" aria-label="Hideout and wisp power cores." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
                     </div>
                 </label>
             </div>

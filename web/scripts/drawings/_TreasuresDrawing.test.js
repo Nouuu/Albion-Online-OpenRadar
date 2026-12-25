@@ -76,6 +76,7 @@ describe('placeMarkers', () => {
 });
 
 describe('TreasuresDrawing', () => {
+    const db = () => window.treasuresDatabase;
     const ALL = Object.fromEntries([0, 1, 2, 3, 4].map(e => [`e${e}`, Array(8).fill(true)]));
     const RESOURCES = Object.fromEntries(['Static', 'Living'].flatMap(origin => ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(family => [`settingResources${origin}${family}`, ALL])));
     const LISTS = {ore4: 0, rocks: 1, portals: 2, core: 5, solo: 6};
@@ -175,14 +176,22 @@ describe('TreasuresDrawing', () => {
         expect(draw(animal, 0, 0).names).toEqual([]);
     });
 
-    test('@verified 2026-12-25: a chest shows while one rarity is ticked, an objective while Zone objectives is', () => {
+    test('@verified 2026-12-25: a chest shows while one rarity is ticked, an objective while its own checkbox is', () => {
         const rarities = {settingChestsGreen: false, settingChestsBlue: false, settingChestsPurple: false, settingChestsYellow: false};
         const all = ['smuggler_crates', 'unknown', 'dragon_portal_small', 'dragon_portal_big'];
         expect(draw('portals', 0, 0).names).toEqual(all);
         radar.settings = {...rarities};
         expect(draw('portals', 0, 0).names).toEqual(all.filter(n => n !== 'unknown'));
-        radar.settings = {...rarities, settingChestsYellow: true, settingChestsZoneObjectives: false};
-        expect(draw('portals', 0, 0).names).toEqual(['unknown']);
+        radar.settings = {settingChestsDragons: false};
+        expect(draw('portals', 0, 0).names).toEqual(['smuggler_crates', 'unknown']);
+        radar.settings = {settingChestsCrates: false};
+        expect(draw('portals', 0, 0).names).toEqual(all.filter(n => n !== 'smuggler_crates'));
+        expect(draw('core', 200, 0).names).toContain('power_core_0');
+        radar.settings = {settingChestsPowerCores: false};
+        expect(draw('core', 200, 0).names).not.toContain('power_core_0');
+        radar.settings = {settingChestsDragons: false};
+        const fireDragon = {...lists[LISTS.solo], 2: [db().types.findIndex(row => row?.i === 'DRAGONFIRE1')], 3: [0], 4: [1], 5: [0, 0], 6: [0]};
+        expect(draw(fireDragon, 0, 0).names).toEqual([]);
     });
 
     test('@verified 2026-12-25: a dragon portal disappears when it closes, five minutes before the game drops it from the list', () => {

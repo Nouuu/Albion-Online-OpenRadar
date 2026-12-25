@@ -897,12 +897,13 @@ describe('MobsHandler', () => {
             };
             expect(icons).toEqual(names.map(name => [name, expected(name)]));
             expect(icons.filter(([, icon]) => icon !== 'enemy')).toHaveLength(16);
+            expect(new Set(handler.getMobList().map(m => m.treasure?.setting).filter(Boolean))).toEqual(new Set(['settingChestsPowerCores']));
         });
 
-        test('@verified 2026-12-25: synthetic: the three open world Fire Dragons are world bosses under Zone objectives, the dungeon ones keep their type', () => {
+        test('@verified 2026-12-25: synthetic: the three open world Fire Dragons are world bosses under Dragons, the dungeon ones keep their type', () => {
             for (const tier of [6, 7, 8]) {
                 expect(spawnNamed(`T${tier}_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS`, tier)).toMatchObject({
-                    type: EnemyType.WorldBoss, worldBoss: {icon: 'DRAGONFIRE1', setting: 'settingChestsZoneObjectives'},
+                    type: EnemyType.WorldBoss, worldBoss: {icon: 'DRAGONFIRE1', setting: 'settingChestsDragons'},
                 });
                 expect(spawnNamed(`T${tier}_MOB_RD_DRAGON_FIRE_ELITE_BOSS`, 10 + tier).type).toBe(EnemyType.MiniBoss);
                 expect(spawnNamed(`T${tier}_MOB_TREASURE_DRAGON_FIRE_MANAGER_ELITE_SUMMON`, 20 + tier).type).toBe(EnemyType.MiniBoss);
