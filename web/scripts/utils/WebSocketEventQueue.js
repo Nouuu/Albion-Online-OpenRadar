@@ -1,7 +1,11 @@
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 import settingsSync from './SettingsSync.js';
+import {OperationCodes} from './OperationCodes.js';
 
 const COALESCABLE_EVENTS = new Set([3, 6, 91]);
+// Operation 0: Photon key exchange, the first response on every new server connection.
+const CONNECTION_OPENED = 0;
+const JOIN_WAIT_MS = 5000;
 
 export class WebSocketEventQueue {
     constructor() {
@@ -9,6 +13,7 @@ export class WebSocketEventQueue {
         this.flushScheduled = false;
         this.flushCallback = null;
         this.rafId = null;  // Track RAF for cleanup
+        this.joinTimer = null;
     }
 
     get enableCoalescing() {
@@ -40,7 +45,10 @@ export class WebSocketEventQueue {
 
     queueEventInternal(messageType, params) {
         if (messageType !== 'event') {
+            const operation = messageType === 'response' ? params[253] : null;
+            if (operation === CONNECTION_OPENED) this.holdUntilJoin();
             this.processImmediately(messageType, params);
+            if (operation === OperationCodes.Join) this.release();
             return;
         }
 
@@ -59,6 +67,17 @@ export class WebSocketEventQueue {
         if (this.flushCallback) this.flushCallback(messageType, params);
     }
 
+    holdUntilJoin() {
+        this.release();
+        this.joinTimer = setTimeout(() => this.release(), JOIN_WAIT_MS);
+    }
+
+    release() {
+        clearTimeout(this.joinTimer);
+        this.joinTimer = null;
+        this.flush();
+    }
+
     scheduleFlush() {
         if (this.flushScheduled) return;
         this.flushScheduled = true;
@@ -68,7 +87,7 @@ export class WebSocketEventQueue {
     flush() {
         this.rafId = null;
         this.flushScheduled = false;
-        if (this.eventQueue.size === 0) return;
+        if (this.joinTimer !== null || this.eventQueue.size === 0) return;
 
         // Guard: Don't flush if callback was cleared (destroyed)
         if (!this.flushCallback) return;
@@ -86,6 +105,8 @@ export class WebSocketEventQueue {
             this.rafId = null;
         }
         this.flushScheduled = false;
+        clearTimeout(this.joinTimer);
+        this.joinTimer = null;
 
         this.eventQueue.clear();
         this.flushCallback = null;
