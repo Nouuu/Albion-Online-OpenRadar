@@ -1,7 +1,8 @@
 // synthetic: no pcap fixture needed for a pure function with no network dependency
 // all scenarios constructed from known game constraints (T1-T8, e0-e4, 5 families)
 import {describe, test, expect} from 'vitest';
-import {isMobOrigin, shouldRenderLivingResource, shouldRenderStaticResource} from './LivingResourceFilter.js';
+import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
+import {isMobOrigin, shouldRenderLivingResource, shouldRenderMobResource, shouldRenderStaticResource} from './LivingResourceFilter.js';
 
 function strictSettings(map) {
     return key => map[key] ?? null;
@@ -175,5 +176,25 @@ describe('isMobOrigin', () => {
     // @verified 2026-11-14: a real mob type id marks a harvestable left by a mob, the 0xFFFF sentinels and a missing id mark a static node.
     test.each([[0, true], [721, true], [-1, false], [65535, false], [null, false], [undefined, false]])('isMobOrigin(%s) is %s', (id, expected) => {
         expect(isMobOrigin(id)).toBe(expected);
+    });
+
+    test('@verified 2026-12-25: a node left by a locked .4 deposit is a static node', () => {
+        const {mobsDatabase} = installRealDatabasesOnWindow();
+        expect(isMobOrigin(mobsDatabase.getTypeIdByName('T8_MOB_UNIQUE_TREASURE_ORE_MOUNTAIN_DEAD_LEVEL4_LOCKED'))).toBe(false);
+        expect(isMobOrigin(mobsDatabase.getTypeIdByName('T7_MOB_TREASURE_RHINO'))).toBe(true);
+    });
+});
+
+describe('shouldRenderMobResource', () => {
+    const ore = {name: 'Ore', tier: 8, enchantmentLevel: 4};
+
+    test.each([
+        ['a locked deposit', true, 'settingResourcesStaticOre'],
+        ['a living creature', false, 'settingResourcesLivingOre'],
+    ])('@verified 2026-12-25: %s follows only its own checkboxes', (_, lockedDeposit, key) => {
+        const only = wanted => strictSettings({[wanted]: {e4: [false, false, false, false, false, false, false, true]}});
+        const other = key === 'settingResourcesStaticOre' ? 'settingResourcesLivingOre' : 'settingResourcesStaticOre';
+        expect(shouldRenderMobResource({...ore, lockedDeposit}, only(key))).toBe(true);
+        expect(shouldRenderMobResource({...ore, lockedDeposit}, only(other))).toBe(false);
     });
 });

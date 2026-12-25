@@ -15,7 +15,8 @@ const STATIC_SETTINGS_KEY_BY_NAME = {
 };
 
 export function isMobOrigin(mobileTypeId) {
-    return typeof mobileTypeId === 'number' && mobileTypeId !== -1 && mobileTypeId !== 65535;
+    return typeof mobileTypeId === 'number' && mobileTypeId !== -1 && mobileTypeId !== 65535
+        && !window.mobsDatabase?.getMobInfo(mobileTypeId)?.isLockedDeposit;
 }
 
 function resolveSettingsCell(entity, getSetting, keyMap) {
@@ -36,4 +37,8 @@ export function shouldRenderLivingResource(entity, getSetting) {
 
 export function shouldRenderStaticResource(entity, getSetting) {
     return resolveSettingsCell(entity, getSetting, STATIC_SETTINGS_KEY_BY_NAME);
+}
+
+export function shouldRenderMobResource(mob, getSetting) {
+    return mob.lockedDeposit ? shouldRenderStaticResource(mob, getSetting) : shouldRenderLivingResource(mob, getSetting);
 }

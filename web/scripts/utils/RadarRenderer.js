@@ -2,7 +2,7 @@ import {CanvasManager} from './CanvasManager.js';
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "./SettingsSync.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
-import {isMobOrigin, shouldRenderLivingResource, shouldRenderStaticResource} from './LivingResourceFilter.js';
+import {isMobOrigin, shouldRenderLivingResource, shouldRenderMobResource, shouldRenderStaticResource} from './LivingResourceFilter.js';
 import {EnemyType} from '../handlers/MobsHandler.js';
 
 export class RadarRenderer {
@@ -489,7 +489,7 @@ export class RadarRenderer {
         const livingList = (this.handlers.mobsHandler?.mobsList || [])
             .filter(mob => mob.type === EnemyType.LivingHarvestable
                 || mob.type === EnemyType.LivingSkinnable)
-            .filter(mob => shouldRenderLivingResource(mob, getSetting));
+            .filter(mob => shouldRenderMobResource(mob, getSetting));
         return staticList.concat(livingList);
     }
 }

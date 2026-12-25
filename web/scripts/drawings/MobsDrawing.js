@@ -2,7 +2,7 @@ import {DrawingUtils} from "../utils/DrawingUtils.js";
 import {EnemyType, getSettingNameForEnemyType} from "../handlers/MobsHandler.js";
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "../utils/SettingsSync.js";
-import {shouldRenderLivingResource} from "../utils/LivingResourceFilter.js";
+import {shouldRenderMobResource} from "../utils/LivingResourceFilter.js";
 
 export class MobsDrawing extends DrawingUtils
 {
@@ -39,7 +39,7 @@ export class MobsDrawing extends DrawingUtils
             if (mobOne.type == EnemyType.LivingSkinnable || mobOne.type == EnemyType.LivingHarvestable)
             {
                 isLivingResource = true;
-                if (!shouldRenderLivingResource(mobOne, key => settingsSync.getJSON(key))) {
+                if (!shouldRenderMobResource(mobOne, key => settingsSync.getJSON(key))) {
                     continue;
                 }
                 // Only set imageName if mob has been identified (has name from mobinfo or cross-ref)
@@ -49,7 +49,7 @@ export class MobsDrawing extends DrawingUtils
                     imageFolder = "Resources";
                 }
 
-                drawHealthBar = settingsSync.getBool("settingResourcesShowHealthBars");
+                drawHealthBar = !mobOne.lockedDeposit && settingsSync.getBool("settingResourcesShowHealthBars");
                 drawId = settingsSync.getBool("settingDebugResourcesTypeId");
             }
             else if (mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.Boss)
@@ -121,7 +121,7 @@ export class MobsDrawing extends DrawingUtils
                 if (useBadge && category) {
                     this.drawResourceBadge(
                         ctx, point.x, point.y, baseSize,
-                        category, mobOne.tier, mobOne.enchantmentLevel, true
+                        category, mobOne.tier, mobOne.enchantmentLevel, !mobOne.lockedDeposit
                     );
                 } else {
                     this.DrawCustomImage(ctx, point.x, point.y, imageName, imageFolder, baseSize);

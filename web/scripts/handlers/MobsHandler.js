@@ -223,6 +223,8 @@ export class MobsHandler {
             }) || 0;
             mob.name = dbInfo.type;
             mob.uniqueName = dbInfo.uniqueName;
+            mob.richDeposit = dbInfo.isRichDeposit;
+            mob.lockedDeposit = dbInfo.isLockedDeposit;
             mob.type = dbInfo.type === 'Hide' ? EnemyType.LivingSkinnable : EnemyType.LivingHarvestable;
             hasKnownInfo = true;
 
@@ -283,7 +285,7 @@ export class MobsHandler {
         });
 
         if (mob.type === EnemyType.LivingHarvestable || mob.type === EnemyType.LivingSkinnable) {
-            mob.enchantmentLevel = this.calculateEnchantment(enchant);
+            mob.enchantmentLevel = mob.lockedDeposit ? 4 : this.calculateEnchantment(enchant);
         }
 
         mob.identified = !!mob.name && hasKnownInfo;
@@ -320,7 +322,7 @@ export class MobsHandler {
         const enchantmentLevel = parameters[1];
         const found = this.mobsList.find(m => m.id === mobId);
         if (found) {
-            found.enchantmentLevel = enchantmentLevel;
+            if (!found.lockedDeposit) found.enchantmentLevel = enchantmentLevel;
             found.touch();
         }
     }

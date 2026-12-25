@@ -31,3 +31,19 @@ describe('MobsDatabase world bosses', () => {
         expect([count('keeper'), count('crystalspider'), count('undead'), count('morgana')]).toEqual([26, 18, 6, 4]);
     });
 });
+
+describe('MobsDatabase rich deposits', () => {
+    const all = () => [...loadRealMobsDatabase().mobsById.values()];
+
+    test('@verified 2026-12-25: 85 mobs hold a rich deposit, 67 of them the locked .4 ones', () => {
+        const mobs = all();
+        expect(mobs.filter(m => m.isRichDeposit)).toHaveLength(85);
+        expect(mobs.filter(m => m.isLockedDeposit)).toHaveLength(67);
+        expect(mobs.filter(m => m.isLockedDeposit && !m.isRichDeposit)).toEqual([]);
+    });
+
+    test('@verified 2026-12-25: the treasure rhino is rich and alive, a common rhino is neither', () => {
+        expect(info('T7_MOB_TREASURE_RHINO')).toMatchObject({isRichDeposit: true, isLockedDeposit: false});
+        expect(info('T7_MOB_HIDE_STEPPE_RHINO')).toMatchObject({isRichDeposit: false, isLockedDeposit: false});
+    });
+});

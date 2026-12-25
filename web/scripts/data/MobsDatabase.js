@@ -160,7 +160,9 @@ export class MobsDatabase {
                 namelocatag,
                 worldBossFamily: mob.wb || null,
                 avatar: mob.avatar || null,
-                isHarvestable: !!resourceType
+                isHarvestable: !!resourceType,
+                isRichDeposit: !!mob.l?.endsWith('_TREASURE'),
+                isLockedDeposit: uniqueName.endsWith('_LEVEL4_LOCKED')
             });
 
             this.mobsByName.set(uniqueName, typeId);

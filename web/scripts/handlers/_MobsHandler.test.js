@@ -845,6 +845,39 @@ describe('MobsHandler', () => {
         });
     });
 
+    describe('locked .4 deposits', () => {
+        const LOCKED = [
+            ['T8_MOB_UNIQUE_TREASURE_ORE_MOUNTAIN_DEAD_LEVEL4_LOCKED', 'Ore', 8],
+            ['T4_MOB_UNIQUE_TREASURE_WOOD_FOREST_RED_LEVEL4_LOCKED', 'Log', 4],
+            ['T5_MOB_UNIQUE_TREASURE_FIBER_SWAMP_RED_LEVEL4_LOCKED', 'Fiber', 5],
+            ['T7_MOB_UNIQUE_TREASURE_HIDE_STEPPE_LEVEL4_LOCKED', 'Hide', 7],
+        ];
+
+        function spawnNamed(uniqueName) {
+            handler.NewMobEvent(normalizeParams({
+                '0': 96000, '1': dbs.mobsDatabase.getTypeIdByName(uniqueName), '2': 255, '7': [0, 0], '13': 9999, '34': 0,
+            }));
+            return handler.getMobList()[0];
+        }
+
+        test.each(LOCKED)('@verified 2026-12-25: synthetic: %s is a locked %s deposit of tier %d, enchant 4', (uniqueName, name, tier) => {
+            expect(spawnNamed(uniqueName)).toMatchObject({name, tier, enchantmentLevel: 4, lockedDeposit: true, richDeposit: true});
+        });
+
+        test('@verified 2026-12-25: synthetic: an enchant update keeps a locked deposit at .4', () => {
+            const mob = spawnNamed(LOCKED[0][0]);
+            handler.updateEnchantEvent({0: 96000, 1: 0});
+            expect(mob.enchantmentLevel).toBe(4);
+        });
+
+        test('@verified 2026-12-25: synthetic: a treasure animal is rich, not locked, and takes its enchant from the game', () => {
+            const mob = spawnNamed('T7_MOB_TREASURE_RHINO');
+            expect(mob).toMatchObject({name: 'Hide', tier: 7, enchantmentLevel: 0, lockedDeposit: false, richDeposit: true});
+            handler.updateEnchantEvent({0: 96000, 1: 2});
+            expect(mob.enchantmentLevel).toBe(2);
+        });
+    });
+
     describe('breakable chests', () => {
         const CAPTURED = {
             828: ['T4_MOB_ROAMING_HIGHLAND_CHEST', 'ROAMINGCHESTHIGHLAND1'],

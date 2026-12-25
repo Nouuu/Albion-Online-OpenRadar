@@ -814,6 +814,59 @@ describe('MobsDrawing breakable chests', () => {
     });
 });
 
+describe('MobsDrawing locked .4 deposits', () => {
+    let drawing;
+    let mobsHandler;
+    let matrix;
+    let bools;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        installRealDatabasesOnWindow();
+        drawing = new MobsDrawing();
+        drawing.DrawCustomImage = vi.fn();
+        drawing.drawResourceBadge = vi.fn();
+        drawing.drawHealthBar = vi.fn();
+        drawing.transformPoint = vi.fn((x, y) => ({x, y}));
+        drawing.getScaledSize = vi.fn(s => s);
+        drawing.getMarkerSize = vi.fn(s => s);
+        drawing.getScaledFontSize = vi.fn(s => s);
+        bools = new Set();
+        settingsSync.getBool.mockImplementation(key => bools.has(key));
+        settingsSync.getJSON.mockImplementation(key => key === matrix ? {e4: Array(8).fill(true)} : null);
+        mobsHandler = new MobsHandler();
+    });
+
+    function draw(uniqueName) {
+        const typeId = window.mobsDatabase.getTypeIdByName(uniqueName);
+        mobsHandler.NewMobEvent(normalizeParams({'0': 96000, '1': typeId, '2': 255, '7': [0, 0], '13': 9999, '34': 0}));
+        drawing.invalidate({measureText: () => ({width: 1})}, mobsHandler.getMobList());
+    }
+
+    test.each([
+        ['T8_MOB_UNIQUE_TREASURE_ORE_MOUNTAIN_DEAD_LEVEL4_LOCKED', 'Ore', 'ore_8_4'],
+        ['T7_MOB_UNIQUE_TREASURE_HIDE_STEPPE_LEVEL4_LOCKED', 'Hide', 'hide_7_4'],
+    ])('@verified 2026-12-25: synthetic: %s draws with the static %s checkboxes only', (uniqueName, family, icon) => {
+        matrix = `settingResourcesLiving${family}`;
+        draw(uniqueName);
+        expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
+
+        matrix = `settingResourcesStatic${family}`;
+        draw(uniqueName);
+        expect(drawing.DrawCustomImage.mock.calls.map(c => c.slice(3))).toEqual([[icon, 'Resources', 32]]);
+    });
+
+    test('@verified 2026-12-25: synthetic: a locked deposit has no living border and no living health bar', () => {
+        matrix = 'settingResourcesStaticOre';
+        bools = new Set(['settingRadarResourceTierBadges', 'settingResourcesShowHealthBars']);
+        draw('T8_MOB_UNIQUE_TREASURE_ORE_MOUNTAIN_DEAD_LEVEL4_LOCKED');
+
+        expect(drawing.drawResourceBadge.mock.calls.map(c => c.slice(4))).toEqual([['Ore', 8, 4, false]]);
+        expect(drawing.drawHealthBar).not.toHaveBeenCalled();
+    });
+});
+
 describe('mob portraits', () => {
     const rows = readJSON('mobs.min.json');
     const portraits = [

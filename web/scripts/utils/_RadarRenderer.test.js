@@ -102,6 +102,15 @@ describe('RadarRenderer._collectClusterCandidates', () => {
         expect(renderer._collectClusterCandidates()).toHaveLength(1);
     });
 
+    test('@verified 2026-12-25: a locked .4 deposit is clustered with the static checkboxes, not the living ones', () => {
+        const locked = {id: 13, name: 'Ore', tier: 8, enchantmentLevel: 4, lockedDeposit: true, type: EnemyType.LivingHarvestable, hX: 1, hY: 1};
+        settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesLivingOre' ? allTrue() : null);
+        expect(makeRenderer({mobsList: [locked]})._collectClusterCandidates()).toHaveLength(0);
+
+        settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesStaticOre' ? allTrue() : null);
+        expect(makeRenderer({mobsList: [locked]})._collectClusterCandidates()).toHaveLength(1);
+    });
+
     // @verified 2026-08-02: skinnable living mob (Hide) with Living on reaches the cluster input.
     test('living skinnable mob with Living on is kept in cluster candidates', () => {
         settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesLivingHide' ? allTrue() : null);

@@ -90,6 +90,22 @@ describe('HarvestablesDrawing render-time routing', () => {
     // Live critter path: mobileTypeId references a live mob in MobsDatabase -> Living filter
     // -------------------------------------------------------------------------
 
+    test('@verified 2026-12-25: synthetic: a real node left by a locked .4 deposit follows the static checkboxes, not the living ones', async () => {
+        const fx = await loadFixture('harvestables', 'treasure');
+        const lockedId = window.mobsDatabase.getTypeIdByName('T7_MOB_UNIQUE_TREASURE_HIDE_STEPPE_LEVEL4_LOCKED');
+        const p = {...normalizeParams(fx.messages[0].parameters), 5: 26, 6: lockedId, 10: 30, 11: 4};
+        const handler = new HarvestablesHandler(null);
+        handler.newHarvestableObject(p[0], p);
+
+        settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesLivingHide' ? allTrue() : null);
+        drawing.invalidate(ctx, handler.getHarvestableList());
+        expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
+
+        settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesStaticHide' ? allTrue() : null);
+        drawing.invalidate(ctx, handler.getHarvestableList());
+        expect(drawing.DrawCustomImage.mock.calls.map(c => c[3])).toEqual(['hide_7_4']);
+    });
+
     const livingCritterRows = [
         ['mob-critter', 564, 'Hide', 'hide_3_0'],
         ['mob-critter', 565, 'Hide', 'hide_4_0'],
