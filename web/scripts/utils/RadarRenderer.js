@@ -177,6 +177,13 @@ export class RadarRenderer {
             );
         }
 
+        if (this.handlers.treasuresHandler && this.drawings.treasuresDrawing) {
+            this.drawings.treasuresDrawing.interpolate(
+                this.handlers.treasuresHandler.treasureList,
+                this.lpX, this.lpY, t
+            );
+        }
+
         this.previousTime = currentTime;
     }
 
@@ -325,8 +332,19 @@ export class RadarRenderer {
         if (settingsSync.getBool('settingRadarHudZoneInfo')) this.renderZoneInfo(ctx);
         if (settingsSync.getBool('settingRadarHudStats')) this.renderStatsBox(ctx);
         ctx.restore();
+        this.renderTreasures(ctx);
         this.renderThreatBorder(ctx);
         this.renderFlashOverlay(ctx);
+    }
+
+    renderTreasures(ctx) {
+        const {treasuresHandler, harvestablesHandler, mobsHandler, chestsHandler} = this.handlers;
+        if (!treasuresHandler || !this.drawings.treasuresDrawing) return;
+        this.drawings.treasuresDrawing.draw(ctx, treasuresHandler.treasureList, {
+            harvestables: harvestablesHandler.harvestableList,
+            mobs: mobsHandler.mobsList,
+            chests: chestsHandler.chestsList,
+        });
     }
 
     renderFlashOverlay(ctx) {

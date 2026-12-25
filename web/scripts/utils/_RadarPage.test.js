@@ -13,9 +13,11 @@ import * as EventRouter from '../core/EventRouter.js';
 import * as PlayerListRenderer from '../core/PlayerListRenderer.js';
 import * as WebSocketManager from '../core/WebSocketManager.js';
 import {initRadarSettingsPanel} from './RadarSettingsPanel.js';
+import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import {loadRealTreasuresDatabase} from '../__fixtures__/realDatabases.js';
+import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
 vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
 vi.mock('../core/DatabaseLoader.js', () => ({load: vi.fn()}));
@@ -359,6 +361,7 @@ describe('zone treasure list', () => {
         const [first, second] = (await loadFixture('treasures', 'zone-list')).messages.map(m => m.parameters);
         const join = (await loadFixture('router', 'join-finished')).messages[0].parameters;
         window.treasuresDatabase = loadRealTreasuresDatabase();
+        const contexts = installRecordingContext();
         await page.init();
         const receive = WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
         const send = (code, parameters) => receive(JSON.stringify({type: 'batch', messages: [{code, dictionary: {parameters}}]}));
@@ -375,6 +378,17 @@ describe('zone treasure list', () => {
         send('event', second);
         await frame();
         expect(ids()).toEqual([5168, 27163, 28520]);
+
+        const draw = vi.spyOn(TreasuresDrawing.prototype, 'draw');
+        window.radarRenderer.update();
+        window.radarRenderer.renderUI();
+        const [ctx, drawn, near] = draw.mock.calls.at(-1);
+        expect(ctx.canvas.id).toBe('uiCanvas');
+        expect(drawn.map(t => t.id)).toEqual([5168, 27163, 28520]);
+        expect(drawn.every(t => t.hX !== 0 || t.hY !== 0)).toBe(true);
+        expect(near).toEqual({harvestables: [], mobs: [], chests: []});
+        draw.mockRestore();
+        contexts.mockRestore();
 
         vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 60 * 1000);
         cleanupStaleEntities();

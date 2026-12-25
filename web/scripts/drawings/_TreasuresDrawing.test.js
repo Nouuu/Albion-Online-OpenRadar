@@ -1,7 +1,25 @@
-// synthetic: canvas points around a 500 px radar, placed by the pure function that pins far treasures on its edge.
+// pcap-derived: treasures/zone-list with the node and the power core later seen under the same ids; synthetic: placeMarkers and what a title says so.
 
-import {describe, test, expect} from 'vitest';
-import {placeMarkers} from './TreasuresDrawing.js';
+import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
+import {createRecordingContext} from '../__fixtures__/recordingContext.js';
+import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
+
+const {registryDefault} = await vi.hoisted(() => import('../utils/SettingsRegistry.js'));
+const radar = vi.hoisted(() => ({settings: {}}));
+
+vi.mock('../utils/ImageCache.js', () => ({default: {GetPreloadedImage: src => ({src, width: 40, height: 40}), preloadImageAndAddToList: () => Promise.resolve()}}));
+
+vi.mock('../utils/SettingsSync.js', () => {
+    const read = key => radar.settings[key] ?? registryDefault(key);
+    return {default: {getBool: read, getNumber: read, getFloat: read, getJSON: read}};
+});
+
+const {placeMarkers, TreasuresDrawing} = await import('./TreasuresDrawing.js');
+const {TreasuresHandler} = await import('../handlers/TreasuresHandler.js');
+const {HarvestablesHandler} = await import('../handlers/HarvestablesHandler.js');
+const {MobsHandler} = await import('../handlers/MobsHandler.js');
+const {ChestsHandler} = await import('../handlers/ChestsHandler.js');
 
 const SIZE = 500;
 const MARGIN = 40;
@@ -54,5 +72,146 @@ describe('placeMarkers', () => {
         const markers = place([-750, 250], [300, 300], [1250, 250]);
         expect(markers.map(m => Math.round(m.x))).toEqual([40, 300, 460]);
         expect(place()).toEqual([]);
+    });
+});
+
+describe('TreasuresDrawing', () => {
+    const ALL = Object.fromEntries([0, 1, 2, 3, 4].map(e => [`e${e}`, Array(8).fill(true)]));
+    const RESOURCES = Object.fromEntries(['Static', 'Living'].flatMap(origin => ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(family => [`settingResources${origin}${family}`, ALL])));
+    const LISTS = {ore4: 0, rocks: 1, portals: 2, core: 8, solo: 9};
+    let lists;
+    let near;
+
+    beforeEach(async () => {
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        installRealDatabasesOnWindow();
+        vi.useFakeTimers({now: Date.parse('2026-12-04T18:00:00Z')});
+        radar.settings = {...RESOURCES};
+        lists = (await loadFixture('treasures', 'zone-list')).messages.map(m => normalizeParams(m.parameters));
+        near = {harvestables: new HarvestablesHandler(), mobs: new MobsHandler(), chests: new ChestsHandler()};
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    function draw(list, x, y) {
+        const handler = new TreasuresHandler();
+        handler.updateList(typeof list === 'string' ? lists[LISTS[list]] : list);
+        const drawing = new TreasuresDrawing();
+        drawing.interpolate(handler.treasureList, x, y, 1);
+        const ctx = createRecordingContext();
+        drawing.draw(ctx, handler.treasureList, {
+            harvestables: near.harvestables.harvestableList, mobs: near.mobs.mobsList, chests: near.chests.chestsList,
+        });
+        const images = ctx.calls.filter(c => c[0] === 'drawImage').map(([, {src}, left, top, width]) => ({name: src.match(/([^/]+)\.webp$/)[1], x: left + width / 2, y: top + width / 2, width}));
+        return {images, names: images.map(i => i.name), texts: ctx.calls.filter(c => c[0] === 'fillText').map(c => c[1]), calls: ctx.calls};
+    }
+
+    test('@verified 2026-12-25: far treasures are pinned on the edge with their icon and their distance in metres', () => {
+        const {names, texts, images} = draw('rocks', 0, -30);
+        expect(names).toEqual(['rock_5_1', 'rock_5_1', 'unknown']);
+        expect(texts).toEqual(['127m', '60m']);
+        for (const {x, y} of images.slice(0, 2)) expect(Math.max(Math.abs(x - 250), Math.abs(y - 250))).toBeCloseTo(218, 6);
+    });
+
+    test('@verified 2026-12-25: a treasure in view has its icon on its spot, without arrow nor distance', () => {
+        const {names, texts, calls, images} = draw('core', 190, 60);
+        expect(names[0]).toBe('fiber_7_0');
+        expect(images[0].x).toBeCloseTo(250 + (7 + 23) * Math.SQRT1_2 * 4, 6);
+        expect(images[0].y).toBeCloseTo(250 + (7 - 23) * Math.SQRT1_2 * 4, 6);
+        expect(texts).toHaveLength(2);
+        expect(calls.filter(c => c[0] === 'stroke')).toHaveLength(2);
+    });
+
+    test('@verified 2026-12-25: the arrow lies between the icon and the target, the distance on the other side when it points down', () => {
+        const list = positions => ({...lists[LISTS.solo], 2: [106], 3: [0], 4: [1], 5: positions, 6: [0]});
+        for (const [position, dy] of [[[-500, 500], -1], [[500, -500], 1], [[500, 500], 0]]) {
+            const {images: [icon], calls} = draw(list(position), 0, 0);
+            const tip = calls.find(c => c[0] === 'moveTo');
+            const text = calls.find(c => c[0] === 'fillText');
+            expect(Math.sign(Math.round(tip[2] - icon.y))).toBe(dy);
+            expect(Math.hypot(tip[1] - icon.x, tip[2] - icon.y)).toBeCloseTo(26, 6);
+            const down = tip[2] - icon.y > 13;
+            expect(text[3] > icon.y).toBe(!down);
+            for (const value of [tip[1], tip[2], text[3]]) {
+                expect(value).toBeGreaterThan(0);
+                expect(value).toBeLessThan(500);
+            }
+        }
+    });
+
+    test('@verified 2026-12-25: pcap-derived: the deposit and the power core of the list are not drawn again once near, even filtered out or emptied', async () => {
+        expect(draw('core', 190, 40).names).toEqual(['fiber_7_0', 'power_core_0', 'ore_6_0']);
+
+        const node = (await loadFixture('harvestables', 'treasure')).messages.map(m => normalizeParams(m.parameters)).find(p => p[0] === 17530);
+        near.harvestables.newHarvestableObject(node[0], node);
+        near.mobs.NewMobEvent(normalizeParams((await loadFixture('mobs', 'power-core')).messages[0].parameters));
+        expect(draw('core', 190, 40).names).toEqual(['ore_6_0']);
+    });
+
+    test('@verified 2026-12-25: synthetic: a chest near the player hides the listed one by id or by standing on its spot', () => {
+        expect(draw('solo', -339, -21).names).toContain('unknown');
+        near.chests.addChest(555, -339, -21, 'X', 1);
+        expect(draw('solo', -339, -21).names).not.toContain('unknown');
+        near.chests.chestsList[0].posX = -330;
+        expect(draw('solo', -339, -21).names).toContain('unknown');
+        near.chests.chestsList[0].id = 18169;
+        expect(draw('solo', -339, -21).names).not.toContain('unknown');
+    });
+
+    test('@verified 2026-12-25: deposits follow the static checkboxes by family, tier and enchant, animals the living ones', () => {
+        const only = (key, e, t) => { radar.settings = {...Object.fromEntries(Object.keys(RESOURCES).map(k => [k, {}])), [key]: {[`e${e}`]: Array.from({length: 8}, (_, i) => i === t - 1)}, settingChestsGreen: false, settingChestsBlue: false, settingChestsPurple: false, settingChestsYellow: false}; };
+        only('settingResourcesStaticRock', 1, 5);
+        expect(draw('rocks', 0, 0).names).toEqual(['rock_5_1', 'rock_5_1']);
+        only('settingResourcesStaticRock', 0, 5);
+        expect(draw('rocks', 0, 0).names).toEqual([]);
+        only('settingResourcesLivingRock', 1, 5);
+        expect(draw('rocks', 0, 0).names).toEqual([]);
+        only('settingResourcesStaticOre', 4, 8);
+        expect(draw('ore4', 0, 0).names).toEqual(['ore_8_4']);
+
+        const animal = {...lists[LISTS.ore4], 2: [130, 130], 3: [0, 2]};
+        only('settingResourcesLivingHide', 2, 6);
+        expect(draw(animal, 0, 0).names).toEqual(['hide_6_2']);
+        only('settingResourcesStaticHide', 2, 6);
+        expect(draw(animal, 0, 0).names).toEqual([]);
+    });
+
+    test('@verified 2026-12-25: a chest shows while one rarity is ticked, an objective while Zone objectives is', () => {
+        const rarities = {settingChestsGreen: false, settingChestsBlue: false, settingChestsPurple: false, settingChestsYellow: false};
+        const all = ['smuggler_crates', 'unknown', 'dragon_portal_small', 'dragon_portal_big'];
+        expect(draw('portals', 0, 0).names).toEqual(all);
+        radar.settings = {...rarities};
+        expect(draw('portals', 0, 0).names).toEqual(all.filter(n => n !== 'unknown'));
+        radar.settings = {...rarities, settingChestsYellow: true, settingChestsZoneObjectives: false};
+        expect(draw('portals', 0, 0).names).toEqual(['unknown']);
+    });
+
+    test('@verified 2026-12-25: a dragon portal disappears when it closes, five minutes before the game drops it from the list', () => {
+        vi.setSystemTime(Date.parse('2026-12-04T18:10:01Z'));
+        expect(draw('portals', 0, 0).names).toContain('dragon_portal_small');
+        vi.setSystemTime(Date.parse('2026-12-04T18:10:03Z'));
+        expect(draw('portals', 0, 0).names).toEqual(['smuggler_crates', 'unknown', 'dragon_portal_big']);
+    });
+
+    test('@verified 2026-12-25: a radar twice as large draws the edge markers twice as large and twice as far', () => {
+        const at = size => { radar.settings = {...RESOURCES, settingRadarSize: size}; return draw('portals', 0, 0); };
+        const [small, large] = [at(500), at(1000)];
+        large.images.forEach(({x, y, width}, i) => {
+            expect(x).toBeCloseTo(small.images[i].x * 2, 6);
+            expect(y).toBeCloseTo(small.images[i].y * 2, 6);
+            expect(width).toBeCloseTo(small.images[i].width * 2, 6);
+        });
+    });
+
+    test('@verified 2026-12-25: the icon size applies to them, and they stay inside the radar at every setting', () => {
+        const width = icon => { radar.settings = {...RESOURCES, settingRadarIconSize: icon}; return draw('portals', 0, 0).images[0].width; };
+        expect([width(0.5), width(1), width(2)]).toEqual([11, 22, 44]);
+        for (const settingRadarZoom of [0.1, 0.5, 1, 3]) for (const settingRadarIconSize of [0.5, 1, 2]) {
+            radar.settings = {...RESOURCES, settingRadarZoom, settingRadarIconSize};
+            for (const {x, y, width: w} of draw('portals', 0, 0).images) {
+                expect(Math.min(x, y) - w / 2).toBeGreaterThan(0);
+                expect(Math.max(x, y) + w / 2).toBeLessThan(500);
+            }
+        }
     });
 });

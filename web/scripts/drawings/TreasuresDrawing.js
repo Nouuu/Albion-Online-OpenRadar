@@ -1,3 +1,8 @@
+import {DrawingUtils, ICON_SIZES} from '../utils/DrawingUtils.js';
+import settingsSync from '../utils/SettingsSync.js';
+import {shouldRenderLivingResource, shouldRenderStaticResource} from '../utils/LivingResourceFilter.js';
+import {chestImage} from './ChestsDrawing.js';
+
 export function placeMarkers(points, size, margin, spacing) {
     const center = size / 2;
     const half = center - margin;
@@ -32,4 +37,76 @@ export function placeMarkers(points, size, margin, spacing) {
         marker.angle = Math.atan2(target.y - marker.y, target.x - marker.x);
     }
     return markers;
+}
+
+function isNear(treasure, {harvestables, mobs, chests}) {
+    const same = entity => entity.id === treasure.id;
+    return harvestables.some(same) || mobs.some(same) || chests.some(chest => same(chest)
+        || (treasure.c && Math.hypot(chest.posX - treasure.posX, chest.posY - treasure.posY) < 1));
+}
+
+function iconOf({h, t, a, c, i, enchant, closesAt}) {
+    if (h) {
+        const shouldRender = a ? shouldRenderLivingResource : shouldRenderStaticResource;
+        if (!shouldRender({name: h, tier: t, enchantmentLevel: enchant}, key => settingsSync.getJSON(key))) return null;
+        return {image: `${h.toLowerCase()}_${t}_${enchant}`, size: ICON_SIZES.padded};
+    }
+    if (c) return {image: chestImage({rarity: -1}), size: ICON_SIZES.padded};
+    if (closesAt <= Date.now() || !settingsSync.getBool('settingChestsZoneObjectives')) return null;
+    return {image: i, size: ICON_SIZES.standard};
+}
+
+export class TreasuresDrawing extends DrawingUtils {
+    interpolate(treasures, lpX, lpY, t) {
+        for (const treasure of treasures) this.interpolateEntity(treasure, lpX, lpY, t);
+    }
+
+    draw(ctx, treasures, near) {
+        const shown = treasures.filter(treasure => !isNear(treasure, near))
+            .map(treasure => ({treasure, ...iconOf(treasure)}))
+            .filter(({image}) => image);
+        const spots = placeMarkers(shown.map(({treasure}) => this.transformPoint(treasure.hX, treasure.hY)), this.getCanvasSize(),
+            this.getMarkerSize(20) + this.getScaledSize(12), this.getMarkerSize(24) + this.getScaledSize(14));
+
+        shown.forEach(({treasure, image, size}, i) => {
+            const {x, y, angle, inside} = spots[i];
+            if (treasure.h) this.drawHalo(ctx, x, y, size);
+            this.DrawCustomImage(ctx, x, y, image, 'Resources', size);
+            if (inside) return;
+            this.drawArrow(ctx, x, y, angle);
+            this.drawDistance(ctx, x, y, angle, treasure);
+        });
+    }
+
+    drawArrow(ctx, x, y, angle) {
+        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+        const at = (forward, side) => [
+            x + this.getMarkerSize(forward * cos - side * sin), y + this.getMarkerSize(forward * sin + side * cos),
+        ];
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(...at(26, 0));
+        ctx.lineTo(...at(17, 5));
+        ctx.lineTo(...at(19, 0));
+        ctx.lineTo(...at(17, -5));
+        ctx.closePath();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    drawDistance(ctx, x, y, angle, {hX, hY}) {
+        const offset = this.getMarkerSize(ICON_SIZES.standard / 2);
+        const baseline = Math.sin(angle) > 0.5 ? y - offset - this.getScaledSize(4) : y + offset + this.getScaledSize(11);
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 3;
+        this.drawText(x, baseline, `${this.convertGameUnitsToMeters(Math.hypot(hX, hY))}m`, ctx);
+        ctx.restore();
+    }
 }
