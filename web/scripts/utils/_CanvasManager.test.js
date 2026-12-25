@@ -8,8 +8,8 @@ beforeEach(() => {
 });
 
 describe('CanvasManager.setupOurPlayerCanvas', () => {
-    test('@verified 2026-04-25: blue dot uses canvas.width/2 not setting', () => {
-        const op = {width: 343, height: 343};
+    test.each([[343, 3.5], [500, 5], [1000, 10]])('@verified 2026-12-25: on a %i px radar the blue dot sits at the centre with a radius of %d', (size, radius) => {
+        const op = {width: size, height: size};
         const ctx = {
             clearRect: vi.fn(),
             beginPath: vi.fn(),
@@ -24,8 +24,7 @@ describe('CanvasManager.setupOurPlayerCanvas', () => {
 
         mgr.setupOurPlayerCanvas();
 
-        expect(ctx.arc).toHaveBeenCalledWith(171.5, 171.5, 5, 0, 2 * Math.PI);
-        expect(ctx.arc).not.toHaveBeenCalledWith(250, 250, 5, 0, 2 * Math.PI);
+        expect(ctx.arc).toHaveBeenCalledWith(size / 2, size / 2, radius, 0, 2 * Math.PI);
     });
 });
 

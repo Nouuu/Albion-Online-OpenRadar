@@ -20,8 +20,7 @@ export class MapDrawing extends DrawingUtils
         if (curr_map.id < 0)
             return;
 
-        const zoom = this.getZoomLevel();
-        const scaleFactor = 4 * zoom;
+        const scaleFactor = this.getPixelsPerUnit();
         const id = curr_map.id.toString();
         const extent = zonesDatabase.getMapAssetExtent(id);
         const center = zonesDatabase.getMapAssetCenter(id);

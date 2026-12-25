@@ -270,6 +270,7 @@ describe('cluster stacks total from the game data yields', () => {
         drawingUtils.transformPoint = (x, y) => ({x, y});
         drawingUtils.getZoomLevel = () => 1;
         drawingUtils.getCanvasScale = () => 1;
+        drawingUtils.getIconSizeMultiplier = () => 1;
         const renderer = new RadarRenderer({
             handlers: {harvestablesHandler: handler, mobsHandler: {mobsList: []}},
             drawings: {},

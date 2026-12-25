@@ -166,10 +166,8 @@ export class MobsDrawing extends DrawingUtils
             }
 
             // 📊 Display enemy information below the mob (offsets scaled with zoom)
-            const offset36 = this.getMarkerSize(36);
-            const offset26 = this.getMarkerSize(26);
             const offset12 = this.getScaledSize(12);
-            let currentYOffset = drawHealthBar ? offset36 : offset26; // Start position based on health bar presence
+            let currentYOffset = this.getMarkerSize(16) + this.getScaledSize(drawHealthBar ? 20 : 10);
 
             // Scale font sizes for mob info display
             const fontSize10 = `${this.getScaledFontSize(10, 7)}px`;

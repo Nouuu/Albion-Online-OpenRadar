@@ -217,13 +217,11 @@ describe('RadarRenderer HUD gates and zone guard', () => {
 
 describe('RadarRenderer and DrawingUtils single zoom source', () => {
     let renderer;
-    let ctx;
 
     beforeEach(() => {
         vi.clearAllMocks();
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
         renderer = new RadarRenderer({handlers: {}, drawings: {}, drawingUtils: new DrawingUtils()});
-        ctx = createRecordingContext(makeCanvas(500));
     });
 
     // @verified 2026-09-24: getZoomLevel is the single zoom source, no innerWidth override.
@@ -234,19 +232,44 @@ describe('RadarRenderer and DrawingUtils single zoom source', () => {
         expect(renderer.drawingUtils.getZoomLevel()).toBe(2);
     });
 
-    // @verified 2026-09-24: the 10 m ring radius scales with the single zoom source and the 20 m ring
-    // is dropped once it no longer fits inside the canvas, independent of innerWidth.
-    test('10 m ring radius scales with zoom and drops the 20 m ring', () => {
+    function ringsAt(size, zoom) {
+        mockSettings({float: {settingRadarZoom: zoom}, number: {settingRadarSize: size}});
+        const canvas = createRecordingContext(makeCanvas(size));
+        renderer.renderDistanceRings(canvas);
+        const labels = canvas.calls.filter(c => c[0] === 'fillText').map(c => c[1]);
+        return Object.fromEntries(canvas.calls.filter(c => c[0] === 'arc').map((c, i) => [labels[i], c[3]]));
+    }
+
+    test.each([[400, 1], [500, 1], [500, 0.5], [1000, 1], [1000, 0.5]])('@verified 2026-12-25: radar %i px, zoom %d: an entity 10 m away sits on the 10 m ring', (size, zoom) => {
+        const rings = ringsAt(size, zoom);
+        const units = renderer.drawingUtils.metersToGameUnits(10);
+        const point = renderer.drawingUtils.transformPoint(units, 0);
+
+        expect(renderer.drawingUtils.convertGameUnitsToMeters(units)).toBe(10);
+        expect(rings['10m']).toBeCloseTo(Math.hypot(point.x - size / 2, point.y - size / 2), 6);
+        expect(rings['5m']).toBeCloseTo(rings['10m'] / 2, 6);
+    });
+
+    test('@verified 2026-12-25: a ring that does not fit in the radar is not drawn, whatever the window width', () => {
         window.innerWidth = 390;
-        mockSettings({float: {settingRadarZoom: 2}});
+        expect(Object.keys(ringsAt(500, 1))).toEqual(['5m', '10m']);
+        expect(Object.keys(ringsAt(500, 2))).toEqual(['5m']);
+        expect(Object.keys(ringsAt(500, 0.5))).toEqual(['5m', '10m', '20m']);
+    });
 
-        renderer.renderDistanceRings(ctx);
-
-        const arcs = ctx.calls.filter(c => c[0] === 'arc');
-        expect(arcs).toHaveLength(1);
-        expect(arcs[0][3]).toBeCloseTo(166.67, 2);
-        expect(ctx.calls.some(c => c[0] === 'fillText' && c[1] === '10m')).toBe(true);
-        expect(ctx.calls.some(c => c[0] === 'fillText' && c[1] === '20m')).toBe(false);
+    test('@verified 2026-12-25: a radar twice as large draws the zone box and the counters twice as large', () => {
+        renderer.setMap({id: '3305'});
+        const boxes = size => {
+            const canvas = createRecordingContext(makeCanvas(size));
+            canvas.measureText = text => ({width: text.length * parseFloat(canvas.font.match(/([\d.]+)px/)[1]) * 0.6});
+            renderer.contexts = {uiCanvas: canvas};
+            mockSettings({number: {settingRadarSize: size}});
+            renderer.renderUI();
+            return canvas.calls.filter(c => c[0] === 'fillRect').map(c => c.slice(1));
+        };
+        const reference = boxes(500);
+        expect(reference).toHaveLength(2);
+        boxes(1000).forEach((box, i) => box.forEach((value, j) => expect(Math.abs(value - reference[i][j] * 2), `box ${i}.${j}`).toBeLessThanOrEqual(2)));
     });
 
     // @verified 2026-09-24: pcap-derived. harvestables/batch-spawn.json fed through the real handler; doubling

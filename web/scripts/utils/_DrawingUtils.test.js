@@ -81,12 +81,11 @@ describe('DrawingUtils marker scaling helpers', () => {
         expect(utils.getMarkerSize(7)).toBe(7);
     });
 
-    // @verified 2026-05-01: getScaledSize unchanged, does not include the icon multiplier (overlay sizing).
-    test('getScaledSize does not apply iconSize multiplier (overlays unaffected)', () => {
+    test('@verified 2026-12-25: getScaledSize follows the icon size too, so labels grow with their icon', () => {
         settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 2.0 : null);
         utils.getZoomLevel = vi.fn(() => 1.5);
         utils.getCanvasScale = vi.fn(() => 0.8);
-        expect(utils.getScaledSize(40)).toBeCloseTo(40 * 1.5 * 0.8);
+        expect(utils.getScaledSize(40)).toBeCloseTo(40 * 2 * 1.5 * 0.8);
     });
 });
 

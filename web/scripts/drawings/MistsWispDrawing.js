@@ -13,7 +13,7 @@ export class MistsWispDrawing extends DrawingUtils {
 
         const showId = settingsSync.getBool('settingDebugMistsWispIds');
         const fontSize = `${this.getScaledFontSize(10, 7)}px`;
-        const yOffset = this.getMarkerSize(26);
+        const yOffset = this.getMarkerSize(16) + this.getScaledSize(10);
 
         for (const m of mists) {
             if (m.enchant === undefined || m.enchant === null || !settingsSync.getBool('settingMistsEnchant' + m.enchant)) continue;

@@ -347,9 +347,9 @@ export class RadarRenderer {
     renderDistanceRings(ctx) {
         const canvasSize = ctx.canvas.width;
         const center = canvasSize / 2;
-        const distances = [10, 20];
-        const zoomLevel = this.drawingUtils.getZoomLevel();
-        const pixelsPerMeter = (canvasSize / 60) * zoomLevel;
+        const distances = [5, 10, 20];
+        const labelScale = Math.max(1, canvasSize / 500);
+        const origin = this.drawingUtils.transformPoint(0, 0);
 
         ctx.save();
         ctx.setLineDash([4, 6]);
@@ -357,7 +357,8 @@ export class RadarRenderer {
         ctx.lineWidth = 1;
 
         distances.forEach(dist => {
-            const radius = dist * pixelsPerMeter;
+            const edge = this.drawingUtils.transformPoint(this.drawingUtils.metersToGameUnits(dist), 0);
+            const radius = Math.hypot(edge.x - origin.x, edge.y - origin.y);
             if (radius > center - 5) return;
 
             ctx.beginPath();
@@ -365,11 +366,11 @@ export class RadarRenderer {
             ctx.stroke();
 
             ctx.setLineDash([]);
-            ctx.font = '9px monospace';
+            ctx.font = `${9 * labelScale}px monospace`;
             ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`${dist}m`, center + radius + 4, center);
+            ctx.fillText(`${dist}m`, center + radius + 4 * labelScale, center);
             ctx.setLineDash([4, 6]);
         });
 
@@ -392,23 +393,24 @@ export class RadarRenderer {
         };
         const style = pvpStyles[pvpType] || pvpStyles.safe;
 
-        const scale = Math.min(1, ctx.canvas.width / 500);
+        const scale = ctx.canvas.width / 500;
+        const gap = Math.max(1, scale);
         const fontPx = Math.max(8, Math.round(11 * scale));
-        const boxH = Math.round(22 * scale) + 4;
+        const boxH = Math.round(22 * scale + 4 * gap);
         const zoneText = `${zoneName}${tier ? ` (${tier})` : ''} ${style.icon}`;
         ctx.font = `bold ${fontPx}px monospace`;
         const textWidth = ctx.measureText(zoneText).width;
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-        ctx.fillRect(10, 10, textWidth + 16, boxH);
+        ctx.fillRect(10 * gap, 10 * gap, textWidth + 16 * gap, boxH);
         ctx.strokeStyle = style.color;
         ctx.lineWidth = 1;
-        ctx.strokeRect(10, 10, textWidth + 16, boxH);
+        ctx.strokeRect(10 * gap, 10 * gap, textWidth + 16 * gap, boxH);
 
         ctx.fillStyle = style.color;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(zoneText, 18, 16);
+        ctx.fillText(zoneText, 18 * gap, 16 * gap);
     }
 
     /**
@@ -427,7 +429,8 @@ export class RadarRenderer {
         stats.push({ emoji: '👾', count: mobCount, label: 'mobs', color: '#ff6b6b' });
 
         const canvasSize = ctx.canvas.width;
-        const scale = Math.min(1, canvasSize / 500);
+        const scale = canvasSize / 500;
+        const gap = Math.max(1, scale);
         const fontPx = Math.max(8, Math.round(11 * scale));
         const lineHeight = Math.max(11, Math.round(14 * scale));
         const padX = Math.max(4, Math.round(8 * scale));
@@ -438,8 +441,8 @@ export class RadarRenderer {
         const maxTextWidth = labels.reduce((m, t) => Math.max(m, ctx.measureText(t).width), 0);
         const boxWidth = Math.ceil(maxTextWidth) + padX * 2;
         const boxHeight = padY + stats.length * lineHeight + padY;
-        const boxX = canvasSize - boxWidth - 10;
-        const boxY = 10;
+        const boxX = canvasSize - boxWidth - 10 * gap;
+        const boxY = 10 * gap;
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
         ctx.fillRect(boxX, boxY, boxWidth, boxHeight);

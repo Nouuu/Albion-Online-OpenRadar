@@ -8,6 +8,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
     default: {
         getBool: vi.fn(() => true),
         getFloat: vi.fn(key => registryDefault(key)),
+        getNumber: vi.fn(key => registryDefault(key)),
     },
 }));
 

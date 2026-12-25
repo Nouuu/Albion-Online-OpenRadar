@@ -7,6 +7,7 @@ const BASE_ZOOM = 4;
 
 export const ICON_SIZES = {standard: 22, padded: 26, boss: 28};
 export const ENEMY_DOT_RADIUS = 5;
+const MIN_MARKER_SCALE = 0.7;
 
 export class DrawingUtils {
     constructor() {
@@ -23,9 +24,11 @@ export class DrawingUtils {
         return settingsSync.getFloat('settingRadarIconSize');
     }
     getCanvasScale() { return this.getCanvasSize() / 500; }
-    getScaledSize(baseSize) { return baseSize * this.getZoomLevel() * this.getCanvasScale(); }
-    getMarkerSize(baseSize) { return this.getScaledSize(baseSize) * this.getIconSizeMultiplier(); }
-    getScaledFontSize(baseFontSize, minFontSize = 7) { return Math.max(minFontSize, baseFontSize * this.getZoomLevel() * this.getCanvasScale()); }
+    getMarkerScale() { return Math.max(MIN_MARKER_SCALE, this.getZoomLevel() * this.getCanvasScale()) * this.getIconSizeMultiplier(); }
+    getMarkerSize(baseSize) { return baseSize * this.getMarkerScale(); }
+    getScaledSize(baseSize) { return baseSize * Math.max(MIN_MARKER_SCALE, this.getMarkerScale()); }
+    getScaledFontSize(baseFontSize, minFontSize = 7) { return Math.max(minFontSize, this.getScaledSize(baseFontSize)); }
+    getPixelsPerUnit() { return BASE_ZOOM * this.getZoomLevel() * this.getCanvasScale(); }
     getCanvasSize() {
         if (typeof document !== 'undefined') {
             const c = document.getElementById('drawCanvas');
@@ -165,9 +168,9 @@ export class DrawingUtils {
         const angle = -0.785398;
         let newX = x * angle - y * angle;
         let newY = x * angle + y * angle;
-        const zoom = BASE_ZOOM * this.getZoomLevel();
-        newX *= zoom;
-        newY *= zoom;
+        const scale = this.getPixelsPerUnit();
+        newX *= scale;
+        newY *= scale;
         const center = this.getCanvasCenter();
         newX += center;
         newY += center;
