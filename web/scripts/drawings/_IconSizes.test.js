@@ -54,6 +54,7 @@ const STANDARD = {
     'resource nodes': ctx => new HarvestablesDrawing().invalidate(ctx, nodes([14, 7, 0], [27, 8, 4], [7, 5, 1], [0, 6, 0], [19, 7, 0])),
     'living resources': ctx => new MobsDrawing().invalidate(ctx, mobs('T7_MOB_HIDE_STEPPE_RHINO')),
     'breakable chests': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_SWAMP_CHEST', 'T8_MOB_UNDEAD_CHEST_VETERAN')),
+    'power cores': ctx => new MobsDrawing().invalidate(ctx, mobs(...[0, 1, 2, 3].map(r => `MOB_UNIQUE_POWERCRYSTAL_HIDEOUT_R${r}`), 'MOB_UNIQUE_POWERCRYSTAL_WISP_BLACK_R2')),
     'loot chests': ctx => new ChestsDrawing().invalidate(ctx, [-1, 0, 1, 2, 3].map(rarity => ({...at, rarity}))),
     'dungeons': ctx => new DungeonsDrawing().draw(ctx, ['dungeon_0', 'group_4', 'corrupt', 'hellgate', 'lair_solo', 'lair_group'].map(drawName => ({...at, drawName, settingKeys: []}))),
     'Mists portals': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, enchant: 0, type: 0}, {...at, enchant: 4, type: 1}]),
@@ -89,8 +90,8 @@ describe('icon sizes on the map', () => {
     });
 
     test('@verified 2026-12-25: Mists and world bosses stand out at 28 px', async () => {
-        new MobsDrawing().invalidate({}, mobs('T8_MOB_MISTS_GRIFFIN', 'T8_MOB_ARCANE_CRYSTALCOBRA_VETERAN_BOSS'));
-        expect(drawn).toHaveLength(2);
+        new MobsDrawing().invalidate({}, mobs('T8_MOB_MISTS_GRIFFIN', 'T8_MOB_ARCANE_CRYSTALCOBRA_VETERAN_BOSS', 'T8_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS'));
+        expect(drawn).toHaveLength(3);
         for (const [name, box] of drawn) expect(Math.round(await visibleSize(name, box)), name).toBe(28);
     });
 

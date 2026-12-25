@@ -702,7 +702,7 @@ describe('MobsDrawing world bosses', () => {
     });
 });
 
-describe('MobsDrawing breakable chests', () => {
+describe('MobsDrawing treasures', () => {
     let drawing;
     let ctx;
     let mobsHandler;
@@ -770,6 +770,33 @@ describe('MobsDrawing breakable chests', () => {
         expect(draw()).toEqual([['UNDEADCHEST1', 'Resources', 22]]);
 
         off = new Set(['settingChestsHiddenTreasures']);
+        drawing.DrawCustomImage.mockClear();
+        expect(draw()).toEqual([]);
+        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-25: pcap-derived: a power core draws its map icon without a health bar, and only Zone objectives hides it', async () => {
+        const fx = await loadFixture('mobs', 'power-core');
+        mobsHandler.NewMobEvent(normalizeParams(fx.messages[0].parameters));
+        on.add('settingEnemiesShowHealthBars');
+        off.add('settingEnemiesNormal').add('settingChestsHiddenTreasures');
+        expect(draw()).toEqual([['power_core_0', 'Resources', 22]]);
+        expect(drawing.drawHealthBar).not.toHaveBeenCalled();
+
+        off = new Set(['settingChestsZoneObjectives']);
+        on.add('settingEnemiesNormal');
+        drawing.DrawCustomImage.mockClear();
+        expect(draw()).toEqual([]);
+        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-25: synthetic: the open world Fire Dragon draws its portrait at boss size, and only Zone objectives hides it', () => {
+        mobsHandler.NewMobEvent(newMobParams('T7_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS'));
+        off.add('settingEnemiesMiniBoss');
+        expect(draw()).toEqual([['DRAGONFIRE1', 'Resources', 28]]);
+
+        off = new Set(['settingChestsZoneObjectives']);
+        on.add('settingEnemiesMiniBoss');
         drawing.DrawCustomImage.mockClear();
         expect(draw()).toEqual([]);
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
@@ -871,10 +898,11 @@ describe('mob portraits', () => {
     const portraits = [
         ...['T8_MOB_MISTS_FAIRYDRAGON', 'T8_MOB_MISTS_GRIFFIN', 'T8_MOB_MISTS_SPIDER'].map(name => findMistBoss(name).icon),
         ...new Set(rows.filter(m => m.wb || m.c === 'chest').map(m => m.avatar)),
+        'DRAGONFIRE1',
     ];
 
-    test('@verified 2026-12-25: the list covers 3 Mists bosses, 12 world boss portraits and 13 chest portraits', () => {
-        expect(portraits).toHaveLength(28);
+    test('@verified 2026-12-25: the list covers 3 Mists bosses, 12 world boss portraits, 13 chest portraits and the Fire Dragon', () => {
+        expect(portraits).toHaveLength(29);
     });
 
     test.each(portraits)('@verified 2026-12-25: %s fills its image, no empty margin shrinks it on the radar', async (name) => {

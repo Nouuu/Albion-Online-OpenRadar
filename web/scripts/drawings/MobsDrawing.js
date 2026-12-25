@@ -98,11 +98,11 @@ export class MobsDrawing extends DrawingUtils
                 imageFolder = "Resources";
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
-            else if (mobOne.type == EnemyType.BreakableChest)
+            else if (mobOne.type == EnemyType.Treasure)
             {
-                if (!settingsSync.getBool("settingChestsHiddenTreasures")) continue;
+                if (!settingsSync.getBool(mobOne.treasure.setting)) continue;
 
-                imageName = mobOne.avatar;
+                imageName = mobOne.treasure.icon;
                 imageFolder = "Resources";
                 iconSize = ICON_SIZES.standard;
                 drawHealthBar = false;

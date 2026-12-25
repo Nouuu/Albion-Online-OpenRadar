@@ -83,6 +83,7 @@ describe('SettingsSync registry reads', () => {
     test('@verified 2026-12-25: a user who had Normal enemies off still gets Hidden treasures on', async () => {
         const s = await freshSync({settingEnemiesNormal: 'false'});
         expect(s.getBool('settingChestsHiddenTreasures')).toBe(true);
+        expect(s.getBool('settingChestsZoneObjectives')).toBe(true);
     });
 
     test('an unset key reads its registry default', async () => {

@@ -876,7 +876,7 @@ describe('MobsHandler', () => {
         });
     });
 
-    describe('breakable chests', () => {
+    describe('treasures', () => {
         const CAPTURED = {
             828: ['T4_MOB_ROAMING_HIGHLAND_CHEST', 'ROAMINGCHESTHIGHLAND1'],
             829: ['T4_MOB_ROAMING_SWAMP_CHEST', 'ROAMINGCHESTSWAMP1'],
@@ -890,9 +890,9 @@ describe('MobsHandler', () => {
             return handler.getMobList().find(m => m.id === id);
         }
 
-        test('@verified 2026-12-25: BreakableChest is enemy type 11 and logs under its own name', () => {
-            expect(EnemyType.BreakableChest).toBe(11);
-            expect(handler.getEnemyTypeName(EnemyType.BreakableChest)).toBe('BreakableChest');
+        test('@verified 2026-12-25: Treasure is enemy type 11 and logs under its own name', () => {
+            expect(EnemyType.Treasure).toBe(11);
+            expect(handler.getEnemyTypeName(EnemyType.Treasure)).toBe('Treasure');
         });
 
         test('@verified 2026-12-25: pcap-derived hidden-treasure: every Hidden Treasure is a breakable chest with the portrait of its biome', async () => {
@@ -902,8 +902,9 @@ describe('MobsHandler', () => {
             const mobs = handler.getMobList();
             expect(mobs.map(m => m.typeId).sort()).toEqual(Object.keys(CAPTURED).map(Number));
             for (const mob of mobs) {
-                expect([mob.name, mob.avatar]).toEqual(CAPTURED[mob.typeId]);
-                expect(mob.type).toBe(EnemyType.BreakableChest);
+                expect([mob.name, mob.treasure.icon]).toEqual(CAPTURED[mob.typeId]);
+                expect(mob.treasure.setting).toBe('settingChestsHiddenTreasures');
+                expect(mob.type).toBe(EnemyType.Treasure);
             }
         });
 
@@ -914,7 +915,40 @@ describe('MobsHandler', () => {
 
             const types = names.map((name, i) => [name, spawnNamed(name, 97000 + i).type]);
 
-            expect(types.filter(([, type]) => type !== EnemyType.BreakableChest)).toEqual([]);
+            expect(types.filter(([, type]) => type !== EnemyType.Treasure)).toEqual([]);
+        });
+
+        test('@verified 2026-12-25: pcap-derived power-core: a hideout power core is a treasure with its own map icon', async () => {
+            const fx = await loadFixture('mobs', 'power-core');
+            handler.NewMobEvent(normalizeParams(fx.messages[0].parameters));
+
+            expect(handler.getMobList()).toEqual([expect.objectContaining({
+                name: 'MOB_UNIQUE_POWERCRYSTAL_HIDEOUT_R0', type: EnemyType.Treasure,
+                treasure: {icon: 'power_core_0', setting: 'settingChestsZoneObjectives'},
+            })]);
+        });
+
+        test('@verified 2026-12-25: synthetic: the 16 hideout and wisp power cores are treasures, the 20 territory crystals stay enemies', () => {
+            const names = readJSON('mobs.min.json').map(m => m.u).filter(name => name.includes('_POWERCRYSTAL_'));
+            const icons = names.map((name, i) => [name, spawnNamed(name, 97000 + i)]).map(([name, mob]) =>
+                [name, mob.type === EnemyType.Enemy ? 'enemy' : mob.treasure.icon]);
+
+            const expected = name => {
+                if (name.includes('_TERRITORY_')) return 'enemy';
+                return name.includes('_WISP_') ? 'power_core_wisp' : `power_core_${name.at(-1)}`;
+            };
+            expect(icons).toEqual(names.map(name => [name, expected(name)]));
+            expect(icons.filter(([, icon]) => icon !== 'enemy')).toHaveLength(16);
+        });
+
+        test('@verified 2026-12-25: synthetic: the three open world Fire Dragons are world bosses under Zone objectives, the dungeon ones keep their type', () => {
+            for (const tier of [6, 7, 8]) {
+                expect(spawnNamed(`T${tier}_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS`, tier)).toMatchObject({
+                    type: EnemyType.WorldBoss, worldBoss: {icon: 'DRAGONFIRE1', setting: 'settingChestsZoneObjectives'},
+                });
+                expect(spawnNamed(`T${tier}_MOB_RD_DRAGON_FIRE_ELITE_BOSS`, 10 + tier).type).toBe(EnemyType.MiniBoss);
+                expect(spawnNamed(`T${tier}_MOB_TREASURE_DRAGON_FIRE_MANAGER_ELITE_SUMMON`, 20 + tier).type).toBe(EnemyType.MiniBoss);
+            }
         });
 
         test('@verified 2026-12-25: pcap-derived spawn, synthetic health: an opened chest leaves the list', async () => {

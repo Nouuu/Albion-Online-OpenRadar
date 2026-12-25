@@ -13,7 +13,7 @@ export const EnemyType =
         MistBoss: 8,
         Events: 9,
         WorldBoss: 10,
-        BreakableChest: 11,
+        Treasure: 11,
     };
 
 const MIST_PORTAL_NAME_PREFIX = 'MISTS_';
@@ -35,9 +35,16 @@ const WORLD_BOSS_SETTINGS = {
     undead: 'settingEnemiesWorldBossUndead',
 };
 
-function findWorldBoss(family, avatar) {
-    const setting = WORLD_BOSS_SETTINGS[family];
+function findWorldBoss({worldBossFamily, uniqueName, avatar}) {
+    const setting = uniqueName.endsWith('_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS')
+        ? 'settingChestsZoneObjectives' : WORLD_BOSS_SETTINGS[worldBossFamily];
     return setting ? {icon: avatar, setting} : null;
+}
+
+function findTreasure({category, uniqueName, avatar}) {
+    if (category === 'chest') return {icon: avatar, setting: 'settingChestsHiddenTreasures'};
+    const [, kind, rarity] = uniqueName.match(/_POWERCRYSTAL_(HIDEOUT|WISP)\w*_R(\d)$/) ?? [];
+    return kind ? {icon: `power_core_${kind === 'WISP' ? 'wisp' : rarity}`, setting: 'settingChestsZoneObjectives'} : null;
 }
 
 export function isMistPortalName(name) {
@@ -240,12 +247,13 @@ export class MobsHandler {
         } else if (dbInfo) {
             // Hostile mob from MobsDatabase
             mob.mistBoss = findMistBoss(dbInfo.uniqueName);
-            mob.worldBoss = mob.mistBoss ? null : findWorldBoss(dbInfo.worldBossFamily, dbInfo.avatar);
+            mob.worldBoss = mob.mistBoss ? null : findWorldBoss(dbInfo);
+            mob.treasure = findTreasure(dbInfo);
             if (mob.mistBoss) mob.type = EnemyType.MistBoss;
             else if (mob.worldBoss) mob.type = EnemyType.WorldBoss;
+            else if (mob.treasure) mob.type = EnemyType.Treasure;
             else mob.type = this._getEnemyTypeFromCategory(dbInfo.category, dbInfo.uniqueName);
             mob.name = dbInfo.uniqueName;
-            mob.avatar = dbInfo.avatar;
             mob.tier = dbInfo.tier || 0;   // Store tier for hostile mobs
             mob.category = dbInfo.category || null;  // Store category for badge display
             mob.namelocatag = dbInfo.namelocatag || null;  // Store localization tag for translated name
@@ -518,8 +526,6 @@ export class MobsHandler {
         const cat = (category || '').toLowerCase();
         const name = (uniqueName || '').toUpperCase();
 
-        if (cat === 'chest') return EnemyType.BreakableChest;
-
         // 🔍 Name-based heuristics (checked FIRST, before category)
         // These override category-based classification
 
@@ -622,7 +628,7 @@ export class MobsHandler {
             8: "MistBoss",
             9: "Events",
             10: "WorldBoss",
-            11: "BreakableChest"
+            11: "Treasure"
         };
         return names[type] || `Unknown(${type})`;
     }

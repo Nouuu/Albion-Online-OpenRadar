@@ -47,6 +47,7 @@ const LABELS = {
     settingDungeonsLairSolo: 'Solo lair',
     settingDungeonsLairGroup: 'Group lair',
     settingChestsHiddenTreasures: 'Hidden treasures',
+    settingChestsZoneObjectives: 'Zone objectives',
     settingUiChestsTreasuresOpen: 'Treasures',
     settingLogToServer: 'Save browser logs',
     settingDebugBackendLogs: 'Save backend logs',
@@ -81,6 +82,7 @@ const TOOLTIPS = {
     settingDungeonsLairSolo: 'Solo boss lair portals, opened from a Lair Map in a monster camp.',
     settingDungeonsLairGroup: 'Group boss lair portals, opened from a Lair Map in a monster camp.',
     settingChestsHiddenTreasures: 'Chests you break open: Hidden Treasures, camp and dungeon chests, urns and seasonal chests.',
+    settingChestsZoneObjectives: 'Smuggler crates, dragon portals, the Fire Dragon and power cores announced in the zone.',
     settingEnemiesEvent: NOT_DETECTED,
     settingEnemiesWorldBossCrystal: 'Crystal Spider, Crystal Cobra and Crystal Beetle.',
     settingEnemiesWorldBossKeeper: 'Earthmother, Seer and the event Keeper bosses.',
@@ -400,14 +402,14 @@ describe('enemies page', () => {
 describe('chests page', () => {
     const root = pages.find(page => page.name === 'chests').root;
 
-    test('@verified 2026-12-25: Treasures sits right after Chests, under a shovel icon, with one tile and its dot', () => {
+    test('@verified 2026-12-25: Treasures sits right after Chests, under a shovel icon, with two tiles and their dots', () => {
         const sectionOf = key => root.querySelector(`[data-setting="${key}"]`).closest('.collapse');
         const treasures = sectionOf('settingUiChestsTreasuresOpen');
 
         expect(sectionOf('settingUiChestsRaritiesOpen').nextElementSibling).toBe(treasures);
         expect(treasures.querySelector('.collapse-title > i[data-lucide]').dataset.lucide).toBe('shovel');
         const tiles = [...treasures.querySelectorAll('.collapse-content input[data-setting]')];
-        expect(tiles.map(el => el.dataset.setting)).toEqual(['settingChestsHiddenTreasures']);
+        expect(tiles.map(el => el.dataset.setting)).toEqual(['settingChestsHiddenTreasures', 'settingChestsZoneObjectives']);
         expect(tiles.filter(el => !el.parentElement.querySelector(':scope > span.rounded-full'))).toEqual([]);
     });
 });
@@ -567,7 +569,7 @@ describe('settings control tile contract', () => {
             'settingEnemiesAvalonianDrones', 'settingEnemiesEvent', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
             'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo', 'settingDungeonsSolo', 'settingDungeonsGroup',
             'settingDungeonsCorrupted', 'settingDungeonsHellgate', 'settingDungeonsLairSolo', 'settingDungeonsLairGroup',
-            'settingChestsHiddenTreasures',
+            'settingChestsHiddenTreasures', 'settingChestsZoneObjectives',
             ...[0, 1, 2, 3, 4].flatMap(level => [`settingMistsEnchant${level}`, `settingDungeonsEnchant${level}`]),
             ...SETTINGS.filter(entry => entry.key.startsWith('settingLogCategory')).map(entry => entry.key)],
     };
