@@ -273,19 +273,18 @@ describe('RadarRenderer and DrawingUtils single zoom source', () => {
         }
     });
 
-    test('@verified 2026-12-25: a radar twice as large draws the zone box and the counters twice as large', () => {
+    test('@verified 2026-12-25: a larger radar keeps the zone box and the counters at their size, in their corners', () => {
         renderer.setMap({id: '3305'});
         const boxes = size => {
             const canvas = createRecordingContext(makeCanvas(size));
             renderer.contexts = {uiCanvas: canvas};
             mockSettings({number: {settingRadarSize: size}});
             renderer.renderUI();
-            const [, scale] = canvas.calls.find(c => c[0] === 'scale');
-            return canvas.calls.filter(c => c[0] === 'fillRect').map(c => c.slice(1).map(value => value * scale));
+            expect(canvas.calls.filter(c => c[0] === 'scale')).toEqual([]);
+            return canvas.calls.filter(c => c[0] === 'fillRect').map(c => c.slice(1));
         };
-        const reference = boxes(500);
-        expect(reference).toHaveLength(2);
-        boxes(1000).forEach((box, i) => box.forEach((value, j) => expect(Math.abs(value - reference[i][j] * 2), `box ${i}.${j}`).toBeLessThanOrEqual(2)));
+        const [zone, stats] = boxes(500);
+        expect(boxes(1000)).toEqual([zone, [stats[0] + 500, ...stats.slice(1)]]);
     });
 
     // @verified 2026-09-24: pcap-derived. harvestables/batch-spawn.json fed through the real handler; doubling

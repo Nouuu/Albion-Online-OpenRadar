@@ -338,12 +338,8 @@ export class RadarRenderer {
         ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
         this.renderDistanceRings(ctx);
-        const hudScale = Math.max(1, ctx.canvas.width / 500);
-        ctx.save();
-        ctx.scale(hudScale, hudScale);
         if (settingsSync.getBool('settingRadarHudZoneInfo')) this.renderZoneInfo(ctx);
         if (settingsSync.getBool('settingRadarHudStats')) this.renderStatsBox(ctx);
-        ctx.restore();
         this.renderThreatBorder(ctx);
         this.renderFlashOverlay(ctx);
     }
@@ -448,8 +444,8 @@ export class RadarRenderer {
         stats.push({ emoji: '📦', count: resourceCount, label: 'resources', color: '#00d4ff' });
         stats.push({ emoji: '👾', count: mobCount, label: 'mobs', color: '#ff6b6b' });
 
-        const canvasSize = Math.min(500, ctx.canvas.width);
-        const scale = canvasSize / 500;
+        const canvasSize = ctx.canvas.width;
+        const scale = Math.min(1, canvasSize / 500);
         const fontPx = Math.max(8, Math.round(11 * scale));
         const lineHeight = Math.max(11, Math.round(14 * scale));
         const padX = Math.max(4, Math.round(8 * scale));
