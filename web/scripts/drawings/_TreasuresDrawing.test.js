@@ -164,6 +164,33 @@ describe('TreasuresDrawing', () => {
         expect(draw(list, 20, -100).names).toContain('unknown');
     });
 
+    test('@verified 2026-12-25: pcap-derived: a listed chest keeps what was seen up close once the player is far again, through the next lists', async () => {
+        const list = normalizeParams((await loadFixture('treasures', 'listed-chest')).messages[0].parameters);
+        const [spawn, , emptied] = (await loadFixture('chests', 'update')).messages.map(m => normalizeParams(m.parameters));
+        const handler = new TreasuresHandler();
+        const drawFrom = (x, y) => {
+            handler.updateList(list);
+            const drawing = new TreasuresDrawing();
+            drawing.interpolate(handler.treasureList, x, y, 1);
+            const ctx = createRecordingContext();
+            drawing.draw(ctx, handler.treasureList, {harvestables: [], mobs: [], chests: near.chests.chestsList});
+            return ctx.calls.filter(c => c[0] === 'drawImage').map(c => c[1].src.match(/([^/]+)\.webp$/)[1]);
+        };
+        expect(drawFrom(-155, 125)).toContain('unknown');
+
+        near.chests.addChestEvent(spawn);
+        drawFrom(20, -100);
+        near.chests.Clear();
+        expect(drawFrom(-155, 125)).toEqual(['rare', 'log_6_0']);
+        expect(drawFrom(-155, 125)).toEqual(['rare', 'log_6_0']);
+
+        near.chests.addChestEvent(spawn);
+        near.chests.updateChestEvent(emptied);
+        drawFrom(20, -100);
+        near.chests.Clear();
+        expect(drawFrom(-155, 125)).toEqual(['log_6_0']);
+    });
+
     test('@verified 2026-12-25: deposits follow the static checkboxes by family, tier and enchant, animals the living ones', () => {
         const only = (key, e, t) => { radar.settings = {...Object.fromEntries(Object.keys(RESOURCES).map(k => [k, {}])), [key]: {[`e${e}`]: Array.from({length: 8}, (_, i) => i === t - 1)}, settingChestsGreen: false, settingChestsBlue: false, settingChestsPurple: false, settingChestsYellow: false}; };
         only('settingResourcesStaticRock', 1, 5);

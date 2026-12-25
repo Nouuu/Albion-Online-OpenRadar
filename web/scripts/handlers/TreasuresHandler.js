@@ -18,9 +18,10 @@ export class TreasuresHandler {
             const [posX, posY] = [positions[i * 2], positions[i * 2 + 1]];
             if (!treasure || posX === undefined || posY === undefined) return [];
             const opensAt = starts[i] / 1e4 + YEAR_ONE_MS + treasure.l * 1000;
+            const guid = GUID_BYTES.map(k => k === '-' ? k : guids[i * 16 + k]?.toString(16).padStart(2, '0')).join('');
             return [{
                 ...treasure, id, posX, posY, hX: 0, hY: 0, enchant: enchants[i],
-                guid: GUID_BYTES.map(k => k === '-' ? k : guids[i * 16 + k]?.toString(16).padStart(2, '0')).join(''),
+                guid, chest: this.treasureList.find(known => known.guid === guid)?.chest,
                 opensAt, closesAt: opensAt + treasure.s * 1000,
             }];
         });

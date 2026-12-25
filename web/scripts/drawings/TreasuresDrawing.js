@@ -22,12 +22,11 @@ export function placeMarkers(points, size, margin, spacing) {
     return markers;
 }
 
-function isNear({id, guid}, {harvestables, mobs, chests}) {
-    return [harvestables, mobs].some(list => list.some(entity => entity.id === id))
-        || (guid !== undefined && chests.some(chest => chest.guid === guid));
+function isNear({id}, {harvestables, mobs}) {
+    return [harvestables, mobs].some(list => list.some(entity => entity.id === id));
 }
 
-function iconOf({area, h, t, a, c, i, enchant, closesAt}) {
+function iconOf({area, h, t, a, c, i, enchant, closesAt, chest}) {
     if (area) {
         return isStaticResourceTicked(area, key => settingsSync.getJSON(key)) ? {image: `area_${area.toLowerCase()}`, size: ICON_SIZES.standard} : null;
     }
@@ -37,7 +36,7 @@ function iconOf({area, h, t, a, c, i, enchant, closesAt}) {
         return {image: `${h.toLowerCase()}_${t}_${enchant}`, size: ICON_SIZES.padded};
     }
     if (c) {
-        const image = ChestsDrawing.prototype.chestImage({rarity: -1});
+        const image = ChestsDrawing.prototype.chestImage(chest ?? {rarity: -1});
         return image && {image, size: ICON_SIZES.padded};
     }
     const setting = i.startsWith('power_core') ? 'settingChestsPowerCores' : i === 'smuggler_crates' ? 'settingChestsCrates' : 'settingChestsDragons';
@@ -66,10 +65,12 @@ export class TreasuresDrawing extends DrawingUtils {
     draw(ctx, treasures, near) {
         const shown = [];
         for (const treasure of treasures) {
+            const chest = treasure.c && near.chests.find(({guid}) => guid === treasure.guid);
+            if (chest) treasure.chest = chest;
             const icon = iconOf(treasure);
             if (!icon) continue;
             const {x, y} = this.transformPoint(treasure.hX, treasure.hY);
-            if (isNear(treasure, near)) this.drawLabels(ctx, x, y, false, [countdownOf(treasure)]);
+            if (chest || isNear(treasure, near)) this.drawLabels(ctx, x, y, false, [countdownOf(treasure)]);
             else shown.push({treasure, ...icon, x, y});
         }
         const spots = placeMarkers(shown, this.getCanvasSize(),
