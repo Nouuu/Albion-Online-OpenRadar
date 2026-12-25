@@ -257,14 +257,20 @@ describe('RadarRenderer and DrawingUtils single zoom source', () => {
         expect(Object.keys(ringsAt(500, 3))).toEqual(['5m']);
     });
 
-    test.each([300, 500, 1000])('@verified 2026-12-25: radar %i px: every ring label is written inside the radar', (size) => {
-        mockSettings({float: {settingRadarZoom: 1}, number: {settingRadarSize: size}});
-        const canvas = createRecordingContext(makeCanvas(size));
-        const ends = [];
-        canvas.fillText = (text, x) => ends.push(canvas.textAlign === 'right' ? x : x + text.length * parseFloat(canvas.font) * 0.6);
-        renderer.renderDistanceRings(canvas);
-        expect(ends).toHaveLength(3);
-        expect(Math.max(...ends)).toBeLessThan(size);
+    test.each([300, 500, 1000])('@verified 2026-12-25: radar %i px, any zoom: ring labels stay inside the radar, off the player dot and apart from each other', (size) => {
+        for (const zoom of [0.1, 0.2, 0.3, 0.4, 0.5, 1, 2, 3]) {
+            mockSettings({float: {settingRadarZoom: zoom}, number: {settingRadarSize: size}});
+            const canvas = createRecordingContext(makeCanvas(size));
+            let free = size / 2 + size / 100;
+            canvas.fillText = (text, x) => {
+                const width = canvas.measureText(text).width;
+                const start = canvas.textAlign === 'right' ? x - width : x;
+                expect(start, `${text} at zoom ${zoom}`).toBeGreaterThanOrEqual(free);
+                free = start + width;
+            };
+            renderer.renderDistanceRings(canvas);
+            expect(free).toBeLessThan(size);
+        }
     });
 
     test('@verified 2026-12-25: a radar twice as large draws the zone box and the counters twice as large', () => {

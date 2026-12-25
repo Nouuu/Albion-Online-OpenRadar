@@ -361,7 +361,7 @@ export class RadarRenderer {
 
         distances.forEach(dist => {
             const radius = this.drawingUtils.metersToGameUnits(dist) * this.drawingUtils.getPixelsPerUnit();
-            if (radius > center - 5) return;
+            if (radius < 26 * labelScale || radius > center - 5) return;
 
             ctx.beginPath();
             ctx.arc(center, center, radius, 0, Math.PI * 2);
