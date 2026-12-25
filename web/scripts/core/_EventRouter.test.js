@@ -69,7 +69,8 @@ describe('EventRouter', () => {
             dungeonsHandler: {removeDungeon: vi.fn(), dungeonEvent: vi.fn()},
             fishingHandler: {removeFish: vi.fn(), newFishEvent: vi.fn(), fishingEnd: vi.fn()},
             wispCageHandler: {removeCage: vi.fn(), newCageEvent: vi.fn(), cageOpenedEvent: vi.fn()},
-            mistsDungeonHandler: {addPortal: vi.fn(), removePortal: vi.fn(), cleanupStaleEntities: vi.fn(), Clear: vi.fn()}
+            mistsDungeonHandler: {addPortal: vi.fn(), removePortal: vi.fn(), cleanupStaleEntities: vi.fn(), Clear: vi.fn()},
+            treasuresHandler: {updateList: vi.fn()}
         };
 
         map = {id: -1, hX: 0, hY: 0, isBZ: false};
@@ -1032,6 +1033,17 @@ describe('EventRouter', () => {
     // -------------------------------------------------------------------------
     // onEvent NewCagedObject (532) + CagedObjectStateUpdated (533)
     // -------------------------------------------------------------------------
+    describe('onEvent LocalTreasuresUpdate', () => {
+        test('@verified 2026-12-25: pcap-derived: the treasure list of the zone goes to treasuresHandler.updateList', async () => {
+            const p = normalizeParams((await loadFixture('treasures', 'zone-list')).messages[0].parameters);
+            expect(p[252]).toBe(284);
+
+            EventRouter.onEvent(p);
+
+            expect(handlers.treasuresHandler.updateList).toHaveBeenCalledWith(p);
+        });
+    });
+
     describe('onEvent WispCage', () => {
         // @verified 2026-10-24: pcap-derived from the 2026-10-24 capture, real P[252]=532.
         test('onEvent routes NewCagedObject (P[252]=532) to wispCageHandler.newCageEvent', async () => {

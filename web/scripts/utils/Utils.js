@@ -16,6 +16,7 @@ import {MobsHandler} from '../handlers/MobsHandler.js';
 import {ChestsHandler} from '../handlers/ChestsHandler.js';
 import {HarvestablesHandler} from '../handlers/HarvestablesHandler.js';
 import {MistsDungeonHandler} from '../handlers/MistsDungeonHandler.js';
+import {TreasuresHandler} from '../handlers/TreasuresHandler.js';
 import {MapH} from './Map.js';
 import {DungeonsHandler} from '../handlers/DungeonsHandler.js';
 import {DrawingUtils} from './DrawingUtils.js';
@@ -43,7 +44,7 @@ let buttonClickHandler = null;
 
 let handlers = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, fishing: null, mistsDungeon: null
+    dungeons: null, wispCage: null, fishing: null, mistsDungeon: null, treasures: null
 };
 
 let drawings = {
@@ -106,7 +107,8 @@ function initializeRadarRenderer() {
             dungeonsHandler: handlers.dungeons,
             wispCageHandler: handlers.wispCage,
             fishingHandler: handlers.fishing,
-            mistsDungeonHandler: handlers.mistsDungeon
+            mistsDungeonHandler: handlers.mistsDungeon,
+            treasuresHandler: handlers.treasures
         },
         drawings: {
             mapsDrawing: drawings.maps,
@@ -141,6 +143,7 @@ export function clearHandlers(preserveSession = false) {
     handlers.players.Clear();
     handlers.wispCage.Clear();
     handlers.mistsDungeon.Clear();
+    handlers.treasures.Clear();
 
     if (!preserveSession) {
         try {
@@ -177,6 +180,7 @@ export async function initRadar() {
         handlers.wispCage = new WispCageHandler();
         handlers.fishing = new FishingHandler();
         handlers.mistsDungeon = new MistsDungeonHandler();
+        handlers.treasures = new TreasuresHandler();
 
         drawings.maps = new MapDrawing();
         drawings.harvestables = new HarvestablesDrawing();
@@ -203,7 +207,8 @@ export async function initRadar() {
                 dungeonsHandler: handlers.dungeons,
                 fishingHandler: handlers.fishing,
                 wispCageHandler: handlers.wispCage,
-                mistsDungeonHandler: handlers.mistsDungeon
+                mistsDungeonHandler: handlers.mistsDungeon,
+                treasuresHandler: handlers.treasures
             },
             map,
             radarRenderer: null

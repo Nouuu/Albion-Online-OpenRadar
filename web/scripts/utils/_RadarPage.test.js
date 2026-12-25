@@ -15,6 +15,7 @@ import * as WebSocketManager from '../core/WebSocketManager.js';
 import {initRadarSettingsPanel} from './RadarSettingsPanel.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {loadRealTreasuresDatabase} from '../__fixtures__/realDatabases.js';
 
 vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
 vi.mock('../core/DatabaseLoader.js', () => ({load: vi.fn()}));
@@ -349,6 +350,36 @@ describe('zone entry', () => {
         expect(window.handlers.mobs.mobsList.map(m => m.id)).toEqual([mob['0']]);
         expect(window.handlers.harvestables.getHarvestableList().map(h => h.id)).toEqual([node['0']]);
         expect(window.handlers.players.playersList.map(p => p.id)).toEqual([player['0']]);
+    });
+});
+
+describe('zone treasure list', () => {
+    // pcap-derived: treasures/zone-list and router/join-finished; synthetic: the order of arrival.
+    test('@verified 2026-12-25: a list the server replays to a new page shows, a list after Join shows, the next Join empties it, and it has no age limit', async () => {
+        const [first, second] = (await loadFixture('treasures', 'zone-list')).messages.map(m => m.parameters);
+        const join = (await loadFixture('router', 'join-finished')).messages[0].parameters;
+        window.treasuresDatabase = loadRealTreasuresDatabase();
+        await page.init();
+        const receive = WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
+        const send = (code, parameters) => receive(JSON.stringify({type: 'batch', messages: [{code, dictionary: {parameters}}]}));
+        const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const ids = () => window.handlers.treasures.treasureList.map(t => t.id);
+
+        send('event', first);
+        await frame();
+        expect(ids()).toEqual([5568, 41892]);
+
+        send('response', {253: 0});
+        send('response', join);
+        expect(ids()).toEqual([]);
+        send('event', second);
+        await frame();
+        expect(ids()).toEqual([5168, 27163, 28520]);
+
+        vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 60 * 1000);
+        cleanupStaleEntities();
+        vi.mocked(Date.now).mockRestore();
+        expect(ids()).toHaveLength(3);
     });
 });
 
