@@ -1,19 +1,19 @@
 # OpenRadar Roadmap
 
 **Last release**: 2.3.0
-**Last update**: 2026-12-04
+**Last update**: 2026-12-25
 
 ## Detection systems status
 
 | System | Status | Notes |
 |---|---|---|
 | Resources | working | family from the node's `harvestables.xml` position, count from the game data yields, T1-T8 with enchants, render-time filter gate. A node stays until the game removes it (#100) |
-| Mobs | working | typeIds re-anchored after the 2026-06-29 patch, 9 danger classes. Named non-portal mobs route to the hostile list since #160 |
+| Mobs | working | typeIds re-anchored after the 2026-06-29 patch. Named non-portal mobs route to the hostile list since #160. Mists bosses (#127) and world bosses drawn with their portrait, one filter per world boss family |
 | Players | working | faction, guild, alliance, equipment and item power. Ignore list gates the alerts since #161. Positions are never drawn, see permanent limitations |
 | Zones | working | PvP type drives the alert gate. Roads of Avalon and the Mists forced to black |
 | Mists | working | Solo and Duo portals with rarity, feu follets, wisp cages, Knightfall Abbey |
-| Dungeons | working | per-type filters (Solo, Group, Corrupted, Hellgate) and per-enchant E0-E4. Avalonian families and per-difficulty filters still missing |
-| Chests | basic | rarity is stored on the entity, the drawing layer does not colour by it yet (#29) |
+| Dungeons | working | per-type filters (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), per-enchant E0-E4 on Solo and Group. Avalonian families and per-difficulty filters still missing |
+| Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed, empty chests hidden. The icon does not change after the chest appears |
 | Fishing | working | spawns detected and drawn. The end-of-fishing event reaches the radar but is not visualized |
 
 ## Backlog
@@ -21,11 +21,10 @@
 ### Detection
 
 - [ ] **Dungeons database** (`DungeonsDatabase.js`) for Avalonian families and per-difficulty filters.
-- [ ] **Chest rarity on the radar** (#29). Two parts: find the real rarity slot, then wire it into the drawing.
-      `Parameters[5]` is 4 for Mists treasure and 8 for FactionWarfare, never the upstream 0-3 range. Needs a capture
-      across the four rarity levels.
+- [ ] **Chest changes after it appears** (#29). `UpdateLootChest` (393) and `LootChestOpened` (394) are not routed, so a
+      chest keeps its "?" icon once unlocked and stays drawn once opened. Needs a capture of a chest being unlocked and
+      opened.
 - [ ] **Mist closing timer** (#170).
-- [ ] **Mist bosses and lairs** (#125, #127).
 - [ ] **Event 38 is not routed**. `NewSimpleHarvestableObject` (one node, short form) never showed up in captures so
       far. Route it once a capture holds one.
 - [ ] **HarvestFinished `[8]` is not read**. Event 61 carries the node's charge level after a harvest. The radar waits
@@ -79,7 +78,11 @@
 
 Findings from PR cycles that need pcap-backed investigation before anyone can fix them.
 
-- **Chest rarity slot** (#29). See backlog above.
+- **Chest spawn without a rarity** (#29). `NewLootChest` carries the rarity at `Parameters[21]`, -1 until the unlock. The
+  radar reads a missing `[21]` as not revealed. Needs a capture holding a chest without it.
+- **A mob that stays in place leaves the radar after 5 minutes**. `cleanupStaleEntities` drops a mob whose last move or
+  enchant update is older than 5 minutes, and health updates do not refresh it. A boss fought on the spot would lose its
+  icon. Read in the code, not seen in play.
 - **Feu follet rarity slot**. Every fixture sample is Common (`Parameters[33]=0`). Live play shows an Uncommon portal
   labelled as such in game, so the rarity is carried somewhere. Needs a multi-rarity capture.
 - **Smuggler cages on the wisp cage layer**. `NewCagedObject` also announces `SHARED_CAGED_SMUGGLER` (seen with

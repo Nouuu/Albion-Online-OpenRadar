@@ -150,13 +150,13 @@ call and your risk.
 | What          | Coverage                                                                                       |
 |---------------|------------------------------------------------------------------------------------------------|
 | **Resources** | Wood, Rock, Fiber, Hide, Ore. T1-T8, enchanted `.1 .2 .3 .4`, static and living                |
-| **Mobs**      | 5,479 catalogued, 9 danger classes colour-coded from green (normal) to red (boss)              |
+| **Mobs**      | 5,479 catalogued, colour-coded from green (normal) to red (boss). Mists bosses and world bosses (crystal creatures, Keeper, Morgana, Undead) show their portrait |
 | **Players**   | Faction flag, guild, alliance, equipment, item power, zone-aware threat alerts                  |
 | **Zones**     | 1,423 zones. Safe / Yellow / Red / Black drives the alert gate                                  |
 | **Mists**     | Solo and Duo portals with rarity, feu follets (wisp signs), wisp cages, Knightfall Abbey        |
-| **Dungeons**  | Solo, Group, Corrupted, Hellgate, with per-enchant filters E0-E4                                |
+| **Dungeons**  | Solo and Group with per-enchant filters E0-E4, Corrupted, Hellgate, solo and group boss lairs   |
 | **Fishing**   | Spawns detected and drawn                                                                       |
-| **Chests**    | Drawn on the radar, color-coded from the chest name. A chest whose name matches no known rarity is not drawn |
+| **Chests**    | Colour-coded by rarity. A chest whose rarity is not revealed yet shows a "?" icon, an empty chest is not drawn |
 
 ### Threat alerts
 
