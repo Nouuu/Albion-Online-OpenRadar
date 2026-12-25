@@ -1,4 +1,4 @@
-import {DrawingUtils} from "../utils/DrawingUtils.js";
+import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 
 const enabled = key => settingsSync.getBool(key);
@@ -22,7 +22,7 @@ export class DungeonsDrawing extends DrawingUtils
             if (!dungeonOne.settingKeys.every(enabled)) continue;
 
             const point = this.transformPoint(dungeonOne.hX, dungeonOne.hY);
-            this.DrawCustomImage(ctx, point.x, point.y, dungeonOne.drawName, "Resources", 28);
+            this.DrawCustomImage(ctx, point.x, point.y, dungeonOne.drawName, "Resources", ICON_SIZES.standard);
         }
     }
 }

@@ -95,7 +95,7 @@ describe('harvestable detection flow', () => {
         drawing.invalidate({}, harvestablesHandler.getHarvestableList());
 
         expect(harvestablesHandler.getHarvestableList().map(h => h.id)).toEqual([p[0]]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith({}, expect.any(Number), expect.any(Number), 'hide_3_0', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith({}, expect.any(Number), expect.any(Number), 'hide_3_0', 'Resources', 26);
         expect(drawing.drawResourceCountBadge).toHaveBeenCalledTimes(1);
         expect(drawing.drawResourceCountBadge.mock.calls[0][3]).toBe(9);
     });
@@ -163,6 +163,6 @@ describe('harvestable detection flow', () => {
         const node = harvestablesHandler.getHarvestableList().find(h => h.id === 25584);
         expect(node).toMatchObject({stringType: 'Rock', position: 13, tier: 7, rareState: 1});
         expect(node.count).toBe(1);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith({}, expect.any(Number), expect.any(Number), 'rock_7_1', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith({}, expect.any(Number), expect.any(Number), 'rock_7_1', 'Resources', 26);
     });
 });

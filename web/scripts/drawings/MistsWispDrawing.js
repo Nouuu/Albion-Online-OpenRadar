@@ -1,4 +1,4 @@
-import {DrawingUtils} from '../utils/DrawingUtils.js';
+import {DrawingUtils, ICON_SIZES} from '../utils/DrawingUtils.js';
 import settingsSync from '../utils/SettingsSync.js';
 
 export class MistsWispDrawing extends DrawingUtils {
@@ -23,7 +23,7 @@ export class MistsWispDrawing extends DrawingUtils {
             if (!soloAllowed && !duoAllowed) continue;
 
             const p = this.transformPoint(m.hX, m.hY);
-            this.DrawCustomImage(ctx, p.x, p.y, 'mist_' + m.enchant, 'Resources', 21);
+            this.DrawCustomImage(ctx, p.x, p.y, 'mist_' + m.enchant, 'Resources', ICON_SIZES.standard);
 
             if (showId && m.id !== undefined) {
                 const idText = m.id.toString();

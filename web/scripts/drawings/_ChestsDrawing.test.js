@@ -37,7 +37,7 @@ describe('ChestsDrawing', () => {
 
             drawing.invalidate(ctx, [{hX: 10, hY: 20, chestName: 'ANY_NAME', rarity, secondState: 4}]);
 
-            expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, ICONS[rarity], 'Resources', 35);
+            expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, ICONS[rarity], 'Resources', 26);
         });
 
         test(`@verified 2026-12-04: rarity ${rarity} draws nothing when ${TOGGLES[rarity]} is off`, () => {
@@ -55,7 +55,7 @@ describe('ChestsDrawing', () => {
 
             drawing.invalidate(ctx, [{hX: 1, hY: 2, chestName: 'MISTS_GREEN_01', rarity: -1, secondState: 4}]);
 
-            expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'unknown', 'Resources', 35);
+            expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'unknown', 'Resources', 26);
         });
     }
 
@@ -72,7 +72,7 @@ describe('ChestsDrawing', () => {
 
         drawing.invalidate(ctx, [{hX: 1, hY: 2, chestName: 'X', rarity: 7, secondState: 4}]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'green', 'Resources', 35);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'green', 'Resources', 26);
     });
 
     test('@verified 2026-12-04: an emptied chest (second state 8) draws nothing', () => {

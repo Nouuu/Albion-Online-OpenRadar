@@ -1,4 +1,4 @@
-﻿import {DrawingUtils} from "../utils/DrawingUtils.js";
+﻿import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 
 export class ChestsDrawing extends DrawingUtils {
@@ -28,7 +28,7 @@ export class ChestsDrawing extends DrawingUtils {
             const image = this.chestImage(chestOne);
             if (!image) continue;
             const point = this.transformPoint(chestOne.hX, chestOne.hY);
-            this.DrawCustomImage(ctx, point.x, point.y, image, "Resources", 35);
+            this.DrawCustomImage(ctx, point.x, point.y, image, "Resources", ICON_SIZES.padded);
         }
     }
 }

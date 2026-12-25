@@ -64,7 +64,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesStaticFiber' ? allTrue() : null);
         const entity = {id: 1, hX: 10, hY: 20, chargeLevel: 3, tier: 5, rareState: 2, stringType: 'Fiber', mobileTypeId: -1, position: 14};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_5_2', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_5_2', 'Resources', 26);
     });
 
     // @verified 2026-04-24: pure static fiber plant is skipped when Static is off, Living on has no effect.
@@ -84,7 +84,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesStaticFiber' ? allTrue() : null);
         const entity = {id: 2, hX: 5, hY: 5, chargeLevel: 3, tier: 4, rareState: 0, stringType: 'Fiber', mobileTypeId: null, position: 14};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 5, 5, 'fiber_4_0', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 5, 5, 'fiber_4_0', 'Resources', 26);
     });
 
     // -------------------------------------------------------------------------
@@ -135,7 +135,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         handler.newHarvestableObject(p[0], p);
         drawing.invalidate(ctx, handler.getHarvestableList());
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), image, 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), image, 'Resources', 26);
     });
 
     // @verified 2026-11-14: the same live critters are skipped when Living is off, even with Static on.
@@ -230,7 +230,7 @@ describe('HarvestablesDrawing render-time routing', () => {
 
         handler.HarvestUpdateEvent(regrow);
         drawing.invalidate(ctx, handler.getHarvestableList());
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), 'fiber_4_1', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), 'fiber_4_1', 'Resources', 26);
     });
 
     // @verified 2026-11-14: every empty static node of the capture (Ore, Fiber, Log) draws nothing before any update.
@@ -268,7 +268,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         );
         const entity = {id: 99, hX: 1, hY: 2, chargeLevel: 3, tier: 3, rareState: 1, stringType: family, mobileTypeId: -1, position};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, `${imagePrefix}_3_1`, 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, `${imagePrefix}_3_1`, 'Resources', 26);
     });
 
     // @verified 2026-04-24: lastVisibleCount reflects only harvestables passing the render gate.
@@ -303,7 +303,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         settingsSync.getBool.mockReturnValue(false);
         const entity = {id: 1, hX: 10, hY: 20, chargeLevel: 3, tier: 5, rareState: 2, stringType: 'Fiber', mobileTypeId: -1, position: 14};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_5_2', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_5_2', 'Resources', 26);
         expect(drawing.drawResourceBadge).not.toHaveBeenCalled();
     });
 
@@ -313,7 +313,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         settingsSync.getBool.mockImplementation(key => key === 'settingRadarResourceTierBadges');
         const entity = {id: 1, hX: 10, hY: 20, chargeLevel: 3, tier: 5, rareState: 2, stringType: 'Fiber', mobileTypeId: -1, position: 14};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 10, 20, 32, 'Fiber', 5, 2, false);
+        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 10, 20, 26, 'Fiber', 5, 2, false);
         expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
     });
 
@@ -329,7 +329,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         settingsSync.getBool.mockImplementation(key => key === 'settingRadarResourceTierBadges');
         const entity = {id: 99, hX: 1, hY: 2, chargeLevel: 3, tier: 3, rareState: 1, stringType, mobileTypeId: -1, position};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 1, 2, 32, expectedCategory, 3, 1, false);
+        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 1, 2, 26, expectedCategory, 3, 1, false);
     });
 
     // @verified 2026-05-01: badge mode falls back to DrawCustomImage when getResourceCategory returns null.
@@ -362,7 +362,7 @@ describe('HarvestablesDrawing render-time routing', () => {
 
         expect(drawing.drawResourceBadge).toHaveBeenCalled();
         const call = drawing.drawResourceBadge.mock.calls[0];
-        expect(call[3]).toBe(32);                  // baseSize
+        expect(call[3]).toBe(26);                  // baseSize
         expect(call[4]).toBe('Fiber');             // category
         expect(typeof call[5]).toBe('number');     // tier
         expect(typeof call[6]).toBe('number');     // enchant
@@ -650,7 +650,7 @@ describe('HarvestablesDrawing rich deposits', () => {
 
     test('@verified 2026-12-25: pcap-derived: each rich deposit gets a halo under its icon', async () => {
         await draw('treasure');
-        expect(order).toEqual([['halo', 0, 0, 32], ['rock_7_1', 0, 0], ['halo', 0, 0, 32], ['fiber_7_0', 0, 0]]);
+        expect(order).toEqual([['halo', 0, 0, 26], ['rock_7_1', 0, 0], ['halo', 0, 0, 26], ['fiber_7_0', 0, 0]]);
     });
 
     test('@verified 2026-12-25: pcap-derived: the halo stays under the tier badges', async () => {

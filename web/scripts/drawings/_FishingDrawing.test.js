@@ -44,7 +44,7 @@ describe('FishingDrawing render-time filter', () => {
     test('settingResourcesFishing=true draws pool icons', () => {
         settingsSync.getBool.mockImplementation(key => key === 'settingResourcesFishing');
         drawing.draw(ctx, [makePool({id: 1})]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fish', 'Resources', 18);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fish', 'Resources', 22);
     });
 
     // @verified 2026-04-24: settingRadarResourceCount still independently gates the count text.

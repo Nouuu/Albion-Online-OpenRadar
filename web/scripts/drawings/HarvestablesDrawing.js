@@ -1,4 +1,4 @@
-import {DrawingUtils} from "../utils/DrawingUtils.js";
+import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 import {isMobOrigin, shouldRenderLivingResource, shouldRenderStaticResource} from '../utils/LivingResourceFilter.js';
 
@@ -89,17 +89,17 @@ export class HarvestablesDrawing extends DrawingUtils  {
 
             this.lastVisibleCount++;
 
-            if (harvestableOne.richDeposit) this.drawHalo(ctx, point.x, point.y, 32);
+            if (harvestableOne.richDeposit) this.drawHalo(ctx, point.x, point.y, ICON_SIZES.padded);
 
             const useBadge = settingsSync.getBool('settingRadarResourceTierBadges');
             const category = useBadge ? this.getResourceCategory(harvestableOne.stringType) : null;
             if (useBadge && category) {
                 this.drawResourceBadge(
-                    ctx, point.x, point.y, 32,
+                    ctx, point.x, point.y, ICON_SIZES.padded,
                     category, harvestableOne.tier, harvestableOne.rareState, false
                 );
             } else {
-                this.DrawCustomImage(ctx, point.x, point.y, draw, "Resources", 32);
+                this.DrawCustomImage(ctx, point.x, point.y, draw, "Resources", ICON_SIZES.padded);
             }
 
             this.drawOverlays(ctx, point, harvestableOne);

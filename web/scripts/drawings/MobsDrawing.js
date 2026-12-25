@@ -1,4 +1,4 @@
-import {DrawingUtils} from "../utils/DrawingUtils.js";
+import {DrawingUtils, ENEMY_DOT_RADIUS, ICON_SIZES} from "../utils/DrawingUtils.js";
 import {EnemyType, getSettingNameForEnemyType} from "../handlers/MobsHandler.js";
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "../utils/SettingsSync.js";
@@ -114,12 +114,13 @@ export class MobsDrawing extends DrawingUtils
 
             this.lastVisibleCount++;
 
-            if (mobOne.richDeposit) this.drawHalo(ctx, point.x, point.y, 32);
+            if (mobOne.richDeposit) this.drawHalo(ctx, point.x, point.y, ICON_SIZES.padded);
 
             if (imageName !== undefined && imageFolder !== undefined) {
                 const useBadge = isLivingResource && settingsSync.getBool('settingRadarResourceTierBadges');
                 const category = useBadge ? this.getResourceCategory(mobOne.name) : null;
-                const baseSize = isLivingResource ? 32 : mobOne.type === EnemyType.BreakableChest ? 35 : 40;
+                const baseSize = isLivingResource ? ICON_SIZES.padded
+                    : mobOne.type === EnemyType.BreakableChest ? ICON_SIZES.standard : ICON_SIZES.boss;
                 if (useBadge && category) {
                     this.drawResourceBadge(
                         ctx, point.x, point.y, baseSize,
@@ -144,7 +145,7 @@ export class MobsDrawing extends DrawingUtils
                     mobOne._debugLogged = true;
                 }
 
-                this.drawFilledCircle(ctx, point.x, point.y, this.getMarkerSize(6), color);
+                this.drawFilledCircle(ctx, point.x, point.y, this.getMarkerSize(ENEMY_DOT_RADIUS), color);
             }
 
             // 📍 Distance indicator for living resources (if enabled) - use game-units (hX/hY)

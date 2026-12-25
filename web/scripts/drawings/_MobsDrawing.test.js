@@ -77,7 +77,7 @@ describe('MobsDrawing living resource filter at render', () => {
                 : null
         );
         drawing.invalidate(ctx, [livingMob({tier: 4, enchant: 2})]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_4_2', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_4_2', 'Resources', 26);
     });
 
     // @verified 2026-04-24: living Hide resolves via settingResourcesLivingHide correctly.
@@ -88,7 +88,7 @@ describe('MobsDrawing living resource filter at render', () => {
                 : null
         );
         drawing.invalidate(ctx, [livingMob({tier: 5, enchant: 3, name: 'Hide'})]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'hide_5_3', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'hide_5_3', 'Resources', 26);
     });
 
     // @verified 2026-04-24: tier-specific off still blocks even if enchant setting is on for other tiers.
@@ -126,7 +126,7 @@ describe('MobsDrawing living resource filter at render', () => {
         );
         settingsSync.getBool.mockImplementation(key => key === 'settingRadarResourceTierBadges');
         drawing.invalidate(ctx, [livingMob({tier: 4, enchant: 2})]);
-        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 10, 20, 32, 'Fiber', 4, 2, true);
+        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 10, 20, 26, 'Fiber', 4, 2, true);
         expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
     });
 
@@ -140,7 +140,7 @@ describe('MobsDrawing living resource filter at render', () => {
         );
         settingsSync.getBool.mockImplementation(key => key === 'settingRadarResourceTierBadges');
         drawing.invalidate(ctx, [livingMob({tier: 5, enchant: 3, name: 'Hide'})]);
-        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 10, 20, 32, 'Hide', 5, 3, true);
+        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 10, 20, 26, 'Hide', 5, 3, true);
     });
 
     // @verified 2026-05-01: badge mode falls back to DrawCustomImage when getResourceCategory returns null on a living mob.
@@ -316,7 +316,7 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         mobsHandler.NewMobEvent(p);
         drawing.invalidate(ctx, mobsHandler.getMobList(), []);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), 'fiber_6_0', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), 'fiber_6_0', 'Resources', 26);
     });
 
     // @verified 2026-07-05: Static filter has no effect on DEAD carcasses; turning Living off hides them.
@@ -341,7 +341,7 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         mobsHandler.NewMobEvent(p);
         drawing.invalidate(ctx, mobsHandler.getMobList(), []);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), 'fiber_5_0', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), 'fiber_5_0', 'Resources', 26);
     });
 
     // @verified 2026-04-24: synthetic, carcass with post-spawn enchant is gated by the matching cell.
@@ -359,7 +359,7 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
             getCurrentHP: () => 100, maxHealth: 100,
         };
         drawing.invalidate(ctx, [dead]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_7_2', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_7_2', 'Resources', 26);
     });
 });
 
@@ -533,12 +533,11 @@ describe('MobsDrawing hostile/drone/events filter at render (moved from spawn)',
         expect(drawing.lastVisibleCount).toBe(1);
     });
 
-    // @verified 2026-05-01: hostile NPC marker uses getMarkerSize(6), tighter than the previous getScaledSize(7).
-    test('hostile NPC marker radius is getMarkerSize(6)', () => {
+    test('@verified 2026-12-25: hostile NPC marker radius is getMarkerSize(5)', () => {
         settingsSync.getBool.mockImplementation(key => key === 'settingEnemiesNormal' || key === 'settingEnemiesShowHealthBars');
         drawing.invalidate(ctx, [hostile({id: 1, type: EnemyType.Enemy})]);
-        expect(drawing.drawFilledCircle).toHaveBeenCalledWith(ctx, 10, 20, 6, expect.any(String));
-        expect(drawing.getMarkerSize).toHaveBeenCalledWith(6);
+        expect(drawing.drawFilledCircle).toHaveBeenCalledWith(ctx, 10, 20, 5, expect.any(String));
+        expect(drawing.getMarkerSize).toHaveBeenCalledWith(5);
     });
 
     // @verified 2026-09-24: a MistBoss-typed mob missing its mistBoss data must not read an undefined setting key.
@@ -756,11 +755,11 @@ describe('MobsDrawing breakable chests', () => {
         await spawnFixture();
 
         expect(draw()).toEqual([
-            ['ROAMINGCHESTSWAMP1', 'Resources', 35],
-            ['ROAMINGCHESTSWAMP1', 'Resources', 35],
-            ['ROAMINGCHESTHIGHLAND1', 'Resources', 35],
-            ['ROAMINGCHESTFOREST1', 'Resources', 35],
-            ['ROAMINGCHESTSTEPPE1', 'Resources', 35],
+            ['ROAMINGCHESTSWAMP1', 'Resources', 22],
+            ['ROAMINGCHESTSWAMP1', 'Resources', 22],
+            ['ROAMINGCHESTHIGHLAND1', 'Resources', 22],
+            ['ROAMINGCHESTFOREST1', 'Resources', 22],
+            ['ROAMINGCHESTSTEPPE1', 'Resources', 22],
         ]);
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
@@ -775,7 +774,7 @@ describe('MobsDrawing breakable chests', () => {
     test('@verified 2026-12-25: synthetic veteran chest: Mini-Boss off keeps it, Hidden treasures off hides it with Mini-Boss on', () => {
         spawnVeteran();
         off.add('settingEnemiesMiniBoss');
-        expect(draw()).toEqual([['UNDEADCHEST1', 'Resources', 35]]);
+        expect(draw()).toEqual([['UNDEADCHEST1', 'Resources', 22]]);
 
         off = new Set(['settingChestsHiddenTreasures']);
         drawing.DrawCustomImage.mockClear();
@@ -855,7 +854,7 @@ describe('MobsDrawing locked .4 deposits', () => {
 
         matrix = `settingResourcesStatic${family}`;
         draw(uniqueName);
-        expect(drawing.DrawCustomImage.mock.calls.map(c => c.slice(3))).toEqual([[icon, 'Resources', 32]]);
+        expect(drawing.DrawCustomImage.mock.calls.map(c => c.slice(3))).toEqual([[icon, 'Resources', 26]]);
     });
 
     test.each([

@@ -5,6 +5,9 @@ import settingsSync from "./SettingsSync.js";
 const SCALE_FACTOR = 1.0;
 const BASE_ZOOM = 4;
 
+export const ICON_SIZES = {standard: 22, padded: 26, boss: 28};
+export const ENEMY_DOT_RADIUS = 5;
+
 export class DrawingUtils {
     constructor() {
         this.fontSize = "12px";
@@ -143,7 +146,10 @@ export class DrawingUtils {
         }
 
         if (preloadedImage) {
-            ctx.drawImage(preloadedImage, x - scaledSize / 2, y - scaledSize / 2, scaledSize, scaledSize);
+            const {width = 1, height = 1} = preloadedImage;
+            const w = scaledSize * width / Math.max(width, height);
+            const h = scaledSize * height / Math.max(width, height);
+            ctx.drawImage(preloadedImage, x - w / 2, y - h / 2, w, h);
         } else {
             imageCache.preloadImageAndAddToList(src, folder)
                 .then(() => window.logger?.info(CATEGORIES.SYSTEM, 'item_loaded', {src, folder}))

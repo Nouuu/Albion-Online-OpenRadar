@@ -49,7 +49,7 @@ describe('MistsWispDrawing', () => {
         drawing.invalidate(ctx, [mist]);
 
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(
-            ctx, 10, 20, 'mist_0', 'Resources', 21
+            ctx, 10, 20, 'mist_0', 'Resources', 22
         );
     });
 
@@ -81,7 +81,7 @@ describe('MistsWispDrawing', () => {
         drawing.invalidate(ctx, [mist]);
 
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(
-            ctx, 10, 20, 'mist_1', 'Resources', 21
+            ctx, 10, 20, 'mist_1', 'Resources', 22
         );
     });
 
