@@ -1,4 +1,4 @@
-// pcap-derived fixture: web/scripts/__fixtures__/ws/chests/spawn.json
+// pcap-derived: chest spawns from three captures, run through the real handler
 // synthetic: inline parameter objects
 
 import {describe, test, expect, beforeEach, vi} from 'vitest';
@@ -65,13 +65,63 @@ describe('ChestsHandler', () => {
             expect(() => handler.addChestEvent(p)).not.toThrow();
         });
 
-        // @verified 2026-04-19: rarity persisted from Parameters[5] on the stored Chest entity (#29 handler-layer root cause).
-        test('pcap-derived spawn preserves Parameters[5] rarity on the stored Chest entity', async () => {
+        test('@verified 2026-12-04: pcap-derived spawn stores Parameters[21] as rarity', async () => {
             const fx = await loadFixture('chests', 'spawn');
             const p = normalizeParams(fx.messages[0].parameters);
             handler.addChestEvent(p);
-            const stored = handler.chestsList[0];
-            expect(stored.rarity).toBe(p[5]);
+            expect(handler.chestsList[0].rarity).toBe(p[21]);
+            expect(handler.chestsList[0].rarity).toBe(-1);
+        });
+
+        const expected = {
+            states: [
+                [27386, -1, 4, 4],
+                [13912, -1, 2, 2],
+                [36304, 1, 8, 8],
+                [33349, -1, 4, 4],
+                [27300, -1, 4, 4],
+                [32093, 1, 6, 6],
+            ],
+            locked: [
+                [1961, -1, 4, 4],
+                [21253, -1, 4, 4],
+                [32191, -1, 4, 4],
+                [38339, -1, 4, 4],
+            ],
+        };
+        for (const [scenario, rows] of Object.entries(expected)) {
+            test(`@verified 2026-12-04: every chest of ${scenario}.json stores [21] as rarity and [5], [23] as state and second state`, async () => {
+                const fx = await loadFixture('chests', scenario);
+                for (const m of fx.messages) handler.addChestEvent(normalizeParams(m.parameters));
+                expect(handler.chestsList).toHaveLength(rows.length);
+                for (const [id, rarity, state, secondState] of rows) {
+                    const c = handler.chestsList.find(x => x.id === id);
+                    expect(c, `chest ${id}`).toBeDefined();
+                    expect({rarity: c.rarity, state: c.state, secondState: c.secondState}).toEqual({rarity, state, secondState});
+                }
+            });
+        }
+
+        test('@verified 2026-12-04: a NewLootChest re-sent for a known id refreshes state and rarity', () => {
+            handler.addChestEvent({0: 7, 1: [1, 2], 3: 'X', 5: 4, 21: -1, 23: 4});
+            handler.chestsList[0].lastUpdateTime -= 5000;
+            const before = handler.chestsList[0].lastUpdateTime;
+            handler.addChestEvent({0: 7, 1: [1, 2], 3: 'X', 5: 6, 21: 2, 23: 7});
+            expect(handler.chestsList).toHaveLength(1);
+            const c = handler.chestsList[0];
+            expect({rarity: c.rarity, state: c.state, secondState: c.secondState}).toEqual({rarity: 2, state: 6, secondState: 7});
+            expect(c.lastUpdateTime).toBeGreaterThan(before);
+        });
+
+        test('@characterization 2026-12-04: synthetic: current code reads an absent Parameters[21] as hidden (-1)', () => {
+            handler.addChestEvent({0: 8, 1: [0, 0], 3: 'X', 5: 4});
+            expect(handler.chestsList[0].rarity).toBe(-1);
+        });
+
+        test('@verified 2026-12-04: synthetic: state comes from [5] and secondState from [23] when they differ', () => {
+            handler.addChestEvent({0: 9, 1: [0, 0], 3: 'X', 5: 4, 23: 6});
+            expect(handler.chestsList[0].state).toBe(4);
+            expect(handler.chestsList[0].secondState).toBe(6);
         });
 
         // @verified 2026-04-19: contract test, addChest without rarity defaults to null on the stored Chest entity.
