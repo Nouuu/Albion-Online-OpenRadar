@@ -33,7 +33,6 @@ function buildDrawing() {
     drawing.drawHalo = vi.fn();
     drawing.calculateDistance = vi.fn(() => 10);
     drawing.getScaledSize = vi.fn(s => s);
-    drawing.getMarkerSize = vi.fn(s => s);
     return drawing;
 }
 

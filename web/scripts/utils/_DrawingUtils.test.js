@@ -66,26 +66,20 @@ describe('DrawingUtils marker scaling helpers', () => {
         junk.destroy();
     });
 
-    // @verified 2026-05-01: getMarkerSize composes getScaledSize with the icon multiplier.
-    test('getMarkerSize equals base * iconSize * zoom * canvasScale', () => {
-        settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 2.0 : null);
-        utils.getZoomLevel = vi.fn(() => 1.5);
-        utils.getCanvasScale = vi.fn(() => 0.8);
-        expect(utils.getMarkerSize(40)).toBeCloseTo(40 * 2.0 * 1.5 * 0.8);
-    });
-
-    // @verified 2026-05-01: with default multiplier and unit zoom/scale, getMarkerSize returns base.
-    test('getMarkerSize returns base when all factors are 1', () => {
+    // @verified 2026-05-01: with default multiplier and unit zoom/scale, getScaledSize returns base.
+    test('getScaledSize returns base when all factors are 1', () => {
         settingsSync.getFloat.mockReturnValue(registryDefault('settingRadarIconSize'));
-        expect(utils.getMarkerSize(40)).toBe(40);
-        expect(utils.getMarkerSize(7)).toBe(7);
+        expect(utils.getScaledSize(40)).toBe(40);
+        expect(utils.getScaledSize(7)).toBe(7);
     });
 
-    test('@verified 2026-12-25: getScaledSize follows the icon size too, so labels grow with their icon', () => {
+    test('@verified 2026-12-25: getScaledSize equals base * iconSize * zoom * canvasScale, for icons and labels alike, without a minimum', () => {
         settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 2.0 : null);
         utils.getZoomLevel = vi.fn(() => 1.5);
         utils.getCanvasScale = vi.fn(() => 0.8);
         expect(utils.getScaledSize(40)).toBeCloseTo(40 * 2 * 1.5 * 0.8);
+        utils.getZoomLevel = vi.fn(() => 0.1);
+        expect(utils.getScaledSize(40)).toBeCloseTo(40 * 2 * 0.1 * 0.8);
     });
 });
 
@@ -105,8 +99,8 @@ describe('DrawingUtils.DrawCustomImage uses marker scaling', () => {
         preloadedImage = {width: 1, height: 1};
     });
 
-    // @verified 2026-05-01: with a preloaded image, ctx.drawImage uses getMarkerSize-derived size.
-    test('drawImage size equals getMarkerSize(size) when iconSize=1.0', () => {
+    // @verified 2026-05-01: with a preloaded image, ctx.drawImage uses getScaledSize-derived size.
+    test('drawImage size equals getScaledSize(size) when iconSize=1.0', () => {
         settingsSync.getFloat.mockReturnValue(registryDefault('settingRadarIconSize'));
         imageCache.GetPreloadedImage.mockReturnValue(preloadedImage);
         utils.DrawCustomImage(ctx, 100, 100, 'fiber_5_2', 'Resources', 40);
@@ -129,8 +123,8 @@ describe('DrawingUtils.DrawCustomImage uses marker scaling', () => {
         expect(ctx.drawImage).toHaveBeenCalledWith(wide, 80, 90, 40, 20);
     });
 
-    // @verified 2026-05-01: when the image is missing (null), the loading-fallback circle uses getMarkerSize too.
-    test('loading-fallback circle uses getMarkerSize(10) and the royal blue color', () => {
+    // @verified 2026-05-01: when the image is missing (null), the loading-fallback circle uses getScaledSize too.
+    test('loading-fallback circle uses getScaledSize(10) and the royal blue color', () => {
         settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 1.5 : null);
         imageCache.GetPreloadedImage.mockReturnValue(null);
         utils.DrawCustomImage(ctx, 100, 100, 'fiber_5_2', 'Resources', 40);
@@ -246,7 +240,7 @@ describe('DrawingUtils icon-anchored overlays shift with iconSize', () => {
         settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 2.0 : null);
         utils.drawHealthBar(ctx, 100, 100, 50, 100, 60, 10);
 
-        // First fillRect call is the bar background at y + getMarkerSize(16) = 100 + 32 = 132
+        // First fillRect call is the bar background at y + getScaledSize(16) = 100 + 32 = 132
         expect(ctx.fillRect).toHaveBeenCalled();
         const firstCall = ctx.fillRect.mock.calls[0];
         expect(firstCall[1]).toBe(132);
@@ -260,7 +254,7 @@ describe('DrawingUtils icon-anchored overlays shift with iconSize', () => {
         // The rounded-rect path starts at moveTo(rectX + radius, rectY) where rectX = x + offset8 = 100 + 16 = 116
         expect(ctx.moveTo).toHaveBeenCalled();
         const firstMove = ctx.moveTo.mock.calls[0];
-        // rectX = 116 (was 108 with getScaledSize), so first moveTo x is 116 + radius
+        // rectX = 116, so first moveTo x is 116 + radius
         expect(firstMove[0]).toBeGreaterThan(115);
     });
 });
@@ -320,8 +314,8 @@ describe('DrawingUtils.drawResourceBadge', () => {
         expect(ctx.strokeRect).toHaveBeenCalledTimes(2);
     });
 
-    // @verified 2026-05-01: badge size obeys getMarkerSize so the icon-size slider scales it.
-    test('badge size respects getMarkerSize (iconSize multiplier)', () => {
+    // @verified 2026-05-01: badge size obeys getScaledSize so the icon-size slider scales it.
+    test('badge size respects getScaledSize (iconSize multiplier)', () => {
         settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 1.5 : null);
         utils.drawResourceBadge(ctx, 100, 100, 40, 'Fiber', 6, 0, false);
 

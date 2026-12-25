@@ -66,7 +66,7 @@ export class TreasuresDrawing extends DrawingUtils {
             .map(treasure => ({treasure, ...iconOf(treasure)}))
             .filter(({image}) => image);
         const spots = placeMarkers(shown.map(({treasure}) => this.transformPoint(treasure.hX, treasure.hY)), this.getCanvasSize(),
-            this.getMarkerSize(20) + this.getScaledSize(12), this.getMarkerSize(24) + this.getScaledSize(14));
+            this.getScaledSize(20) + this.getScaledSize(12), this.getScaledSize(24) + this.getScaledSize(14));
 
         shown.forEach(({treasure, image, size}, i) => {
             const {x, y, angle, inside} = spots[i];
@@ -81,7 +81,7 @@ export class TreasuresDrawing extends DrawingUtils {
     drawArrow(ctx, x, y, angle) {
         const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
         const at = (forward, side) => [
-            x + this.getMarkerSize(forward * cos - side * sin), y + this.getMarkerSize(forward * sin + side * cos),
+            x + this.getScaledSize(forward * cos - side * sin), y + this.getScaledSize(forward * sin + side * cos),
         ];
         ctx.save();
         ctx.beginPath();
@@ -99,7 +99,7 @@ export class TreasuresDrawing extends DrawingUtils {
     }
 
     drawDistance(ctx, x, y, angle, {hX, hY}) {
-        const offset = this.getMarkerSize(ICON_SIZES.standard / 2);
+        const offset = this.getScaledSize(ICON_SIZES.standard / 2);
         const baseline = Math.sin(angle) > 0.5 ? y - offset - this.getScaledSize(4) : y + offset + this.getScaledSize(11);
         ctx.save();
         ctx.textAlign = 'left';

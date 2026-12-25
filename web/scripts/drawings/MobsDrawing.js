@@ -25,8 +25,8 @@ export class MobsDrawing extends DrawingUtils
         this.lastVisibleCount = 0;
 
         const offset12 = this.getScaledSize(12);
-        const offsetUnderIcon = this.getMarkerSize(16) + this.getScaledSize(10);
-        const offsetUnderBar = this.getMarkerSize(16) + this.getScaledSize(20);
+        const offsetUnderIcon = this.getScaledSize(26);
+        const offsetUnderBar = this.getScaledSize(36);
         const fontSize10 = `${this.getScaledSize(10)}px`;
         const fontSize9 = `${this.getScaledSize(9)}px`;
 
@@ -152,7 +152,7 @@ export class MobsDrawing extends DrawingUtils
                     mobOne._debugLogged = true;
                 }
 
-                this.drawFilledCircle(ctx, point.x, point.y, this.getMarkerSize(ENEMY_DOT_RADIUS), color);
+                this.drawFilledCircle(ctx, point.x, point.y, this.getScaledSize(ENEMY_DOT_RADIUS), color);
             }
 
             // 📍 Distance indicator for living resources (if enabled) - use game-units (hX/hY)

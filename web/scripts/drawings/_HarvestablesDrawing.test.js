@@ -30,7 +30,6 @@ function buildDrawing() {
     drawing.drawHalo = vi.fn();
     drawing.calculateDistance = vi.fn(() => 10);
     drawing.getScaledSize = vi.fn(s => s);
-    drawing.getMarkerSize = vi.fn(s => s);
     return drawing;
 }
 
@@ -397,7 +396,6 @@ describe('HarvestablesDrawing distance badge against its tooltip', () => {
     function badgeFill(distance) {
         const drawing = new HarvestablesDrawing();
         drawing.getScaledSize = size => size;
-        drawing.getMarkerSize = size => size;
         const fills = [];
         const ctx = {
             save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, closePath() {},

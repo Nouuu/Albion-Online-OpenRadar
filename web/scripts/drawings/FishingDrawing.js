@@ -27,7 +27,7 @@ export class FishingDrawing extends DrawingUtils
 
             this.DrawCustomImage(ctx, point.x, point.y, "fish", "Resources", ICON_SIZES.standard);
             if (showCount) {
-                this.drawText(point.x, point.y + this.getMarkerSize(ICON_SIZES.standard / 2) + this.getScaledSize(10), `${fish.sizeSpawned}/${fish.totalSize}`, ctx);
+                this.drawText(point.x, point.y + this.getScaledSize(21), `${fish.sizeSpawned}/${fish.totalSize}`, ctx);
             }
             this.lastVisibleCount++;
         }

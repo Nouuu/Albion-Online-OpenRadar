@@ -7,7 +7,6 @@ const BASE_ZOOM = 4;
 
 export const ICON_SIZES = {standard: 22, padded: 26, boss: 28};
 export const ENEMY_DOT_RADIUS = 5;
-const MIN_LABEL_SCALE = 0.7;
 
 export class DrawingUtils {
     constructor() {
@@ -24,9 +23,7 @@ export class DrawingUtils {
         return settingsSync.getFloat('settingRadarIconSize');
     }
     getCanvasScale() { return this.getCanvasSize() / 500; }
-    getMarkerScale() { return this.getZoomLevel() * this.getCanvasScale() * this.getIconSizeMultiplier(); }
-    getMarkerSize(baseSize) { return baseSize * this.getMarkerScale(); }
-    getScaledSize(baseSize) { return baseSize * Math.max(MIN_LABEL_SCALE, this.getMarkerScale()); }
+    getScaledSize(baseSize) { return baseSize * this.getZoomLevel() * this.getCanvasScale() * this.getIconSizeMultiplier(); }
     getPixelsPerUnit() { return BASE_ZOOM * this.getZoomLevel() * this.getCanvasScale(); }
     getCanvasSize() {
         if (typeof document !== 'undefined') {
@@ -67,7 +64,7 @@ export class DrawingUtils {
     }
 
     drawHalo(ctx, x, y, baseSize) {
-        const radius = this.getMarkerSize(baseSize) * 0.75;
+        const radius = this.getScaledSize(baseSize) * 0.75;
         const glow = ctx.createRadialGradient(x, y, radius * 0.5, x, y, radius);
         glow.addColorStop(0, 'rgba(255, 217, 90, 1)');
         glow.addColorStop(1, 'rgba(255, 217, 90, 0)');
@@ -75,7 +72,7 @@ export class DrawingUtils {
     }
 
     drawResourceBadge(ctx, x, y, baseSize, category, tier, enchant, isLiving) {
-        const size = this.getMarkerSize(baseSize);
+        const size = this.getScaledSize(baseSize);
         const color = this.getResourceCategoryColor(category) || '#4169E1';
         const half = size / 2;
 
@@ -90,11 +87,11 @@ export class DrawingUtils {
 
         if (isLiving) {
             ctx.strokeStyle = '#FFD700';
-            ctx.lineWidth = Math.max(2, this.getMarkerSize(2));
+            ctx.lineWidth = Math.max(2, this.getScaledSize(2));
             ctx.strokeRect(x - half, y - half, size, size);
         }
 
-        const tierFontSize = this.getMarkerSize(baseSize * 0.55);
+        const tierFontSize = this.getScaledSize(baseSize * 0.55);
         ctx.fillStyle = '#FFFFFF';
         ctx.shadowColor = 'rgba(0,0,0,0.7)';
         ctx.shadowBlur = 3;
@@ -104,7 +101,7 @@ export class DrawingUtils {
 
         if (enchant > 0) {
             ctx.fillText(`T${tier}`, x - size * 0.12, y);
-            const enchantFontSize = this.getMarkerSize(baseSize * 0.30);
+            const enchantFontSize = this.getScaledSize(baseSize * 0.30);
             ctx.font = `bold ${enchantFontSize}px ${this.fontFamily}`;
             ctx.fillText(`+${enchant}`, x + size * 0.28, y - size * 0.18);
         } else {
@@ -135,10 +132,10 @@ export class DrawingUtils {
         const folderR = (!folder) ? "" : folder + "/";
         const src = "/images/" + folderR + imageName + ".webp";
         const preloadedImage = imageCache.GetPreloadedImage(src, folder);
-        const scaledSize = this.getMarkerSize(size);
+        const scaledSize = this.getScaledSize(size);
 
         if (preloadedImage === null) {
-            this.drawFilledCircle(ctx, x, y, this.getMarkerSize(10), "#4169E1");
+            this.drawFilledCircle(ctx, x, y, this.getScaledSize(10), "#4169E1");
             return;
         }
 
@@ -191,9 +188,9 @@ export class DrawingUtils {
         const rectHeight = this.getScaledSize(14);
         const radius = this.getScaledSize(4);
 
-        const offset8 = this.getMarkerSize(8);
-        const offset6 = this.getMarkerSize(6);
-        const offset20 = this.getMarkerSize(20);
+        const offset8 = this.getScaledSize(8);
+        const offset6 = this.getScaledSize(6);
+        const offset20 = this.getScaledSize(20);
 
         const positions = {
             'bottom-right': { x: x + offset8, y: y + offset6 },
@@ -264,8 +261,8 @@ export class DrawingUtils {
         const rectWidth = textWidth + (padding * 2);
         const rectHeight = this.getScaledSize(12);
         const radius = this.getScaledSize(3);
-        const rectX = x - rectWidth - this.getMarkerSize(8);
-        const rectY = y - this.getMarkerSize(8) - rectHeight;
+        const rectX = x - rectWidth - this.getScaledSize(8);
+        const rectY = y - this.getScaledSize(20);
 
         let color;
         if (realDistance < 10) color = "rgba(0,200,0,0.85)";
@@ -304,7 +301,7 @@ export class DrawingUtils {
         const hpPercent = Math.max(0, Math.min(100, (currentHP / maxHP) * 100));
         const fillWidth = (width * hpPercent) / 100;
         const barX = x - width / 2;
-        const barY = y + this.getMarkerSize(16);
+        const barY = y + this.getScaledSize(16);
 
         ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
         ctx.fillRect(barX, barY, width, height);
@@ -400,7 +397,7 @@ export class DrawingUtils {
             const cx = sumX / pts.length, cy = sumY / pts.length;
 
             let maxDist = 0; for (const p of pts) { const dx = p.x - cx, dy = p.y - cy; const d = Math.sqrt(dx * dx + dy * dy); if (d > maxDist) maxDist = d; }
-            const minRadius = this.getMarkerSize(24); const padding = this.getMarkerSize(18) + Math.log(Math.max(1, cluster.count)) * this.getMarkerSize(6); const visualRadius = Math.max(minRadius, Math.ceil(maxDist) + padding);
+            const minRadius = this.getScaledSize(24); const padding = this.getScaledSize(18) + Math.log(Math.max(1, cluster.count)) * this.getScaledSize(6); const visualRadius = Math.max(minRadius, Math.ceil(maxDist) + padding);
 
             const totalStacks = this.clusterStacks(cluster);
 
@@ -418,7 +415,7 @@ export class DrawingUtils {
 
             ctx.strokeStyle = color.inner.replace(/,\s*0.65\)/, `, ${0.6 * pulse})`);
             ctx.lineWidth = Math.max(1, Math.min(4, Math.log(cluster.count + 1) * 1.2));
-            ctx.beginPath(); ctx.arc(cx, cy, (visualRadius - this.getMarkerSize(6)) * pulse, 0, 2 * Math.PI); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy, (visualRadius - this.getScaledSize(6)) * pulse, 0, 2 * Math.PI); ctx.stroke();
             ctx.restore();
         } catch (e) {
             window.logger?.error(CATEGORIES.HARVESTABLES, 'cluster_draw_failed', e);
@@ -434,7 +431,7 @@ export class DrawingUtils {
         const cx = sumX / pts.length, cy = sumY / pts.length;
 
         let maxDist = 0; for (const p of pts) { const dx = p.x - cx, dy = p.y - cy; const d = Math.sqrt(dx * dx + dy * dy); if (d > maxDist) maxDist = d; }
-        const minRadius = this.getMarkerSize(24); const paddingVal = this.getMarkerSize(18) + Math.log(Math.max(1, cluster.count)) * this.getMarkerSize(6); const visualRadius = Math.max(minRadius, Math.ceil(maxDist) + paddingVal);
+        const minRadius = this.getScaledSize(24); const paddingVal = this.getScaledSize(18) + Math.log(Math.max(1, cluster.count)) * this.getScaledSize(6); const visualRadius = Math.max(minRadius, Math.ceil(maxDist) + paddingVal);
 
         const totalStacks = this.clusterStacks(cluster);
 

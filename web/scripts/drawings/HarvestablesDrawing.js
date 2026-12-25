@@ -27,7 +27,7 @@ export class HarvestablesDrawing extends DrawingUtils  {
         const fontSize = `${this.getScaledSize(9)}px`;
         ctx.font = `${fontSize} ${this.fontFamily}`;
         const width = ctx.measureText(text).width;
-        this.drawTextItems(point.x - width / 2, point.y + this.getMarkerSize(ICON_SIZES.standard / 2) + this.getScaledSize(21), text, ctx, fontSize, '#FFD700');
+        this.drawTextItems(point.x - width / 2, point.y + this.getScaledSize(32), text, ctx, fontSize, '#FFD700');
     }
 
     drawPositionText(ctx, point, harvestable) {
@@ -36,7 +36,7 @@ export class HarvestablesDrawing extends DrawingUtils  {
         const fontSize = `${this.getScaledSize(10)}px`;
         ctx.font = `${fontSize} ${this.fontFamily}`;
         const width = ctx.measureText(text).width;
-        this.drawTextItems(point.x - width / 2, point.y + this.getMarkerSize(ICON_SIZES.standard / 2) + this.getScaledSize(9), text, ctx, fontSize, '#CCCCCC');
+        this.drawTextItems(point.x - width / 2, point.y + this.getScaledSize(20), text, ctx, fontSize, '#CCCCCC');
     }
 
     drawOverlays(ctx, point, harvestable) {

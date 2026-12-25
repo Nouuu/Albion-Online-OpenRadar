@@ -85,8 +85,6 @@ const around = calls => {
     return calls.map(([name, ...values]) => [name, ...values.map((value, i) => i < COORDINATES[name] ? value - point[i % 2] : value)]);
 };
 
-const pictures = calls => calls.filter(([name]) => name === 'drawImage' || name === 'arc');
-
 function expectScaled(actual, reference, factor) {
     expect(reference.length).toBeGreaterThan(0);
     expect(actual.map(c => c[0])).toEqual(reference.map(c => c[0]));
@@ -100,26 +98,18 @@ beforeEach(() => {
 });
 
 describe('the radar size and the zoom', () => {
-    test.each(Object.entries(KINDS))('@verified 2026-12-25: a radar twice as large, or a zoom twice as strong, draws %s twice as large and twice as far', (_, draw) => {
+    test.each(Object.entries(KINDS))('@verified 2026-12-25: %s keeps its proportion to the map at any scale, its labels and bars too', (_, draw) => {
         const reference = record(draw);
-        expectScaled(record(draw, {size: 1000}), reference, 2);
-        expectScaled(record(draw, {size: 400}), reference, 0.8);
-        expectScaled(record(draw, {zoom: 2}), reference, 2);
-    });
-
-    test.each(Object.entries(KINDS))('@verified 2026-12-25: at any scale the picture of %s keeps its proportion to the map', (_, draw) => {
-        const reference = pictures(record(draw));
-        for (const zoom of [0.1, 0.3, 0.6, 3]) expectScaled(pictures(record(draw, {zoom})), reference, zoom);
-        expectScaled(pictures(record(draw, {size: 300})), reference, 0.6);
-        expectScaled(pictures(record(draw, {size: 300, zoom: 0.5})), reference, 0.3);
+        for (const zoom of [0.1, 0.3, 0.6, 2, 3]) expectScaled(record(draw, {zoom}), reference, zoom);
+        for (const size of [300, 400, 1000]) expectScaled(record(draw, {size}), reference, size / 500);
+        expectScaled(record(draw, {size: 300, zoom: 0.5}), reference, 0.3);
     });
 });
 
 describe('the icon size', () => {
-    test.each(Object.entries(KINDS))('@verified 2026-12-25: %s follows it around the same point, its labels too', (_, draw) => {
+    test.each(Object.entries(KINDS))('@verified 2026-12-25: %s follows it around the same point, its labels and bars too', (_, draw) => {
         const reference = around(record(draw));
-        expectScaled(around(record(draw, {icon: 2})), reference, 2);
-        expectScaled(pictures(around(record(draw, {icon: 0.5}))), pictures(reference), 0.5);
+        for (const icon of [0.5, 2]) expectScaled(around(record(draw, {icon})), reference, icon);
     });
 });
 
@@ -178,40 +168,19 @@ describe('the map behind', () => {
 });
 
 describe('the labels', () => {
-    const SCALES = [{}, {zoom: 0.1}, {zoom: 0.3}, {zoom: 2}, {size: 300}, {icon: 0.5}, {icon: 0.5, zoom: 0.3}, {icon: 2, size: 1000}];
-
-    test.each(Object.entries(LABELLED))('@verified 2026-12-25: %s keeps the lines under it readable, off the picture and the bar, and apart from each other', (_, draw) => {
+    test.each(Object.entries(LABELLED))('@verified 2026-12-25: %s has the lines under it off the picture and the bar, and apart from each other', (_, draw) => {
         const lines = [];
         const items = vi.spyOn(DrawingUtils.prototype, 'drawTextItems').mockImplementation((x, y, text, ctx, size) => lines.push([y, parseFloat(size)]));
         const text = vi.spyOn(DrawingUtils.prototype, 'drawText').mockImplementation(function (x, y) { lines.push([y, this.getScaledSize(12)]); });
-        for (const settings of SCALES) {
-            lines.length = 0;
-            const calls = around(record(draw, settings));
-            const {size, zoom, icon} = radar;
-            const origin = size / 2 - (at.hX + at.hY) * Math.SQRT1_2 * 4 * zoom * size / 500;
-            const bars = calls.filter(([name]) => name === 'strokeRect').map(([, , top, , height]) => top + height);
-            let floor = origin + Math.max(11 * zoom * size / 500 * icon, ...bars);
-            expect(lines.length).toBeGreaterThan(0);
-            for (const [baseline, font] of lines) {
-                expect(font).toBeGreaterThanOrEqual(6);
-                expect(baseline - font * 0.72, JSON.stringify(settings)).toBeGreaterThanOrEqual(floor);
-                floor = baseline;
-            }
-        }
+        const bars = around(record(draw)).filter(([name]) => name === 'strokeRect').map(([, , top, , height]) => top + height);
         items.mockRestore();
         text.mockRestore();
-    });
 
-    test.each(Object.entries(LABELLED))('@verified 2026-12-25: at half icon size no text of %s is under 6 px', (_, draw) => {
-        const fonts = record(draw, {icon: 0.5}).filter(([name]) => name === 'fillText').map(c => c[3]);
-        expect(fonts.length).toBeGreaterThan(0);
-        expect(Math.min(...fonts)).toBeGreaterThanOrEqual(6);
-    });
-
-    test('@verified 2026-12-25: the distance box of a node ends above the middle of its picture', () => {
-        for (const settings of SCALES) {
-            const calls = record(ctx => new DrawingUtils().drawDistanceIndicator(ctx, radar.size / 2, radar.size / 2, 60), settings);
-            expect(Math.max(...calls.filter(([name]) => name === 'quadraticCurveTo').map(c => c[4])), JSON.stringify(settings)).toBeLessThan(0);
+        let floor = 250 - (at.hX + at.hY) * Math.SQRT1_2 * 4 + Math.max(11, ...bars);
+        expect(lines.length).toBeGreaterThan(0);
+        for (const [baseline, font] of lines) {
+            expect(baseline - font * 0.72).toBeGreaterThanOrEqual(floor);
+            floor = baseline;
         }
     });
 });

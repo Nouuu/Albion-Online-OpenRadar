@@ -43,7 +43,6 @@ describe('MobsDrawing living resource filter at render', () => {
         drawing.getEnemyColor = vi.fn(() => '#ffffff');
         drawing.getEnemyTypeName = vi.fn(() => 'unknown');
         drawing.getScaledSize = vi.fn(s => s);
-        drawing.getMarkerSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
         settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges');
     });
@@ -193,7 +192,6 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         drawing.getEnemyColor = vi.fn(() => '#ffffff');
         drawing.getEnemyTypeName = vi.fn(() => 'unknown');
         drawing.getScaledSize = vi.fn(s => s);
-        drawing.getMarkerSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
         settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges');
         mobsHandler = new MobsHandler();
@@ -379,7 +377,6 @@ describe('MobsDrawing minimum HP filter for hostile mobs (settingEnemiesMinHealt
         drawing.getEnemyColor = vi.fn(() => '#ffffff');
         drawing.getEnemyTypeName = vi.fn(() => 'unknown');
         drawing.getScaledSize = vi.fn(s => s);
-        drawing.getMarkerSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
     });
 
@@ -459,7 +456,6 @@ describe('MobsDrawing hostile/drone/events filter at render (moved from spawn)',
         drawing.getEnemyColor = vi.fn(() => '#ffffff');
         drawing.getEnemyTypeName = vi.fn(() => 'unknown');
         drawing.getScaledSize = vi.fn(s => s);
-        drawing.getMarkerSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
     });
 
@@ -529,11 +525,11 @@ describe('MobsDrawing hostile/drone/events filter at render (moved from spawn)',
         expect(drawing.lastVisibleCount).toBe(1);
     });
 
-    test('@verified 2026-12-25: hostile NPC marker radius is getMarkerSize(5)', () => {
+    test('@verified 2026-12-25: hostile NPC marker radius is getScaledSize(5)', () => {
         settingsSync.getBool.mockImplementation(key => key === 'settingEnemiesNormal' || key === 'settingEnemiesShowHealthBars');
         drawing.invalidate(ctx, [hostile({id: 1, type: EnemyType.Enemy})]);
         expect(drawing.drawFilledCircle).toHaveBeenCalledWith(ctx, 10, 20, 5, expect.any(String));
-        expect(drawing.getMarkerSize).toHaveBeenCalledWith(5);
+        expect(drawing.getScaledSize).toHaveBeenCalledWith(5);
     });
 
     // @verified 2026-09-24: a MistBoss-typed mob missing its mistBoss data must not read an undefined setting key.
@@ -590,7 +586,6 @@ describe('MobsDrawing world bosses', () => {
         drawing.drawFilledCircle = vi.fn();
         drawing.drawHealthBar = vi.fn();
         drawing.getScaledSize = vi.fn(s => s);
-        drawing.getMarkerSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
         settingsSync.getJSON.mockReturnValue(null);
         settingsSync.getNumber.mockImplementation(key => registryDefault(key));
@@ -720,7 +715,6 @@ describe('MobsDrawing treasures', () => {
         drawing.drawFilledCircle = vi.fn();
         drawing.drawHealthBar = vi.fn();
         drawing.getScaledSize = vi.fn(s => s);
-        drawing.getMarkerSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
         off = new Set();
         on = new Set();
@@ -843,7 +837,6 @@ describe('MobsDrawing locked .4 deposits', () => {
         drawing.drawHealthBar = vi.fn();
         drawing.transformPoint = vi.fn((x, y) => ({x, y}));
         drawing.getScaledSize = vi.fn(s => s);
-        drawing.getMarkerSize = vi.fn(s => s);
         bools = new Set();
         settingsSync.getBool.mockImplementation(key => bools.has(key));
         settingsSync.getJSON.mockImplementation(key => key === matrix ? {e4: Array(8).fill(true)} : null);
