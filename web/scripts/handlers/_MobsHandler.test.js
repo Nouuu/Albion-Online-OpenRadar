@@ -1,6 +1,9 @@
+import {existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {dirname, join} from 'node:path';
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, readJSON} from '../__fixtures__/realDatabases.js';
 
 // pcap-derived: fixture corpus from the 2026-07-05 Mists capture (post 2026-06-29 patch)
 // synthetic: constructed parameters with no pcap origin; wire ids derived by uniqueName
@@ -84,7 +87,7 @@ describe('MobsHandler', () => {
         });
 
         // @verified 2026-09-03: pcap-derived, 2026-09-03 Mists capture, wire 416. The fairy dragon is one of the
-        // four Mists bosses the enemies page lists; it classifies as MistBoss with its icon and setting attached.
+        // three Mists bosses the enemies page lists; it classifies as MistBoss with its icon and setting attached.
         test('pcap-derived mist-boss: fairy dragon classifies as MistBoss with icon FAIRYDRAGON', async () => {
             const fx = await loadFixture('mobs', 'mist-boss-spawn');
             const msg = fx.messages.find(m => m.parameters['1'] === 416);
@@ -97,13 +100,11 @@ describe('MobsHandler', () => {
             expect(mob.mistBoss).toMatchObject({icon: 'FAIRYDRAGON', setting: 'settingEnemiesMistsFairyDragon'});
         });
 
-        // @verified 2026-09-03: name-derived wire ids for the three bosses not yet observed in the corpus. The
-        // Mists spider is the Veil Weaver; the crystal spider keeps MistBoss over its _BOSS suffix.
+        // @verified 2026-12-13: name-derived wire ids for the two Mists bosses not yet observed in the corpus. The
+        // Mists spider is the Veil Weaver.
         test.each([
             ['T7_MOB_MISTS_GRIFFIN', 'GRIFFIN', 'settingEnemiesMistsGriffin'],
             ['T5_MOB_MISTS_SPIDER', 'VEILWEAVER', 'settingEnemiesMistsVeilWeaver'],
-            ['T6_MOB_ARCANE_CRYSTALSPIDER_BOSS', 'CRYSTALSPIDER', 'settingEnemiesMistsCrystalSpider'],
-            ['T8_MOB_ARCANE_CRYSTALSPIDER_VETERAN_BOSS', 'CRYSTALSPIDER', 'settingEnemiesMistsCrystalSpider'],
         ])('mist-boss: %s classifies as MistBoss with icon %s', (uniqueName, icon, setting) => {
             const typeId = dbs.mobsDatabase.getTypeIdByName(uniqueName);
             expect(typeId).not.toBeNull();
@@ -766,6 +767,84 @@ describe('MobsHandler', () => {
         });
     });
 
+    describe('world boss classification', () => {
+        const CAPTURED = {
+            380: 'T8_MOB_ARCANE_CRYSTALSPIDER_VETERAN_BOSS',
+            383: 'T7_MOB_ARCANE_CRYSTALCOBRA_VETERAN_BOSS',
+            384: 'T8_MOB_ARCANE_CRYSTALCOBRA_VETERAN_BOSS',
+            387: 'T7_MOB_ARCANE_CRYSTALBEETLE_VETERAN_BOSS',
+        };
+
+        function spawn(typeId) {
+            handler.NewMobEvent(normalizeParams({'0': 95000 + typeId, '1': typeId, '2': 255, '7': [0, 0], '13': 3000, '34': 0}));
+            return handler.getMobList().find(m => m.typeId === typeId);
+        }
+
+        test('@verified 2026-12-13: WorldBoss is enemy type 10 and logs under its own name', () => {
+            expect(EnemyType.WorldBoss).toBe(10);
+            expect(handler.getEnemyTypeName(EnemyType.WorldBoss)).toBe('WorldBoss');
+        });
+
+        test.each([['world-boss', 2], ['world-boss-beetle', 3]])(
+            '@verified 2026-12-13: pcap-derived %s: each of the %d crystal creatures is a world boss with its own avatar',
+            async (scenario, count) => {
+                const fx = await loadFixture('mobs', scenario);
+                for (const msg of fx.messages) {
+                    handler.NewMobEvent(normalizeParams(msg.parameters));
+                }
+
+                const mobs = handler.getMobList();
+                expect(mobs).toHaveLength(count);
+                for (const mob of mobs) {
+                    const avatar = dbs.mobsDatabase.getMobInfo(mob.typeId).avatar;
+                    expect(mob.name).toBe(CAPTURED[mob.typeId]);
+                    expect(avatar).toBeTruthy();
+                    expect(mob.type).toBe(EnemyType.WorldBoss);
+                    expect(mob.worldBoss).toEqual({setting: 'settingEnemiesWorldBossCrystal', icon: avatar});
+                    expect(mob.mistBoss).toBeNull();
+                }
+            }
+        );
+
+        test.each([
+            ['T8_MOB_KEEPER_EARTHMOTHER_ELITE_BOSS', 'keeper', 'settingEnemiesWorldBossKeeper'],
+            ['T8_MOB_MORGANA_DEMON_PRINCE_ELITE_BOSS', 'morgana', 'settingEnemiesWorldBossMorgana'],
+            ['T8_MOB_UNDEAD_HARVESTER_ELITE_BOSS', 'undead', 'settingEnemiesWorldBossUndead'],
+            ['T5_MOB_ARCANE_CRYSTALSPIDER_BOSS', 'crystalspider', 'settingEnemiesWorldBossCrystal'],
+            ['T6_MOB_ARCANE_CRYSTALSPIDER_BOSS', 'crystalspider', 'settingEnemiesWorldBossCrystal'],
+        ])('@verified 2026-12-13: synthetic: %s is a %s world boss gated by %s, never a Mists boss', (uniqueName, family, setting) => {
+            const typeId = dbs.mobsDatabase.getTypeIdByName(uniqueName);
+            expect(typeId).not.toBeNull();
+
+            const mob = spawn(typeId);
+
+            expect(mob.type).toBe(EnemyType.WorldBoss);
+            expect(mob.worldBoss).toEqual({setting, icon: dbs.mobsDatabase.getMobInfo(typeId).avatar});
+            expect(mob.mistBoss).toBeNull();
+        });
+
+        test('@verified 2026-12-13: pcap-derived mist-boss-spawn: the Fairy Dragon stays a Mists boss with no world boss data', async () => {
+            const fx = await loadFixture('mobs', 'mist-boss-spawn');
+
+            handler.NewMobEvent(normalizeParams(fx.messages.find(m => m.parameters['1'] === 416).parameters));
+
+            const mob = handler.getMobList()[0];
+            expect(mob.type).toBe(EnemyType.MistBoss);
+            expect(mob.worldBoss).toBeNull();
+        });
+
+        test('@verified 2026-12-13: synthetic: a mob with an unknown world boss family keeps its category type', () => {
+            const typeId = dbs.mobsDatabase.getTypeIdByName('T6_MOB_ARCANE_CRYSTALSPIDER_BOSS');
+            const info = {...dbs.mobsDatabase.getMobInfo(typeId), worldBossFamily: 'dragon'};
+            vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(info);
+
+            const mob = spawn(typeId);
+
+            expect(mob.type).toBe(EnemyType.Boss);
+            expect(mob.worldBoss).toBeNull();
+        });
+    });
+
     // -------------------------------------------------------------------------
     // Health update paths
     // -------------------------------------------------------------------------
@@ -1159,5 +1238,16 @@ describe('MobsHandler', () => {
             handler.NewMobEvent(normalizeParams({'0': 9411, '1': 94, '2': 255, '7': [0, 0], '13': 1, '33': 'MISTS_SOLO_YELLOW', '34': 1}));
             expect(handler.mistList[1].enchant).toBe(1);
         });
+    });
+});
+
+describe('world boss icons', () => {
+    // synthetic: reads the committed mob data and image folder, no capture involved
+    test('@verified 2026-12-05: synthetic: every world boss avatar in the mob data has an image in web/images/Resources', () => {
+        const icons = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', 'Resources');
+        const avatars = [...new Set(readJSON('mobs.min.json').filter(r => r.wb).map(r => r.avatar))];
+        const missing = avatars.filter(a => !existsSync(join(icons, `${a}.webp`)));
+        expect(avatars).toHaveLength(12);
+        expect(missing).toEqual([]);
     });
 });

@@ -23,6 +23,15 @@ describe('SettingsSync singleton migration', () => {
         expect(localStorage.getItem('settingDangerousPlayers')).toBeNull();
     });
 
+    test('@verified 2026-12-13: a user who hid the Crystal Spider reads the crystal world boss family hidden', async () => {
+        localStorage.setItem('settingSchemaVersion', '1');
+        localStorage.setItem('settingEnemiesMistsCrystalSpider', 'false');
+        ({default: sync} = await import('./SettingsSync.js'));
+        expect(sync.getBool('settingEnemiesWorldBossCrystal')).toBe(false);
+        expect(sync.getBool('settingEnemiesWorldBossKeeper')).toBe(true);
+        expect(localStorage.getItem('settingEnemiesMistsCrystalSpider')).toBeNull();
+    });
+
     test('a throwing storage leaves the module loadable and the app on defaults', async () => {
         const fail = () => { throw new Error('storage denied'); };
         vi.stubGlobal('localStorage', {getItem: fail, setItem: fail, removeItem: fail, key: fail, length: 0});

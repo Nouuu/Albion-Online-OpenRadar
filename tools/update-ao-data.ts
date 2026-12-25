@@ -50,6 +50,7 @@ interface MinifiedMob {
     hp?: number;
     avatar?: string;
     danger?: string;
+    wb?: string;
 }
 
 /**
@@ -164,7 +165,9 @@ async function buildItemsArray(itemsJsonRaw: any): Promise<(MinifiedItem | null)
     return result;
 }
 
-function minifyMobs(rawData: any): MinifiedMob[] {
+const WORLD_BOSS_MARKER = 'minimap_icon_worldboss_';
+
+export function minifyMobs(rawData: any): MinifiedMob[] {
     const mobs: MinifiedMob[] = [];
     const mobsRoot = rawData?.Mobs || rawData;
     const mobArray = mobsRoot?.Mob || mobsRoot?.Mobs?.Mob || [];
@@ -200,6 +203,11 @@ function minifyMobs(rawData: any): MinifiedMob[] {
 
         if (mob['@avatar']) minMob.avatar = mob['@avatar'];
         if (mob['@dangerstate']) minMob.danger = mob['@dangerstate'];
+
+        const marker = [].concat(mob.MinimapDisplay ?? [])
+            .map((d: any): string => d['@minimapmarker'] ?? '')
+            .find(m => m.startsWith(WORLD_BOSS_MARKER));
+        if (marker) minMob.wb = marker.slice(WORLD_BOSS_MARKER.length);
 
         const harvestable = mob?.Loot?.Harvestable;
         if (harvestable) {

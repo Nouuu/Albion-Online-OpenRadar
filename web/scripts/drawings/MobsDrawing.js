@@ -81,11 +81,12 @@ export class MobsDrawing extends DrawingUtils
 
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
-            else if (mobOne.type == EnemyType.MistBoss)
+            else if (mobOne.type == EnemyType.MistBoss || mobOne.type == EnemyType.WorldBoss)
             {
-                if (!mobOne.mistBoss || !settingsSync.getBool(mobOne.mistBoss.setting)) continue;
+                const boss = mobOne.mistBoss ?? mobOne.worldBoss;
+                if (!boss || !settingsSync.getBool(boss.setting)) continue;
 
-                imageName = mobOne.mistBoss.icon;
+                imageName = boss.icon;
                 imageFolder = "Resources";
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
@@ -183,8 +184,7 @@ export class MobsDrawing extends DrawingUtils
             }
 
             // Display Tier (for hostile mobs only, not living resources)
-            if (settingsSync.getBool("settingDebugEnemiesTier") && mobOne.tier > 0 &&
-                mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.Events) {
+            if (settingsSync.getBool("settingDebugEnemiesTier") && mobOne.tier > 0 && !isLivingResource) {
                 const tierText = `T${mobOne.tier}`;
                 ctx.font = `${fontSize10} ${this.fontFamily}`;
                 const tierWidth = ctx.measureText(tierText).width;
@@ -193,8 +193,7 @@ export class MobsDrawing extends DrawingUtils
             }
 
             // Display Name (localized if available, fallback to technical name)
-            if (settingsSync.getBool("settingDebugEnemiesName") && mobOne.name &&
-                mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.Events) {
+            if (settingsSync.getBool("settingDebugEnemiesName") && mobOne.name && !isLivingResource) {
                 // Try to get localized name first
                 let displayName = null;
                 if (mobOne.namelocatag && window.localizationDatabase) {
@@ -218,8 +217,7 @@ export class MobsDrawing extends DrawingUtils
             }
 
             // Display Category Badge
-            if (settingsSync.getBool("settingDebugEnemiesCategoryBadge") && mobOne.category &&
-                mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.Events) {
+            if (settingsSync.getBool("settingDebugEnemiesCategoryBadge") && mobOne.category && !isLivingResource) {
                 // Format category for display (uppercase, short)
                 let badgeText = mobOne.category.toUpperCase();
                 // Use abbreviated versions for common categories

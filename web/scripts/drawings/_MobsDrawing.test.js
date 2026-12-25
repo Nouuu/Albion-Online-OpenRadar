@@ -234,7 +234,7 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), 'FAIRYDRAGON', 'Resources', expect.any(Number));
     });
 
-    // @verified 2026-09-04: every Mists boss icon the drawing asks for exists on disk at the path
+    // @verified 2026-12-25: every boss icon the drawing asks for exists on disk at the path
     // DrawCustomImage composes, so the embedded server can serve it.
     test.each([
         'T6_MOB_MISTS_FAIRYDRAGON',
@@ -265,6 +265,18 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
 
         expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-25: pcap-derived: living resources never show the enemy Tier, Name or Category Badge overlays', async () => {
+        mockSettings(...['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(livingOn));
+        settingsSync.getBool.mockImplementation(key => ['settingDebugEnemiesTier', 'settingDebugEnemiesName', 'settingDebugEnemiesCategoryBadge'].includes(key));
+        const fx = await loadFixture('mobs', 'living-tier');
+        for (const m of fx.messages) mobsHandler.NewMobEvent(normalizeParams(m.parameters));
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalled();
+        expect(drawing.drawTextItems).not.toHaveBeenCalled();
     });
 
     // @verified 2026-11-01: name-derived T6_MOB_ROAMING_AVALON_TREASURE_MINION_RARE (no drone in the post-patch
@@ -562,5 +574,135 @@ describe('MobsDrawing debug log category', () => {
         const mob = {id: 1, typeId: 5, type: EnemyType.Enemy, identified: true, hX: 0, hY: 0, maxHealth: 100, getCurrentHP: () => 50};
         drawing.invalidate({measureText: () => ({width: 1})}, [mob]);
         expect(window.logger.debug).toHaveBeenCalledWith('MOBS', 'mob_draw_details', expect.objectContaining({id: 1}));
+    });
+});
+
+describe('MobsDrawing world bosses', () => {
+    let drawing;
+    let ctx;
+    let mobsHandler;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        installRealDatabasesOnWindow();
+        drawing = new MobsDrawing();
+        drawing.DrawCustomImage = vi.fn();
+        drawing.transformPoint = vi.fn((x, y) => ({x, y}));
+        drawing.interpolateEntity = vi.fn();
+        drawing.drawTextItems = vi.fn();
+        drawing.drawFilledCircle = vi.fn();
+        drawing.drawHealthBar = vi.fn();
+        drawing.getScaledSize = vi.fn(s => s);
+        drawing.getMarkerSize = vi.fn(s => s);
+        drawing.getScaledFontSize = vi.fn(s => s);
+        ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
+        settingsSync.getJSON.mockReturnValue(null);
+        settingsSync.getNumber.mockImplementation(key => registryDefault(key));
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges');
+        mobsHandler = new MobsHandler();
+    });
+
+    async function spawnFixtures() {
+        for (const name of ['world-boss', 'world-boss-beetle']) {
+            const fx = await loadFixture('mobs', name);
+            for (const m of fx.messages) mobsHandler.NewMobEvent(normalizeParams(m.parameters));
+        }
+    }
+
+    function spawnKeeper() {
+        const typeId = window.mobsDatabase.getTypeIdByName('T5_MOB_EVENT_KEEPER_EARTHMOTHER_ELITE_BOSS');
+        mobsHandler.NewMobEvent(normalizeParams({'0': 98000, '1': typeId, '2': 255, '7': [0, 0], '13': 189156, '34': 0}));
+    }
+
+    function drawnIcons() {
+        return drawing.DrawCustomImage.mock.calls.map(c => [c[3], c[4]]);
+    }
+
+    test('@verified 2026-12-13: pcap-derived: every crystal world boss draws its avatar from Resources', async () => {
+        await spawnFixtures();
+        const bosses = mobsHandler.getMobList().filter(m => m.type === EnemyType.WorldBoss);
+        expect(bosses.length).toBeGreaterThan(0);
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(bosses.length);
+        for (const boss of bosses) {
+            expect(drawnIcons()).toContainEqual([boss.worldBoss.icon, 'Resources']);
+        }
+    });
+
+    test('@verified 2026-12-13: pcap-derived: turning the crystal family off hides every crystal creature', async () => {
+        await spawnFixtures();
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges' && key !== 'settingEnemiesWorldBossCrystal');
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
+        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-13: synthetic: turning the crystal family off keeps a Keeper world boss drawn', async () => {
+        await spawnFixtures();
+        spawnKeeper();
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges' && key !== 'settingEnemiesWorldBossCrystal');
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawnIcons()).toEqual([['KEEPEREARTHMOTHER1', 'Resources']]);
+    });
+
+    test('@verified 2026-12-13: pcap-derived: world bosses still draw when the Boss toggle is off', async () => {
+        await spawnFixtures();
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceTierBadges' && key !== 'settingEnemiesBoss');
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(mobsHandler.getMobList().length);
+    });
+
+    test('@verified 2026-12-13: pcap-derived: world bosses below the minimum HP threshold still draw', async () => {
+        await spawnFixtures();
+        settingsSync.getNumber.mockImplementation(key => key === 'settingEnemiesMinHealth' ? 1000000 : registryDefault(key));
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(mobsHandler.getMobList().length);
+    });
+
+    function overlayCalls(key, color) {
+        settingsSync.getBool.mockImplementation(k => k === key || k.startsWith('settingEnemiesWorldBoss'));
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+        return drawing.drawTextItems.mock.calls.filter(c => c[5] === color);
+    }
+
+    test('@verified 2026-12-13: pcap-derived: the Tier debug overlay is drawn under every world boss that has a tier', async () => {
+        await spawnFixtures();
+        const tiered = mobsHandler.getMobList().filter(m => m.type === EnemyType.WorldBoss && m.tier > 0);
+        expect(tiered.length).toBeGreaterThan(0);
+
+        const calls = overlayCalls('settingDebugEnemiesTier', '#FFD700');
+
+        expect(calls.map(c => c[2])).toEqual(tiered.map(m => `T${m.tier}`));
+    });
+
+    test('@verified 2026-12-13: pcap-derived: the Name debug overlay is drawn under every world boss that has a name', async () => {
+        await spawnFixtures();
+        const named = mobsHandler.getMobList().filter(m => m.type === EnemyType.WorldBoss && m.name);
+        expect(named.length).toBeGreaterThan(0);
+
+        const calls = overlayCalls('settingDebugEnemiesName', '#FFFFFF');
+
+        expect(calls).toHaveLength(named.length);
+    });
+
+    test('@verified 2026-12-13: pcap-derived: the Category Badge debug overlay is drawn under every world boss that has a category', async () => {
+        await spawnFixtures();
+        const categorised = mobsHandler.getMobList().filter(m => m.type === EnemyType.WorldBoss && m.category);
+        expect(categorised.length).toBeGreaterThan(0);
+
+        const calls = overlayCalls('settingDebugEnemiesCategoryBadge', '#FF69B4');
+
+        expect(calls).toHaveLength(categorised.length);
     });
 });

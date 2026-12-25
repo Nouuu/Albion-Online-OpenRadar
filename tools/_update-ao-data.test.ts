@@ -1,6 +1,6 @@
 // synthetic: hand-built upstream harvestables and spells.xml shapes, tests the transforms only.
 import {describe, expect, test} from 'vitest';
-import {diffHarvestablePositions, minifyHarvestables, minifySpellsXml} from './update-ao-data';
+import {diffHarvestablePositions, minifyHarvestables, minifyMobs, minifySpellsXml} from './update-ao-data';
 
 const input = {
     'AO-Harvestables': {
@@ -109,5 +109,28 @@ describe('minifySpellsXml', () => {
     test('@verified 2026-12-04: an empty or unbalanced spells.xml throws instead of writing a short catalog', () => {
         expect(() => minifySpellsXml('')).toThrow();
         expect(() => minifySpellsXml('<spells><passivespell uniquename="P1"/>')).toThrow();
+    });
+});
+
+describe('minifyMobs world boss marker', () => {
+    const mob = (display?: unknown) => ({'@uniquename': 'T8_MOB_X', '@tier': '8', ...(display ? {MinimapDisplay: display} : {})});
+    const wbOf = (display?: unknown) => minifyMobs({Mobs: {Mob: [mob(display)]}})[0].wb;
+
+    test('@verified 2026-12-05: a worldboss minimap marker gives wb with the family', () => {
+        expect(wbOf({'@minimapmarker': 'minimap_icon_worldboss_keeper'})).toBe('keeper');
+    });
+
+    test('@verified 2026-12-05: MinimapDisplay as an array still gives wb', () => {
+        expect(wbOf([{'@minimapmarker': 'minimap_icon_worldboss_morgana'}])).toBe('morgana');
+    });
+
+    test('@verified 2026-12-05: a plain boss marker gives no wb key', () => {
+        const row = minifyMobs({Mobs: {Mob: [mob({'@minimapmarker': 'minimap_icon_boss'})]}})[0];
+        expect('wb' in row).toBe(false);
+    });
+
+    test('@verified 2026-12-05: no MinimapDisplay gives no wb key', () => {
+        const row = minifyMobs({Mobs: {Mob: [mob()]}})[0];
+        expect('wb' in row).toBe(false);
     });
 });
