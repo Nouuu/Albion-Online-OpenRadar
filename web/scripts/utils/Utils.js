@@ -55,17 +55,16 @@ let drawings = {
 let drawingUtils = null;
 let map = null;
 
-const STALE_ENTITY_MAX_AGE = 300000;
-const STATIC_ENTITY_MAX_AGE = 30 * 60 * 1000;
+const ENTITY_MAX_AGE = 30 * 60 * 1000;
 
 export function cleanupStaleEntities() {
-    const cleanedPlayers = handlers.players?.cleanupStaleEntities?.(STALE_ENTITY_MAX_AGE) || 0;
-    const cleanedMobs = handlers.mobs?.cleanupStaleEntities?.(STALE_ENTITY_MAX_AGE) || 0;
-    const cleanedFishing = handlers.fishing?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
-    const cleanedChests = handlers.chests?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
-    const cleanedDungeons = handlers.dungeons?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
-    const cleanedCages = handlers.wispCage?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
-    const cleanedPortals = handlers.mistsDungeon?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
+    const cleanedPlayers = handlers.players?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
+    const cleanedMobs = handlers.mobs?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
+    const cleanedFishing = handlers.fishing?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
+    const cleanedChests = handlers.chests?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
+    const cleanedDungeons = handlers.dungeons?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
+    const cleanedCages = handlers.wispCage?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
+    const cleanedPortals = handlers.mistsDungeon?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
 
     const activePlayerIds = new Set(handlers.players?.getFilteredPlayers?.().map(p => p.id) || []);
     const cleanedRenderCache = PlayerListRenderer.cleanupStaleCache(activePlayerIds);

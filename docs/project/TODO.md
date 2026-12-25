@@ -80,9 +80,10 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 
 - **Chest spawn without a rarity** (#29). `NewLootChest` carries the rarity at `Parameters[21]`, -1 until the unlock. The
   radar reads a missing `[21]` as not revealed. Needs a capture holding a chest without it.
-- **A mob that stays in place leaves the radar after 5 minutes**. `cleanupStaleEntities` drops a mob whose last move or
-  enchant update is older than 5 minutes, and health updates do not refresh it. A boss fought on the spot would lose its
-  icon. Read in the code, not seen in play.
+- **A zone change can lose the first spawns of the new zone**. The game sends them up to 6 ms before the Join response,
+  and that response clears every list. The radar keeps them only because the browser holds events until the next frame
+  and runs responses at once. When the two land in different frames the spawns are lost, and the game rarely sends them
+  again (30 of 4,321 in the captures). Estimated from the timings, not seen in play: about 9 of 151 zone changes.
 - **Feu follet rarity slot**. Every fixture sample is Common (`Parameters[33]=0`). Live play shows an Uncommon portal
   labelled as such in game, so the rarity is carried somewhere. Needs a multi-rarity capture.
 - **Smuggler cages on the wisp cage layer**. `NewCagedObject` also announces `SHARED_CAGED_SMUGGLER` (seen with

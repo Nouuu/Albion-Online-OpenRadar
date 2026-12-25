@@ -408,6 +408,25 @@ describe('static entity cleanup', () => {
         expect(window.handlers.fishing.fishes).toHaveLength(0);
     });
 
+    test.each([
+        ['a world boss', 'mobs', 'world-boss', h => h.mobs.mobsList],
+        ['a Mists portal', 'mobs', 'spawn', h => h.mobs.mistList],
+        ['a player', 'players', 'spawn', h => h.players.playersList],
+    ])('@verified 2026-12-25: pcap-derived spawn, synthetic idle age: %s that stays put 10 minutes stays, 31 minutes is removed', async (_, folder, scenario, list) => {
+        const fixture = await loadFixture(folder, scenario);
+        vi.useFakeTimers({toFake: ['setInterval', 'clearInterval', 'Date']});
+        await page.init();
+
+        EventRouter.onEvent(normalizeParams(fixture.messages[0].parameters));
+        expect(list(window.handlers)).toHaveLength(1);
+
+        await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+        expect(list(window.handlers)).toHaveLength(1);
+
+        await vi.advanceTimersByTimeAsync(21 * 60 * 1000);
+        expect(list(window.handlers)).toHaveLength(0);
+    });
+
     test('@verified 2026-11-15: pcap-derived: a static node idle 6 minutes stays after cleanupStaleEntities', async () => {
         const fixture = await loadFixture('harvestables', 'single-spawn');
         vi.useFakeTimers({toFake: ['setInterval', 'clearInterval', 'Date']});
