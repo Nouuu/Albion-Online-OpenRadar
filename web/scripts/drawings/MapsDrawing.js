@@ -20,8 +20,7 @@ export class MapDrawing extends DrawingUtils
         if (curr_map.id < 0)
             return;
 
-        const zoom = this.getZoomLevel();
-        const scaleFactor = 4 * zoom;
+        const scaleFactor = this.getPixelsPerUnit();
         const id = curr_map.id.toString();
         const extent = zonesDatabase.getMapAssetExtent(id);
         const center = zonesDatabase.getMapAssetCenter(id);
@@ -58,7 +57,9 @@ export class MapDrawing extends DrawingUtils
             ctx.rotate(-0.785398);
             ctx.translate(-x, y);
 
-            ctx.drawImage(preloadedImage, -drawWidth/2, -drawHeight/2, drawWidth, drawHeight);
+            // A 500 px file is a 512 px map cut by 12 px.
+            const [start, side] = preloadedImage.width === 500 ? [3.5 / 512, 500 / 512] : [0, 1];
+            ctx.drawImage(preloadedImage, (start - 0.5) * drawWidth, (start - 0.5) * drawHeight, side * drawWidth, side * drawHeight);
             ctx.restore();
         }
         else

@@ -25,12 +25,11 @@ function buildDrawing() {
     drawing.interpolateEntity = vi.fn();
     drawing.drawText = vi.fn();
     drawing.drawTextItems = vi.fn();
-    drawing.getScaledFontSize = vi.fn(s => s);
     drawing.drawDistanceIndicator = vi.fn();
     drawing.drawResourceCountBadge = vi.fn();
+    drawing.drawHalo = vi.fn();
     drawing.calculateDistance = vi.fn(() => 10);
     drawing.getScaledSize = vi.fn(s => s);
-    drawing.getMarkerSize = vi.fn(s => s);
     return drawing;
 }
 
@@ -63,7 +62,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesStaticFiber' ? allTrue() : null);
         const entity = {id: 1, hX: 10, hY: 20, chargeLevel: 3, tier: 5, rareState: 2, stringType: 'Fiber', mobileTypeId: -1, position: 14};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_5_2', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_5_2', 'Resources', 26);
     });
 
     // @verified 2026-04-24: pure static fiber plant is skipped when Static is off, Living on has no effect.
@@ -83,12 +82,28 @@ describe('HarvestablesDrawing render-time routing', () => {
         settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesStaticFiber' ? allTrue() : null);
         const entity = {id: 2, hX: 5, hY: 5, chargeLevel: 3, tier: 4, rareState: 0, stringType: 'Fiber', mobileTypeId: null, position: 14};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 5, 5, 'fiber_4_0', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 5, 5, 'fiber_4_0', 'Resources', 26);
     });
 
     // -------------------------------------------------------------------------
     // Live critter path: mobileTypeId references a live mob in MobsDatabase -> Living filter
     // -------------------------------------------------------------------------
+
+    test('@verified 2026-12-25: synthetic: a real node left by a locked .4 deposit follows the static checkboxes, not the living ones', async () => {
+        const fx = await loadFixture('harvestables', 'treasure');
+        const lockedId = window.mobsDatabase.getTypeIdByName('T7_MOB_UNIQUE_TREASURE_HIDE_STEPPE_LEVEL4_LOCKED');
+        const p = {...normalizeParams(fx.messages[0].parameters), 5: 26, 6: lockedId, 10: 30, 11: 4};
+        const handler = new HarvestablesHandler(null);
+        handler.newHarvestableObject(p[0], p);
+
+        settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesLivingHide' ? allTrue() : null);
+        drawing.invalidate(ctx, handler.getHarvestableList());
+        expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
+
+        settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesStaticHide' ? allTrue() : null);
+        drawing.invalidate(ctx, handler.getHarvestableList());
+        expect(drawing.DrawCustomImage.mock.calls.map(c => c[3])).toEqual(['hide_7_4']);
+    });
 
     const livingCritterRows = [
         ['mob-critter', 564, 'Hide', 'hide_3_0'],
@@ -118,7 +133,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         handler.newHarvestableObject(p[0], p);
         drawing.invalidate(ctx, handler.getHarvestableList());
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), image, 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), image, 'Resources', 26);
     });
 
     // @verified 2026-11-14: the same live critters are skipped when Living is off, even with Static on.
@@ -213,7 +228,7 @@ describe('HarvestablesDrawing render-time routing', () => {
 
         handler.HarvestUpdateEvent(regrow);
         drawing.invalidate(ctx, handler.getHarvestableList());
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), 'fiber_4_1', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, expect.any(Number), expect.any(Number), 'fiber_4_1', 'Resources', 26);
     });
 
     // @verified 2026-11-14: every empty static node of the capture (Ore, Fiber, Log) draws nothing before any update.
@@ -251,7 +266,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         );
         const entity = {id: 99, hX: 1, hY: 2, chargeLevel: 3, tier: 3, rareState: 1, stringType: family, mobileTypeId: -1, position};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, `${imagePrefix}_3_1`, 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, `${imagePrefix}_3_1`, 'Resources', 26);
     });
 
     // @verified 2026-04-24: lastVisibleCount reflects only harvestables passing the render gate.
@@ -286,7 +301,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         settingsSync.getBool.mockReturnValue(false);
         const entity = {id: 1, hX: 10, hY: 20, chargeLevel: 3, tier: 5, rareState: 2, stringType: 'Fiber', mobileTypeId: -1, position: 14};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_5_2', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fiber_5_2', 'Resources', 26);
         expect(drawing.drawResourceBadge).not.toHaveBeenCalled();
     });
 
@@ -296,7 +311,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         settingsSync.getBool.mockImplementation(key => key === 'settingRadarResourceTierBadges');
         const entity = {id: 1, hX: 10, hY: 20, chargeLevel: 3, tier: 5, rareState: 2, stringType: 'Fiber', mobileTypeId: -1, position: 14};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 10, 20, 32, 'Fiber', 5, 2, false);
+        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 10, 20, 26, 'Fiber', 5, 2, false);
         expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
     });
 
@@ -312,7 +327,7 @@ describe('HarvestablesDrawing render-time routing', () => {
         settingsSync.getBool.mockImplementation(key => key === 'settingRadarResourceTierBadges');
         const entity = {id: 99, hX: 1, hY: 2, chargeLevel: 3, tier: 3, rareState: 1, stringType, mobileTypeId: -1, position};
         drawing.invalidate(ctx, [entity]);
-        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 1, 2, 32, expectedCategory, 3, 1, false);
+        expect(drawing.drawResourceBadge).toHaveBeenCalledWith(ctx, 1, 2, 26, expectedCategory, 3, 1, false);
     });
 
     // @verified 2026-05-01: badge mode falls back to DrawCustomImage when getResourceCategory returns null.
@@ -345,7 +360,7 @@ describe('HarvestablesDrawing render-time routing', () => {
 
         expect(drawing.drawResourceBadge).toHaveBeenCalled();
         const call = drawing.drawResourceBadge.mock.calls[0];
-        expect(call[3]).toBe(32);                  // baseSize
+        expect(call[3]).toBe(26);                  // baseSize
         expect(call[4]).toBe('Fiber');             // category
         expect(typeof call[5]).toBe('number');     // tier
         expect(typeof call[6]).toBe('number');     // enchant
@@ -380,9 +395,7 @@ describe('HarvestablesDrawing type ID overlay', () => {
 describe('HarvestablesDrawing distance badge against its tooltip', () => {
     function badgeFill(distance) {
         const drawing = new HarvestablesDrawing();
-        drawing.getScaledFontSize = () => 9;
         drawing.getScaledSize = size => size;
-        drawing.getMarkerSize = size => size;
         const fills = [];
         const ctx = {
             save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, closePath() {},
@@ -598,5 +611,52 @@ describe('HarvestablesDrawing count badge from the game data yields', () => {
 
         expect(drawing.drawResourceCountBadge).toHaveBeenCalledTimes(ids.length);
         for (const call of drawing.drawResourceCountBadge.mock.calls) expect(call[3]).toBe(count);
+    });
+});
+
+describe('HarvestablesDrawing rich deposits', () => {
+    let drawing;
+    let order;
+    let bools;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        installRealDatabasesOnWindow();
+        drawing = buildDrawing();
+        order = [];
+        drawing.drawHalo = vi.fn((_, x, y) => order.push(['halo', x, y]));
+        drawing.DrawCustomImage = vi.fn((_, x, y, name) => order.push([name, x, y]));
+        drawing.drawResourceBadge = vi.fn((_, x, y, size, category, tier) => order.push([`${category} T${tier}`, x, y]));
+        bools = new Set();
+        settingsSync.getBool.mockImplementation(key => bools.has(key));
+        settingsSync.getJSON.mockReturnValue(allTrue());
+    });
+
+    async function draw(scenario, override = {}) {
+        const fx = await loadFixture('harvestables', scenario);
+        const handler = new HarvestablesHandler(null);
+        for (const msg of fx.messages) {
+            const p = {...normalizeParams(msg.parameters), ...override};
+            handler.newHarvestableObject(p[0], p);
+        }
+        drawing.invalidate({}, handler.getHarvestableList());
+        return handler.getHarvestableList();
+    }
+
+    test('@verified 2026-12-25: pcap-derived: each rich deposit gets a halo under its icon', async () => {
+        await draw('treasure');
+        expect(order).toEqual([['halo', 0, 0], ['rock_7_1', 0, 0], ['halo', 0, 0], ['fiber_7_0', 0, 0]]);
+    });
+
+    test('@verified 2026-12-25: pcap-derived: common nodes get no halo', async () => {
+        await draw('single-spawn');
+        expect(drawing.DrawCustomImage).toHaveBeenCalled();
+        expect(drawing.drawHalo).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-25: synthetic charge 0: an emptied deposit draws neither halo nor icon', async () => {
+        await draw('treasure', {10: 0});
+        expect(order).toEqual([]);
     });
 });

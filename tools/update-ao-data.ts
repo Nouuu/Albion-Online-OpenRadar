@@ -16,6 +16,7 @@ interface ZoneInfo {
     tier: number;
     file: string;
     bounds?: {min: [number, number], max: [number, number]};
+    areas?: [string, number, number][];
 }
 
 // ============================================================================
@@ -71,6 +72,17 @@ interface MinifiedHarvestable {
     n: string;
     r: string | null;
     t: Record<string, {y: number[]}>;
+}
+
+interface MinifiedTreasure {
+    h?: string;
+    t?: number;
+    a?: 1;
+    c?: 1;
+    i?: string;
+    l?: number;
+    s?: number;
+    r?: number;
 }
 
 // ============================================================================
@@ -129,13 +141,8 @@ async function buildItemsArray(itemsJsonRaw: any): Promise<(MinifiedItem | null)
         }
     }
 
-    const itemsTxtUrl = `${GITHUB_RAW_BASE}/formatted/items.txt`;
     console.log(`📥 Downloading items.txt for canonical IDs...`);
-    const txtRes = await downloadFile(itemsTxtUrl);
-    if (txtRes.status !== DownloadStatus.SUCCESS || !txtRes.buffer) {
-        throw new Error(`Failed to download items.txt: ${txtRes.message}`);
-    }
-    const txtContent = txtRes.buffer.toString('utf-8');
+    const txtContent = await fetchText('formatted/items.txt');
 
     // Line format: "8952: T7_HEAD_PLATE_AVALON@2   : Avalonian Plate Helmet"
     const result: (MinifiedItem | null)[] = [];
@@ -262,6 +269,77 @@ export function minifySpellsXml(xml: string): (MinifiedSpell | null)[] {
     return spells;
 }
 
+const TREASURE_FAMILIES: Record<string, string> = {WOOD: 'Log', ROCK: 'Rock', STONE: 'Rock', ORE: 'Ore', FIBER: 'Fiber', HIDE: 'Hide'};
+
+const OBJECTIVE_ICONS: Record<string, string> = {
+    smuggler_crates: 'smuggler_crates',
+    dragons_portal_small: 'dragon_portal_small',
+    dragons_portal_medium: 'dragon_portal_medium',
+    dragons_portal_big: 'dragon_portal_big',
+    dragon_shadow: 'DRAGONFIRE1',
+    minimap_hideout_power_core_standard_storm: 'power_core_0',
+    minimap_hideout_power_core_uncommon_storm: 'power_core_1',
+    minimap_hideout_power_core_rare_storm: 'power_core_2',
+    minimap_hideout_power_core_legendary_storm: 'power_core_3',
+    minimap_wisp_power_core_storm: 'power_core_wisp',
+};
+
+const CHEST_RARITIES = ['STANDARD', 'UNCOMMON', 'RARE', 'LEGENDARY'];
+
+function minifyTreasure(tag: string, attrs: string, entrances: Map<string | undefined, {l: number; s: number}>): MinifiedTreasure | null {
+    const icon = xmlAttr(attrs, 'minimapicon');
+    if (!icon) return null;
+    if (OBJECTIVE_ICONS[icon]) {
+        if (icon === 'smuggler_crates') return {i: OBJECTIVE_ICONS[icon], l: 0};
+        if (tag !== 'TreasureDragonAreaEntrance') return {i: OBJECTIVE_ICONS[icon]};
+        const times = entrances.get(xmlAttr(attrs, 'entrancetype'));
+        if (!times?.l || !times.s) throw new Error(`no times for the dragon area entrance ${attrs}`);
+        return {i: OBJECTIVE_ICONS[icon], ...times};
+    }
+    if (icon.startsWith('treasure_resource_')) {
+        const [, tier, locked, family] = xmlAttr(attrs, 'mob')?.match(/^T(\d)_MOB_(UNIQUE_)?TREASURE_([A-Z]+)/)
+            ?? [null, xmlAttr(attrs, 'tier'), true, xmlAttr(attrs, 'harvestable')?.split('_')[0]];
+        return locked ? {h: TREASURE_FAMILIES[family ?? ''], t: Number(tier)} : {h: 'Hide', t: Number(tier), a: 1};
+    }
+    if (tag !== 'TreasureLootchest') return null;
+    const rarity = CHEST_RARITIES.indexOf(xmlAttr(attrs, 'uniquename')?.split('_').at(-1) ?? '');
+    return rarity < 0 ? {c: 1, l: 0} : {c: 1, l: 0, r: rarity};
+}
+
+export function minifyTreasuresXml(xml: string, dragonAreaXml: string): (MinifiedTreasure | null)[] {
+    const entrances = new Map<string | undefined, {l: number; s: number}>();
+    for (const [, , tag, attrs] of dragonAreaXml.matchAll(XML_TOKEN)) {
+        if (tag !== 'entrancetype' || !attrs) continue;
+        entrances.set(xmlAttr(attrs, 'name'), {l: Number(xmlAttr(attrs, 'locktime')), s: Number(xmlAttr(attrs, 'lifetime'))});
+    }
+
+    const order = new Set<string>();
+    const definitions = new Map<string, MinifiedTreasure | null>();
+    let inDistribution = false;
+    for (const [, closing, tag, attrs] of xml.matchAll(XML_TOKEN)) {
+        if (tag === 'GameobjectDistribution') inDistribution = !closing;
+        if (closing || !tag?.startsWith('Treasure')) continue;
+        const name = xmlAttr(attrs, inDistribution ? 'name' : 'uniquename');
+        if (!name) continue;
+        if (inDistribution) order.add(`${tag} ${name}`);
+        else definitions.set(`${tag} ${name}`, minifyTreasure(tag, attrs, entrances));
+    }
+    if (order.size === 0) throw new Error('treasuredistribution.xml places no treasure');
+    for (const key of definitions.keys()) order.add(key);
+
+    return [null, null, ...[...order].map(key => {
+        const treasure = definitions.get(key);
+        if (treasure === undefined) throw new Error(`treasuredistribution.xml places ${key} without defining it`);
+        return treasure;
+    })];
+}
+
+async function fetchText(filename: string): Promise<string> {
+    const res = await downloadFile(`${GITHUB_RAW_BASE}/${filename}`);
+    if (res.status !== DownloadStatus.SUCCESS || !res.buffer) throw new Error(`Failed to download ${filename}: ${res.message}`);
+    return res.buffer.toString('utf-8');
+}
+
 function chargeYields(tier: any): number[] {
     const y: number[] = [];
     for (const charge of [].concat(tier.Charge ?? [])) {
@@ -357,6 +435,15 @@ function extractTier(file: string): number {
     return tierMatch ? parseInt(tierMatch[1], 10) : 0;
 }
 
+export function resourceAreas(cluster: any): ZoneInfo['areas'] {
+    const areas = [].concat(cluster.minimapmarkers?.marker ?? []).flatMap((marker: any) => {
+        const family = TREASURE_FAMILIES[marker['@type'].toUpperCase()];
+        const [x, y] = marker['@pos'].split(' ').map(Number);
+        return family ? [[family, x, y] as [string, number, number]] : [];
+    });
+    return areas.length > 0 ? areas : undefined;
+}
+
 async function processWorldJson(): Promise<{ success: boolean, zonesCount: number }> {
     const worldJsonUrl = `${GITHUB_RAW_BASE}/cluster/world.json`;
     const outputPath = path.join(OUTPUT_DIR, 'zones.json');
@@ -413,6 +500,7 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
                 }
             }
 
+            zone.areas = resourceAreas(cluster);
             zones[id] = zone;
         }
 
@@ -446,7 +534,7 @@ interface ProcessResult {
 
 async function downloadAndMinify<T>(
     filename: string,
-    minifyFn: (data: any) => T,
+    minifyFn: (data: any) => T | Promise<T>,
     outputFilename: string,
     parse: (text: string) => any = JSON.parse
 ): Promise<ProcessResult> {
@@ -466,7 +554,7 @@ async function downloadAndMinify<T>(
 
     try {
         const rawData = parse(res.buffer.toString('utf-8'));
-        const minified = minifyFn(rawData);
+        const minified = await minifyFn(rawData);
 
         const minifiedJson = JSON.stringify(minified);
         fs.writeFileSync(outputPath, minifiedJson);
@@ -554,6 +642,7 @@ async function main() {
     results.push(await downloadAndMinify('mobs.json', minifyMobs, 'mobs.min.json'));
     results.push(await downloadAndMinify('spells.xml', minifySpellsXml, 'spells.min.json', text => text));
     results.push(await downloadAndMinify('harvestables.json', minifyHarvestablesAndReportPositions, 'harvestables.min.json'));
+    results.push(await downloadAndMinify('treasuredistribution.xml', async xml => minifyTreasuresXml(xml, await fetchText('dragonarea.xml')), 'treasures.min.json', text => text));
 
     // Process zones
     const zonesResult = await processWorldJson();

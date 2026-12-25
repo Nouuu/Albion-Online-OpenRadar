@@ -65,11 +65,12 @@ describe('EventRouter', () => {
                 HarvestUpdateEvent: vi.fn(),
                 harvestFinished: vi.fn()
             },
-            chestsHandler: {removeChest: vi.fn(), addChestEvent: vi.fn()},
+            chestsHandler: {removeChest: vi.fn(), addChestEvent: vi.fn(), updateChestEvent: vi.fn()},
             dungeonsHandler: {removeDungeon: vi.fn(), dungeonEvent: vi.fn()},
             fishingHandler: {removeFish: vi.fn(), newFishEvent: vi.fn(), fishingEnd: vi.fn()},
             wispCageHandler: {removeCage: vi.fn(), newCageEvent: vi.fn(), cageOpenedEvent: vi.fn()},
-            mistsDungeonHandler: {addPortal: vi.fn(), removePortal: vi.fn(), cleanupStaleEntities: vi.fn(), Clear: vi.fn()}
+            mistsDungeonHandler: {addPortal: vi.fn(), removePortal: vi.fn(), cleanupStaleEntities: vi.fn(), Clear: vi.fn()},
+            treasuresHandler: {updateList: vi.fn()}
         };
 
         map = {id: -1, hX: 0, hY: 0, isBZ: false};
@@ -1026,6 +1027,27 @@ describe('EventRouter', () => {
             EventRouter.onEvent(p);
 
             expect(handlers.fishingHandler.fishingEnd).toHaveBeenCalledWith(p);
+        });
+    });
+
+    describe('onEvent UpdateLootChest', () => {
+        test('@verified 2026-12-25: pcap-derived: a chest update goes to chestsHandler.updateChestEvent', async () => {
+            const p = (await loadFixture('chests', 'update')).messages.map(m => normalizeParams(m.parameters)).find(m => m[252] === 393);
+
+            EventRouter.onEvent(p);
+
+            expect(handlers.chestsHandler.updateChestEvent).toHaveBeenCalledWith(p);
+        });
+    });
+
+    describe('onEvent LocalTreasuresUpdate', () => {
+        test('@verified 2026-12-25: pcap-derived: the treasure list of the zone goes to treasuresHandler.updateList', async () => {
+            const p = normalizeParams((await loadFixture('treasures', 'zone-list')).messages[0].parameters);
+            expect(p[252]).toBe(284);
+
+            EventRouter.onEvent(p);
+
+            expect(handlers.treasuresHandler.updateList).toHaveBeenCalledWith(p);
         });
     });
 

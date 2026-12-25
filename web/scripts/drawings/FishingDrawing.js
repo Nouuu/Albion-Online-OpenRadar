@@ -1,4 +1,4 @@
-import {DrawingUtils} from "../utils/DrawingUtils.js";
+import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 
 export class FishingDrawing extends DrawingUtils
@@ -25,9 +25,9 @@ export class FishingDrawing extends DrawingUtils
         {
             const point = this.transformPoint(fish.hX, fish.hY);
 
-            this.DrawCustomImage(ctx, point.x, point.y, "fish", "Resources", 18);
+            this.DrawCustomImage(ctx, point.x, point.y, "fish", "Resources", ICON_SIZES.standard);
             if (showCount) {
-                this.drawText(point.x, point.y + this.getMarkerSize(18), `${fish.sizeSpawned}/${fish.totalSize}`, ctx);
+                this.drawText(point.x, point.y + this.getScaledSize(21), `${fish.sizeSpawned}/${fish.totalSize}`, ctx);
             }
             this.lastVisibleCount++;
         }

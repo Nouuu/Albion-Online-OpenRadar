@@ -62,7 +62,7 @@ export class ZonesDatabase {
   }
 
   getZone(zoneId) {
-    if (!zoneId) return null;
+    if (!zoneId || zoneId === -1) return null;
     const id = String(zoneId);
     if (this.overrides.has(id)) return this.overrides.get(id);
     // Try exact match first (handles TNL-XXX, YOURNAME-HIDEOUT, etc.)

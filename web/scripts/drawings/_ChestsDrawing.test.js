@@ -37,7 +37,7 @@ describe('ChestsDrawing', () => {
 
             drawing.invalidate(ctx, [{hX: 10, hY: 20, chestName: 'ANY_NAME', rarity, secondState: 4}]);
 
-            expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, ICONS[rarity], 'Resources', 35);
+            expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, ICONS[rarity], 'Resources', 26);
         });
 
         test(`@verified 2026-12-04: rarity ${rarity} draws nothing when ${TOGGLES[rarity]} is off`, () => {
@@ -55,7 +55,7 @@ describe('ChestsDrawing', () => {
 
             drawing.invalidate(ctx, [{hX: 1, hY: 2, chestName: 'MISTS_GREEN_01', rarity: -1, secondState: 4}]);
 
-            expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'unknown', 'Resources', 35);
+            expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'unknown', 'Resources', 26);
         });
     }
 
@@ -72,7 +72,7 @@ describe('ChestsDrawing', () => {
 
         drawing.invalidate(ctx, [{hX: 1, hY: 2, chestName: 'X', rarity: 7, secondState: 4}]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'green', 'Resources', 35);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'green', 'Resources', 26);
     });
 
     test('@verified 2026-12-04: an emptied chest (second state 8) draws nothing', () => {
@@ -97,7 +97,9 @@ describe('ChestsDrawing', () => {
         const handler = new ChestsHandler();
         const fx = await loadFixture('chests', scenario);
         for (const msg of fx.messages) {
-            handler.addChestEvent(normalizeParams(msg.parameters));
+            const p = normalizeParams(msg.parameters);
+            if (p[252] === 393) handler.updateChestEvent(p);
+            else handler.addChestEvent(p);
         }
         drawing.invalidate(ctx, handler.chestsList);
         return drawing.DrawCustomImage.mock.calls.map(c => c[3]);
@@ -115,5 +117,9 @@ describe('ChestsDrawing', () => {
         const icons = await drawFixture('locked');
 
         expect(icons).toEqual(['unknown', 'unknown', 'unknown', 'unknown']);
+    });
+
+    test('@verified 2026-12-25: update fixture: the emptied rare chest leaves the radar, the unlocked one takes the colour of its rarity', async () => {
+        expect(await drawFixture('update')).toEqual(['green']);
     });
 });

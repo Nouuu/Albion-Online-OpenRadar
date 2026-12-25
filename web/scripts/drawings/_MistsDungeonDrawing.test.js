@@ -38,7 +38,7 @@ describe('MistsDungeonDrawing', () => {
     });
 
     // @verified 2026-05-14: synthetic. draw routes each portal through DrawCustomImage.
-    test('draw renders each portal via DrawCustomImage with size 32', () => {
+    test('draw renders each portal via DrawCustomImage at the standard icon size', () => {
         const portals = [
             {id: 1, hX: 10, hY: 20, drawName: 'mists_abbey'},
             {id: 2, hX: 30, hY: 40, drawName: 'mists_abbey'},
@@ -48,7 +48,7 @@ describe('MistsDungeonDrawing', () => {
         drawing.draw(ctx, portals);
 
         expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(2);
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 100, 200, 'mists_abbey', 'Resources', 32);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 100, 200, 'mists_abbey', 'Resources', 22);
     });
 
     // @verified 2026-05-14: synthetic. Setting off skips draw entirely.

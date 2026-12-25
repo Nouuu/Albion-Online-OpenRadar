@@ -13,8 +13,12 @@ import * as EventRouter from '../core/EventRouter.js';
 import * as PlayerListRenderer from '../core/PlayerListRenderer.js';
 import * as WebSocketManager from '../core/WebSocketManager.js';
 import {initRadarSettingsPanel} from './RadarSettingsPanel.js';
+import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
+import zonesDatabase from '../data/ZonesDatabase.js';
+import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
 vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
 vi.mock('../core/DatabaseLoader.js', () => ({load: vi.fn()}));
@@ -326,6 +330,19 @@ describe('radar.gohtml registration', () => {
     });
 });
 
+const receiver = () => WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
+const send = (code, parameters) => receiver()(JSON.stringify({type: 'batch', messages: [{code, dictionary: {parameters}}]}));
+const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+function drawnTreasures() {
+    const draw = vi.spyOn(TreasuresDrawing.prototype, 'draw');
+    window.radarRenderer.update();
+    window.radarRenderer.render();
+    const call = draw.mock.calls.at(-1);
+    draw.mockRestore();
+    return call;
+}
+
 describe('zone entry', () => {
     // pcap-derived: the spawns and the Join response; synthetic: the frame that falls between them and the shared position.
     test('@verified 2026-12-25: the mob, node and player sent just before the Join response are on the radar once the zone is joined', async () => {
@@ -333,9 +350,6 @@ describe('zone entry', () => {
             ['mobs', 'living-tier'], ['harvestables', 'single-spawn'], ['players', 'spawn'], ['router', 'join-finished'],
         ].map(async ([folder, scenario]) => (await loadFixture(folder, scenario)).messages[0].parameters));
         await page.init();
-        const receive = WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
-        const send = (code, parameters) => receive(JSON.stringify({type: 'batch', messages: [{code, dictionary: {parameters}}]}));
-        const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
         send('response', {253: 0});
         send('event', mob);
@@ -349,6 +363,71 @@ describe('zone entry', () => {
         expect(window.handlers.mobs.mobsList.map(m => m.id)).toEqual([mob['0']]);
         expect(window.handlers.harvestables.getHarvestableList().map(h => h.id)).toEqual([node['0']]);
         expect(window.handlers.players.playersList.map(p => p.id)).toEqual([player['0']]);
+    });
+});
+
+describe('zone treasure list', () => {
+    // pcap-derived, synthetic order of arrival and position
+    test('@verified 2026-12-25: a list the server replays to a new page shows, a list after Join shows, the next Join empties it', async () => {
+        const [first, second] = (await loadFixture('treasures', 'zone-list')).messages.map(m => m.parameters);
+        const join = (await loadFixture('router', 'join-finished')).messages[0].parameters;
+        const [mob, node, chest] = await Promise.all([['mobs', 'power-core'], ['harvestables', 'treasure'], ['chests', 'spawn']]
+            .map(async ([folder, scenario]) => normalizeParams((await loadFixture(folder, scenario)).messages[0].parameters)));
+        window.treasuresDatabase = loadRealTreasuresDatabase();
+        const contexts = installRecordingContext();
+        await page.init();
+        const ids = () => window.handlers.treasures.treasureList.map(t => t.id);
+
+        send('event', first);
+        await frame();
+        expect(ids()).toEqual([5568, 41892]);
+
+        send('response', {253: 0});
+        send('response', {...join, 9: node[8]});
+        expect(ids()).toEqual([]);
+        send('event', second);
+        await frame();
+        expect(ids()).toEqual([5168, 27163, 28520]);
+
+        window.handlers.mobs.NewMobEvent(mob);
+        window.handlers.harvestables.newHarvestableObject(node[0], node);
+        window.handlers.chests.addChestEvent(chest);
+
+        const [ctx, drawn, near] = drawnTreasures();
+        expect(ctx.canvas.id).toBe('drawCanvas');
+        expect(drawn.map(t => t.id)).toEqual([5168, 27163, 28520]);
+        expect(drawn.every(t => t.hX !== 0 || t.hY !== 0)).toBe(true);
+        expect(Object.entries(near).map(([kind, list]) => [kind, list.map(({id}) => id)]))
+            .toEqual([['harvestables', [node[0]]], ['mobs', [mob[0]]], ['chests', [chest[0]]]]);
+        contexts.mockRestore();
+    });
+});
+
+describe('resource areas of a zone', () => {
+    // pcap-derived Join response, synthetic zone and position
+    test('@verified 2026-12-25: they show from the entry of the zone, and go with it', async () => {
+        const join = (await loadFixture('router', 'join-finished')).messages[0].parameters;
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        const contexts = installRecordingContext();
+        await page.init();
+        const enter = async zone => {
+            send('response', {...join, 8: zone, 9: [180, -190]});
+            await frame();
+            return drawnTreasures()[1].map(({area, posX, posY, hX, hY}) => [area, posX, posY, hX !== 0 || hY !== 0]);
+        };
+
+        expect(await enter('0208')).toEqual([['Fiber', 192, -202, true]]);
+        expect(await enter('3305')).toEqual([]);
+        contexts.mockRestore();
+    });
+
+    test('@verified 2026-12-25: they show on a page opened inside the zone', async () => {
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        sessionStorage.setItem('lastMapDisplayed', JSON.stringify({mapId: '0208', timestamp: Date.now()}));
+        const contexts = installRecordingContext();
+        await page.init();
+        expect(window.radarRenderer.resourceAreas.map(({area}) => area)).toEqual(['Fiber']);
+        contexts.mockRestore();
     });
 });
 

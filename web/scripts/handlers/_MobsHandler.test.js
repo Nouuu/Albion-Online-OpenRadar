@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {installRealDatabasesOnWindow, readJSON} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
 
 // pcap-derived: fixture corpus from the 2026-07-05 Mists capture (post 2026-06-29 patch)
 // synthetic: constructed parameters with no pcap origin; wire ids derived by uniqueName
@@ -842,6 +842,67 @@ describe('MobsHandler', () => {
 
             expect(mob.type).toBe(EnemyType.Boss);
             expect(mob.worldBoss).toBeNull();
+        });
+    });
+
+    function spawnNamed(uniqueName, id = 97000) {
+        handler.NewMobEvent(newMobParams(uniqueName, id));
+        return handler.getMobList().find(m => m.id === id);
+    }
+
+    describe('locked .4 deposits', () => {
+        const LOCKED = [
+            ['T8_MOB_UNIQUE_TREASURE_ORE_MOUNTAIN_DEAD_LEVEL4_LOCKED', 'Ore', 8],
+            ['T4_MOB_UNIQUE_TREASURE_WOOD_FOREST_RED_LEVEL4_LOCKED', 'Log', 4],
+            ['T5_MOB_UNIQUE_TREASURE_FIBER_SWAMP_RED_LEVEL4_LOCKED', 'Fiber', 5],
+            ['T7_MOB_UNIQUE_TREASURE_HIDE_STEPPE_LEVEL4_LOCKED', 'Hide', 7],
+        ];
+
+        test.each(LOCKED)('@verified 2026-12-25: synthetic: %s is a locked %s deposit of tier %d, enchant 4', (uniqueName, name, tier) => {
+            expect(spawnNamed(uniqueName)).toMatchObject({name, tier, enchantmentLevel: 4, lockedDeposit: true, richDeposit: true});
+        });
+
+        test('@verified 2026-12-25: synthetic: a treasure animal is rich, not locked, and takes its enchant from the game', () => {
+            const mob = spawnNamed('T7_MOB_TREASURE_RHINO');
+            expect(mob).toMatchObject({name: 'Hide', tier: 7, enchantmentLevel: 0, lockedDeposit: false, richDeposit: true});
+            handler.updateEnchantEvent({0: 97000, 1: 2});
+            expect(mob.enchantmentLevel).toBe(2);
+        });
+    });
+
+    describe('treasures', () => {
+        test('@verified 2026-12-25: synthetic: all 98 chest mobs of the game data are breakable chests, the 19 veteran ones included', () => {
+            const names = readJSON('mobs.min.json').filter(m => m.c === 'chest').map(m => m.u);
+            expect(names).toHaveLength(98);
+            expect(names.filter(name => name.includes('_VETERAN'))).toHaveLength(19);
+
+            const types = names.map((name, i) => [name, spawnNamed(name, 97000 + i).type]);
+
+            expect(types.filter(([, type]) => type !== EnemyType.Treasure)).toEqual([]);
+        });
+
+        test('@verified 2026-12-25: synthetic: the 16 hideout and wisp power cores are treasures, the 20 territory crystals stay enemies', () => {
+            const names = readJSON('mobs.min.json').map(m => m.u).filter(name => name.includes('_POWERCRYSTAL_'));
+            const icons = names.map((name, i) => [name, spawnNamed(name, 97000 + i)]).map(([name, mob]) =>
+                [name, mob.type === EnemyType.Enemy ? 'enemy' : mob.treasure.icon]);
+
+            const expected = name => {
+                if (name.includes('_TERRITORY_')) return 'enemy';
+                return name.includes('_WISP_') ? 'power_core_wisp' : `power_core_${name.at(-1)}`;
+            };
+            expect(icons).toEqual(names.map(name => [name, expected(name)]));
+            expect(icons.filter(([, icon]) => icon !== 'enemy')).toHaveLength(16);
+            expect(new Set(handler.getMobList().map(m => m.treasure?.setting).filter(Boolean))).toEqual(new Set(['settingChestsPowerCores']));
+        });
+
+        test('@verified 2026-12-25: synthetic: the three open world Fire Dragons are world bosses under Dragons, the dungeon ones keep their type', () => {
+            for (const tier of [6, 7, 8]) {
+                expect(spawnNamed(`T${tier}_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS`, tier)).toMatchObject({
+                    type: EnemyType.WorldBoss, worldBoss: {icon: 'DRAGONFIRE1', setting: 'settingChestsDragons'},
+                });
+                expect(spawnNamed(`T${tier}_MOB_RD_DRAGON_FIRE_ELITE_BOSS`, 10 + tier).type).toBe(EnemyType.MiniBoss);
+                expect(spawnNamed(`T${tier}_MOB_TREASURE_DRAGON_FIRE_MANAGER_ELITE_SUMMON`, 20 + tier).type).toBe(EnemyType.MiniBoss);
+            }
         });
     });
 

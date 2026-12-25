@@ -1,8 +1,8 @@
-import {DrawingUtils} from "../utils/DrawingUtils.js";
+import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import {EnemyType, getSettingNameForEnemyType} from "../handlers/MobsHandler.js";
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "../utils/SettingsSync.js";
-import {shouldRenderLivingResource} from "../utils/LivingResourceFilter.js";
+import {shouldRenderResource} from "../utils/LivingResourceFilter.js";
 
 export class MobsDrawing extends DrawingUtils
 {
@@ -24,12 +24,19 @@ export class MobsDrawing extends DrawingUtils
         // Note: cluster detection & drawing is handled centrally in Utils.render (merged static + living resources)
         this.lastVisibleCount = 0;
 
+        const offset12 = this.getScaledSize(12);
+        const offsetUnderIcon = this.getScaledSize(26);
+        const offsetUnderBar = this.getScaledSize(36);
+        const fontSize10 = `${this.getScaledSize(10)}px`;
+        const fontSize9 = `${this.getScaledSize(9)}px`;
+
         for (const mobOne of mobs)
         {
             const point = this.transformPoint(mobOne.hX, mobOne.hY);
 
             let imageName = undefined;
             let imageFolder = undefined;
+            let iconSize = ICON_SIZES.boss;
 
             /* Set by default to enemy, since there are more, so we don't add at each case */
             let drawHealthBar = settingsSync.getBool("settingEnemiesShowHealthBars");
@@ -39,7 +46,8 @@ export class MobsDrawing extends DrawingUtils
             if (mobOne.type == EnemyType.LivingSkinnable || mobOne.type == EnemyType.LivingHarvestable)
             {
                 isLivingResource = true;
-                if (!shouldRenderLivingResource(mobOne, key => settingsSync.getJSON(key))) {
+                iconSize = ICON_SIZES.padded;
+                if (!shouldRenderResource(mobOne, !mobOne.lockedDeposit, key => settingsSync.getJSON(key))) {
                     continue;
                 }
                 // Only set imageName if mob has been identified (has name from mobinfo or cross-ref)
@@ -81,14 +89,18 @@ export class MobsDrawing extends DrawingUtils
 
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
-            else if (mobOne.type == EnemyType.MistBoss || mobOne.type == EnemyType.WorldBoss)
+            else if (mobOne.type == EnemyType.MistBoss || mobOne.type == EnemyType.WorldBoss || mobOne.type == EnemyType.Treasure)
             {
-                const boss = mobOne.mistBoss ?? mobOne.worldBoss;
-                if (!boss || !settingsSync.getBool(boss.setting)) continue;
+                const marker = mobOne.mistBoss ?? mobOne.worldBoss ?? mobOne.treasure;
+                if (!marker || !settingsSync.getBool(marker.setting)) continue;
 
-                imageName = boss.icon;
+                imageName = marker.icon;
                 imageFolder = "Resources";
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
+                if (mobOne.type == EnemyType.Treasure) {
+                    iconSize = ICON_SIZES.standard;
+                    drawHealthBar = false;
+                }
             }
             else if (mobOne.type == EnemyType.Events)
             {
@@ -106,17 +118,18 @@ export class MobsDrawing extends DrawingUtils
 
             this.lastVisibleCount++;
 
+            if (mobOne.richDeposit) this.drawHalo(ctx, point.x, point.y);
+
             if (imageName !== undefined && imageFolder !== undefined) {
                 const useBadge = isLivingResource && settingsSync.getBool('settingRadarResourceTierBadges');
                 const category = useBadge ? this.getResourceCategory(mobOne.name) : null;
-                const baseSize = isLivingResource ? 32 : 40;
                 if (useBadge && category) {
                     this.drawResourceBadge(
-                        ctx, point.x, point.y, baseSize,
+                        ctx, point.x, point.y, iconSize,
                         category, mobOne.tier, mobOne.enchantmentLevel, true
                     );
                 } else {
-                    this.DrawCustomImage(ctx, point.x, point.y, imageName, imageFolder, baseSize);
+                    this.DrawCustomImage(ctx, point.x, point.y, imageName, imageFolder, iconSize);
                 }
             }
             else {
@@ -134,7 +147,7 @@ export class MobsDrawing extends DrawingUtils
                     mobOne._debugLogged = true;
                 }
 
-                this.drawFilledCircle(ctx, point.x, point.y, this.getMarkerSize(6), color);
+                this.drawFilledCircle(ctx, point.x, point.y, this.getScaledSize(5), color);
             }
 
             // 📍 Distance indicator for living resources (if enabled) - use game-units (hX/hY)
@@ -155,14 +168,7 @@ export class MobsDrawing extends DrawingUtils
             }
 
             // 📊 Display enemy information below the mob (offsets scaled with zoom)
-            const offset36 = this.getMarkerSize(36);
-            const offset26 = this.getMarkerSize(26);
-            const offset12 = this.getScaledSize(12);
-            let currentYOffset = drawHealthBar ? offset36 : offset26; // Start position based on health bar presence
-
-            // Scale font sizes for mob info display
-            const fontSize10 = `${this.getScaledFontSize(10, 7)}px`;
-            const fontSize9 = `${this.getScaledFontSize(9, 6)}px`;
+            let currentYOffset = drawHealthBar ? offsetUnderBar : offsetUnderIcon;
 
             if (drawId)
             {

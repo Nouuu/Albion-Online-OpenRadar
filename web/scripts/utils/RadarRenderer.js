@@ -2,7 +2,7 @@ import {CanvasManager} from './CanvasManager.js';
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "./SettingsSync.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
-import {isMobOrigin, shouldRenderLivingResource, shouldRenderStaticResource} from './LivingResourceFilter.js';
+import {isLivingNode, shouldRenderResource} from './LivingResourceFilter.js';
 import {EnemyType} from '../handlers/MobsHandler.js';
 
 export class RadarRenderer {
@@ -17,6 +17,7 @@ export class RadarRenderer {
         this.lpX = 0;
         this.lpY = 0;
         this.map = null;
+        this.resourceAreas = [];
 
         this.previousTime = performance.now();
         this.animationFrameId = null;
@@ -55,6 +56,7 @@ export class RadarRenderer {
      */
     setMap(mapData) {
         this.map = mapData;
+        this.resourceAreas = (zonesDatabase.getZone(mapData.id)?.areas ?? []).map(([area, posX, posY]) => ({area, posX, posY, hX: 0, hY: 0}));
     }
 
 
@@ -177,6 +179,13 @@ export class RadarRenderer {
             );
         }
 
+        if (this.handlers.treasuresHandler && this.drawings.treasuresDrawing) {
+            this.drawings.treasuresDrawing.interpolate(
+                this.handlers.treasuresHandler.treasureList.concat(this.resourceAreas),
+                this.lpX, this.lpY, t
+            );
+        }
+
         this.previousTime = currentTime;
     }
 
@@ -290,6 +299,18 @@ export class RadarRenderer {
                     this.handlers.dungeonsHandler.dungeonList
                 );
             }
+
+            if (this.drawings.treasuresDrawing && this.handlers.treasuresHandler) {
+                this.drawings.treasuresDrawing.draw(
+                    context,
+                    this.handlers.treasuresHandler.treasureList.concat(this.resourceAreas),
+                    {
+                        harvestables: this.handlers.harvestablesHandler.harvestableList,
+                        mobs: this.handlers.mobsHandler.mobsList,
+                        chests: this.handlers.chestsHandler.chestsList
+                    }
+                );
+            }
         }
 
         if (clustersForInfo?.length && context) {
@@ -347,9 +368,8 @@ export class RadarRenderer {
     renderDistanceRings(ctx) {
         const canvasSize = ctx.canvas.width;
         const center = canvasSize / 2;
-        const distances = [10, 20];
-        const zoomLevel = this.drawingUtils.getZoomLevel();
-        const pixelsPerMeter = (canvasSize / 60) * zoomLevel;
+        const distances = [5, 10, 20];
+        const labelScale = Math.max(1, canvasSize / 500);
 
         ctx.save();
         ctx.setLineDash([4, 6]);
@@ -357,19 +377,19 @@ export class RadarRenderer {
         ctx.lineWidth = 1;
 
         distances.forEach(dist => {
-            const radius = dist * pixelsPerMeter;
-            if (radius > center - 5) return;
+            const radius = this.drawingUtils.metersToGameUnits(dist) * this.drawingUtils.getPixelsPerUnit();
+            if (radius < 26 * labelScale || radius > center - 5) return;
 
             ctx.beginPath();
             ctx.arc(center, center, radius, 0, Math.PI * 2);
             ctx.stroke();
 
             ctx.setLineDash([]);
-            ctx.font = '9px monospace';
+            ctx.font = `${9 * labelScale}px monospace`;
             ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-            ctx.textAlign = 'left';
+            ctx.textAlign = 'right';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`${dist}m`, center + radius + 4, center);
+            ctx.fillText(`${dist}m`, center + radius - 4 * labelScale, center);
             ctx.setLineDash([4, 6]);
         });
 
@@ -482,14 +502,12 @@ export class RadarRenderer {
         const getSetting = key => settingsSync.getJSON(key);
         const staticList = (this.handlers.harvestablesHandler?.harvestableList || []).filter(h => {
             const entity = {name: h.stringType, tier: h.tier, enchantmentLevel: h.rareState};
-            return isMobOrigin(h.mobileTypeId)
-                ? shouldRenderLivingResource(entity, getSetting)
-                : shouldRenderStaticResource(entity, getSetting);
+            return shouldRenderResource(entity, isLivingNode(h.mobileTypeId), getSetting);
         });
         const livingList = (this.handlers.mobsHandler?.mobsList || [])
             .filter(mob => mob.type === EnemyType.LivingHarvestable
                 || mob.type === EnemyType.LivingSkinnable)
-            .filter(mob => shouldRenderLivingResource(mob, getSetting));
+            .filter(mob => shouldRenderResource(mob, !mob.lockedDeposit, getSetting));
         return staticList.concat(livingList);
     }
 }

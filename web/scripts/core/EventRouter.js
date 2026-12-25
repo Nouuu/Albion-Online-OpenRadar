@@ -460,6 +460,14 @@ export function onEvent(Parameters) {
             chestsHandler.addChestEvent(Parameters);
             break;
 
+        case EventCodes.UpdateLootChest:
+            chestsHandler.updateChestEvent(Parameters);
+            break;
+
+        case EventCodes.LocalTreasuresUpdate:
+            handlers.treasuresHandler?.updateList(Parameters);
+            break;
+
         case EventCodes.NewCagedObject:
             wispCageHandler.newCageEvent(Parameters);
             break;

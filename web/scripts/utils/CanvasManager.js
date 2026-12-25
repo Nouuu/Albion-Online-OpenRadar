@@ -59,7 +59,7 @@ export class CanvasManager {
         const center = ourPlayerCanvas.width / 2;
         contextOurPlayer.fillStyle = 'blue';
         contextOurPlayer.beginPath();
-        contextOurPlayer.arc(center, center, 5, 0, 2 * Math.PI);
+        contextOurPlayer.arc(center, center, ourPlayerCanvas.width / 100, 0, 2 * Math.PI);
         contextOurPlayer.fill();
     }
 

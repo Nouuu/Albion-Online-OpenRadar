@@ -103,6 +103,10 @@ const TABLE = [
     ['settingDungeonHellgate', 'settingDungeonsHellgate', 'product'],
     [null, 'settingDungeonsLairSolo', 'new'],
     [null, 'settingDungeonsLairGroup', 'new'],
+    [null, 'settingChestsHiddenTreasures', 'new'],
+    [null, 'settingChestsDragons', 'new'],
+    [null, 'settingChestsCrates', 'new'],
+    [null, 'settingChestsPowerCores', 'new'],
     ['logLevel', 'settingLogLevel', 'rename'],
     ['categorySystem', 'settingLogCategorySystem', 'rename'],
     ['categoryNetwork', 'settingLogCategoryNetwork', 'rename'],
@@ -125,6 +129,7 @@ const TABLE = [
     [null, 'settingUiPlayersTypesOpen', 'new'],
     [null, 'settingUiPlayersLimitsOpen', 'new'],
     [null, 'settingUiChestsRaritiesOpen', 'new'],
+    [null, 'settingUiChestsTreasuresOpen', 'new'],
     [null, 'settingUiChestsMistsOpen', 'new'],
     [null, 'settingUiChestsDungeonsOpen', 'new'],
     [null, 'settingUiIgnoreListAddNameOpen', 'new'],
@@ -161,7 +166,7 @@ describe('SettingsRegistry', () => {
         expect(SETTINGS.some(e => e.key === 'settingSchemaVersion')).toBe(false);
     });
 
-    test('@verified 2026-12-25: MIGRATION_ROWS maps the 141 rows of the registry table with their class', () => {
+    test('@verified 2026-12-25: MIGRATION_ROWS maps the 146 rows of the registry table with their class', () => {
         expect(MIGRATION_ROWS).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
     });
 
@@ -214,6 +219,10 @@ describe('SettingsRegistry', () => {
             settingDungeonsEnchant1: true, settingDungeonsEnchant2: true, settingDungeonsEnchant3: true,
             settingDungeonsEnchant4: true, settingDungeonsCorrupted: true, settingDungeonsHellgate: true,
             settingDungeonsLairSolo: true, settingDungeonsLairGroup: true,
+            settingChestsHiddenTreasures: true,
+            settingChestsDragons: true,
+            settingChestsCrates: true,
+            settingChestsPowerCores: true,
             settingLogLevel: 'WARN', settingLogCategorySystem: false, settingLogCategoryNetwork: false,
             settingLogCategoryMap: false, settingLogCategoryPlayers: false, settingLogCategoryMobs: false,
             settingLogCategoryResources: false, settingLogCategoryDungeons: false, settingLogCategoryFishing: false,
@@ -221,7 +230,7 @@ describe('SettingsRegistry', () => {
             settingUiRadarSettingsOpen: false,
             settingUiPlayersDisplayOpen: true, settingUiPlayersAlertsOpen: true,
             settingUiPlayersTypesOpen: true, settingUiPlayersLimitsOpen: true,
-            settingUiChestsRaritiesOpen: true, settingUiChestsMistsOpen: true, settingUiChestsDungeonsOpen: true,
+            settingUiChestsRaritiesOpen: true, settingUiChestsTreasuresOpen: true, settingUiChestsMistsOpen: true, settingUiChestsDungeonsOpen: true,
             settingUiIgnoreListAddNameOpen: true, settingUiIgnoreListIgnoredNamesOpen: true,
             settingUiEnemiesClassicOpen: true, settingUiEnemiesMistsOpen: true, settingUiEnemiesWorldBossesOpen: true,
             settingUiEnemiesOtherOpen: false, settingUiEnemiesDisplayOpen: true,
@@ -350,6 +359,11 @@ describe('SettingsRegistry control location', () => {
         ['settingUiResourcesDisplayOpen', 'Resources', 'Display'],
         ['settingMistsWisps', 'Chests', 'Mists'],
         ['settingUiChestsRaritiesOpen', 'Chests', 'Chests'],
+        ['settingChestsHiddenTreasures', 'Chests', 'Treasures'],
+        ['settingChestsDragons', 'Chests', 'Treasures'],
+        ['settingChestsCrates', 'Chests', 'Treasures'],
+        ['settingChestsPowerCores', 'Chests', 'Treasures'],
+        ['settingUiChestsTreasuresOpen', 'Chests', 'Treasures'],
         ['settingUiChestsMistsOpen', 'Chests', 'Mists'],
         ['settingDungeonsHellgate', 'Chests', 'Dungeons'],
         ['settingDungeonsLairSolo', 'Chests', 'Dungeons'],

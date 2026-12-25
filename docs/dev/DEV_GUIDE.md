@@ -217,6 +217,8 @@ The ETag is empty when the build carries no version, which is the case for a bar
 
 Two-phase broadcast (RLock for send, Lock for cleanup), 100 client soft limit, graceful close on shutdown. Messages carry the dispatched code and the parameters object as JSON.
 
+The game sends the zone treasure list (event 284) on zone entry and on change only. The handler keeps the last one and sends it to each page that connects later.
+
 ## Frontend internals
 
 ### SPA navigation

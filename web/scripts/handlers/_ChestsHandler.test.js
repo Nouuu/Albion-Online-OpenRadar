@@ -113,6 +113,23 @@ describe('ChestsHandler', () => {
             expect(c.lastUpdateTime).toBeGreaterThan(before);
         });
 
+        test('@verified 2026-12-25: pcap-derived: an update gives the chest its new state and its rarity, a missing rarity is Standard', async () => {
+            const states = [];
+            for (const m of (await loadFixture('chests', 'update')).messages) {
+                const p = normalizeParams(m.parameters);
+                if (p[252] === 393) handler.updateChestEvent(p);
+                else handler.addChestEvent(p);
+                const {id, rarity, state, secondState} = handler.chestsList.at(-1);
+                states.push([id, rarity, state, secondState]);
+            }
+            expect(states).toEqual([[2707, 2, 7, 7], [2707, 2, 7, 7], [2707, 2, 8, 8], [211870, -1, 4, 4], [211870, 0, 6, 6]]);
+        });
+
+        test('@verified 2026-12-25: synthetic: an update for a chest out of the list is ignored', () => {
+            handler.updateChestEvent({0: 12345, 1: 8, 16: 8});
+            expect(handler.chestsList).toEqual([]);
+        });
+
         test('@characterization 2026-12-04: synthetic: current code reads an absent Parameters[21] as hidden (-1)', () => {
             handler.addChestEvent({0: 8, 1: [0, 0], 3: 'X', 5: 4});
             expect(handler.chestsList[0].rarity).toBe(-1);

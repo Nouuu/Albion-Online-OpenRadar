@@ -1,4 +1,4 @@
-import {DrawingUtils} from "../utils/DrawingUtils.js";
+import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 
 export class WispCageDrawing extends DrawingUtils
@@ -24,7 +24,7 @@ export class WispCageDrawing extends DrawingUtils
         {
             const point = this.transformPoint(cage.hX, cage.hY);
 
-            this.DrawCustomImage(ctx, point.x, point.y, "cage", "Resources", 18);
+            this.DrawCustomImage(ctx, point.x, point.y, "cage", "Resources", ICON_SIZES.standard);
         }
     }
 }

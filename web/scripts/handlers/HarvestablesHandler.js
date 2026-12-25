@@ -35,6 +35,10 @@ class Harvestable
     get count() {
         return window.harvestablesDatabase?.countAt(this.position, this.tier, this.chargeLevel) ?? 0;
     }
+
+    get richDeposit() {
+        return !!window.harvestablesDatabase?.entryAt(this.position)?.name.endsWith('_TREASURE');
+    }
 }
 
 export class HarvestablesHandler

@@ -5,12 +5,14 @@ import (
 	"encoding/json/v2"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
 
 	"github.com/nospy/albion-openradar/internal/logger"
 	"github.com/nospy/albion-openradar/internal/photon"
+	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
 )
 
 const (
@@ -55,6 +57,8 @@ type WebSocketHandler struct {
 	batchMu     sync.Mutex
 	batchTicker *time.Ticker
 	stopBatch   chan struct{}
+
+	zoneTreasures atomic.Pointer[map[string]any]
 
 	// Stats
 	batchesSent  uint64
@@ -183,6 +187,7 @@ func (ws *WebSocketHandler) handleConnection(w http.ResponseWriter, r *http.Requ
 		logger.PrintWarn("WS", "Connection rejected: max clients reached (%d)", MaxWebSocketClients)
 		return
 	}
+	ws.sendZoneTreasures(conn)
 	ws.clients[conn] = true
 	clientCount := len(ws.clients)
 	ws.clientsMu.Unlock()
@@ -191,6 +196,20 @@ func (ws *WebSocketHandler) handleConnection(w http.ResponseWriter, r *http.Requ
 
 	// Handle incoming messages (for logs from client)
 	go ws.handleMessages(conn)
+}
+
+func (ws *WebSocketHandler) sendZoneTreasures(conn *websocket.Conn) {
+	treasures := ws.zoneTreasures.Load()
+	if treasures == nil {
+		return
+	}
+	data, err := encodeBatch([]any{map[string]any{"code": "event", "dictionary": *treasures}})
+	if err == nil {
+		err = conn.WriteMessage(websocket.TextMessage, data)
+	}
+	if err != nil {
+		logger.PrintWarn("WS", "zone treasures not sent to the new client: %v", err)
+	}
 }
 
 // handleMessages handles incoming messages from a client
@@ -264,10 +283,14 @@ func (ws *WebSocketHandler) broadcastPayload(code string, payload any) {
 
 // BroadcastEvent broadcasts an event to all clients
 func (ws *WebSocketHandler) BroadcastEvent(event *photon.EventData) {
-	ws.broadcastPayload("event", map[string]any{
+	payload := map[string]any{
 		"code":       event.Code,
 		"parameters": event.Parameters,
-	})
+	}
+	if event.Parameters[252] == int16(eventcodes.LocalTreasuresUpdate) {
+		ws.zoneTreasures.Store(&payload)
+	}
+	ws.broadcastPayload("event", payload)
 }
 
 // BroadcastRequest broadcasts a request to all clients

@@ -13,6 +13,7 @@ export const EnemyType =
         MistBoss: 8,
         Events: 9,
         WorldBoss: 10,
+        Treasure: 11,
     };
 
 const MIST_PORTAL_NAME_PREFIX = 'MISTS_';
@@ -34,9 +35,16 @@ const WORLD_BOSS_SETTINGS = {
     undead: 'settingEnemiesWorldBossUndead',
 };
 
-function findWorldBoss(family, avatar) {
-    const setting = WORLD_BOSS_SETTINGS[family];
+function findWorldBoss({worldBossFamily, uniqueName, avatar}) {
+    const setting = uniqueName.endsWith('_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS')
+        ? 'settingChestsDragons' : WORLD_BOSS_SETTINGS[worldBossFamily];
     return setting ? {icon: avatar, setting} : null;
+}
+
+function findTreasure({category, uniqueName, avatar}) {
+    if (category === 'chest') return {icon: avatar, setting: 'settingChestsHiddenTreasures'};
+    const [, kind, rarity] = uniqueName.match(/_POWERCRYSTAL_(HIDEOUT|WISP)\w*_R(\d)$/) ?? [];
+    return kind ? {icon: `power_core_${kind === 'WISP' ? 'wisp' : rarity}`, setting: 'settingChestsPowerCores'} : null;
 }
 
 export function isMistPortalName(name) {
@@ -222,6 +230,8 @@ export class MobsHandler {
             }) || 0;
             mob.name = dbInfo.type;
             mob.uniqueName = dbInfo.uniqueName;
+            mob.richDeposit = dbInfo.isRichDeposit;
+            mob.lockedDeposit = dbInfo.isLockedDeposit;
             mob.type = dbInfo.type === 'Hide' ? EnemyType.LivingSkinnable : EnemyType.LivingHarvestable;
             hasKnownInfo = true;
 
@@ -237,9 +247,11 @@ export class MobsHandler {
         } else if (dbInfo) {
             // Hostile mob from MobsDatabase
             mob.mistBoss = findMistBoss(dbInfo.uniqueName);
-            mob.worldBoss = mob.mistBoss ? null : findWorldBoss(dbInfo.worldBossFamily, dbInfo.avatar);
+            mob.worldBoss = mob.mistBoss ? null : findWorldBoss(dbInfo);
+            mob.treasure = findTreasure(dbInfo);
             if (mob.mistBoss) mob.type = EnemyType.MistBoss;
             else if (mob.worldBoss) mob.type = EnemyType.WorldBoss;
+            else if (mob.treasure) mob.type = EnemyType.Treasure;
             else mob.type = this._getEnemyTypeFromCategory(dbInfo.category, dbInfo.uniqueName);
             mob.name = dbInfo.uniqueName;
             mob.tier = dbInfo.tier || 0;   // Store tier for hostile mobs
@@ -280,7 +292,7 @@ export class MobsHandler {
         });
 
         if (mob.type === EnemyType.LivingHarvestable || mob.type === EnemyType.LivingSkinnable) {
-            mob.enchantmentLevel = this.calculateEnchantment(enchant);
+            mob.enchantmentLevel = mob.lockedDeposit ? 4 : this.calculateEnchantment(enchant);
         }
 
         mob.identified = !!mob.name && hasKnownInfo;
@@ -581,11 +593,10 @@ export class MobsHandler {
 
             // Categories ignored (non-hostile or special):
             // - environment: Non-hostile objects
-            // - chest: Treasure chests
             // - harmless: Non-hostile NPCs
             // - vanity: Cosmetic entities
             // - critter: Living resources (handled separately via isHarvestable)
-            // - hiddentreasures, crystalcreatures: Non-mob entities
+            // - crystalcreatures: Non-mob entities
             // These shouldn't reach this point as they have isHarvestable=false or shouldn't be spawned
         }
     }
@@ -616,7 +627,8 @@ export class MobsHandler {
             7: "Drone",
             8: "MistBoss",
             9: "Events",
-            10: "WorldBoss"
+            10: "WorldBoss",
+            11: "Treasure"
         };
         return names[type] || `Unknown(${type})`;
     }

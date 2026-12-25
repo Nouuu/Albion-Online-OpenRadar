@@ -14,8 +14,9 @@ const STATIC_SETTINGS_KEY_BY_NAME = {
     Rock: 'settingResourcesStaticRock',
 };
 
-export function isMobOrigin(mobileTypeId) {
-    return typeof mobileTypeId === 'number' && mobileTypeId !== -1 && mobileTypeId !== 65535;
+export function isLivingNode(mobileTypeId) {
+    return typeof mobileTypeId === 'number' && mobileTypeId !== -1 && mobileTypeId !== 65535
+        && !window.mobsDatabase?.getMobInfo(mobileTypeId)?.isLockedDeposit;
 }
 
 function resolveSettingsCell(entity, getSetting, keyMap) {
@@ -36,4 +37,12 @@ export function shouldRenderLivingResource(entity, getSetting) {
 
 export function shouldRenderStaticResource(entity, getSetting) {
     return resolveSettingsCell(entity, getSetting, STATIC_SETTINGS_KEY_BY_NAME);
+}
+
+export function isStaticResourceTicked(name, getSetting) {
+    return Object.values(getSetting(STATIC_SETTINGS_KEY_BY_NAME[name]) ?? {}).flat().some(Boolean);
+}
+
+export function shouldRenderResource(entity, isLiving, getSetting) {
+    return (isLiving ? shouldRenderLivingResource : shouldRenderStaticResource)(entity, getSetting);
 }
