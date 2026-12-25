@@ -297,6 +297,18 @@ export class RadarRenderer {
                     this.handlers.dungeonsHandler.dungeonList
                 );
             }
+
+            if (this.drawings.treasuresDrawing && this.handlers.treasuresHandler) {
+                this.drawings.treasuresDrawing.draw(
+                    context,
+                    this.handlers.treasuresHandler.treasureList,
+                    {
+                        harvestables: this.handlers.harvestablesHandler.harvestableList,
+                        mobs: this.handlers.mobsHandler.mobsList,
+                        chests: this.handlers.chestsHandler.chestsList
+                    }
+                );
+            }
         }
 
         if (clustersForInfo?.length && context) {
@@ -332,19 +344,8 @@ export class RadarRenderer {
         if (settingsSync.getBool('settingRadarHudZoneInfo')) this.renderZoneInfo(ctx);
         if (settingsSync.getBool('settingRadarHudStats')) this.renderStatsBox(ctx);
         ctx.restore();
-        this.renderTreasures(ctx);
         this.renderThreatBorder(ctx);
         this.renderFlashOverlay(ctx);
-    }
-
-    renderTreasures(ctx) {
-        const {treasuresHandler, harvestablesHandler, mobsHandler, chestsHandler} = this.handlers;
-        if (!treasuresHandler || !this.drawings.treasuresDrawing) return;
-        this.drawings.treasuresDrawing.draw(ctx, treasuresHandler.treasureList, {
-            harvestables: harvestablesHandler.harvestableList,
-            mobs: mobsHandler.mobsList,
-            chests: chestsHandler.chestsList,
-        });
     }
 
     renderFlashOverlay(ctx) {

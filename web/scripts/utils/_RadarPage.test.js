@@ -381,9 +381,9 @@ describe('zone treasure list', () => {
 
         const draw = vi.spyOn(TreasuresDrawing.prototype, 'draw');
         window.radarRenderer.update();
-        window.radarRenderer.renderUI();
+        window.radarRenderer.render();
         const [ctx, drawn, near] = draw.mock.calls.at(-1);
-        expect(ctx.canvas.id).toBe('uiCanvas');
+        expect(ctx.canvas.id).toBe('drawCanvas');
         expect(drawn.map(t => t.id)).toEqual([5168, 27163, 28520]);
         expect(drawn.every(t => t.hX !== 0 || t.hY !== 0)).toBe(true);
         expect(near).toEqual({harvestables: [], mobs: [], chests: []});
