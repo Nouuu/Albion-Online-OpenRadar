@@ -150,8 +150,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **Functions above CRAP 10**. `drawClusterInfoBox` (23) and `drawClusterRingsFromCluster` (15) in `DrawingUtils.js`,
   `cleanupStaleEntities` (34) in `Utils.js`.
 - **`drawClusterIndicator` has no caller** in `DrawingUtils.js`. Remove it.
-- **A timing test fails now and then**. `re-arms on every request` in `tools/_map-download-server.test.ts` sleeps on real
-  timers with a 50 ms margin. Use fake timers.
 - **Radar canvases ignore `devicePixelRatio`**. `RadarSettingsPanel.js` sets each canvas backing store to its CSS size,
   so the radar is blurry on HiDPI screens and under Windows display scaling.
 - **`MapsDrawing` background fill reads `ctx.width`**. A 2D context has no `width`, so the dark fill behind the map
