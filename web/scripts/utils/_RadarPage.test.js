@@ -326,6 +326,32 @@ describe('radar.gohtml registration', () => {
     });
 });
 
+describe('zone entry', () => {
+    // pcap-derived: the spawns and the Join response; synthetic: the frame that falls between them and the shared position.
+    test('@verified 2026-12-25: the mob, node and player sent just before the Join response are on the radar once the zone is joined', async () => {
+        const [mob, node, player, join] = await Promise.all([
+            ['mobs', 'living-tier'], ['harvestables', 'single-spawn'], ['players', 'spawn'], ['router', 'join-finished'],
+        ].map(async ([folder, scenario]) => (await loadFixture(folder, scenario)).messages[0].parameters));
+        await page.init();
+        const receive = WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
+        const send = (code, parameters) => receive(JSON.stringify({type: 'batch', messages: [{code, dictionary: {parameters}}]}));
+        const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        send('response', {253: 0});
+        send('event', mob);
+        send('event', node);
+        send('event', player);
+        await frame();
+        send('response', {...join, 9: node['8']});
+        await frame();
+
+        expect(window.currentMapId).toBe(join['8']);
+        expect(window.handlers.mobs.mobsList.map(m => m.id)).toEqual([mob['0']]);
+        expect(window.handlers.harvestables.getHarvestableList().map(h => h.id)).toEqual([node['0']]);
+        expect(window.handlers.players.playersList.map(p => p.id)).toEqual([player['0']]);
+    });
+});
+
 describe('static entity cleanup', () => {
     // pcap-derived: dungeons/spawn.json message[0] (dungeon), message[2] (Knightfall portal via mistsDungeon.addPortal),
     // chests/spawn.json message[0] via addChestEvent (fixture 252=391, current NewLootChest=392, code drift),

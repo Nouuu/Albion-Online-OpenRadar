@@ -234,6 +234,8 @@ const WS_URL = `${wsScheme}//${location.host}/ws`;
 
 This is what makes LAN access work without configuration. `WebSocketEventQueue.js` parses, coalesces hot events (Move 3, HealthUpdate 6, RegenerationHealth 91), and flushes on requestAnimationFrame.
 
+The game opens a new server connection for each zone and sends the first spawns just before the Join response, which clears every list. From the opening (operation 0 response) to the Join response, the queue holds events, for 5 seconds at most.
+
 `EventRouter.js` dispatches each event on `Parameters[252]` to the matching handler. Operations dispatch on `Parameters[253]`.
 
 ### Handlers and drawings

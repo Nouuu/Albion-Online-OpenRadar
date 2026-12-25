@@ -7,6 +7,10 @@ function event(code, id, value) {
     return {code: 'event', dictionary: {parameters: {0: id, 1: value, 252: code}}};
 }
 
+function response(operation) {
+    return {code: 'response', dictionary: {parameters: {253: operation}}};
+}
+
 function batch(...messages) {
     return JSON.stringify({type: 'batch', messages});
 }
@@ -67,5 +71,67 @@ describe('WebSocketEventQueue', () => {
         queue.queueRawMessage(batch(event(3, 1, 'a'), event(3, 1, 'b')));
         queue.flush();
         expect(delivered).toEqual(['3:1:a', '3:1:b']);
+    });
+
+    describe('zone entry: a new connection (operation 0) opens, the first spawns arrive, then the Join response (operation 2)', () => {
+        beforeEach(() => {
+            vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+            queue.setFlushCallback((type, params) => delivered.push(type === 'event' ? `spawn ${params[0]}` : `operation ${params[253]}`));
+        });
+
+        afterEach(() => vi.useRealTimers());
+
+        test('@verified 2026-12-25: spawns received before the Join response are delivered after it, even when a frame passes in between', () => {
+            queue.queueRawMessage(batch(response(0)));
+            queue.queueRawMessage(batch(event(123, 1, 'mob'), event(29, 2, 'player')));
+            queue.flush();
+            expect(delivered).toEqual(['operation 0']);
+
+            queue.queueRawMessage(batch(event(40, 3, 'node'), response(2)));
+            expect(delivered).toEqual(['operation 0', 'operation 2', 'spawn 1', 'spawn 2', 'spawn 3']);
+        });
+
+        test('@verified 2026-12-25: events of the old zone still waiting for a frame are delivered before the new connection opens', () => {
+            queue.queueRawMessage(batch(event(123, 1, 'old zone'), response(0)));
+            expect(delivered).toEqual(['spawn 1', 'operation 0']);
+        });
+
+        test('@verified 2026-12-25: events flow frame by frame again after the Join response', () => {
+            queue.queueRawMessage(batch(response(0), response(2), event(123, 1, 'mob')));
+            expect(delivered).toEqual(['operation 0', 'operation 2']);
+            queue.flush();
+            expect(delivered).toEqual(['operation 0', 'operation 2', 'spawn 1']);
+        });
+
+        test('@verified 2026-12-25: a zone entered less than 5 seconds after the previous one holds its spawns until its own Join response', () => {
+            queue.queueRawMessage(batch(response(0), response(2)));
+            vi.advanceTimersByTime(4960);
+            queue.queueRawMessage(batch(response(0), event(123, 1, 'mob')));
+            vi.advanceTimersByTime(60);
+            expect(delivered).toEqual(['operation 0', 'operation 2', 'operation 0']);
+        });
+
+        test('@verified 2026-12-25: a second connection opened before any Join response delivers the events of the first and keeps one timer', () => {
+            queue.queueRawMessage(batch(response(0), event(123, 1, 'mob'), response(0)));
+            expect(delivered).toEqual(['operation 0', 'spawn 1', 'operation 0']);
+            expect(vi.getTimerCount()).toBe(1);
+        });
+
+        test('@verified 2026-12-25: a connection that never joins stops holding events after 5 seconds', () => {
+            queue.queueRawMessage(batch(response(0), event(123, 1, 'mob')));
+            vi.advanceTimersByTime(4999);
+            queue.flush();
+            expect(delivered).toEqual(['operation 0']);
+
+            vi.advanceTimersByTime(1);
+            expect(delivered).toEqual(['operation 0', 'spawn 1']);
+        });
+
+        test('@verified 2026-12-25: destroying the queue while it holds events leaves no timer and delivers nothing', () => {
+            queue.queueRawMessage(batch(response(0), event(123, 1, 'mob')));
+            queue.destroy();
+            expect(vi.getTimerCount()).toBe(0);
+            expect(delivered).toEqual(['operation 0']);
+        });
     });
 });
