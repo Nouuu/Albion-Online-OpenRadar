@@ -208,22 +208,22 @@ describe('bindSettingControls number (change only)', () => {
     }
 
     test('input events write nothing', () => {
-        const {input} = numberField('settingRadarClusterRadius');
-        input.value = '40';
+        const {input} = numberField('settingEnemiesMinHealth');
+        input.value = '4000';
         fire(input, 'input');
 
-        expect(localStorage.getItem('settingRadarClusterRadius')).toBeNull();
+        expect(localStorage.getItem('settingEnemiesMinHealth')).toBeNull();
     });
 
     test('cleared and left restores the stored value and writes nothing', () => {
-        const {input} = numberField('settingRadarClusterRadius', '45');
-        expect(input.value).toBe('45');
+        const {input} = numberField('settingEnemiesMinHealth', '4500');
+        expect(input.value).toBe('4500');
 
         input.value = '';
         fire(input, 'change');
 
-        expect(input.value).toBe('45');
-        expect(localStorage.getItem('settingRadarClusterRadius')).toBe('45');
+        expect(input.value).toBe('4500');
+        expect(localStorage.getItem('settingEnemiesMinHealth')).toBe('4500');
     });
 
     test('non-numeric entry writes nothing', () => {
@@ -233,15 +233,6 @@ describe('bindSettingControls number (change only)', () => {
 
         expect(input.value).toBe('2100');
         expect(localStorage.getItem('settingEnemiesMinHealth')).toBeNull();
-    });
-
-    test('typing 5 in cluster radius stores and shows 10', () => {
-        const {input} = numberField('settingRadarClusterRadius');
-        input.value = '5';
-        fire(input, 'change');
-
-        expect(localStorage.getItem('settingRadarClusterRadius')).toBe('10');
-        expect(input.value).toBe('10');
     });
 
     test('typing 50 in min HP stores and shows 100', () => {
@@ -254,15 +245,15 @@ describe('bindSettingControls number (change only)', () => {
     });
 
     test('rounds to the step and clamps to max', () => {
-        const {input} = numberField('settingRadarClusterRadius');
-        input.value = '43';
+        const {input} = numberField('settingEnemiesMinHealth');
+        input.value = '4360';
         fire(input, 'change');
-        expect(localStorage.getItem('settingRadarClusterRadius')).toBe('45');
+        expect(localStorage.getItem('settingEnemiesMinHealth')).toBe('4400');
 
-        input.value = '4000';
+        input.value = '4000000';
         fire(input, 'change');
-        expect(localStorage.getItem('settingRadarClusterRadius')).toBe('100');
-        expect(input.value).toBe('100');
+        expect(localStorage.getItem('settingEnemiesMinHealth')).toBe('1000000');
+        expect(input.value).toBe('1000000');
     });
 
     test('a focused number field is not rewritten by a change elsewhere', () => {

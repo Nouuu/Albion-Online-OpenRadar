@@ -195,9 +195,6 @@ encrypts live positions, see [Known limitations](#known-limitations).
 | Resource count             | toggle, estimated quantity per node             |
 | Resource distance          | toggle, distance in meters per node             |
 | Resource tier color badges | toggle, colored squares with tier and enchant   |
-| Resource clusters          | toggle, rings around groups of nearby nodes     |
-| Cluster radius (m)         | 10 m to 100 m                                   |
-| Min nodes per cluster      | 2 to 10                                         |
 | Fullscreen                 | header button                                   |
 | PiP                        | Picture-in-Picture floating window              |
 

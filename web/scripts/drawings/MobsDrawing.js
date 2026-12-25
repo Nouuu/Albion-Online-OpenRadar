@@ -21,7 +21,6 @@ export class MobsDrawing extends DrawingUtils
 
     invalidate(ctx, mobs)
     {
-        // Note: cluster detection & drawing is handled centrally in Utils.render (merged static + living resources)
         this.lastVisibleCount = 0;
 
         const offset12 = this.getScaledSize(12);

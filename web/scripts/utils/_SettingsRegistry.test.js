@@ -18,9 +18,12 @@ const TABLE = [
     ['settingResourceCount', 'settingRadarResourceCount', 'rename'],
     ['settingResourceDistance', 'settingRadarResourceDistance', 'rename'],
     ['settingResourceColorBadges', 'settingRadarResourceTierBadges', 'rename'],
-    ['settingResourceClusters', 'settingRadarResourceClusters', 'rename'],
-    ['settingClusterRadius', 'settingRadarClusterRadius', 'fix'],
-    ['settingClusterMinSize', 'settingRadarClusterMinSize', 'fix'],
+    ['settingResourceClusters', null, 'remove'],
+    ['settingRadarResourceClusters', null, 'remove'],
+    ['settingClusterRadius', null, 'remove'],
+    ['settingRadarClusterRadius', null, 'remove'],
+    ['settingClusterMinSize', null, 'remove'],
+    ['settingRadarClusterMinSize', null, 'remove'],
     ['settingShowPlayers', 'settingPlayersDetect', 'product'],
     ['settingItems', 'settingPlayersShowEquipment', 'product'],
     ['settingShowSpells', 'settingPlayersShowSpells', 'rename'],
@@ -171,12 +174,13 @@ describe('SettingsRegistry', () => {
         expect(SETTINGS.some(e => e.key === 'settingSchemaVersion')).toBe(false);
     });
 
-    test('@verified 2026-12-26: MIGRATION_ROWS maps the 151 rows of the registry table with their class', () => {
+    test('@verified 2026-12-26: MIGRATION_ROWS maps the 154 rows of the registry table with their class', () => {
         expect(MIGRATION_ROWS).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
     });
 
     test('removed rows have no registry entry', () => {
-        for (const key of ['settingAllEnemies', 'livingResourcesID', 'categoryRendering', 'settingWsThrottling', 'collapse-debug']) {
+        for (const key of ['settingAllEnemies', 'livingResourcesID', 'categoryRendering', 'settingWsThrottling', 'collapse-debug',
+            'settingRadarResourceClusters', 'settingRadarClusterRadius', 'settingRadarClusterMinSize']) {
             expect(registryEntry(key), key).toBeUndefined();
         }
     });
@@ -195,8 +199,7 @@ describe('SettingsRegistry', () => {
             settingRadarZoom: 1, settingRadarSize: 500, settingRadarFitToScreen: false, settingRadarIconSize: 1,
             settingRadarMapBackground: true, settingRadarHudZoneInfo: true,
             settingRadarHudStats: true, settingRadarPlayersBeside: false, settingRadarKeepAwake: true, settingRadarResourceCount: false, settingRadarResourceDistance: false,
-            settingRadarResourceTierBadges: false, settingRadarResourceClusters: false,
-            settingRadarClusterRadius: 30, settingRadarClusterMinSize: 2,
+            settingRadarResourceTierBadges: false,
             settingPlayersDetect: true, settingPlayersShowEquipment: true, settingPlayersShowSpells: false,
             settingPlayersShowGuild: true, settingPlayersShowTotalIp: true, settingPlayersShowMounted: true,
             settingPlayersShowHealthBars: true, settingPlayersPassive: true, settingPlayersFaction: true,
@@ -269,8 +272,6 @@ describe('SettingsRegistry', () => {
             settingRadarZoom: [0.1, 3, 0.1],
             settingRadarSize: [300, 1200, 50],
             settingRadarIconSize: [0.5, 2, 0.1],
-            settingRadarClusterRadius: [10, 100, 5],
-            settingRadarClusterMinSize: [2, 10, 1],
             settingEnemiesMinHealth: [100, 1000000, 100],
             settingPlayersMaxDisplayed: [1, 100, 1],
             settingAlertSoundVolume: [0, 1, 0.05],
@@ -297,7 +298,7 @@ describe('SettingsRegistry', () => {
         for (const [key, unit] of Object.entries(units)) {
             expect(registryEntry(key).unit, key).toBe(unit);
         }
-        expect(registryEntry('settingRadarClusterRadius').unit).toBeUndefined();
+        expect(registryEntry('settingPlayersMaxDisplayed').unit).toBeUndefined();
     });
 
     test('enum entries list their allowed values and hold their default', () => {

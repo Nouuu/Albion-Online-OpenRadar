@@ -60,9 +60,6 @@ describe('phone layout contract', () => {
         const flexWrap = el => el?.classList.contains('flex-wrap');
         mountPage('radar');
         expect(flexWrap(document.querySelector('#playersSection h3'))).toBe(true);
-        for (const key of ['settingRadarClusterRadius', 'settingRadarClusterMinSize']) {
-            expect(flexWrap(document.querySelector(`[data-setting="${key}"]`).closest('label')), key).toBe(true);
-        }
         const badgedTitles = pageNames().flatMap(name => {
             mountPage(name);
             return [...document.querySelectorAll('.collapse-title')].filter(t => t.querySelector('.badge'));
