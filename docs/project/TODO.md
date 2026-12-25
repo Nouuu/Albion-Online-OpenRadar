@@ -13,8 +13,8 @@
 | Zones | working | PvP type drives the alert gate. Roads of Avalon and the Mists forced to black |
 | Mists | working | Solo and Duo portals with rarity, feu follets, wisp cages, Knightfall Abbey |
 | Dungeons | working | per-type filters (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), per-enchant E0-E4 on Solo and Group. Avalonian families and per-difficulty filters still missing |
-| Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed, empty chests hidden. The icon does not change after the chest appears |
-| Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait, not as enemies (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar |
+| Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed, then its colour; an emptied chest leaves the radar |
+| Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait, not as enemies (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar, with a countdown for what is not open yet. The fixed resource areas of the zone show too |
 | Fishing | working | spawns detected and drawn. The end-of-fishing event reaches the radar but is not visualized |
 
 ## Backlog
@@ -22,9 +22,6 @@
 ### Detection
 
 - [ ] **Dungeons database** (`DungeonsDatabase.js`) for Avalonian families and per-difficulty filters.
-- [ ] **Chest changes after it appears** (#29). `UpdateLootChest` (393) and `LootChestOpened` (394) are not routed, so a
-      chest keeps its "?" icon once unlocked and stays drawn once opened. Needs a capture of a chest being unlocked and
-      opened.
 - [ ] **Mist closing timer** (#170).
 - [ ] **Event 38 is not routed**. `NewSimpleHarvestableObject` (one node, short form) never showed up in captures so
       far. Route it once a capture holds one.
@@ -79,9 +76,10 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 
 - **Chest spawn without a rarity** (#29). `NewLootChest` carries the rarity at `Parameters[21]`, -1 until the unlock. The
   radar reads a missing `[21]` as not revealed. Needs a capture holding a chest without it.
-- **Listed loot chest and the chest on the spot** (#212). No capture holds a chest of the zone list (event 284) seen up
-  close, so the radar takes their ids as equal. A chest drawn twice would prove them different: compare `[1]` of the
-  list with `[20]` of `NewLootChest` then.
+- **Daily resource hotspots** (#212). The game marks them on its map once the player is near. Event 604 names the place
+  (`[0]`, a slot of the zone file) and its state (`[1]`), not the resource, so a hotspot and a mob camp look the same.
+- **A listed mob can move** (#212). `MinimapPositionMarkers` (447) sends new positions for the id of a listed mob: 68 of
+  them for one power crystal, up to 44 units from its first spot. The radar keeps the first one until the mob is near.
 - **Enchant of a listed treasure animal** (#212). The radar reads `[3]` of event 284 as the enchant of deposits and of
   animals. Captures prove it for deposits only: the one listed animal, `[3]` = 1, was never seen up close. Needs a
   capture of a treasure animal listed, then met.
