@@ -39,38 +39,46 @@ func TestLANAddressesReturnsRFC1918OnlyOrEmpty(t *testing.T) {
 	}
 }
 
-func TestRankLANCandidates_PreferEthernetOverVirtual(t *testing.T) {
-	in := []lanCandidate{
-		{name: "vEthernet (Default Switch)", ip: "172.27.32.1"},
-		{name: "Ethernet", ip: "192.168.1.37"},
-		{name: "vEthernet (WSL)", ip: "172.30.208.1"},
-		{name: "Wi-Fi", ip: "192.168.2.50"},
+func rankedAddresses(in []NetworkInterface) []string {
+	var out []string
+	for _, i := range RankCandidates(in) {
+		out = append(out, i.Address)
 	}
-	got := rankLANCandidates(in)
+	return out
+}
+
+func TestRankCandidates_LANNames_PreferEthernetOverVirtual(t *testing.T) {
+	in := []NetworkInterface{
+		{Name: "vEthernet (Default Switch)", Address: "172.27.32.1"},
+		{Name: "Ethernet", Address: "192.168.1.37"},
+		{Name: "vEthernet (WSL)", Address: "172.30.208.1"},
+		{Name: "Wi-Fi", Address: "192.168.2.50"},
+	}
+	got := rankedAddresses(in)
 	want := []string{"192.168.1.37", "192.168.2.50", "172.27.32.1", "172.30.208.1"}
 	if !slices.Equal(got, want) {
-		t.Errorf("rankLANCandidates: got %v want %v", got, want)
+		t.Errorf("RankCandidates: got %v want %v", got, want)
 	}
 }
 
-func TestRankLANCandidates_StableWithinCategory(t *testing.T) {
-	in := []lanCandidate{
-		{name: "vEthernet (Default Switch)", ip: "172.27.32.1"},
-		{name: "vEthernet (WSL)", ip: "172.30.208.1"},
+func TestRankCandidates_LANNames_StableWithinCategory(t *testing.T) {
+	in := []NetworkInterface{
+		{Name: "vEthernet (Default Switch)", Address: "172.27.32.1"},
+		{Name: "vEthernet (WSL)", Address: "172.30.208.1"},
 	}
-	got := rankLANCandidates(in)
+	got := rankedAddresses(in)
 	want := []string{"172.27.32.1", "172.30.208.1"}
 	if !slices.Equal(got, want) {
 		t.Errorf("stable order: got %v want %v", got, want)
 	}
 }
 
-func TestRankLANCandidates_UnknownNameFallsToOther(t *testing.T) {
-	in := []lanCandidate{
-		{name: "WeirdAdapterName", ip: "10.0.0.5"},
-		{name: "Ethernet", ip: "192.168.1.37"},
+func TestRankCandidates_LANNames_UnknownNameFallsToOther(t *testing.T) {
+	in := []NetworkInterface{
+		{Name: "WeirdAdapterName", Address: "10.0.0.5"},
+		{Name: "Ethernet", Address: "192.168.1.37"},
 	}
-	got := rankLANCandidates(in)
+	got := rankedAddresses(in)
 	want := []string{"192.168.1.37", "10.0.0.5"}
 	if !slices.Equal(got, want) {
 		t.Errorf("unknown to Other: got %v want %v", got, want)

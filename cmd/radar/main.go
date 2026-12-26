@@ -5,10 +5,10 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/signal"
-	"runtime"
 	"runtime/metrics"
 	"sync"
 	"sync/atomic"
@@ -47,6 +47,7 @@ type App struct {
 	wsHandler      *server.WebSocketHandler
 	captureManager *capture.Manager
 	photonParser   *photon.PhotonParser
+	packetMu       sync.Mutex // each capture interface calls handlePacket from its own goroutine
 	program        *tea.Program
 
 	// Packet statistics (atomic for thread safety)
@@ -211,7 +212,27 @@ func newApp(
 	log := logger.New("./logs", serverLogsEnabled)
 	wsHandler := server.NewWebSocketHandler(log)
 
-	httpServer, err := createHTTPServer(cfg.devMode, appDir, wsHandler, log, Version, BuildTime, manager, allIfaces)
+	files := fs.FS(assets.Files)
+	if cfg.devMode {
+		logger.PrintInfo("MODE", "Development mode: reading files from disk")
+		files = os.DirFS(appDir)
+	} else {
+		logger.PrintInfo("MODE", "Production mode: using embedded assets")
+	}
+	httpServer, err := server.NewHTTPServer(&server.HTTPServerConfig{
+		Port:       serverPort,
+		Files:      files,
+		DevMode:    cfg.devMode,
+		Version:    Version,
+		BuildTime:  BuildTime,
+		AppDir:     appDir,
+		CaptureDir: pcapCaptureDir,
+		Interfaces: allIfaces,
+		Manager:    manager,
+		Recorder:   manager,
+		WebSocket:  wsHandler,
+		Logger:     log,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create HTTP server: %w", err)
 	}
@@ -237,67 +258,40 @@ func newApp(
 	return app, nil
 }
 
-func createHTTPServer(
-	devMode bool,
-	appDir string,
-	wsHandler *server.WebSocketHandler,
-	log *logger.Logger,
-	version string,
-	buildTime string,
-	mgr *capture.Manager,
-	allIfaces []capture.NetworkInterface,
-) (*server.HTTPServer, error) {
-	if devMode {
-		logger.PrintInfo("MODE", "Development mode: reading files from disk")
-		return server.NewHTTPServerDev(serverPort, appDir, wsHandler, log, version, buildTime, mgr, allIfaces, mgr, pcapCaptureDir)
-	}
-	logger.PrintInfo("MODE", "Production mode: using embedded assets")
-	return server.NewHTTPServer(
-		serverPort,
-		assets.Images,
-		assets.Scripts,
-		assets.Data,
-		assets.Sounds,
-		assets.Styles,
-		assets.Templates,
-		wsHandler,
-		log,
-		version,
-		buildTime,
-		mgr,
-		allIfaces,
-		appDir,
-		mgr,
-		pcapCaptureDir,
-	)
-}
-
 func (app *App) startServers() {
 	app.logger.PrintSessionInfo()
 	logger.PrintInfo("APP", "Starting servers...")
 
-	app.wg.Go(func() {
-		app.httpRunning.Store(true)
-		if err := app.httpServer.Start(); err != nil && !errors.Is(err, http.ErrServerClosed) &&
-			app.ctx.Err() == nil {
-			logger.PrintError("HTTP", "Error: %v", err)
-		}
-		app.httpRunning.Store(false)
-	})
-
-	time.Sleep(100 * time.Millisecond)
-
-	logger.PrintSuccess("HTTP", "Server: http://localhost:%d", serverPort)
-	for _, ip := range capture.LANAddresses() {
-		logger.PrintSuccess("HTTP", "Server: http://%s:%d  (LAN)", ip, serverPort)
+	if err := app.httpServer.Listen(); err != nil {
+		logger.PrintError("HTTP", "Error: %v", err)
+	} else {
+		app.wg.Go(app.serve)
+		printAddresses()
 	}
-	logger.PrintSuccess("WS", "WebSocket: ws://localhost:%d/ws", serverPort)
-	for _, ip := range capture.LANAddresses() {
-		logger.PrintSuccess("WS", "WebSocket: ws://%s:%d/ws  (LAN)", ip, serverPort)
-	}
+
 	logger.PrintInfo("PKT", "Listening for Albion packets on UDP port 5056...")
 	for _, s := range app.captureManager.State().Active {
 		logger.PrintInfo("NET", "Capturing on %s [%s]", s.Description, s.Address)
+	}
+}
+
+func (app *App) serve() {
+	app.httpRunning.Store(true)
+	defer app.httpRunning.Store(false)
+	if err := app.httpServer.Serve(); !errors.Is(err, http.ErrServerClosed) && app.ctx.Err() == nil {
+		logger.PrintError("HTTP", "Error: %v", err)
+	}
+}
+
+func printAddresses() {
+	lan := capture.LANAddresses()
+	logger.PrintSuccess("HTTP", "Server: http://localhost:%d", serverPort)
+	for _, ip := range lan {
+		logger.PrintSuccess("HTTP", "Server: http://%s:%d  (LAN)", ip, serverPort)
+	}
+	logger.PrintSuccess("WS", "WebSocket: ws://localhost:%d/ws", serverPort)
+	for _, ip := range lan {
+		logger.PrintSuccess("WS", "WebSocket: ws://%s:%d/ws  (LAN)", ip, serverPort)
 	}
 }
 
@@ -311,34 +305,26 @@ func (app *App) updateStats() {
 			return
 		case <-ticker.C:
 			// TODO(#91): aggregate pcap.Stats across active capturers.
-			if app.program != nil {
-				heapMB, sysMB := memoryStatsMB()
-				wsStats := app.wsHandler.Stats()
-				logStats := app.logger.GetStats()
-				app.program.Send(ui.StatsMsg{
-					Packets:       app.packetsProcessed.Load(),
-					Errors:        app.packetsErrors.Load(),
-					WsClients:     app.wsHandler.ClientCount(),
-					MemoryMB:      heapMB,
-					MemorySysMB:   sysMB,
-					Goroutines:    runtime.NumGoroutine(),
-					WsBatches:     wsStats.BatchesSent,
-					WsMessages:    wsStats.MessagesSent,
-					WsQueueSize:   wsStats.MessagesQueue,
-					BytesReceived: app.captureManager.BytesReceived(),
-					BytesSent:     wsStats.BytesSent,
-					LogEntries:    logStats.TotalEntries,
-					LogBatches:    logStats.TotalBatches,
-					LogBufferSize: logStats.BufferSize,
-				})
-
-				captureActive := len(app.captureManager.State().Active) > 0
-				app.program.Send(ui.StatusMsg{
-					HTTPRunning:    app.httpRunning.Load(),
-					WSRunning:      app.wsHandler.ClientCount() >= 0,
-					CaptureRunning: captureActive,
-				})
-			}
+			heapMB, sysMB := memoryStatsMB()
+			wsStats := app.wsHandler.Stats()
+			logStats := app.logger.GetStats()
+			app.program.Send(ui.StatsMsg{
+				HTTPRunning:    app.httpRunning.Load(),
+				CaptureRunning: len(app.captureManager.State().Active) > 0,
+				Packets:        app.packetsProcessed.Load(),
+				Errors:         app.packetsErrors.Load(),
+				WsClients:      app.wsHandler.ClientCount(),
+				MemoryMB:       heapMB,
+				MemorySysMB:    sysMB,
+				WsBatches:      wsStats.BatchesSent,
+				WsMessages:     wsStats.MessagesSent,
+				WsQueueSize:    wsStats.MessagesQueue,
+				BytesReceived:  app.captureManager.BytesReceived(),
+				BytesSent:      wsStats.BytesSent,
+				LogEntries:     logStats.TotalEntries,
+				LogBatches:     logStats.TotalBatches,
+				LogBufferSize:  logStats.BufferSize,
+			})
 		}
 	}
 }
@@ -353,7 +339,10 @@ func memoryStatsMB() (heapMB, sysMB float64) {
 }
 
 func (app *App) handlePacket(payload []byte) {
-	if app.photonParser.ReceivePacket(payload) {
+	app.packetMu.Lock()
+	processed := app.photonParser.ReceivePacket(payload)
+	app.packetMu.Unlock()
+	if processed {
 		app.packetsProcessed.Add(1)
 	}
 }
@@ -368,11 +357,13 @@ func (app *App) onPhotonParseError(reason string, payloadLen int) {
 
 func (app *App) onPhotonEvent(event *photon.EventData) {
 	photon.PostProcessEvent(event)
-	realCode := event.Parameters[252]
-	app.logger.Debug("EVENT_CAPTURE", fmt.Sprintf("Event_%v", realCode), map[string]any{
-		"code":       realCode,
-		"paramCount": len(event.Parameters),
-	}, nil)
+	if app.logger.IsEnabled() {
+		realCode := event.Parameters[252]
+		app.logger.Debug("EVENT_CAPTURE", fmt.Sprintf("Event_%v", realCode), map[string]any{
+			"code":       realCode,
+			"paramCount": len(event.Parameters),
+		}, nil)
+	}
 	app.wsHandler.BroadcastEvent(event)
 }
 
@@ -500,9 +491,6 @@ func (app *App) startCaptureStatePoll() {
 			case <-app.ctx.Done():
 				return
 			case <-t.C:
-				if app.program == nil {
-					continue
-				}
 				s := app.captureManager.State()
 				summaries := make([]ui.CaptureSummary, 0, len(s.Active))
 				for _, a := range s.Active {

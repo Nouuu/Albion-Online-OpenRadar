@@ -63,10 +63,15 @@
 - [ ] **`photon-dump` registers id 0 for a primary without the correlation key**. `extract.go` stores
       `intFromParam(params[CorrelateBy])` even when the key is missing, so a follow-up whose key is 0 is kept. Guard the
       primary side and test it.
-- [ ] **Anonymizer misses two identity fields**. `tools/anonymize-pcap/` leaves the name-like string at event 30 `[6]`
-      and the per-player entries of event 210 `[4]`. It also picks fields by fixed codes and indexes, which a patch can
-      shift. Check every new fixture with `tools/photon-strings/`. Byte arrays pass through untouched too: NewCharacter
-      `[7]` and `[9]` (16 bytes) and `[16]`, `[17]` (8 bytes) keep their values in `players/spawn.json`.
+- [ ] **Anonymizer leaves some identity data**. `tools/anonymize-pcap/` does not touch the per-player entries of
+      `AccessStatus` `[4]`, nor byte arrays: NewCharacter `[7]` and `[9]` (16 bytes) and `[16]`, `[17]` (8 bytes) keep
+      their values in `players/spawn.json`. A few long values cut between two packets stay readable (7 of 703 in
+      one market capture); the fixture test refuses them. Field indexes are still fixed numbers a patch can shift: check every new
+      fixture with `tools/photon-strings/`.
+- [ ] **Player health on a lethal hit**. `UpdatePlayerLooseHealth` copies HealthUpdate `[3]`, the health after the hit,
+      into `currentHealth`. The server omits a key whose value is 0, so a lethal hit leaves `currentHealth` undefined.
+- [ ] **HealthUpdates never reaches players**. `EventRouter` sends event 7 to `MobsHandler` only. It carries one target and
+      parallel arrays with the HealthUpdate layout, so the player health bar misses those hits.
 
 ## Open observations
 
@@ -108,8 +113,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 
 ## Tech debt
 
-- **`NewHTTPServer` parameter list**. Ten parameters. Move to `NewHTTPServer(cfg HTTPServerConfig)` before the next
-  piece of wiring lands.
 - **Aggregate `pcap.Stats` across handles**. The per-30s kernel-drop log line went away when the multi-interface
   manager replaced the single capturer. Restoring it needs `Manager.Stats() map[string]*pcap.Stats`. Marked in
   `cmd/radar/main.go` as `TODO(#91)`. Useful for diagnosing capture loss in the field.

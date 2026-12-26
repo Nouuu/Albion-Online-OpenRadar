@@ -56,7 +56,7 @@ type ifaceRow struct {
 
 func (a *NetworkAPI) handleList(w http.ResponseWriter, _ *http.Request) {
 	a.mu.RLock()
-	snapshot := slices.Clone(a.all)
+	ranked := capture.RankCandidates(a.all)
 	a.mu.RUnlock()
 
 	persisted := make(map[string]bool)
@@ -64,22 +64,18 @@ func (a *NetworkAPI) handleList(w http.ResponseWriter, _ *http.Request) {
 	for _, p := range cfg.CaptureInterfaces {
 		persisted[p.Name] = true
 	}
-	available := make(map[string]bool)
-	for _, i := range snapshot {
-		available[i.Name] = true
-	}
-	rows := make([]ifaceRow, 0, len(snapshot))
-	for _, i := range capture.RankCandidates(snapshot) {
+	rows := make([]ifaceRow, 0, len(ranked))
+	for _, i := range ranked {
 		rows = append(rows, ifaceRow{
 			Name:        i.Name,
 			Description: i.Description,
 			Address:     i.Address,
 			Category:    string(capture.Categorize(i.Name, i.Description)),
 			IsPersisted: persisted[i.Name],
-			IsAvailable: available[i.Name],
+			IsAvailable: true,
 		})
 	}
-	writeJSON(w, http.StatusOK, rows)
+	writeJSON(w, rows)
 }
 
 type stateBody struct {
@@ -99,7 +95,7 @@ func (a *NetworkAPI) handleState(w http.ResponseWriter, _ *http.Request) {
 		LastErrors:        s.LastErrors,
 		Status:            string(s.Status),
 	}
-	writeJSON(w, http.StatusOK, body)
+	writeJSON(w, body)
 }
 
 type selectBody struct {
@@ -169,7 +165,7 @@ func (a *NetworkAPI) handleSelect(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "reconfigure: "+reconfErr.Error(), http.StatusInternalServerError)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	writeJSON(w, map[string]string{"status": "ok"})
 }
 
 func (a *NetworkAPI) handleRefresh(w http.ResponseWriter, _ *http.Request) {
@@ -184,9 +180,8 @@ func (a *NetworkAPI) handleRefresh(w http.ResponseWriter, _ *http.Request) {
 	a.handleList(w, nil)
 }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
+func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
 }
 

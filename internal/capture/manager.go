@@ -55,7 +55,6 @@ type Manager struct {
 type managedCapturer struct {
 	cap       *Capturer
 	startedAt time.Time
-	cancel    context.CancelFunc
 }
 
 func NewManager(parentCtx context.Context) *Manager {
@@ -101,8 +100,7 @@ func (m *Manager) Reconfigure(target []NetworkInterface) error {
 			continue
 		}
 		c.OnPacket(m.onPacket)
-		mc := &managedCapturer{cap: c, startedAt: time.Now(), cancel: c.cancel}
-		m.active[name] = mc
+		m.active[name] = &managedCapturer{cap: c, startedAt: time.Now()}
 		delete(m.lastErrors, name)
 		if m.recordingEnabled && recErr == nil {
 			if rErr := c.StartRecording(m.recordingDir); rErr != nil {
@@ -121,7 +119,6 @@ func (m *Manager) Reconfigure(target []NetworkInterface) error {
 		if _, keep := desired[name]; keep {
 			continue
 		}
-		mc.cancel()
 		mc.cap.Close()
 		delete(m.active, name)
 		delete(m.lastErrors, name)
@@ -236,11 +233,9 @@ func (m *Manager) Close(closeCtx context.Context) {
 		return
 	}
 	m.closed = true
-	for _, mc := range m.active {
-		mc.cancel()
-	}
 	captures := make([]*Capturer, 0, len(m.active))
 	for _, mc := range m.active {
+		mc.cap.cancel()
 		captures = append(captures, mc.cap)
 	}
 	m.active = nil

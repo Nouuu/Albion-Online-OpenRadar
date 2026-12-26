@@ -38,19 +38,21 @@ func (b ByteArray) MarshalJSON() ([]byte, error) {
 	return out, nil
 }
 
+// The json tags of these three are the WebSocket contract with the web front-end.
+
 type EventData struct {
-	Code       byte
-	Parameters map[byte]any
+	Code       byte         `json:"code"`
+	Parameters map[byte]any `json:"parameters"`
 }
 
 type OperationRequest struct {
-	OperationCode byte
-	Parameters    map[byte]any
+	OperationCode byte         `json:"operationCode"`
+	Parameters    map[byte]any `json:"parameters"`
 }
 
 type OperationResponse struct {
-	OperationCode byte
-	ReturnCode    int16
-	DebugMessage  string
-	Parameters    map[byte]any
+	OperationCode byte         `json:"operationCode"`
+	ReturnCode    int16        `json:"returnCode"`
+	DebugMessage  string       `json:"debugMessage"`
+	Parameters    map[byte]any `json:"parameters"`
 }
