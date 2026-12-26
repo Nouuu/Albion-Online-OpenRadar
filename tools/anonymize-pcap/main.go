@@ -99,7 +99,7 @@ func runWithOptions(in, out string, scrubs, identity []string) error {
 	defer dst.Close()
 
 	writer := pcapgo.NewWriter(dst)
-	if err := writer.WriteFileHeader(uint32(reader.Snaplen()), reader.LinkType()); err != nil {
+	if err := writer.WriteFileHeader(reader.Snaplen(), reader.LinkType()); err != nil {
 		return err
 	}
 

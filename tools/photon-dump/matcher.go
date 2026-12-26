@@ -57,9 +57,7 @@ func intEq(n int) func(any) bool {
 	return func(v any) bool { return photonscan.Int(v) == n }
 }
 
-func intNe(n int) func(any) bool {
-	return func(v any) bool { return photonscan.Int(v) != n }
-}
+func notMinusOne(v any) bool { return photonscan.Int(v) != -1 }
 
 func intIn(ns ...int) func(any) bool {
 	return func(v any) bool { return slices.Contains(ns, photonscan.Int(v)) }
@@ -81,9 +79,7 @@ func arrayContains(n int) func(any) bool {
 	}
 }
 
-func intGt(n int) func(any) bool {
-	return func(v any) bool { return photonscan.Int(v) > n }
-}
+func positive(v any) bool { return photonscan.Int(v) > 0 }
 
 func strContains(sub string) func(any) bool {
 	return func(v any) bool {

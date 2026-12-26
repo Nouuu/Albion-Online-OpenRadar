@@ -52,9 +52,5 @@ func TestWriteJSONFixture_Shape(t *testing.T) {
 		Messages []FixtureMessage `json:"messages"`
 	}
 	require.NoError(t, json.Unmarshal(body, &decoded))
-	require.Len(t, decoded.Messages, 2)
-	require.Equal(t, "event", decoded.Messages[0].Kind)
-	require.Equal(t, float64(27), decoded.Messages[0].Parameters["252"])
-	require.Equal(t, "response", decoded.Messages[1].Kind)
-	require.Equal(t, float64(2), decoded.Messages[1].Parameters["253"])
+	require.Equal(t, messages, decoded.Messages)
 }

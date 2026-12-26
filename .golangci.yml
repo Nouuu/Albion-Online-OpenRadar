@@ -146,7 +146,6 @@ linters:
       - ^tmp/
       - ^work/
       - ^web/
-      - ^tools/
       - ^docs/
 
 formatters:
