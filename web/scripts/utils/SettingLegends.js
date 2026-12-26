@@ -1,8 +1,4 @@
-import {CHEST_PICTURES} from '../drawings/ChestsDrawing.js';
-import {ENEMY_LOOKS} from '../drawings/MobsDrawing.js';
-import {CAGE_PICTURES} from '../drawings/WispCageDrawing.js';
-import {ENTRANCES} from '../handlers/DungeonsHandler.js';
-import {MIST_BOSSES} from '../handlers/MobsHandler.js';
+import {CAGE_PICTURES, CHEST_PICTURES, ENEMY_LOOKS, ENTRANCES, MIST_BOSSES} from '../constants/RadarPictures.js';
 
 const ENCHANTS = [0, 1, 2, 3, 4];
 const pictures = (...names) => names.map(image => ({image}));
@@ -32,7 +28,7 @@ export const LEGENDS = {
     settingEnemiesWorldBossKeeper: pictures('KEEPEREARTHMOTHER1', 'KEEPERDRUIDBOSSSEER1', 'KEEPERDRUIDBOSS1', 'KEEPERBERSERKBOSS2', 'KEEPERAXETHROWERBOSS2'),
     settingEnemiesWorldBossMorgana: pictures('MORGANADEMONHALF1', 'MORGANACHAMPION1'),
     settingEnemiesWorldBossUndead: pictures('UNDEADBOSSGENERAL1', 'UNDEADHARVESTER1'),
-    ...Object.fromEntries(Object.entries(CHEST_PICTURES).filter(([, setting]) => setting).map(([image, setting]) => [setting, pictures(image)])),
+    ...Object.fromEntries(Object.entries(CHEST_PICTURES).map(([image, setting]) => [setting, pictures(image)])),
     settingChestsHiddenTreasures: pictures('ROAMINGCHESTFOREST1', 'ROAMINGCHESTHIGHLAND1', 'ROAMINGCHESTSTEPPE1', 'ROAMINGCHESTSWAMP1',
         'ROAMINGCHESTMOUNTAIN1', 'HERETICCHEST1', 'KEEPERCHEST1', 'MORGANACHEST1', 'UNDEADCHEST1', 'UNDEADURN1', 'EVENTEASTERCHEST2',
         'EVENTHALLOWEENCHEST1', 'EVENTWINTERCHEST1'),

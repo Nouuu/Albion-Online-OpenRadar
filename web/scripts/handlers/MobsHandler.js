@@ -1,27 +1,8 @@
 import {CATEGORIES} from '../constants/LoggerConstants.js';
+import {EnemyType, MIST_BOSSES} from '../constants/RadarPictures.js';
 import {getLivingHarvestTier} from '../utils/LivingResourceTier.js';
 
-export const EnemyType =
-    {
-        LivingHarvestable: 0,
-        LivingSkinnable: 1,
-        Enemy: 2,
-        EnchantedEnemy: 4,
-        MiniBoss: 5,
-        Boss: 6,
-        Drone: 7,
-        MistBoss: 8,
-        WorldBoss: 10,
-        Treasure: 11,
-    };
-
 const MIST_PORTAL_NAME_PREFIX = 'MISTS_';
-
-export const MIST_BOSSES = [
-    {match: '_MOB_MISTS_FAIRYDRAGON', icon: 'FAIRYDRAGON', setting: 'settingEnemiesMistsFairyDragon'},
-    {match: '_MOB_MISTS_GRIFFIN', icon: 'GRIFFIN', setting: 'settingEnemiesMistsGriffin'},
-    {match: '_MOB_MISTS_SPIDER', icon: 'VEILWEAVER', setting: 'settingEnemiesMistsVeilWeaver'},
-];
 
 export function findMistBoss(uniqueName) {
     return MIST_BOSSES.find(b => typeof uniqueName === 'string' && uniqueName.includes(b.match)) ?? null;
