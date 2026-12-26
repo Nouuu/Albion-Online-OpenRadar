@@ -4,6 +4,14 @@ import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "../utils/SettingsSync.js";
 import {shouldRenderResource} from "../utils/LivingResourceFilter.js";
 
+export const ENEMY_LOOKS = {
+    [EnemyType.Enemy]: {color: "#00FF00"},
+    [EnemyType.EnchantedEnemy]: {image: "rank_champion"},
+    [EnemyType.MiniBoss]: {image: "rank_miniboss"},
+    [EnemyType.Boss]: {image: "rank_boss"},
+    [EnemyType.Drone]: {color: "#00FFFF"},
+};
+
 export class MobsDrawing extends DrawingUtils
 {
     constructor() {
@@ -73,9 +81,11 @@ export class MobsDrawing extends DrawingUtils
                     if ((mobOne.maxHealth ?? 0) < threshold) continue;
                 }
 
-                // Use color-coded circles for hostile mobs (not images)
-                // imageName stays undefined to trigger the colored circle rendering below
-                // The color is determined by mob.type (Enemy=green, EnchantedEnemy=purple, MiniBoss=orange, Boss=red)
+                if (mobOne.identified) {
+                    imageName = ENEMY_LOOKS[mobOne.type]?.image;
+                    imageFolder = "Resources";
+                    iconSize = ICON_SIZES.standard;
+                }
 
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
@@ -238,28 +248,16 @@ export class MobsDrawing extends DrawingUtils
      * @returns {string} Hex color code
      */
     getEnemyColor(enemyType) {
-        const EnemyType = {
-            LivingHarvestable: 0,
-            LivingSkinnable: 1,
-            Enemy: 2,           // Normal - Green
-            EnchantedEnemy: 4,  // Enchanted - Purple
-            MiniBoss: 5,        // MiniBoss - Orange
-            Boss: 6,            // Boss - Red
-            Drone: 7,           // Drone - Cyan
-            MistBoss: 8         // MistBoss - Pink
-        };
+        const look = ENEMY_LOOKS[enemyType]?.color;
+        if (look) return look;
 
         switch (enemyType) {
-            case EnemyType.Enemy:           // Normal
-                return "#00FF00"; // Green 🟢
             case EnemyType.EnchantedEnemy:  // Enchanted
                 return "#9370DB"; // Purple 🟣
             case EnemyType.MiniBoss:        // MiniBoss
                 return "#FF8C00"; // Orange 🟠
             case EnemyType.Boss:            // Boss
                 return "#FF0000"; // Red 🔴
-            case EnemyType.Drone:           // Avalon Drone
-                return "#00FFFF"; // Cyan 🔵
             case EnemyType.MistBoss:        // Mist Boss
                 return "#FF1493"; // Pink 🩷
             case EnemyType.LivingHarvestable:

@@ -438,7 +438,7 @@ describe('MobsDrawing minimum HP filter for hostile mobs (settingEnemiesMinHealt
 
         drawing.invalidate(ctx, [hostile({maxHealth: 50000, type: EnemyType.Boss})]);
 
-        expect(drawing.drawFilledCircle).toHaveBeenCalled();
+        expect(drawing.DrawCustomImage).toHaveBeenCalled();
     });
 
     // @verified 2026-04-24: filter applies only to hostile types; living resource is unaffected.
@@ -498,7 +498,7 @@ describe('MobsDrawing hostile/drone/events filter at render (moved from spawn)',
     test('identified EnchantedEnemy with settingEnemiesChampion=true is drawn', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingEnemiesMinHealthFilter');
         drawing.invalidate(ctx, [hostile({type: EnemyType.EnchantedEnemy})]);
-        expect(drawing.drawFilledCircle).toHaveBeenCalled();
+        expect(drawing.DrawCustomImage).toHaveBeenCalled();
     });
 
     // @verified 2026-04-24: unidentified mob uses settingDebugEnemiesUnidentified gate.
@@ -562,6 +562,75 @@ describe('MediumEnemy removal', () => {
         expect(new MobsDrawing().getEnemyColor(3)).toBe('#4169E1');
         expect(new MobsHandler().getEnemyTypeName(3)).toBe('Unknown(3)');
     });
+});
+
+describe('MobsDrawing enemy ranks', () => {
+    let drawing;
+    let ctx;
+    let mobsHandler;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        installRealDatabasesOnWindow();
+        settingsSync.getNumber.mockImplementation(key => registryDefault(key));
+        settingsSync.getBool.mockImplementation(key => !['settingRadarResourceTierBadges', 'settingEnemiesMinHealthFilter'].includes(key));
+        drawing = new MobsDrawing();
+        for (const method of ['DrawCustomImage', 'drawFilledCircle', 'drawTextItems', 'drawHealthBar']) drawing[method] = vi.fn();
+        drawing.transformPoint = vi.fn((x, y) => ({x, y}));
+        drawing.getScaledSize = vi.fn(s => s);
+        ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
+        mobsHandler = new MobsHandler();
+    });
+
+    const pictures = () => drawing.DrawCustomImage.mock.calls.map(([, , , name, folder, size]) => [name, folder, size]);
+    const dots = () => drawing.drawFilledCircle.mock.calls.map(call => call[4]);
+
+    test('@verified 2026-12-26: pcap-derived: a champion draws its rank marker and no dot, a normal mob its green dot', async () => {
+        const fx = await loadFixture('mobs', 'spawn');
+        const spawn = typeId => mobsHandler.NewMobEvent(normalizeParams(fx.messages.find(m => m.parameters['1'] === typeId).parameters));
+
+        spawn(1931);
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+        expect(pictures()).toEqual([['rank_champion', 'Resources', 22]]);
+        expect(dots()).toEqual([]);
+
+        drawing.DrawCustomImage.mockClear();
+        mobsHandler.Clear();
+        spawn(1911);
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+        expect(pictures()).toEqual([]);
+        expect(dots()).toEqual(['#00FF00']);
+    });
+
+    test.each([
+        ['T5_MOB_RD_STATUE_SECOND_PLACE', 'rank_miniboss'],
+        ['T5_MOB_TR_KEEPER_WITCH_BOSS', 'rank_boss'],
+    ])('@verified 2026-12-26: synthetic: %s draws %s', (uniqueName, picture) => {
+        mobsHandler.NewMobEvent(newMobParams(uniqueName));
+
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+
+        expect(pictures()).toEqual([[picture, 'Resources', 22]]);
+        expect(dots()).toEqual([]);
+    });
+
+    test('@verified 2026-12-26: synthetic: an Avalonian drone keeps its cyan dot', () => {
+        mobsHandler.NewMobEvent(newMobParams('T6_MOB_ROAMING_AVALON_TREASURE_MINION_RARE'));
+
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+
+        expect(pictures()).toEqual([]);
+        expect(dots()).toEqual(['#00FFFF']);
+    });
+
+    test.each([EnemyType.Enemy, EnemyType.EnchantedEnemy, EnemyType.MiniBoss, EnemyType.Boss])(
+        '@verified 2026-12-26: synthetic: an unidentified mob of type %i draws a dot, never a rank marker', type => {
+            drawing.invalidate(ctx, [{id: 1, typeId: 9000, hX: 0, hY: 0, tier: 4, identified: false, type, maxHealth: 500, getCurrentHP: () => 500}]);
+
+            expect(pictures()).toEqual([]);
+            expect(drawing.drawFilledCircle).toHaveBeenCalledTimes(1);
+        });
 });
 
 describe('MobsDrawing debug log category', () => {
