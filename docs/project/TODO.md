@@ -15,7 +15,7 @@
 | Dungeons | working | per-type filters (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), per-enchant E0-E4 on Solo and Group. Avalonian families and per-difficulty filters still missing |
 | Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed, then its colour; an emptied chest leaves the radar |
 | Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait, not as enemies (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar, with a countdown for what is not open yet. The fixed resource areas of the zone show too |
-| Fishing | working | spots told apart by kind (#217) with the catches left. Tile and rare fish odds follow the zone tier, not shown in the Mists, cities, islands and hideouts. No capture holds a shark yet |
+| Fishing | working | spots told apart by kind (#217) with the catches left. Tile and rare fish odds follow the zone tier, not shown in the Mists, whose tier the radar does not know. No capture holds a shark yet |
 
 ## Backlog
 
