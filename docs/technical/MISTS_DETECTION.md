@@ -57,13 +57,14 @@ A cage announced with `Parameters[5]==2` is already open and cannot be used: the
 
 ## Mists instance map identifier
 
-When a player enters the Mists, the cluster id arrives via `Event 521 MistsPlayerJoinedInfo`:
+The Join response sets the map. `Event 521 MistsPlayerJoinedInfo` follows it on every Mists instance (Mist or Mists dungeon):
 
-- `Parameters[2]` = cluster id (`@MISTS@<guid>` for Mists, `0212` for the Royal origin state).
-- `Parameters[3]` = `true` for Mists entries.
-- `Parameters[4]` = origin Royal cluster id.
+- `Parameters[2]` = the place the immediate return exit leads back to, never the current instance.
+- `Parameters[3]` = `true` when that place is a Mists instance (`@MISTS@` or `@MISTSDUNGEON@`), absent for a world zone.
+- `Parameters[4]` = the world zone the border exits lead to.
+- `Parameters[5]` = closing time of the current instance, in ticks of 100 ns. The zone box counts down to it.
 
-`EventRouter.onEvent` routes 521 and applies the map change (with `originCluster` metadata). `Event 520 NewMistsImmediateReturnExit` fires on ImmediateReturn exits and matches the op `MistsUseImmediateReturnExit` responses observed in browser logs; 520, 522 and 531 remain unrouted.
+`EventRouter.onEvent` keeps the closing time. It applies `Parameters[2]` as the map only when `Parameters[3]` is true and the map is not a Mists instance. `Event 520 NewMistsImmediateReturnExit` fires on ImmediateReturn exits and matches the op `MistsUseImmediateReturnExit` responses observed in browser logs; 520, 522 and 531 remain unrouted.
 
 ## Reference event codes
 
@@ -72,7 +73,7 @@ When a player enters the Mists, the cluster id arrives via `Event 521 MistsPlaye
 | 123 | NewMob | Routed. Mob spawns; a portal wisp carries its `MISTS_*` tag at `Parameters[33]` since Dragonfire, its enchant at `[34]`. |
 | 532 | NewCagedObject | Routed. Wisp cages. |
 | 533 | CagedObjectStateUpdated | Routed. Cage opened. |
-| 521 | MistsPlayerJoinedInfo | Routed. Mists entry signal; applies the map change with origin cluster. |
+| 521 | MistsPlayerJoinedInfo | Routed. Sent after each Mists Join; carries the closing time of the instance. |
 | 520 | NewMistsImmediateReturnExit | Not routed. Mists exit signal. |
 | 522 | NewMistsStaticEntrance | Not routed. |
 | 531 | MistsEntranceDataChanged | Not routed. |
