@@ -43,6 +43,10 @@ export const LEGENDS = {
     settingMistsWispCages: pictures(...Object.values(CAGE_PICTURES)),
     settingMistsKnightfallAbbey: pictures('mists_abbey'),
     settingResourcesFishing: pictures('fish'),
+    settingResourcesFishingSingle: pictures('fish_6', 'fish_sea_6'),
+    settingResourcesFishingShoal: pictures('fish_6', 'fish_sea_6'),
+    settingResourcesFishingChest: pictures('green', 'fish'),
+    settingResourcesFishingShark: pictures('fish_shark'),
     settingEnemiesShowHealthBars: [{sample: 'health'}],
 };
 

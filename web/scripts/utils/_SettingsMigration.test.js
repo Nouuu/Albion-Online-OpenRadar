@@ -73,7 +73,8 @@ describe('migrateSettings', () => {
         const removed = ['settingAllEnemies', 'livingResourcesID', 'categoryRendering', 'settingWsThrottling', 'collapse-debug',
             'settingResourceClusters', 'settingClusterRadius', 'settingClusterMinSize',
             'settingRadarResourceClusters', 'settingRadarClusterRadius', 'settingRadarClusterMinSize',
-            'settingShowEventEnemies', 'settingEnemiesEvent'];
+            'settingShowEventEnemies', 'settingEnemiesEvent',
+            'collapse-mists', 'settingUiEnemiesMistsOpen', 'collapse-other', 'settingUiEnemiesOtherOpen'];
         const storage = memoryStorage({settingSchemaVersion: '1', ...Object.fromEntries(removed.map(key => [key, 'true']))});
         migrateSettings(storage);
         expect(storage.snapshot()).toEqual({settingSchemaVersion: '1'});

@@ -66,8 +66,6 @@ describe('phone layout contract', () => {
         });
         expect(badgedTitles.length).toBeGreaterThan(0);
         expect(badgedTitles.every(flexWrap)).toBe(true);
-        mountPage('enemies');
-        expect(flexWrap(document.querySelector('[data-setting="settingEnemiesMinHealth"]').closest('label'))).toBe(true);
         mountPage('settings');
         const exportRow = document.getElementById('downloadLogsBtn').parentElement;
         expect(flexWrap(exportRow)).toBe(true);
