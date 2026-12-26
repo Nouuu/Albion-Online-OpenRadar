@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -175,4 +176,49 @@ func TestWebSocket_OnlyAcceptsPagesOfTheRadar(t *testing.T) {
 		}
 		require.Equal(t, wantOpen, err == nil, "origin %q: %v", origin, err)
 	}
+}
+
+// synthetic
+func TestFlushBatch_DropsAPageThatStopsReading(t *testing.T) {
+	previous := writeTimeout
+	writeTimeout = 100 * time.Millisecond
+	t.Cleanup(func() { writeTimeout = previous })
+
+	ws := newQuietHandler()
+	openPage(t, ws) // never reads
+	reading := openPage(t, ws)
+	require.Eventually(t, func() bool { return ws.ClientCount() == 2 }, 2*time.Second, 5*time.Millisecond)
+	var received atomic.Int64
+	go func() {
+		for {
+			if _, _, err := reading.ReadMessage(); err != nil {
+				return
+			}
+			received.Add(1)
+		}
+	}()
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		megabyte := strings.Repeat("x", 1<<20)
+		for range 100 {
+			ws.BroadcastEvent(&photon.EventData{Code: 1, Parameters: map[byte]any{0: megabyte}})
+			ws.flushBatch()
+			if ws.ClientCount() == 1 {
+				return
+			}
+		}
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("a page that stopped reading blocks the others")
+	}
+	require.Equal(t, 1, ws.ClientCount(), "only the page that reads stays")
+
+	before := received.Load()
+	ws.BroadcastEvent(zoneTreasures(20731))
+	ws.flushBatch()
+	require.Eventually(t, func() bool { return received.Load() > before }, 2*time.Second, 5*time.Millisecond)
 }

@@ -24,6 +24,10 @@ const (
 	maxClientMessage = 1 << 20
 )
 
+// writeTimeout is how long one page may hold up the others before it is dropped.
+// Tests shorten it.
+var writeTimeout = time.Second
+
 // WSBatchMessage represents a batch of messages
 type WSBatchMessage struct {
 	Type     string `json:"type"`
@@ -100,6 +104,13 @@ func (ws *WebSocketHandler) startBatchTicker() {
 	}()
 }
 
+func writeMessage(conn *websocket.Conn, messageType int, data []byte) error {
+	if err := conn.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+		return err
+	}
+	return conn.WriteMessage(messageType, data)
+}
+
 func (ws *WebSocketHandler) flushBatch() {
 	ws.batchMu.Lock()
 	if len(ws.batchBuffer) == 0 {
@@ -129,7 +140,7 @@ func (ws *WebSocketHandler) flushBatch() {
 
 	ws.clientsMu.RLock()
 	for client := range ws.clients {
-		if err := client.WriteMessage(websocket.TextMessage, data); err != nil {
+		if err := writeMessage(client, websocket.TextMessage, data); err != nil {
 			failedClients = append(failedClients, client)
 		} else {
 			sentCount++
@@ -204,7 +215,7 @@ func (ws *WebSocketHandler) sendZoneTreasures(conn *websocket.Conn) {
 	}
 	data, err := encodeBatch([]any{wsMessage{"event", treasures}})
 	if err == nil {
-		err = conn.WriteMessage(websocket.TextMessage, data)
+		err = writeMessage(conn, websocket.TextMessage, data)
 	}
 	if err != nil {
 		logger.PrintWarn("WS", "zone treasures not sent to the new client: %v", err)
@@ -259,7 +270,7 @@ func (ws *WebSocketHandler) CloseAllClients() {
 
 	ws.clientsMu.Lock()
 	for client := range ws.clients {
-		_ = client.WriteMessage(
+		_ = writeMessage(client,
 			websocket.CloseMessage,
 			websocket.FormatCloseMessage(websocket.CloseGoingAway, "server shutting down"),
 		)
