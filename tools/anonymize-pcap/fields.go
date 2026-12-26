@@ -98,12 +98,10 @@ var identityFields = []fieldRef{
 	{kindResponse, operationcodes.LoadoutRead, 2},                   // player written title
 	{kindResponse, operationcodes.LoadoutReadHeaders, 4},            // player written titles
 	{kindResponse, operationcodes.DeathRecap, 1},                    // nickname
-	{kindResponse, noCode, 6},                                       // guild name
-	{kindResponse, noCode, 7},                                       // alliance tag
+	{kindResponse, operationcodes.AuctionGetOffers, 0},              // market orders, with the seller and buyer names
+	{kindResponse, operationcodes.AuctionGetRequests, 0},            // market orders, with the seller and buyer names
+	{kindResponse, operationcodes.AuctionGetLoadoutOffers, 1},       // market orders, with the seller and buyer names
 }
-
-// noCode is how photonscan reports a message sent without its Albion code.
-const noCode = -1
 
 // identityValues returns the strings a message holds in its identity fields. A single
 // character is left out: it says nothing, and masking it would hit unrelated bytes.
@@ -138,12 +136,23 @@ func collectIdentityValues(path string) ([]string, error) {
 	return slices.Collect(maps.Keys(seen)), nil
 }
 
+// Layout of a packet that starts with a piece of a longer message: packet header (12),
+// command header (12), fragment header (20), then the piece.
+const (
+	commandTypeOffset   = 12
+	commandSendFragment = 8
+	fragmentDataOffset  = 44
+)
+
 // scrubSplitValues handles a value the Photon layer cut between two packets.
 // Both halves must line up, one ending a payload and the other starting the
 // next, so a partial byte sequence on its own is never touched.
 func scrubSplitValues(payloads [][]byte, values []string, counts map[string]int) {
 	for i := 0; i+1 < len(payloads); i++ {
 		left, right := payloads[i], payloads[i+1]
+		if len(right) > fragmentDataOffset && right[commandTypeOffset] == commandSendFragment {
+			right = right[fragmentDataOffset:]
+		}
 		for _, v := range values {
 			if len(v) < 2 {
 				continue

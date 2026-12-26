@@ -65,7 +65,8 @@
       primary side and test it.
 - [ ] **Anonymizer leaves some identity data**. `tools/anonymize-pcap/` does not touch the per-player entries of
       `AccessStatus` `[4]`, nor byte arrays: NewCharacter `[7]` and `[9]` (16 bytes) and `[16]`, `[17]` (8 bytes) keep
-      their values in `players/spawn.json`. Field indexes are still fixed numbers a patch can shift: check every new
+      their values in `players/spawn.json`. A few long values cut between two packets stay readable (7 of 703 in
+      one market capture); the fixture test refuses them. Field indexes are still fixed numbers a patch can shift: check every new
       fixture with `tools/photon-strings/`.
 - [ ] **Player health on a lethal hit**. `UpdatePlayerLooseHealth` copies HealthUpdate `[3]`, the health after the hit,
       into `currentHealth`. The server omits a key whose value is 0, so a lethal hit leaves `currentHealth` undefined.

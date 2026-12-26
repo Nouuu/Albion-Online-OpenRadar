@@ -68,6 +68,23 @@ func TestScrubSplitValues_PatchesAValueCutBetweenTwoPackets(t *testing.T) {
 	require.Equal(t, 1, counts["FarmeurChinois"])
 }
 
+// synthetic: a real fragment starts with its headers, the rest of the value comes after
+func TestScrubSplitValues_LooksAfterTheHeadersOfAFragment(t *testing.T) {
+	fragment := func(data string) []byte {
+		b := make([]byte, fragmentDataOffset, fragmentDataOffset+len(data))
+		b[commandTypeOffset] = commandSendFragment
+		return append(b, data...)
+	}
+	payloads := [][]byte{fragment("tail\x0eFarmeur"), fragment("Chinois head")}
+	counts := map[string]int{}
+
+	scrubSplitValues(payloads, []string{"FarmeurChinois"}, counts)
+
+	require.Equal(t, fragment("tail\x0eXXXXXXX"), payloads[0])
+	require.Equal(t, fragment("XXXXXXX head"), payloads[1])
+	require.Equal(t, 1, counts["FarmeurChinois"])
+}
+
 func TestScrubSplitValues_IgnoresAHalfMatchWithoutItsCounterpart(t *testing.T) {
 	payloads := [][]byte{
 		[]byte("tail Farmeur"),
@@ -126,6 +143,9 @@ func TestIdentityFields_CoverEveryPlaceAPlayerTextWasSeen(t *testing.T) {
 		{kindResponse, operationcodes.GetIslandInfos, 3},
 		{kindResponse, operationcodes.LoadoutReadHeaders, 4},
 		{kindResponse, operationcodes.DeathRecap, 1},
+		{kindResponse, operationcodes.AuctionGetOffers, 0},
+		{kindResponse, operationcodes.AuctionGetRequests, 0},
+		{kindResponse, operationcodes.AuctionGetLoadoutOffers, 1},
 	} {
 		require.Contains(t, identityFields, want)
 	}
