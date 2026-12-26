@@ -1,135 +1,147 @@
-# Protocol18 Event Parameter Layouts (observed)
+# Protocol18 Event Parameter Layouts
 
-Status: snapshot from a single live capture (T5 zone + harvest + zone transit,
-~130s, 3020 packets, 4954 events decoded), taken before the 2026-06-29 patch.
-Parameter shapes below still hold. The event codes do not: that patch inserted
-two entries in the upstream enum, shifting every code at or above 248 by +2.
-Codes under 248 were untouched. The 2026-10-12 patch then removed one
-event after NewMob, moving every code at or above 124 down by 1. The table
-below carries the current codes.
+Which keys the radar reads in each event, request and response it routes. Use it when a game patch breaks a detection, or before adding a handler.
 
-Use as a baseline for regression tests and frontend compatibility checks.
-Expect shifts when Albion patches gameplay payload layouts.
-
-*Last verified against code: 2026-12-25.*
+*Last verified against code: 2026-12-27.* Key numbers and types were also compared with the captures listed in [PROTOCOL18_OBSERVED_CODES.md](./PROTOCOL18_OBSERVED_CODES.md), recorded after the 2026-10-12 patch. A row says so when its event is not in them.
 
 ## Convention
 
-- **Dispatch byte** (`EventData.Code`): the 1-byte event selector read from the
-  wire. Under Protocol18 Albion only uses two dispatch bytes: `3` (Move, hot
-  path) and `1` (generic, real code in `params[252]`).
-- **Real code** (`params[252]` as `int16`): the authoritative Albion event ID.
-  74 distinct codes observed in this capture.
-- **Frontend truth**: `EventRouter.onEvent` routes on `params[252]`. Backend
-  logs follow the same convention (`cmd/radar/main.go:onPhotonEvent`).
+- **Dispatch byte** (`EventData.Code`): the 1-byte selector on the wire. Two values appear: `3` for Move and `1` for every other event.
+- **Real code** (`params[252]`, `int16`): the Albion event id. Move carries no `params[252]`, so `PostProcessEvent` fills it with the dispatch byte. `EventRouter.onEvent` switches on `params[252]`, and the backend log in `cmd/radar/main.go` (`onPhotonEvent`) uses it too.
+- **Operations**: the wire byte is `1` and the real code is `params[253]`. The one exception is the Photon key exchange, a response with wire byte `0` and no `params[253]`.
+- **Missing keys**: some keys are left out when the value is 0, false or empty. The tables say when a handler relies on it.
+- **Whole number arrays**: the same key can arrive as bytes, `[]int16`, `[]int32` or `[]int64` from one message to the next. A byte array reaches the browser as `{"type": "Buffer", "data": [...]}`, so handlers read `value["data"] ?? value`.
+- **Times**: ticks of 100 ns. `ticksToMs` in `web/scripts/handlers/TreasuresHandler.js` converts them.
+
+In the tables, `[n]` is `params[n]`, "X/Y" is a `[]float32` of length 2, and an id is an `int64`.
 
 ## Dispatch byte 3: Move
 
 ```
-params[  0] int64            entity id
-params[  1] ByteArray        raw 30-byte (mode=3) or 22-byte (mode=4) blob
-params[  4] float32          posX, injected by PostProcessEvent (offset 9 of params[1])
-params[  5] float32          posY, injected by PostProcessEvent (offset 13 of params[1])
-params[252] byte(3)          fallback-injected by PostProcessEvent (server omits)
+params[  0] int64       entity id
+params[  1] ByteArray   18 to 34 bytes, the length follows the flags in the first byte
+params[  4] float32     posX, added by PostProcessEvent (offset 9 of params[1], little endian)
+params[  5] float32     posY, added by PostProcessEvent (offset 13 of params[1], little endian)
+params[252] byte(3)     added by PostProcessEvent
 ```
 
-**Notes:**
-- Mobs/resources: `params[1][0] == 3`, positions at offsets 9/13 are unencrypted.
-- Players: `params[1][0] == 3` too, but positions at offsets 9/13 are XOR-encrypted
-  with the KeySync `XorCode`, unreadable without MITM (see `PLAYER_POSITIONS_MITM.md`).
-- Mode 4 (22-byte) never has positions; the `len(raw) < 17` guard handles it.
+- 9 blobs out of 10 are 30 bytes long.
+- Mobs: the two floats are plain, whatever the length.
+- Players: the same bytes are encrypted and give meaningless numbers. See [PLAYER_POSITIONS_MITM.md](./PLAYER_POSITIONS_MITM.md). The router passes positions to `MobsHandler` only.
+- `PostProcessEvent` skips a blob under 17 bytes. It also skips a pair where one float is NaN or infinite, because JSON cannot carry it. `[4]` and `[5]` are then absent (423 of 263445 Move events).
 
-## Dispatch byte 1: Generic (real code in `params[252]`)
+## Dispatch byte 1: routed events
 
-Representative layouts observed:
+| Code | Event | Keys the radar reads |
+|---:|---|---|
+| 1 | `Leave` | `[0]` id. Every handler drops it |
+| 6 | `HealthUpdate` | `[0]` id, `[2]` float32 change (negative for damage), `[3]` float32 health after the change, left out at 0, `[6]` id of the object that caused it (logged only) |
+| 7 | `HealthUpdates` | several changes for one object: `[0]` id, then arrays that share one index, `[1]` times, `[2]` changes, `[3]` healths, `[6]` causing ids. Applied to mobs only |
+| 29 | `NewCharacter` | `[0]` id, `[1]` name, `[8]` guild, `[40]` 10 item ids (main hand, off hand, head, armor, shoes, bag, cape, mount, potion, food, 0 for an empty slot), `[43]` 14 spell ids, `[51]` alliance, `[53]` flag (0 passive, 1 to 6 faction, 255 hostile) |
+| 39 | `NewSimpleHarvestableObjectList` | arrays that share one index: `[0]` ids, `[1]` positions in the data file, `[2]` tiers, `[3]` `[]float32` flat X/Y pairs, `[4]` charge levels. See [HARVEST_EVENTS.md](./HARVEST_EVENTS.md) |
+| 40 | `NewHarvestableObject` | `[0]` id, `[5]` position in the data file, `[6]` mob type id (-1 for a static node), `[7]` tier, `[8]` X/Y, `[10]` charge level, `[11]` enchant |
+| 46 | `HarvestableChangeState` | `[0]` id, `[1]` charge level, `[2]` enchant |
+| 47 | `MobChangeState` | `[0]` id, `[1]` enchant |
+| 61 | `HarvestFinished` | `[3]` node id (logged only) |
+| 90 | `CharacterEquipmentChanged` | `[0]` id, `[2]` 10 item ids, same order as `NewCharacter` `[40]` |
+| 91 | `RegenerationHealthChanged` | `[0]` id, `[2]` float32 health, left out at 0, `[3]` float32 max health |
+| 95 | `RegenerationHealthEnergyComboChanged` | on mobs: same keys as 91, the other keys are not read |
+| 96 | `RegenerationPlayerComboChanged` | on players: same keys as 91, the other keys are not read |
+| 123 | `NewMob` | `[0]` id, `[1]` type id, `[7]` X/Y, `[13]` float32 health, left out at 0, `[14]` float32 max health, `[33]` `MISTS_*` tag on Mists portal wisps only, `[34]` enchant |
+| 210 | `Mounted` | `[0]` id, `[11]` true or `[10]` at -1 reads as mounted, anything else as dismounted |
+| 284 | `LocalTreasuresUpdate` | see [Zone treasure list](#zone-treasure-list-284) |
+| 324 | `NewRandomDungeonExit` | `[0]` id, `[1]` X/Y, `[3]` name, `[9]` enchant. On Mists entrances only: `[16]` `MISTS_*` tag, read when `[3]` is empty, and `[19]` closing time |
+| 357 | `FishingFinished` | `[0]` spot id. Not in the captures |
+| 360 | `NewFishingZoneObject` | `[0]` id, `[1]` X/Y, `[2]` fish count the radar draws (it hides the spot at 0), `[3]` the rest of the spot (logged only), `[4]` model name. An empty `[4]` is skipped |
+| 364 | `ChangeFlaggingFinished` | `[0]` id, `[1]` new flag, same values as `NewCharacter` `[53]` |
+| 392 | `NewLootChest` | `[0]` id, `[1]` X/Y, `[3]` name, `[4]` name used instead when `[3]` contains "mist", `[5]` state, `[20]` guid string that links a treasure chest to the zone treasure list, left out on other chests, `[21]` rarity, `[23]` second state |
+| 393 | `UpdateLootChest` | `[0]` id, `[1]` state, `[13]` rarity, left out at 0, `[16]` second state |
+| 486 | `NewPowerCrystalObject` | an object on the ground: `[0]` id, `[1]` X/Y, `[3]` kind (1 and 2 power core, 4 and 5 Mists wisp, 8 smuggler crate), `[4]` rarity, `[9]` true once picked up. A Leave follows 5 seconds after the pickup |
+| 521 | `MistsPlayerJoinedInfo` | `[2]` place the immediate return exit leads to, `[3]` true when that place is a Mists instance, left out otherwise, `[4]` world zone the border exits lead to (logged only), `[5]` closing time of the current instance. See [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
+| 532 | `NewCagedObject` | `[0]` id, `[2]` X/Y, `[4]` cage name, `[5]` state (0 protected, 1 closed, 2 open) |
+| 533 | `CagedObjectStateUpdated` | `[0]` id. The router drops the cage without reading the state in `[1]`, always 2 in the captures |
 
-| Real code | Purpose (guess from context) | Notable params |
-|-----------|------------------------------|----------------|
-| 1         | Leave                        | `params[0]` int64 entity id only |
-| 6         | HealthUpdate (single)        | `params[2..3]` float32 HP, `params[6]` int64 attacker |
-| 8         | HealthUpdate (alt)           | `params[2..3]` float32, similar shape |
-| 11        | HealthUpdates (bulk)         | `params[1..10]` mixed arrays + ByteArrays |
-| 14        | ?                            | `params[2]` `[]float32`, `params[8..9]` uint8 (flags) |
-| 19        | ?                            | `params[2]` `[]float32`, `params[7]` int16 |
-| 22        | ?                            | `params[1]` `[]int32`, `params[3..4]` ByteArray |
-| 29        | NewCharacter (player spawn)  | `params[1]` string (name), `params[5..7,16,17]` ByteArray, `params[19..37]` float32 stats |
-| 30        | ?                            | `params[5]` string, `params[8]` ByteArray, `params[9]` `[]int16`/ByteArray |
-| 39        | NewSimpleHarvestableObjectList | `params[0]` `[]int16` batch ids, `params[3]` `[]float32` batch positions |
-| 40        | NewHarvestableObject         | `params[5]` typeNumber, `params[6]` mobileTypeId, `params[7]` tier, `params[8]` **`[]float32`** packed X/Y, `params[10]` size, `params[11]` enchant |
-| 91        | RegenerationHealthChanged    | `params[2]` HP (left out at 0), `params[3]` max HP, `params[5]` float32, `params[6]` int64 |
-| 95        | RegenerationHealthEnergyComboChanged | on mobs: `params[2..3]` like 91 |
-| 96        | RegenerationPlayerComboChanged | on players: `params[2..3]` like 91 |
-| 123       | NewMob                       | `params[1]` typeId, `params[2]` PvP flag (255 hostile, other values on city guards), `params[7]` `[]float32` X/Y, `params[13]` HP (left out at 0), `params[14]` max HP, `params[19]` rarity, `params[31]` server name (Mists creatures carry a `MISTS_` prefix), `params[33]` portal tag string on wisps only, `params[34]` enchant |
-| 284       | LocalTreasuresUpdate         | whole list of the zone's treasures, arrays share one index: `params[1]` guids of 16 bytes, `params[2]` type, `params[3]` enchant of deposits and animals, `params[4]` object ids, `params[5]` `[]float32` X/Y pairs, `params[6]` start time and `params[7]` unlock time in ticks of 100 ns, `params[8]` group names |
-| 324       | NewRandomDungeonExit         | `params[1]` `[]float32` X/Y, `params[3]` name, `params[4]` template on random dungeons only, `params[6]` template, `params[7]` variant, `params[9]` enchant, `params[16]` `MISTS_*` tag and `params[19]` closing time in ticks of 100 ns on Mists entrances |
-| 393       | UpdateLootChest              | `params[0]` chest id, `params[1]` state (6 unlocked, 7 open, 8 empty), `params[16]` second state, `params[13]` rarity, left out when it is 0 |
-| 486       | NewPowerCrystalObject        | an object on the ground: `params[0]` id, `params[1]` `[]float32` X/Y, `params[3]` kind (1 and 2 power core, 4 and 5 Mists wisp, 8 smuggler crate), `params[4]` rarity, `params[9]` true once picked up, `params[11]` time it appeared. A Leave follows 5 seconds after the pickup |
+The router also has empty cases for 26, 27, 28, 30, 32, 35, 59, 60, 81 and 82 (inventory, items, fame, silver, harvest start and cancel). It reads nothing from them.
 
-**Frontend layout note (real code 40):**
+### Values
 
-`HarvestablesHandler.newHarvestableObject` reads the position from
-`Parameters[8]` as a `[]float32` of length 2 (packed X and Y), not as scalars.
-`MobsHandler` does the same on its own spawn event. Upstream
-`ao-data/albiondata-client` and `Triky313/AlbionOnline-StatisticsAnalysis`
-decode the same wire shape.
+- **Chest state** (`NewLootChest` `[5]` and `[23]`, `UpdateLootChest` `[1]` and `[16]`): 0 to 5 locked, 6 unlocked, 7 open, 8 empty. The radar hides a chest whose second state is 8.
+- **Chest rarity** (`NewLootChest` `[21]`, `UpdateLootChest` `[13]`): -1 none yet, 0 standard, 1 uncommon, 2 rare, 3 legendary.
+- **Fishing spot** (`NewFishingZoneObject` `[4]`): `FishingNodeFish`, `FishingNodeSwarm`, `FishingNodeOceanSwarm` or `FishingNodeChest` in the captures. `[2]` plus `[3]` is 5 on a swarm and 1 on a lone fish or a chest.
 
-Mobs and living resources do not arrive on code 40. They arrive on `NewMob`,
-currently code 123. See `HARVEST_EVENTS.md`.
+### Keys that are easy to misread
 
-**Zone treasure list (real code 284).** The server sends it right after the Join response and again when it changes.
-Each message replaces the previous one, and an entry that is missing is gone. The ids are the ones the object carries
-once near the player (NewMob, NewHarvestableObject, dragon portal), chests excepted: a chest is found by its guid,
-`params[20]` of `NewLootChest`, whose first three groups are little endian in the list. `params[2]` is a row of
-`web/ao-bin-dumps/treasures.min.json`: rows 0 and 1 are fixed, then every treasure at its first reference in the
-`GameobjectDistribution` of `treasuredistribution.xml`, then the ones never referenced. The rows move with game updates,
-so refresh the file with `make update-ao-data`. `params[6]` is the time a chest or a crate pile opens. A power core,
-turbulent Mists or a locked .4 deposit (`u` in its row) opens at `params[7]`; an animal carries a `params[7]` too, which
-is not an opening. A dragon portal
-opens at `params[6]` plus the `l` seconds of its row, closes `s` seconds later, and stays listed for five more minutes. Arrays of small numbers arrive as byte arrays.
+- `NewMob` `[2]` is a flag with the values of `NewCharacter` `[53]`. It is 255 on 9009 of the 9145 mobs seen.
+- `NewMob` `[19]` is not a rarity. `MobsHandler` keeps it under that name, and nothing draws it.
+- `NewMob` `[31]` is a name on a few creatures, such as `MOB_CRYSTALSPIDER_T8` or `MISTS_BLACK_HIDEMOB_MISTS_T7`. It is never a portal tag, even with a `MISTS_` prefix.
+- `NewCharacter` `[22]` and `[23]` are health and max health. The radar does not read them and waits for a health event.
+- `NewRandomDungeonExit` `[4]` names a zone template on random dungeons (`RD_YELLOW`, `RD_DUNGEON_BLACK_2`). `[12]` is true on corrupted dungeons only. Neither is read.
 
-**Dragonfire (2026-08-31) index shifts.** The update inserted one parameter on
-`NewMob` at `[32]` and one on `NewRandomDungeonExit` at `[4]`. On `NewMob` the
-portal tag moved from `[32]` to `[33]` and the enchant from `[33]` to `[34]`;
-`[31]` kept its index but now carries `MISTS_` prefixed creature names, so it is
-no longer a portal signal. On `NewRandomDungeonExit` everything from `[5]` up
-moved by one: template `[5]` to `[6]`, enchant `[8]` to `[9]`, Mists tag `[15]`
-to `[16]`. No other event family changed shape in the 2026-09-03 corpus.
+Mobs and living resources do not arrive on code 40. They arrive on `NewMob`. See [HARVEST_EVENTS.md](./HARVEST_EVENTS.md).
 
-## Gaps in this snapshot
+## Zone treasure list (284)
 
-- No combat events (Cast*, Damage*): single idle plus harvest scenario.
-- No JoinResponse (zone transit happened once; only real code 0 response
-  observed, 1 sample). Covered by `move_map_change.pcap` (see below).
-- Only 2 fragments in the capture; fragment reassembly is exercised in
-  `TestPhotonParser_Fragment_*` unit tests instead.
-- `msg_type 132` (53 occurrences) and `130` (3) silently dropped, not event
-  / request / response. Proximity to `msgEncrypted=131` suggests encrypted
-  variants. Worth investigating when more captures arrive.
+The server sends the list right after the Join response and again when it changes. Each message replaces the previous one, and an entry that is missing is gone. The arrays share one index.
 
-## Router-contract fixture: `move_map_change.pcap`
+| Key | Content |
+|---|---|
+| `[1]` | guids, 16 bytes each, in one byte array |
+| `[2]` | type, a row of `web/ao-bin-dumps/treasures.min.json` |
+| `[3]` | enchant of deposits and animals |
+| `[4]` | object ids |
+| `[5]` | `[]float32` flat X/Y pairs |
+| `[6]` | start time |
+| `[7]` | unlock time, 0 on types that have none |
+| `[8]` | group names, not read |
 
-A 584-packet capture exercising the three operation codes the frontend
-router dispatches on. Under Protocol18 the wire `OperationCode` byte is
-always 1; the real code lives in `Parameters[253]` as `int16`. These are
-the counts observed across the fixture:
+**Finding the object.** The ids are the ones the object carries once near the player (`NewMob`, `NewHarvestableObject`). A chest is the exception: it is found by its guid, `[20]` of `NewLootChest`. The first three groups of the guid are little endian in the list.
 
-| Kind     | Real code | Name            | Count | Key params                                   |
-|----------|-----------|-----------------|-------|----------------------------------------------|
-| request  | 22        | Move            | 79    | `[0]` int64 entity id, `[1]` `[]float32` src pos (len 2), `[3]` `[]float32` tgt pos |
-| response | 2         | JoinFinished    | 2     | `[8]` string mapId, `[9]` `[]float32` local player pos |
-| response | 41        | ChangeCluster   | 1     | `[0]` string new mapId                       |
+**Types.** Rows 0 and 1 are fixed. Then comes every treasure at its first reference in the `GameobjectDistribution` of `treasuredistribution.xml`, then the ones never referenced. The rows move with game updates, so refresh the file with `make update-ao-data`.
 
-`router/enter-island.pcap` holds the ChangeCluster response into an instance:
-`[0]` is the instance id (`@ISLAND@<guid>`) and `[1]` the zone it is made from
-(`ISLAND-PLAYER-SWAMP-0001f`). The Join that follows carries the instance id alone.
+**Times.**
 
-`TestLivePcap_RouterContract` in `internal/photon/live_pcap_test.go` pins
-these as minimum expectations. Drop new router-visible codes into the
-`cases` table there; add new fixtures with `tools/anonymize-pcap` before
-committing.
+- A chest or a crate pile opens at `[6]`.
+- A power core, turbulent Mists or a locked .4 deposit (`u` in its row) opens at `[7]`. An animal carries a `[7]` too, which is not an opening.
+- A dragon portal opens at `[6]` plus the `l` seconds of its row and closes `s` seconds later. It stays in the list for a few minutes after that (up to 278 seconds in the captures).
 
-## How to regenerate this document
+## Requests and responses
 
-Feed a new pcap through the analyzer pattern documented in the PR description
-for issue #49. Compare the resulting layout table with this snapshot to detect
-protocol drift across patches.
+| Kind | Code | Name | Keys the radar reads |
+|---|---:|---|---|
+| request | 22 | `Move` | `[0]` server time, `[1]` X/Y of the local player |
+| request | 477 | `MistsUseStaticEntrance` | read only when `[1]` is 8. `[2]` is the chosen mode: present reads as lethal, absent as non-lethal. Not in the captures |
+| response | 0 | Photon key exchange | no key. `WebSocketEventQueue` holds the events back until the Join response |
+| response | 2 | `Join` | `[8]` map id, `[9]` X/Y of the local player |
+| response | 41 | `ChangeCluster` | `[0]` new map id, `[1]` zone an instance is made from, left out for a plain zone |
+
+Entering a player island gives `[0]` as `@ISLAND@<guid>` and `[1]` as a zone such as `ISLAND-PLAYER-SWAMP-0001f`. The Join that follows carries the instance id alone.
+
+`TestLivePcap_RouterContract` in `internal/photon/live_pcap_test.go` pins request 22 and responses 2 and 41 on two fixtures in `internal/photon/testdata/`: `move_map_change.pcap` (584 packets) and `router/enter-island.pcap`. When the router reads a new operation, add a row to its `cases` table. Anonymize a new fixture with `tools/anonymize-pcap` before you commit it.
+
+## Messages the parser skips
+
+`handleSendReliable` in `internal/photon/packet.go` reads message types 2 (request), 3 and 7 (response) and 4 (event). It counts type 131 as encrypted. It drops every other type without a trace. The captures hold types 130 and 132, which are 2 and 4 plus 128, as 131 is 3 plus 128.
+
+## Reading an older capture or fixture
+
+Event codes are positions in a list, so a patch that adds or removes an entry moves every later code. Some committed fixtures keep the code of their capture: `web/scripts/__fixtures__/ws/players/mounted.json` holds 211 where the current code is 210. The moves below come from the history of `EventCodes.js` and `OperationCodes.js`, and each start code is the number before that patch.
+
+| Patch | Event codes | Operation codes |
+|---|---|---|
+| 2026-06-29 | +2 from 248 | no change |
+| 2026-08-31 | +1 from 474, +3 from 570, +4 at 685 | +2 from 338, +3 from 344, +4 from 374, +5 from 534 |
+| 2026-10-12 | 124 removed, -1 from 125 | no change |
+
+The 2026-08-31 patch also moved keys inside two events:
+
+| Event | Before | After |
+|---|---|---|
+| `NewMob` | portal tag `[32]`, enchant `[33]` | portal tag `[33]`, enchant `[34]` |
+| `NewRandomDungeonExit` | enchant `[8]`, Mists tag `[15]` | enchant `[9]`, Mists tag `[16]` |
+
+## How to check this page again
+
+1. Record a session after the patch (see [LOGGING.md](./LOGGING.md)).
+2. Run the census described in [PROTOCOL18_OBSERVED_CODES.md](./PROTOCOL18_OBSERVED_CODES.md) and look for routed codes that vanished.
+3. Turn on debug logs with the Network category. `EventRouter` then logs every event with its name and all its parameters.
+4. Compare those keys with the tables above and with the handlers in `web/scripts/handlers/`.

@@ -1,86 +1,122 @@
 # Mists Detection
 
-How OpenRadar detects portals, feu follets (wisp signs), and wisp cages in the Mists biome.
+How OpenRadar detects wisps (feu follets), Mists entrances, wisp cages and Mists bosses, and how it knows the PvP type and the closing time of a Mist.
 
-*Last verified against code: 2026-11-01. Codes are post 2026-10-12 patch, which removed one event after NewMob and moved every code at or above 124 down by 1.*
+*Last verified against code: 2026-12-27.*
 
 ## Detection surface
 
-The Mists has three radar-visible facets. All three are reached via the existing event pipeline. No event code is dedicated to feu follets in the way one might expect from naming.
+Event codes come from `web/scripts/utils/EventCodes.js`.
 
 | Facet | Source event | Handler path | Drawing |
 |---|---|---|---|
-| Mist portal (open) | `EventCodes.NewMob` (123) with `MISTS_<TYPE>_<COLOR>` name | `MobsHandler.NewMobEvent` -> `AddMist` -> `mobs.mistList` | `MobsDrawing.invalidate` (portal) and `MistsWispDrawing.invalidate` (feu follet view) |
-| Wisp cage (interior) | `EventCodes.NewCagedObject` (532) | `WispCageHandler.newCageEvent` | `WispCageDrawing.invalidate` |
-| Feu follet (pre-portal) | Same as portal: NewMob 123 with `MISTS_<TYPE>_<COLOR>` name | `MobsHandler.mistList` (shared) | `MistsWispDrawing.invalidate` reads `mobs.mistList` |
+| Wisp (feu follet), before an entrance opens | `NewMob` (123) with a `MISTS_*` tag at `Parameters[33]` | `MobsHandler.NewMobEvent` -> `AddMist` -> `mistList` | `MistsWispDrawing.invalidate` |
+| Mists entrance (portal) | `NewRandomDungeonExit` (324) with a `MISTS_*` name | `DungeonsHandler.dungeonEvent` -> `addDungeon` -> `dungeonList` | `DungeonsDrawing.draw` |
+| Knightfall Abbey entrance | `NewRandomDungeonExit` (324) with a `MISTS_DUNGEON*` name | same | same |
+| Wisp cage | `NewCagedObject` (532) | `WispCageHandler.newCageEvent` -> `cages` | `WispCageDrawing.draw` |
+| Fairy Dragon, Griffin, Veil Weaver | `NewMob` (123), found by mob type id | `MobsHandler.AddEnemy` -> `findMistBoss` -> `mobsList` | `MobsDrawing.invalidate` |
 
-Feu follets and open portals share the same backing store. The visual difference is rendered by two separate Drawings reading the same list.
+Every one of them leaves on `Leave` (1), on a zone change, or after 30 minutes without an event. An open cage also leaves, see below.
 
-The wisp route is gated on the `MISTS_` name prefix. A NewMob carrying any other server name falls through to `AddEnemy` and picks up its classification from the mob table. Without that gate every named mob reached the wisp list, which is how event champions, power-crystal wisps and anniversary statues ended up drawn as wisp signs (#145). The prefix is the discriminant rather than the portal typeIds because a portal is not pinned to one typeId: the local capture corpus carries `MISTS_*` names on typeIds 94, 95, 96, 116 and 121.
+The wisp route is gated on the `MISTS_` prefix of `[33]`. A `NewMob` without it goes to `AddEnemy` and gets its class from the mob table. `[31]` also carries `MISTS_` names, for Mists creatures: it is never read as a wisp. The tag is the discriminant rather than the type id, because each size and rarity of wisp has its own type id and a game update can shift them.
 
-## Portal naming and rarity
+## Names and rarity
 
-Portal names follow the pattern `MISTS_<TYPE>_<COLOR>`:
+Wisps and entrances are named `MISTS_<TYPE>_<COLOR>`:
 
-- `<TYPE>` is one of `SOLO`, `DUO`.
-- `<COLOR>` is the PvP zone tag: `YELLOW`, `GREEN`, `BLUE`, `PURPLE`, `RED`. **It is not the rarity.**
+- `<TYPE>` is `SOLO` or `DUO`.
+- `<COLOR>` is the PvP tag, `YELLOW` or `BLACK` in captures. **It is not the rarity.**
 
-`MobsHandler.NewMobEvent` reads the rarity from `Parameters[34]` and passes it into `AddMist`, which stores it as `mist.enchant`. Values 0 to 4 map to Common, Uncommon, Rare, Epic, Legendary. Live evidence from a "Peu commun" YELLOW portal confirmed the path on 2026-04-23 (green `mist_1` icon), back when the enchant sat at `Parameters[33]`; Dragonfire (2026-08-31) shifted it to `[34]`. Settings gate uses `settingMistsEnchant<enchant>`.
+The rarity is a number from 0 to 4, shown as E0 to E4 in the settings: `Parameters[34]` of `NewMob`, `Parameters[9]` of `NewRandomDungeonExit`. A missing key reads 0. The type id of a wisp gives its name: each value seen in captures always came with the same rarity in the mob table.
 
-Pre-patch captures also carried the rarity in `Parameters[8]` (evidence behind the PR #78 dungeon enchant fix). Since the 2026-06-29 patch and before Dragonfire, `Parameters[8]` on portal NewMob events held an `[x, y]` position instead (2026-07-05 capture, typeId 116), with the enchant still at `Parameters[33]` at that time. Only Common portals (`Parameters[33]=0` in that capture) were observed in that window, so the rarity slot needed confirmation against a non-Common portal. The 2026-09-03 capture shows a non-Common value at the post-Dragonfire index, but which rarity each value names is still open (see Open observations).
+| Value | Mob table name after `MOB_UNIQUE_MISTS_PORTAL_WISP` | Type ids seen, solo and duo |
+|---|---|---|
+| 0 | none | 120, 125 |
+| 1 | `_STANDARD` | 121, 126 |
+| 2 | `_UNCOMMON` | 127 |
+| 3 | `_RARE` | 123 |
+| 4 | `_LEGENDARY` | not seen yet |
 
-## Feu follet rendering
+## Wisps
 
-`MistsWispDrawing.invalidate` iterates `mobs.mistList` and gates each entry through:
+`MistsWispDrawing.invalidate` gates each entry of `mistList` through:
 
-1. `settingMistsWisps` master toggle (early return when off).
-2. `settingMistsEnchant<rarity>` based on `mist.enchant`.
-3. `settingMistsSolo` or `settingMistsDuo` based on the portal type.
-4. `settingDebugMistsWispIds` (optional overlay of the entity id for live capture work).
+1. `settingMistsWisps`, the master toggle (early return when off).
+2. `settingMistsEnchant<0-4>`, from `mist.enchant`.
+3. `settingMistsSolo` or `settingMistsDuo`.
 
-The image is `mist_<enchant>.webp`. The drawing reuses the portal asset rather than a dedicated `wisp_sign.webp`.
+The image is `mist_<enchant>.webp`. `settingDebugMistsWispIds` writes the entity id under it.
 
-## Wisp cage indexing
+## Entrances
 
-`WispCageHandler.newCageEvent` maps the parameters as follows (re-verified against the 2026-07-05 capture, 9 occurrences of event 532):
+`dungeonEvent` takes the name from `Parameters[3]`, or from `Parameters[16]` when `[3]` is empty. The `ENTRANCES` table in `web/scripts/constants/RadarPictures.js` gives the settings and the picture:
+
+| Name | Settings | Picture |
+|---|---|---|
+| `MISTS_DUNGEON*` | `settingMistsKnightfallAbbey` | `mists_abbey` |
+| `MISTS_*` with `_SOLO_` | `settingMistsSolo` and `settingMistsEnchant<0-4>` | `mistportal_solo_<enchant>` |
+| any other `MISTS_*` | `settingMistsDuo` and `settingMistsEnchant<0-4>` | `mistportal_duo_<enchant>` |
+
+`Parameters[19]` is the time the entrance closes, in ticks of 100 ns. `DungeonsDrawing` writes the time left under the picture. Dungeon entrances outside the Mists carry no such key and show no countdown.
+
+## Wisp cages
+
+`WispCageHandler.newCageEvent` reads:
 
 | Parameter | Meaning |
 |---|---|
 | `Parameters[0]` | entity id |
 | `Parameters[2]` | `[x, y]` position |
-| `Parameters[4]` | cage name string (e.g. `SHARED_FILL_CAGE_WISP_MOR_A`) |
-| `Parameters[5]` | cage state: 1 closed, 2 open, 0 seen on a smuggler cage |
+| `Parameters[4]` | cage name (e.g. `SHARED_FILL_CAGE_WISP_MOR_A`) |
+| `Parameters[5]` | cage state: 1 closed, 2 open, 0 seen on smuggler cages |
 
-The pre-patch `Parameters[1]` scalar is no longer present.
+A cage announced with `Parameters[5]` at 2 is already open and cannot be used: the handler skips it, and removes a known cage announced again as open. `CagedObjectStateUpdated` (533) carries the new state at `Parameters[1]`, 2 in every capture. The handler removes the cage on this event without reading the state.
 
-A cage announced with `Parameters[5]==2` is already open and cannot be used: the handler skips it, and removes a known cage announced again as open. `CagedObjectStateUpdated` carries the same state at `Parameters[1]`; the 2026-11-01 capture shows a cage spawned with 1, then `CagedObjectStateUpdated` with 2 when it was opened.
+`WispCageDrawing` picks the picture from the word after `CAGE_WISP_` in the name (`CAGE_PICTURES`): `MOR` gives `cage_mor`, `UNDEAD` gives `cage_und`, `HERETICS` gives `cage_her`. Any other name gives `cage`. `settingMistsWispCages` shows or hides them all. Smuggler cages (`SHARED_CAGED_SMUGGLER`) come with the same event and follow the same setting.
 
-## Mists instance map identifier
+## Mists bosses
 
-The Join response sets the map. `Event 521 MistsPlayerJoinedInfo` follows it on every Mists instance (Mist or Mists dungeon):
+`findMistBoss` looks for `_MOB_MISTS_FAIRYDRAGON`, `_MOB_MISTS_GRIFFIN` or `_MOB_MISTS_SPIDER` in the mob table name. Each boss has its portrait and its setting: `settingEnemiesMistsFairyDragon`, `settingEnemiesMistsGriffin`, `settingEnemiesMistsVeilWeaver`.
+
+## Current Mist: map id and closing time
+
+The Join response sets the map. `MistsPlayerJoinedInfo` (521) follows it on every Mists instance (Mist or Mists dungeon):
 
 - `Parameters[2]` = the place the immediate return exit leads back to, never the current instance.
 - `Parameters[3]` = `true` when that place is a Mists instance (`@MISTS@` or `@MISTSDUNGEON@`), absent for a world zone.
 - `Parameters[4]` = the world zone the border exits lead to.
-- `Parameters[5]` = closing time of the current instance, in ticks of 100 ns. The zone box counts down to it.
+- `Parameters[5]` = closing time of the current instance, in ticks of 100 ns.
 
-`EventRouter.onEvent` keeps the closing time. It applies `Parameters[2]` as the map only when `Parameters[3]` is true and the map is not a Mists instance. `Event 520 NewMistsImmediateReturnExit` fires on ImmediateReturn exits and matches the op `MistsUseImmediateReturnExit` responses observed in browser logs; 520, 522 and 531 remain unrouted.
+`EventRouter.onEvent` keeps the closing time in `map.mistClosesAt`, and in `sessionStorage` so a page reload keeps it. A map change clears it. `RadarRenderer.renderZoneInfo` writes the time left in the zone box (`settingRadarHudZoneInfo`). The router applies `Parameters[2]` as the map only when `Parameters[3]` is true and the map is not a Mists instance.
+
+Countdowns run on the server clock, because the PC clock can be several seconds off. `syncClock` in `TreasuresHandler.js` measures the gap from `Parameters[0]` of each `Move` request of the local player, and `serverNow` applies it. Until the first `Move`, the gap is 0.
+
+## PvP type of a Mist
+
+An instance id is in no zone table. `EventRouter.applyMapChange` stores an override for it with `zonesDatabase.setMistOverride`, which gives the zone name and the PvP type the alerts use:
+
+- From a world zone, the Mist takes the type of that zone. A red zone gives `black`.
+- From another Mist, it takes the type of that Mist.
+- Through a static entrance, the player picks the mode. The `MistsUseStaticEntrance` request (477) carries it at `Parameters[2]`: absent gives `yellow`, present gives `black`. The router reads it only when `Parameters[1]` is 8, the entrance of Brecilien in the captures. The choice wins over the two rules above and expires after 30 seconds.
+- A Knightfall Abbey takes the type of the Mist it was entered from, and the next Mist takes it too, when that first Mist was entered less than 30 minutes before.
+
+Entering a world zone clears the overrides. A Mist whose origin the radar does not know gets no override: it reads as `safe` and raises no alert.
 
 ## Reference event codes
 
 | Code | Symbol | Status |
 |---|---|---|
-| 123 | NewMob | Routed. Mob spawns; a portal wisp carries its `MISTS_*` tag at `Parameters[33]` since Dragonfire, its enchant at `[34]`. |
+| 123 | NewMob | Routed. Wisps (tag at `[33]`, rarity at `[34]`) and bosses. |
+| 324 | NewRandomDungeonExit | Routed. Mists and Abbey entrances. |
+| 521 | MistsPlayerJoinedInfo | Routed. Sent after each Mists Join; carries the closing time of the instance. |
 | 532 | NewCagedObject | Routed. Wisp cages. |
 | 533 | CagedObjectStateUpdated | Routed. Cage opened. |
-| 521 | MistsPlayerJoinedInfo | Routed. Sent after each Mists Join; carries the closing time of the instance. |
-| 520 | NewMistsImmediateReturnExit | Not routed. Mists exit signal. |
+| 520 | NewMistsImmediateReturnExit | Not routed. |
 | 522 | NewMistsStaticEntrance | Not routed. |
-| 531 | MistsEntranceDataChanged | Not routed. |
-| 525 | NewMistsWispSpawn | Not routed. Initial design assumed this carried feu follets; runtime evidence (re-confirmed post-patch on 2026-07-05, feu follets detected live via NewMob name) shows otherwise. Payload observed x22 in the 2026-07-05 Mists capture: `Parameters[0]` id, `Parameters[1]` `[x, y]`, `Parameters[2]` in {90, 180, 270} (likely an orientation), no rarity field. Out of scope until live evidence clarifies its semantics. |
+| 525 | NewMistsWispSpawn | Not routed. Does not announce wisps, which come from `NewMob`. In captures: `[0]` id, `[1]` `[x, y]`, `[2]` 90, 180, 270 or absent, no rarity. |
+| 531 | MistsEntranceDataChanged | Not routed. `[2]` repeats the closing time of the entrance in every capture. |
 
 ## Open observations
 
-- Mists rarity at the cluster level (instance-wide, before portals appear) lives in the `ChangeCluster` operation response `Parameters[3]` byte array, last byte. Reaching it requires plumbing a Mists-zone capture with opcode 41 response into a fixture and a cluster-level rarity store.
-- Events 520/522/525/531 are received but not consumed. A follow-up PR should route them into a Mists state surface readable by drawings.
-- Portal rarity arrives at `Parameters[34]` since Dragonfire; the 2026-09-03 capture carries a duo portal (`MISTS_DUO_BLACK`) with value 2. The 0 to 4 map reads 2 as Rare, while that portal was noted as Uncommon. No capture pairs a value with the rarity shown in game, so the map is unconfirmed.
+- No capture holds a wisp or an entrance with value 4.
+- The rarity of the current Mist is not shown. The byte array at `Parameters[3]` of the `ChangeCluster` response (41) may carry it, but no capture at hand holds one.
