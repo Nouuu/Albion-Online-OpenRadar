@@ -118,8 +118,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   `cmd/radar/main.go` as `TODO(#91)`. Useful for diagnosing capture loss in the field.
 - **TUI banner for the awaiting state**. When every interface fails to open at boot, a warn log is the only signal.
   The settings page shows the state, the terminal dashboard does not.
-- **`alreadyIgnoredPlayers`**. Dead field on `PlayersHandler`, nothing populates it. The ignore gate reads the setting
-  the page actually writes (#161). Remove the field.
 - **Players page init is inline**. `players.gohtml` passes an inline `init` to `registerBoundPage` that fills the alert
   sound field and binds its preview button. Page logic should live in a module, like `initSettingsPage`.
 - **Two owners for page arrival init**. `registerBoundPage` calls `reinitCurrentPage()` while `PageController` also
@@ -135,28 +133,18 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **An event that makes a handler throw is replayed on every frame**. `WebSocketEventQueue.flush()` empties the queue only
   after its loop, so a throw leaves every event of the frame in place and the next flush delivers them again. Read in the
   code, no such event seen in the captures.
-- **Dead PiP resize listener**. `PictureInPictureManager.js` listens for `canvasSizeChanged` on `document`, while
-  `RadarSettingsPanel.js` dispatches it on `window`. Harmless because `compositeFrame` resyncs the size every frame.
-  Delete the listener.
 - **`NetworkSettingsHandler.load()` has no try/catch**. Its two fetches are not guarded, so an unreachable backend
   throws an unhandled `TypeError` on every 5 s poll tick. `apply()` and `refresh()` already wrap their fetch in
   try/catch, `load()` does not.
 - **`initRadar` concurrent re-entry**. `isInitialized` (`Utils.js`) is set true only after the `DatabaseLoader.load()`
   await resolves. Two overlapping calls to `initRadar` both pass the guard and run the setup twice, leaking the first
   call's intervals.
-- **`Utils.js` binds a `#button` click handler that nothing renders**. No template defines an element with that id, so
-  the listener is dead code.
 - **Player card health label and colour go stale**. When the card key is unchanged, `updateSectionPlayers` only
   resizes the health bar, so the `%` text and the bar colour keep their first-render values.
-- **`PlayersHandler.enforceMaxSize` has no caller**. The list is already capped at spawn time in
-  `handleNewPlayerEvent`; the method is exercised only by its own test. Same for `MobsHandler.enforceMaxSize`.
 - **Stale comments in `HarvestablesHandler.js`**. Several still talk about size changes and about event 38 on the event
-  39 path, where the log is also named `Event38_BatchSpawn`. The `HarvestablesDatabase.js` header still says it
-  validates resource types.
-- **`HarvestablesHandler` keeps `mobsHandler` and `stats`**. Nothing reads either. Remove both.
+  39 path, where the log is also named `Event38_BatchSpawn`.
 - **Resource debug tooltips describe the old model**. ID says "internal type ID" and DB name "mapped from the
   wire type ID". They draw the node's position and its `harvestables.xml` entry name. Needs the settings change loop.
-- **Function above CRAP 10**. `cleanupStaleEntities` (34) in `Utils.js`.
 - **Radar canvases ignore `devicePixelRatio`**. `RadarSettingsPanel.js` sets each canvas backing store to its CSS size,
   so the radar is blurry on HiDPI screens and under Windows display scaling.
 - **`MapsDrawing` background fill reads `ctx.width`**. A 2D context has no `width`, so the dark fill behind the map
@@ -172,11 +160,8 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   now, so an adapter saved in `network.json` that is gone disappears instead of showing as unavailable.
 - **Template helpers nobody calls**. `FuncMap`, five partial structs, `WithData`, `RenderString`, `HasTemplate` and
   `ListTemplates` in `internal/templates/` have no caller outside their own tests.
-- **Small duplicates in the frontend**. `setFloat` and `setNumber` have the same body in `SettingsSync.js`.
-  `DrawingUtils.js` draws the same rounded rectangle by hand twice, `ctx.roundRect` does it. `MobsDrawing.js` reads
-  `settingDebugEnemiesTypeId` again in three branches that already hold it.
-- **`components.css` is one rule**. Only `.scrollbar-thin` is still used. Move it to `app.css`, drop the file and its
-  request.
+- **`components.css` is two rules**. `.scrollbar-thin` and the room icons keep before Lucide draws them. Move both to
+  `app.css`, drop the file and its request.
 - **Two pictures are never drawn**. `AVALONMINIONCHEST.webp` and `EVENTEASTERCHEST1.webp` in `web/images/Resources/`.
 
 ## Permanent limitations

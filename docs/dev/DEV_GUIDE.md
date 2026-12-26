@@ -330,7 +330,7 @@ Capture procedure for new fixtures:
 
 ### Frontend tests
 
-Vitest 4.x with happy-dom 20.x (NOT jsdom). Tests are co-located next to source as `_<name>.test.js`. The underscore prefix is mandatory: `embed_prod.go` uses `//go:embed web/scripts` (without `all:`) so Go embed's default rule excludes `_*.test.js` from the production binary.
+Vitest 5.x with happy-dom 21.x (NOT jsdom). Tests are co-located next to source as `_<name>.test.js`. The underscore prefix is mandatory: `embed_prod.go` uses `//go:embed web/scripts` (without `all:`) so Go embed's default rule excludes `_*.test.js` from the production binary.
 
 ```bash
 npm test
@@ -420,7 +420,7 @@ Go embed serves the JS that was present at the last `go build`. Either run with 
 
 Three mechanisms keep a long session from degrading:
 
-- `ImageCache` evicts least-recently-used entries per cache once `MAX_ITEMS` is passed.
+- `ImageCache` evicts least-recently-used entries per cache once `MAX_RESOURCES` or `MAX_MAPS` is passed.
 - `WebSocketEventQueue` coalesces the hot events (Move 3, HealthUpdate 6, RegenerationHealth 91) and flushes on
   `requestAnimationFrame`, so a burst cannot outrun the render loop.
 - Every handler drops its listeners in `destroy()`, which is what stops the SPA leak class.
