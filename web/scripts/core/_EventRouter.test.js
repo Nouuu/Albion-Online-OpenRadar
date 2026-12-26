@@ -650,6 +650,8 @@ describe('EventRouter', () => {
     describe('entering an instanced zone', () => {
         const islandName = () => zonesDatabase.zones['ISLAND-PLAYER-SWAMP-0001f'].name;
 
+        beforeEach(() => zonesDatabase.instances.clear());
+
         async function enterIsland() {
             const fix = await loadFixture('router', 'enter-island');
             const p = normalizeParams(fix.messages[0].parameters);
@@ -672,7 +674,14 @@ describe('EventRouter', () => {
             expect(zonesDatabase.getZoneName(map.id)).toBe(islandName());
         });
 
-        test('a page reload inside the instance keeps it', async () => {
+        test.each([
+            ['named on entering', false],
+            ['named again while inside, on a radar started there', true],
+        ])('a page reload inside the instance keeps its zone, %s', async (_label, joinedFirst) => {
+            if (joinedFirst) {
+                const {parameters} = (await loadFixture('router', 'enter-island')).messages[0];
+                EventRouter.onResponse({253: OperationCodes.Join, 8: parameters[0], 9: [150, 60]}, clearHandlers);
+            }
             const id = await enterIsland();
             zonesDatabase.instances.clear();
             map.id = -1;

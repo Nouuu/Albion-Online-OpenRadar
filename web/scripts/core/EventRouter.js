@@ -193,7 +193,10 @@ function decodeJoinPosition(p9) {
 function handleChangeClusterResponse(Parameters, clearHandlersCallback) {
     const newMapId = Parameters[0];
     // 1 = zone an instance is made from, absent for a plain zone; seen on the wire entering a player island.
-    if (Parameters[1]) zonesDatabase.setInstanceZone(newMapId, Parameters[1]);
+    if (Parameters[1]) {
+        zonesDatabase.setInstanceZone(newMapId, Parameters[1]);
+        if (newMapId === map.id) persistMapToSession();
+    }
     if (typeof newMapId !== 'string' || newMapId.length === 0 || newMapId === map.id) {
         return;
     }
