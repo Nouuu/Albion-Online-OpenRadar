@@ -35,12 +35,10 @@ describe('FishingHandler', () => {
 
             expect(handler.fishes).toHaveLength(1);
             expect(handler.fishes[0].id).toBe(p[0]);
-            expect(handler.fishes[0].type).toBe('FishingNodeFish');
+            expect(handler.fishes[0].kind).toBe('Fish');
             expect(handler.fishes[0].posX).toBe(p[1][0]);
             expect(handler.fishes[0].posY).toBe(p[1][1]);
             expect(handler.fishes[0].sizeSpawned).toBe(p[2]);
-            expect(handler.fishes[0].sizeLeftToSpawn).toBe(p[3]);
-            expect(handler.fishes[0].totalSize).toBe(p[2] + p[3]);
         });
 
         // @verified 2026-04-24: empty-string type entries are phantom zone broadcasts, not real pools; filter drops them.
@@ -74,8 +72,25 @@ describe('FishingHandler', () => {
             expect(handler.fishes[0].posX).toBe(99.9);
             expect(handler.fishes[0].posY).toBe(88.8);
             expect(handler.fishes[0].sizeSpawned).toBe(7);
-            expect(handler.fishes[0].sizeLeftToSpawn).toBe(2);
-            expect(handler.fishes[0].totalSize).toBe(9);
+        });
+
+        test('@verified 2026-12-26: pcap-derived: each spot knows its kind and its water', async () => {
+            const fx = await loadFixture('fishing', 'kinds');
+            for (const msg of fx.messages) handler.newFishEvent(normalizeParams(msg.parameters));
+
+            expect(handler.fishes.map(({id, kind, ocean}) => [id, kind, ocean])).toEqual([
+                [396, 'Chest', false], [1323, 'Swarm', true], [46, 'Fish', false], [48, 'Swarm', false], [1904, 'Swarm', false],
+            ]);
+        });
+
+        test.each([
+            ['FishingNodeOceanShark', 'Shark', true],
+            ['FishingNodeOceanChest', 'Chest', true],
+            ['FishingNodeNew', 'Fish', false],
+        ])('@verified 2026-12-26: synthetic: %s is a %s', (type, kind, ocean) => {
+            handler.newFishEvent({0: 1, 1: [0, 0], 2: 1, 3: 0, 4: type});
+
+            expect(handler.fishes[0]).toMatchObject({kind, ocean});
         });
 
         // @verified 2026-04-24: settingResourcesFishing=false no longer gates spawn; filter is applied at render so toggles take effect instantly.
@@ -105,7 +120,7 @@ describe('FishingHandler', () => {
     describe('fishingEnd (event 356)', () => {
         // @verified 2026-04-18: fishingEnd removes a known id.
         test('synthetic: fishingEnd removes known id from fishes', () => {
-            handler.fishes.push({id: 42, posX: 0, posY: 0, type: 'FishingNodeFish', sizeSpawned: 1, sizeLeftToSpawn: 0, totalSize: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
+            handler.fishes.push({id: 42, posX: 0, posY: 0, sizeSpawned: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
 
             handler.fishingEnd({0: 42});
 
@@ -114,7 +129,7 @@ describe('FishingHandler', () => {
 
         // @verified 2026-04-18: fishingEnd with unknown id is a no-op; list length unchanged.
         test('synthetic: fishingEnd on unknown id is no-op', () => {
-            handler.fishes.push({id: 42, posX: 0, posY: 0, type: 'FishingNodeFish', sizeSpawned: 1, sizeLeftToSpawn: 0, totalSize: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
+            handler.fishes.push({id: 42, posX: 0, posY: 0, sizeSpawned: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
 
             handler.fishingEnd({0: 9999});
 
@@ -123,7 +138,7 @@ describe('FishingHandler', () => {
 
         // @verified 2026-04-24: fishingEnd now removes fish regardless of settingResourcesFishing, mirroring the render-time filter migration.
         test('synthetic: fishingEnd removes fish even when settingResourcesFishing=false', () => {
-            handler.fishes.push({id: 55, posX: 0, posY: 0, type: 'FishingNodeFish', sizeSpawned: 1, sizeLeftToSpawn: 0, totalSize: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
+            handler.fishes.push({id: 55, posX: 0, posY: 0, sizeSpawned: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
             settingsSync.getBool.mockReturnValue(false);
 
             handler.fishingEnd({0: 55});

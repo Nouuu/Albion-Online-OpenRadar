@@ -73,6 +73,11 @@ const TABLE = [
     ['settingStaticRockEnchants', 'settingResourcesStaticRock', 'product'],
     ['settingLivingRockEnchants', 'settingResourcesLivingRock', 'product'],
     ['settingFishing', 'settingResourcesFishing', 'product'],
+    [null, 'settingResourcesFishingSingle', 'new'],
+    [null, 'settingResourcesFishingShoal', 'new'],
+    [null, 'settingResourcesFishingChest', 'new'],
+    [null, 'settingResourcesFishingShark', 'new'],
+    [null, 'settingResourcesFishingRareChance', 'new'],
     ['settingLivingResourcesHealthBar', 'settingResourcesShowHealthBars', 'rename'],
     ['settingLivingResourcesID', 'settingDebugResourcesTypeId', 'rename'],
     ['livingResourcesID', null, 'remove'],
@@ -166,7 +171,7 @@ describe('SettingsRegistry', () => {
         expect(SETTINGS.some(e => e.key === 'settingSchemaVersion')).toBe(false);
     });
 
-    test('@verified 2026-12-25: MIGRATION_ROWS maps the 146 rows of the registry table with their class', () => {
+    test('@verified 2026-12-26: MIGRATION_ROWS maps the 151 rows of the registry table with their class', () => {
         expect(MIGRATION_ROWS).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
     });
 
@@ -209,6 +214,8 @@ describe('SettingsRegistry', () => {
             settingDebugEnemiesUnidentified: false, settingDebugEnemiesTypeId: false, settingDebugEnemiesTier: false,
             settingDebugEnemiesName: false, settingDebugEnemiesCategoryBadge: false,
             settingResourcesFishing: true, settingResourcesShowHealthBars: false,
+            settingResourcesFishingSingle: true, settingResourcesFishingShoal: true, settingResourcesFishingChest: true,
+            settingResourcesFishingShark: true, settingResourcesFishingRareChance: true,
             settingDebugResourcesTypeId: false, settingDebugResourcesDbName: false,
             settingChestsGreen: true, settingChestsBlue: true, settingChestsPurple: true, settingChestsYellow: true,
             settingMistsSolo: true, settingMistsDuo: true, settingMistsEnchant0: true, settingMistsEnchant1: true,
@@ -355,6 +362,8 @@ describe('SettingsRegistry control location', () => {
         ['settingUiEnemiesDisplayOpen', 'Enemies', 'Display'],
         ['settingResourcesLivingRock', 'Resources', 'Rock > Living'],
         ['settingResourcesFishing', 'Resources', 'Other'],
+        ['settingResourcesFishingShoal', 'Resources', 'Other'],
+        ['settingResourcesFishingRareChance', 'Resources', 'Other'],
         ['settingUiResourcesOtherOpen', 'Resources', 'Other'],
         ['settingUiResourcesDisplayOpen', 'Resources', 'Display'],
         ['settingMistsWisps', 'Chests', 'Mists'],

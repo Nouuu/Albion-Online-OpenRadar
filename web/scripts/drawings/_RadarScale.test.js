@@ -49,6 +49,13 @@ function nodes(...specs) {
     return handler.getHarvestableList().map(n => Object.assign(n, at));
 }
 
+function inT7Zone(draw) {
+    zonesDatabase.zones = loadRealZonesDatabase().zones;
+    window.currentMapId = '2342';
+    draw();
+    window.currentMapId = undefined;
+}
+
 const LABELLED = {
     'a node with its badges and names': ctx => new HarvestablesDrawing().invalidate(ctx, nodes([14, 7, 0])),
     'a rich node with its halo': ctx => new HarvestablesDrawing().invalidate(ctx, nodes([19, 7, 0])),
@@ -56,12 +63,13 @@ const LABELLED = {
     'a boss with its bar, tier and name': ctx => new MobsDrawing().invalidate(ctx, mobs('T8_MOB_MISTS_GRIFFIN')),
     'an enemy dot with its bar, tier and name': ctx => new MobsDrawing().invalidate(ctx, [{...at, type: EnemyType.Enemy, identified: true, tier: 5, name: 'T5_MOB_X', category: 'standard', typeId: 9, maxHealth: 900, getCurrentHP: () => 700}]),
     'a breakable chest with its name': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_SWAMP_CHEST')),
-    'a fishing pool with its count': ctx => new FishingDrawing().draw(ctx, [{...at, sizeSpawned: 2, totalSize: 7}]),
     'a Mists portal with its id': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, id: 12345, enchant: 1, type: 0}]),
 };
 
 const KINDS = {
     ...LABELLED,
+    'a fishing pool with its count': ctx => new FishingDrawing().draw(ctx, [{...at, kind: 'Fish', sizeSpawned: 2}]),
+    'a shoal and a fishing chest in a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Swarm', 'Chest'].map(kind => ({...at, kind, sizeSpawned: 2})))),
     'a chest': ctx => new ChestsDrawing().invalidate(ctx, [{...at, rarity: 2}]),
     'a dungeon': ctx => new DungeonsDrawing().draw(ctx, [{...at, drawName: 'dungeon_0', settingKeys: []}]),
     'a wisp cage': ctx => new WispCageDrawing().draw(ctx, [at]),
@@ -187,10 +195,8 @@ describe('the labels', () => {
     test.each(Object.entries(LABELLED))('@verified 2026-12-25: %s has the lines under it off the picture and the bar, and apart from each other', (_, draw) => {
         const lines = [];
         const items = vi.spyOn(DrawingUtils.prototype, 'drawTextItems').mockImplementation((x, y, text, ctx, size) => lines.push([y, parseFloat(size)]));
-        const text = vi.spyOn(DrawingUtils.prototype, 'drawText').mockImplementation(function (x, y) { lines.push([y, this.getScaledSize(12)]); });
         const bars = around(record(draw)).filter(([name]) => name === 'strokeRect').map(([, , top, , height]) => top + height);
         items.mockRestore();
-        text.mockRestore();
 
         let floor = 250 - (at.hX + at.hY) * Math.SQRT1_2 * 4 + Math.max(11, ...bars);
         expect(lines.length).toBeGreaterThan(0);
@@ -235,7 +241,8 @@ describe('the pictures', () => {
         'dungeons': ctx => new DungeonsDrawing().draw(ctx, ['dungeon_0', 'group_4', 'corrupt', 'hellgate', 'lair_solo', 'lair_group'].map(drawName => ({...at, drawName, settingKeys: []}))),
         'Mists portals': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, enchant: 0, type: 0}, {...at, enchant: 4, type: 1}]),
         'the Knightfall Abbey': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey'}]),
-        'fishing pools': ctx => new FishingDrawing().draw(ctx, [{...at, sizeSpawned: 1, totalSize: 1}]),
+        'fishing pools': ctx => new FishingDrawing().draw(ctx, [{...at, kind: 'Fish', sizeSpawned: 1}]),
+        'fishing spots of a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Fish', 'Swarm', 'Shark'].map(kind => ({...at, kind, sizeSpawned: 1})))),
         'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at]),
     };
 

@@ -55,6 +55,7 @@ var scenarios = []Scenario{
 	{Name: "chests/update", Handler: "chests", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewLootChest, Where: map[byte]func(any) bool{0: intIn(2707, 211870)}}, FollowUps: []MatchCriteria{{Kind: "event", Code: eventcodes.UpdateLootChest, Where: map[byte]func(any) bool{1: intIn(6, 8)}}}, CorrelateBy: 0, Limit: 3},
 	{Name: "fishing/spawn", Handler: "fishing", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewFishingZoneObject}, Limit: 5},
 	{Name: "fishing/finished", Handler: "fishing", Match: MatchCriteria{Kind: "event", Code: eventcodes.FishingFinished}, Limit: 2},
+	{Name: "fishing/kinds", Handler: "fishing", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewFishingZoneObject, Where: map[byte]func(any) bool{0: intIn(46, 48, 396, 1323, 1904), 4: strContains("FishingNode")}}, Limit: 6},
 	{Name: "dungeons/spawn", Handler: "dungeons", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewRandomDungeonExit}, Limit: 10},
 	{Name: "dungeons/lair", Handler: "dungeons", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewRandomDungeonExit, Where: map[byte]func(any) bool{3: strContains("_BOSSROOM_")}}, Limit: 4},
 	{Name: "wispcage/spawn", Handler: "wispcage", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewCagedObject}, Limit: 3},

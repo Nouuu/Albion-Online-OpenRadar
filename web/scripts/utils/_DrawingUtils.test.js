@@ -257,6 +257,14 @@ describe('DrawingUtils icon-anchored overlays shift with iconSize', () => {
         // rectX = 116, so first moveTo x is 116 + radius
         expect(firstMove[0]).toBeGreaterThan(115);
     });
+
+    test('@verified 2026-12-26: the text of a badge is white, or the color asked for', () => {
+        const colors = [];
+        ctx.fillText = vi.fn(() => colors.push(ctx.fillStyle));
+        utils.drawResourceCountBadge(ctx, 100, 100, 5);
+        utils.drawResourceCountBadge(ctx, 100, 100, '20%', 'top-right', '#D8A0FF');
+        expect(colors).toEqual(['#FFFFFF', '#D8A0FF']);
+    });
 });
 
 describe('DrawingUtils.drawResourceBadge', () => {
