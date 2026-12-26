@@ -342,11 +342,10 @@ describe('enemies page', () => {
     const template = templateOf('enemies');
     const root = pages.find(page => page.name === 'enemies').root;
 
-    test('offers only the All and Clear presets, through data-enemy-preset', () => {
-        const presets = [...root.querySelectorAll('[data-enemy-preset]')];
-        expect(presets.map(el => el.dataset.enemyPreset)).toEqual(['all', 'clear']);
+    test('offers only the All and Clear presets', () => {
+        const presets = [...root.querySelectorAll('[data-presets="Enemies"] [data-preset]')];
+        expect(presets.map(el => el.dataset.preset)).toEqual(['all', 'clear']);
         expect(presets.map(el => el.textContent.trim())).toEqual(['All', 'Clear']);
-        expect(template).not.toContain('onclick="applyEnemyPreset');
         expect(template).not.toContain('Mini-Boss+');
         expect(template).not.toMatch(/>\s*Bosses\s*<\/button>/);
     });

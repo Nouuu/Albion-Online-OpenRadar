@@ -1,6 +1,7 @@
 import settingsSync from './SettingsSync.js';
 import {registerPage, reinitCurrentPage} from '../core/PageController.js';
 import {SETTINGS, registryEntry} from './SettingsRegistry.js';
+import {buildSettingRows} from './SettingRows.js';
 import {generateResourceGrid, renderedEnchants, tierState} from './ResourcesHelper.js';
 
 const GLYPHS = {all: '✓', some: '◐', none: '☐'};
@@ -192,9 +193,9 @@ function showStored(el, sync) {
 }
 
 function onButton(root, sync, event) {
-    const preset = event.target.closest('[data-enemy-preset]');
+    const preset = event.target.closest('[data-preset]');
     if (preset && root.contains(preset)) {
-        applyEnemyPreset(preset.dataset.enemyPreset, sync);
+        applyPreset(preset.closest('[data-presets]').dataset.presets, preset.dataset.preset, sync);
         return;
     }
     const button = event.target.closest('[data-nudge], [data-reset]');
@@ -232,6 +233,9 @@ export function bindSettingControls(root, signal, sync = settingsSync) {
     for (const dependent of root.querySelectorAll('[data-enabled-by]')) keys.add(dependent.dataset.enabledBy);
     keys.forEach(key => render(root, sync, key));
 
+    root.addEventListener('click', event => {
+        if (event.target.closest('.tooltip')) event.preventDefault();
+    }, {capture: true, signal: bound});
     root.addEventListener('click', event => onButton(root, sync, event), {signal: bound});
     root.addEventListener('focusout', event => showStored(event.target, sync), {signal: bound});
     const onChange = key => render(root, sync, key);
@@ -241,18 +245,18 @@ export function bindSettingControls(root, signal, sync = settingsSync) {
 
 const PRESETS = {all: true, clear: false};
 
-const ENEMY_FILTERS = SETTINGS.filter(entry => entry.page === 'Enemies'
-    && ['Classic', 'Mists bosses', 'World bosses', 'Other'].includes(entry.section)
-    && entry.type === 'bool' && entry.scope === 'setting' && entry.key !== 'settingEnemiesMinHealthFilter');
-
-export function applyEnemyPreset(name, sync = settingsSync) {
+export function applyPreset(page, name, sync = settingsSync) {
     if (!Object.hasOwn(PRESETS, name)) return;
-    for (const entry of ENEMY_FILTERS) sync.setBool(entry.key, PRESETS[name]);
+    for (const entry of SETTINGS) {
+        if (entry.filter && entry.page === page) sync.setBool(entry.key, PRESETS[name]);
+    }
 }
 
 const registeredPages = new Set();
 
 export function registerBoundPage(name, {init, destroy} = {}) {
+    const page = document.getElementById('page-content');
+    if (page) buildSettingRows(page);
     if (!registeredPages.has(name)) {
         registeredPages.add(name);
         let activation = null;
