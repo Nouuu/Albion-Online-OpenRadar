@@ -231,7 +231,7 @@ const TEXTS = {
     settingResourcesFishingShoal: ['Shoals'],
     settingResourcesFishingChest: ['Fishing chests'],
     settingResourcesFishingShark: ['Sharks'],
-    settingResourcesFishingRareChance: ['Rare fish chance', 'Odds for the zone tier, from game data. The game does not announce rare fish per spot.'],
+    settingResourcesFishingRareChance: ['Rare fish chance', 'Best rare fish of the zone tier and its odds, from game data. The game announces none per spot.'],
     settingResourcesShowHealthBars: ['Show Health Bars', 'Display health bar on living resources (mobs).'],
     settingDebugResourcesTypeId: ['Show ID', 'Draws the internal type ID on resource nodes and living resources (debug).'],
     settingDebugResourcesDbName: ['Show DB Name', 'Shows the DB name mapped from the wire type ID (debug, for offset verification).'],

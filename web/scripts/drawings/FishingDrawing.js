@@ -9,6 +9,8 @@ const KIND_SETTINGS = {
     Shark: 'settingResourcesFishingShark',
 };
 
+const BEST_RARE = {3: 'T3 20%', 4: 'T3 20%', 5: 'T5 5%', 6: 'T5 5%', 7: 'T7 1.5%', 8: 'T7 2.5%'};
+
 function fishTier()
 {
     const tier = zonesDatabase.getZoneTier(window.currentMapId);
@@ -36,15 +38,15 @@ export class FishingDrawing extends DrawingUtils
         if (!settingsSync.getBool("settingResourcesFishing")) return;
         const showCount = settingsSync.getBool("settingRadarResourceCount");
         const tier = fishTier();
-        const rareChance = tier >= 3 && settingsSync.getBool("settingResourcesFishingRareChance") ? (tier === 8 ? '33%' : '20%') : null;
+        const bestRare = settingsSync.getBool("settingResourcesFishingRareChance") && BEST_RARE[tier];
         for (const fish of fishes)
         {
             if (fish.sizeSpawned === 0 || !settingsSync.getBool(KIND_SETTINGS[fish.kind])) continue;
             const point = this.transformPoint(fish.hX, fish.hY);
 
             this.drawSpot(ctx, point, fish, tier);
-            if (rareChance && (fish.kind === 'Fish' || fish.kind === 'Swarm')) {
-                this.drawResourceCountBadge(ctx, point.x, point.y, rareChance, 'top-right', '#D8A0FF');
+            if (bestRare && (fish.kind === 'Fish' || fish.kind === 'Swarm')) {
+                this.drawResourceCountBadge(ctx, point.x, point.y, bestRare, 'top-right', '#D8A0FF');
             }
             if (showCount) this.drawResourceCountBadge(ctx, point.x, point.y, fish.sizeSpawned);
             this.lastVisibleCount++;

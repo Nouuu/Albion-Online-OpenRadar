@@ -92,7 +92,7 @@ const TOOLTIPS = {
     settingChestsDragons: 'Dragon portals and the open world Fire Dragon.',
     settingChestsCrates: 'Piles of smuggler crates announced in the zone.',
     settingChestsPowerCores: 'Hideout and wisp power cores.',
-    settingResourcesFishingRareChance: 'Odds for the zone tier, from game data. The game does not announce rare fish per spot.',
+    settingResourcesFishingRareChance: 'Best rare fish of the zone tier and its odds, from game data. The game announces none per spot.',
     settingEnemiesEvent: NOT_DETECTED,
     settingEnemiesWorldBossCrystal: 'Crystal Spider, Crystal Cobra and Crystal Beetle.',
     settingEnemiesWorldBossKeeper: 'Earthmother, Seer and the event Keeper bosses.',

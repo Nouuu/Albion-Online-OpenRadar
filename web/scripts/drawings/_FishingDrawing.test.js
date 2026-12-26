@@ -105,8 +105,8 @@ describe('what a fishing spot shows', () => {
     const captured = async id => normalizeParams((await loadFixture('fishing', 'kinds')).messages.find(m => m.parameters['0'] === id).parameters);
 
     test.each([
-        ['a single fish', 46, ['fish_7'], [['20%', 'top-right', RARE]]],
-        ['a shoal, tile drawn twice', 48, ['fish_7', 'fish_7'], [['20%', 'top-right', RARE]]],
+        ['a single fish', 46, ['fish_7'], [['T7 1.5%', 'top-right', RARE]]],
+        ['a shoal, tile drawn twice', 48, ['fish_7', 'fish_7'], [['T7 1.5%', 'top-right', RARE]]],
         ['a chest marked with the bobber', 396, ['green', 'fish'], []],
     ])('@verified 2026-12-26: pcap-derived: in a T7 zone, %s', async (_, id, expectedPictures, expectedBadges) => {
         show('2342', await captured(id));
@@ -114,16 +114,16 @@ describe('what a fishing spot shows', () => {
         expect(badges).toEqual(expectedBadges);
     });
 
-    test('@verified 2026-12-26: a sea shoal in a T8 zone shows the sea fish and 33%', () => {
+    test('@verified 2026-12-26: a sea shoal in a T8 zone shows the sea fish and its best rare', () => {
         show('4357', spot('OceanSwarm'));
         expect(pictures).toEqual(['fish_sea_8', 'fish_sea_8']);
-        expect(badges).toEqual([['33%', 'top-right', RARE]]);
+        expect(badges).toEqual([['T7 2.5%', 'top-right', RARE]]);
     });
 
     test('@verified 2026-12-26: a Roads map with room for a hideout is an open T6 zone', () => {
         show('TNL-151', spot('Fish'));
         expect(pictures).toEqual(['fish_6']);
-        expect(badges).toEqual([['20%', 'top-right', RARE]]);
+        expect(badges).toEqual([['T5 5%', 'top-right', RARE]]);
     });
 
     test.each([
@@ -166,7 +166,7 @@ describe('what a fishing spot shows', () => {
     test('@verified 2026-12-26: pcap-derived: a shoal partly fished shows what is left', async () => {
         settingsSync.getBool.mockImplementation(() => true);
         show('2342', await captured(1904));
-        expect(badges).toEqual([['20%', 'top-right', RARE], [2, undefined, undefined]]);
+        expect(badges).toEqual([['T7 1.5%', 'top-right', RARE], [2, undefined, undefined]]);
     });
 
     test('@verified 2026-12-26: pcap-derived: an empty shoal is not drawn, and comes back once refilled', async () => {
@@ -175,6 +175,15 @@ describe('what a fishing spot shows', () => {
         expect(pictures).toEqual([]);
         show('2342', empty, {...empty, 2: 1, 3: 4});
         expect(pictures).toEqual(['fish_sea_7', 'fish_sea_7']);
+    });
+
+    test('@verified 2026-12-26: the badge gives the best rare fish of the zone tier and its odds', () => {
+        const shown = [1, 2, 3, 4, 5, 6, 7, 8].map(tier => {
+            zonesDatabase.zones = {1: {tier, type: 'OPENPVP_RED'}};
+            show('1', spot('Fish'));
+            return badges[0]?.[0];
+        });
+        expect(shown).toEqual([undefined, undefined, 'T3 20%', 'T3 20%', 'T5 5%', 'T5 5%', 'T7 1.5%', 'T7 2.5%']);
     });
 
     test('@verified 2026-12-26: the rare chance has its own setting', () => {
