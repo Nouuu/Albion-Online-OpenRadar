@@ -174,7 +174,7 @@ export class DrawingUtils {
         ctx.fillText(text, xTemp, yTemp);
     }
 
-    drawResourceCountBadge(ctx, x, y, count, position = 'bottom-right') {
+    drawResourceCountBadge(ctx, x, y, count, position = 'bottom-right', color = '#FFFFFF') {
         const text = count.toString();
         ctx.save();
 
@@ -223,7 +223,7 @@ export class DrawingUtils {
 
         ctx.shadowColor = "rgba(0,0,0,0.9)";
         ctx.shadowBlur = 2;
-        ctx.fillStyle = "#FFFFFF";
+        ctx.fillStyle = color;
         ctx.fillText(text, rectX + padding, rectY + fontSize);
         ctx.restore();
     }

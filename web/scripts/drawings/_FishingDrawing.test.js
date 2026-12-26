@@ -1,5 +1,9 @@
-// synthetic: render-time gate on settingResourcesFishing + settingRadarResourceCount; filter logic is deterministic from entity + settings.
-import {describe, test, expect, beforeEach, vi} from 'vitest';
+// synthetic, pcap-derived where the title says so
+import {existsSync} from 'node:fs';
+import {join} from 'node:path';
+import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
+import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {defaultZonesDatabase as zonesDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
 
 const {registryDefault} = await vi.hoisted(() => import('../utils/SettingsRegistry.js'));
 
@@ -13,10 +17,11 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {FishingDrawing} = await import('./FishingDrawing.js');
+const {FishingHandler} = await import('../handlers/FishingHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
 function makePool({id = 1, sizeSpawned = 1, total = 5} = {}) {
-    return {id, hX: 10, hY: 20, sizeSpawned, sizeLeftToSpawn: total - sizeSpawned, totalSize: total, type: 'FishingNodeSwarm'};
+    return {id, hX: 10, hY: 20, sizeSpawned, sizeLeftToSpawn: total - sizeSpawned, totalSize: total, kind: 'Fish', ocean: false};
 }
 
 describe('FishingDrawing render-time filter', () => {
@@ -42,21 +47,21 @@ describe('FishingDrawing render-time filter', () => {
 
     // @verified 2026-04-24: settingResourcesFishing=true renders pool icons.
     test('settingResourcesFishing=true draws pool icons', () => {
-        settingsSync.getBool.mockImplementation(key => key === 'settingResourcesFishing');
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
         drawing.draw(ctx, [makePool({id: 1})]);
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fish', 'Resources', 22);
     });
 
     // @verified 2026-04-24: settingRadarResourceCount still independently gates the count text.
     test('settingRadarResourceCount=false does not call drawText even when fishing is on', () => {
-        settingsSync.getBool.mockImplementation(key => key === 'settingResourcesFishing');
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
         drawing.draw(ctx, [makePool({id: 1, sizeSpawned: 3, total: 5})]);
         expect(drawing.drawText).not.toHaveBeenCalled();
     });
 
     // @verified 2026-04-24: settingRadarResourceCount=true calls drawText with sizeSpawned/totalSize format.
     test('settingRadarResourceCount=true calls drawText with n/total', () => {
-        settingsSync.getBool.mockImplementation(key => key === 'settingResourcesFishing' || key === 'settingRadarResourceCount');
+        settingsSync.getBool.mockImplementation(() => true);
         drawing.draw(ctx, [makePool({id: 1, sizeSpawned: 3, total: 5})]);
         expect(drawing.drawText).toHaveBeenCalledWith(10, 41, '3/5', ctx);
     });
@@ -70,8 +75,105 @@ describe('FishingDrawing render-time filter', () => {
 
     // @verified 2026-04-24: lastVisibleCount equals rendered pool count when settingResourcesFishing is on.
     test('lastVisibleCount equals rendered pool count when settingResourcesFishing is on', () => {
-        settingsSync.getBool.mockImplementation(key => key === 'settingResourcesFishing');
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
         drawing.draw(ctx, [makePool({id: 1}), makePool({id: 2}), makePool({id: 3})]);
         expect(drawing.lastVisibleCount).toBe(3);
+    });
+});
+
+describe('what a fishing spot shows', () => {
+    const RARE = '#D8A0FF';
+    let pictures;
+    let badges;
+
+    beforeEach(() => {
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
+    });
+
+    afterEach(() => {
+        zonesDatabase.clearAllMistOverrides();
+        window.currentMapId = undefined;
+    });
+
+    function show(zone, ...spots) {
+        window.currentMapId = zone;
+        const handler = new FishingHandler();
+        for (const spot of spots) handler.newFishEvent(spot);
+        const drawing = new FishingDrawing();
+        const picture = vi.spyOn(drawing, 'DrawCustomImage').mockImplementation(() => {});
+        const badge = vi.spyOn(drawing, 'drawResourceCountBadge').mockImplementation(() => {});
+        drawing.draw({}, handler.fishes);
+        pictures = picture.mock.calls.map(([, , , name]) => name);
+        badges = badge.mock.calls.map(([, , , text, position, color]) => [text, position, color]);
+    }
+
+    const spot = (kind, id = 1) => ({0: id, 1: [0, 0], 2: 1, 3: 0, 4: `FishingNode${kind}`});
+    const captured = async id => normalizeParams((await loadFixture('fishing', 'kinds')).messages.find(m => m.parameters['0'] === id).parameters);
+
+    test.each([
+        ['a single fish', 46, ['fish_7'], [['20%', 'top-right', RARE]]],
+        ['a shoal, tile drawn twice', 48, ['fish_7', 'fish_7'], [['20%', 'top-right', RARE]]],
+        ['a chest marked with the bobber', 396, ['green', 'fish'], []],
+    ])('@verified 2026-12-26: pcap-derived: in a T7 zone, %s', async (_, id, expectedPictures, expectedBadges) => {
+        show('2342', await captured(id));
+        expect(pictures).toEqual(expectedPictures);
+        expect(badges).toEqual(expectedBadges);
+    });
+
+    test('@verified 2026-12-26: a sea shoal in a T8 zone shows the sea fish and 33%', () => {
+        show('4357', spot('OceanSwarm'));
+        expect(pictures).toEqual(['fish_sea_8', 'fish_sea_8']);
+        expect(badges).toEqual([['33%', 'top-right', RARE]]);
+    });
+
+    test('@verified 2026-12-26: a shark has its own tile and no rare chance', () => {
+        show('2342', spot('OceanShark'));
+        expect(pictures).toEqual(['fish_shark']);
+        expect(badges).toEqual([]);
+    });
+
+    test.each([
+        ['an unknown zone', undefined],
+        ['a starting city', '1006'],
+        ['a T7 royal city', '3005'],
+        ['a T6 hideout of the Roads', 'TNL-151'],
+        ['an island', 'ISLAND-PLAYER-CAERLEON-0001e-SHOWROOM'],
+        ['the Mists', '@MISTS@1'],
+    ])('@verified 2026-12-26: %s keeps the bobber, without a rare chance', (_, zone) => {
+        zonesDatabase.setMistOverride('@MISTS@1', '2342');
+        show(zone, spot('Fish'), spot('Swarm', 2));
+        expect(pictures).toEqual(['fish', 'fish']);
+        expect(badges).toEqual([]);
+    });
+
+    test.each([
+        ['settingResourcesFishingSingle', ['fish_7', 'fish_7', 'green', 'fish', 'fish_shark']],
+        ['settingResourcesFishingShoal', ['fish_7', 'green', 'fish', 'fish_shark']],
+        ['settingResourcesFishingChest', ['fish_7', 'fish_7', 'fish_7', 'fish_shark']],
+        ['settingResourcesFishingShark', ['fish_7', 'fish_7', 'fish_7', 'green', 'fish']],
+    ])('@verified 2026-12-26: %s off hides that kind only', (off, expected) => {
+        settingsSync.getBool.mockImplementation(key => key !== off && key !== 'settingRadarResourceCount');
+        show('2342', spot('Fish', 1), spot('Swarm', 2), spot('Chest', 3), spot('OceanShark', 4));
+        expect(pictures).toEqual(expected);
+    });
+
+    test('@verified 2026-12-26: the rare chance has its own setting', () => {
+        settingsSync.getBool.mockImplementation(key => !['settingResourcesFishingRareChance', 'settingRadarResourceCount'].includes(key));
+        show('2342', spot('Fish'));
+        expect(pictures).toEqual(['fish_7']);
+        expect(badges).toEqual([]);
+    });
+
+    test('@verified 2026-12-26: every picture exists, for each tier and water', () => {
+        const names = [3, 4, 5, 6, 7, 8].flatMap(tier => {
+            zonesDatabase.zones = {1: {tier, type: 'OPENPVP_RED'}};
+            show('1', spot('Fish', 1), spot('OceanSwarm', 2), spot('Chest', 3), spot('OceanShark', 4));
+            return pictures;
+        });
+        expect(names).toContain('fish_3');
+        expect(names).toContain('fish_sea_8');
+        expect(names.filter(name => !existsSync(join(import.meta.dirname, '../../images/Resources', `${name}.webp`)))).toEqual([]);
     });
 });
