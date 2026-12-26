@@ -82,7 +82,7 @@ describe('sidebar active state after history navigation', () => {
 
 describe('nav class lists', () => {
     test('base.gohtml holds the only copy outside the sidebar template, content.gohtml none', () => {
-        const count = file => readFileSync(join(LAYOUTS, file), 'utf8').split('border-l-2').length - 1;
+        const count = file => readFileSync(join(LAYOUTS, file), 'utf8').split('border-primary').length - 1;
         expect([count('base.gohtml'), count('content.gohtml')]).toEqual([1, 0]);
     });
 });

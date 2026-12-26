@@ -438,7 +438,7 @@ describe('player list height while the list sits beside the radar', () => {
         expect(section.classList.contains('@container')).toBe(true);
         expect([...header.classList].filter(name => name.includes(':'))).toEqual([
             '@md:flex-row', '@md:items-center', '@md:justify-between',
-            'phone-landscape:flex-row', 'phone-landscape:items-center', 'phone-landscape:gap-2',
+            'phone-landscape:flex-row', 'phone-landscape:items-center', 'phone-landscape:gap-s8',
         ]);
     });
 

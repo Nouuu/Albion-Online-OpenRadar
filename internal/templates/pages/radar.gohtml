@@ -11,11 +11,12 @@
     grid-template-columns: 1fr;
 }
 </style>
-<div id="radarLayout" class="flex flex-col gap-4 data-[players-beside]:flex-row data-[players-beside]:items-start">
+<h1 class="sr-only">Radar</h1>
+<div id="radarLayout" class="flex flex-col gap-s21 phone-landscape:gap-s13 data-[players-beside]:flex-row data-[players-beside]:items-start">
     <!-- Canvas Section -->
     <div class="card bg-base-200 shrink-0">
-        <div class="card-body p-2 sm:p-4 phone-landscape:p-2 phone-landscape:flex-row phone-landscape:flex-wrap phone-landscape:items-start">
-            <div id="canvasContainer" class="relative mx-auto shrink-0 max-w-full rounded-lg ring-2 ring-base-content/10" style="width: 500px; height: 500px;">
+        <div class="card-body p-s8 sm:p-s13 phone-landscape:p-s8 phone-landscape:flex-row phone-landscape:flex-wrap phone-landscape:items-start">
+            <div id="canvasContainer" class="relative mx-auto shrink-0 max-w-full rounded-lg ring-2 ring-base-content/10" style="width: 500px; aspect-ratio: 1;">
                 <canvas class="ttcan absolute top-0 left-0 max-w-full rounded-lg" id="mapCanvas" width="500" height="500" style="z-index: 1;"></canvas>
                 <canvas class="ttcan absolute top-0 left-0 max-w-full" id="drawCanvas" width="500" height="500" style="z-index: 3;"></canvas>
                 <canvas class="ttcan absolute top-0 left-0 max-w-full" id="ourPlayerCanvas" width="500" height="500" style="z-index: 5;"></canvas>
@@ -53,66 +54,65 @@
         </div>
     </div>
 
-    <!-- Detected Players Section -->
     <div id="playersSection" class="@container card bg-base-200 grow min-w-0 in-data-[players-beside]:overflow-y-auto">
-        <div class="card-body phone-landscape:p-2">
-            <div class="flex flex-col @md:flex-row @md:items-center @md:justify-between gap-4 phone-landscape:flex-row phone-landscape:items-center phone-landscape:gap-2">
-                <h3 class="text-xl phone-landscape:text-base font-semibold text-base-content flex flex-wrap items-center gap-3 phone-landscape:gap-2">
-                    Detected Players
-                    <span data-row="settingPlayersDetect"></span>
-                </h3>
+        <div class="card-body p-s21 phone-landscape:p-s8">
+            <div class="flex flex-col @md:flex-row @md:items-center @md:justify-between gap-s13 phone-landscape:flex-row phone-landscape:items-center phone-landscape:gap-s8">
+                <div class="flex flex-wrap items-center gap-s13 phone-landscape:gap-s8">
+                    <h2 class="text-section phone-landscape:text-body font-bold">Detected players</h2>
+                    <div data-row="settingPlayersDetect" class="min-w-52"></div>
+                </div>
                 <!-- Compact Player Stats (next to title) -->
-                <div id="playerStats" class="hidden stats stats-horizontal shrink-0 bg-base-300/50 shadow-sm text-xs">
-                    <div id="statHostileContainer" class="stat py-1 px-3 gap-0 phone-landscape:py-0.5 phone-landscape:px-2">
-                        <div class="stat-title text-[10px]">Hostile</div>
-                        <div id="statHostile" class="stat-value text-error text-sm phone-landscape:text-xs">0</div>
+                <div id="playerStats" class="hidden stats stats-horizontal shrink-0 bg-base-300/50 shadow-sm text-note">
+                    <div id="statHostileContainer" class="stat py-s5 px-s13 gap-0 phone-landscape:py-s3 phone-landscape:px-s8">
+                        <div class="stat-title text-note">Hostile</div>
+                        <div id="statHostile" class="stat-value text-error text-body phone-landscape:text-note">0</div>
                     </div>
-                    <div id="statFactionContainer" class="stat py-1 px-3 gap-0 phone-landscape:py-0.5 phone-landscape:px-2">
-                        <div class="stat-title text-[10px]">Faction</div>
-                        <div id="statFaction" class="stat-value text-info text-sm phone-landscape:text-xs">0</div>
+                    <div id="statFactionContainer" class="stat py-s5 px-s13 gap-0 phone-landscape:py-s3 phone-landscape:px-s8">
+                        <div class="stat-title text-note">Faction</div>
+                        <div id="statFaction" class="stat-value text-info text-body phone-landscape:text-note">0</div>
                     </div>
-                    <div id="statPassiveContainer" class="stat py-1 px-3 gap-0 phone-landscape:py-0.5 phone-landscape:px-2">
-                        <div class="stat-title text-[10px]">Passive</div>
-                        <div id="statPassive" class="stat-value text-success text-sm phone-landscape:text-xs">0</div>
+                    <div id="statPassiveContainer" class="stat py-s5 px-s13 gap-0 phone-landscape:py-s3 phone-landscape:px-s8">
+                        <div class="stat-title text-note">Passive</div>
+                        <div id="statPassive" class="stat-value text-success text-body phone-landscape:text-note">0</div>
                     </div>
                 </div>
             </div>
-            <div id="playersListContainer" class="mt-4 phone-landscape:mt-2">
+            <div id="playersListContainer" class="mt-s13 phone-landscape:mt-s8">
                 <!-- Flex container: sections share space equally, wrap on small screens -->
                 <!-- data-sections set by JS: controls card grid columns -->
-                <div id="playersList" class="flex flex-col sm:flex-row sm:flex-wrap gap-4" data-sections="0">
+                <div id="playersList" class="flex flex-col sm:flex-row sm:flex-wrap gap-s13" data-sections="0">
                     <!-- Hostile Section -->
                     <div id="playersHostile" class="hidden flex-1 min-w-0 sm:min-w-[280px]">
-                        <div class="flex items-center gap-2 pb-2 mb-3 border-b border-error/20 phone-landscape:pb-1 phone-landscape:mb-1">
-                            <span class="text-sm font-medium text-error">Hostiles</span>
-                            <span id="hostileCount" class="text-xs text-base-content/50">(0)</span>
+                        <div class="flex items-center gap-s8 pb-s8 mb-s13 border-b border-error/20 phone-landscape:pb-s5 phone-landscape:mb-s5">
+                            <span class="font-medium text-error">Hostiles</span>
+                            <span id="hostileCount" class="text-note text-base-content/70">(0)</span>
                         </div>
-                        <div id="hostileList" class="player-cards grid gap-3 max-h-[400px] in-data-[players-beside]:max-h-none overflow-y-auto pr-1 scrollbar-thin phone-landscape:gap-1"></div>
+                        <div id="hostileList" class="player-cards grid gap-s13 max-h-[400px] in-data-[players-beside]:max-h-none overflow-y-auto pr-s5 scrollbar-thin phone-landscape:gap-s5"></div>
                     </div>
 
                     <!-- Faction Section -->
                     <div id="playersFaction" class="hidden flex-1 min-w-0 sm:min-w-[280px]">
-                        <div class="flex items-center gap-2 pb-2 mb-3 border-b border-info/20 phone-landscape:pb-1 phone-landscape:mb-1">
-                            <span class="text-sm font-medium text-info">Faction</span>
-                            <span id="factionCount" class="text-xs text-base-content/50">(0)</span>
+                        <div class="flex items-center gap-s8 pb-s8 mb-s13 border-b border-info/20 phone-landscape:pb-s5 phone-landscape:mb-s5">
+                            <span class="font-medium text-info">Faction</span>
+                            <span id="factionCount" class="text-note text-base-content/70">(0)</span>
                         </div>
-                        <div id="factionList" class="player-cards grid gap-3 max-h-[400px] in-data-[players-beside]:max-h-none overflow-y-auto pr-1 scrollbar-thin phone-landscape:gap-1"></div>
+                        <div id="factionList" class="player-cards grid gap-s13 max-h-[400px] in-data-[players-beside]:max-h-none overflow-y-auto pr-s5 scrollbar-thin phone-landscape:gap-s5"></div>
                     </div>
 
                     <!-- Passive Section -->
                     <div id="playersPassive" class="hidden flex-1 min-w-0 sm:min-w-[280px]">
-                        <div class="flex items-center gap-2 pb-2 mb-3 border-b border-success/20 phone-landscape:pb-1 phone-landscape:mb-1">
-                            <span class="text-sm font-medium text-success">Passive</span>
-                            <span id="passiveCount" class="text-xs text-base-content/50">(0)</span>
+                        <div class="flex items-center gap-s8 pb-s8 mb-s13 border-b border-success/20 phone-landscape:pb-s5 phone-landscape:mb-s5">
+                            <span class="font-medium text-success">Passive</span>
+                            <span id="passiveCount" class="text-note text-base-content/70">(0)</span>
                         </div>
-                        <div id="passiveList" class="player-cards grid gap-3 max-h-[400px] in-data-[players-beside]:max-h-none overflow-y-auto pr-1 scrollbar-thin phone-landscape:gap-1"></div>
+                        <div id="passiveList" class="player-cards grid gap-s13 max-h-[400px] in-data-[players-beside]:max-h-none overflow-y-auto pr-s5 scrollbar-thin phone-landscape:gap-s5"></div>
                     </div>
 
                     <!-- Empty State -->
-                    <div id="playersEmpty" class="w-full flex flex-col items-center justify-center py-8 text-center">
-                        <span class="loading loading-ring loading-lg text-primary mb-3"></span>
-                        <p class="text-sm text-base-content/40">No players detected yet</p>
-                        <p class="text-xs text-base-content/25 font-mono mt-1">Scanning...</p>
+                    <div id="playersEmpty" class="w-full flex flex-col items-center justify-center py-s34 text-center">
+                        <span class="loading loading-ring loading-lg text-primary mb-s13"></span>
+                        <p class="text-body text-base-content/70">No players detected yet</p>
+                        <p class="mt-s5 text-note text-base-content/70">Scanning...</p>
                     </div>
                 </div>
             </div>

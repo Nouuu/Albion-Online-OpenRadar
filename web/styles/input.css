@@ -82,6 +82,7 @@
             & > div { @apply px-s21 pb-s21; }
             &.collapse:not(:has(> input:checked)) {
                 & > h2 { @apply pb-s21; }
+                & > h2::after { @apply mt-0; }
                 & > div { @apply pb-0; }
             }
             & .select, & .input {
