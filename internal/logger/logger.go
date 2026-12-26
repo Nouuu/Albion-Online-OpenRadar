@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -30,32 +30,29 @@ type Logger struct {
 	currentSessionFile string
 	currentDebugFile   string
 	sessionStartTime   time.Time
-	enabled            bool
-	mu                 sync.Mutex
+	enabled            atomic.Bool
+	fileMu             sync.Mutex
 
 	// Batching
 	serverBuffer []any
 	clientBuffer []any
 	bufferMu     sync.Mutex
-	flushTicker  *time.Ticker
 	stopFlush    chan struct{}
 
 	// Stats
-	totalEntries  uint64
-	totalBatches  uint64
-	clientEntries uint64
-	serverEntries uint64
+	totalEntries atomic.Uint64
+	totalBatches atomic.Uint64
 }
 
 func New(logsDir string, enabled bool) *Logger {
 	l := &Logger{
 		logsDir:          logsDir,
-		enabled:          enabled,
 		sessionStartTime: time.Now(),
 		serverBuffer:     make([]any, 0, MaxBufferSize),
 		clientBuffer:     make([]any, 0, MaxBufferSize),
 		stopFlush:        make(chan struct{}),
 	}
+	l.enabled.Store(enabled)
 	l.initializeDirectories()
 	l.createSessionFile()
 	l.startFlushLoop()
@@ -64,14 +61,14 @@ func New(logsDir string, enabled bool) *Logger {
 }
 
 func (l *Logger) startFlushLoop() {
-	l.flushTicker = time.NewTicker(FlushInterval)
+	ticker := time.NewTicker(FlushInterval)
 	go func() {
+		defer ticker.Stop()
 		for {
 			select {
-			case <-l.flushTicker.C:
+			case <-ticker.C:
 				l.Flush()
 			case <-l.stopFlush:
-				l.flushTicker.Stop()
 				l.Flush()
 				return
 			}
@@ -88,9 +85,7 @@ func (l *Logger) PrintSessionInfo() {
 }
 
 func (l *Logger) SetEnabled(enabled bool) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.enabled = enabled
+	l.enabled.Store(enabled)
 	if enabled {
 		PrintSuccess("LOG", "Server Side Logging ENABLED")
 	} else {
@@ -99,9 +94,7 @@ func (l *Logger) SetEnabled(enabled bool) {
 }
 
 func (l *Logger) IsEnabled() bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.enabled
+	return l.enabled.Load()
 }
 
 func (l *Logger) initializeDirectories() {
@@ -119,7 +112,7 @@ func (l *Logger) initializeDirectories() {
 }
 
 func (l *Logger) createSessionFile() {
-	timestamp := strings.ReplaceAll(time.Now().Format("2006-01-02T15-04-05"), ":", "-")
+	timestamp := time.Now().Format("2006-01-02T15-04-05")
 	l.currentSessionFile = filepath.Join(
 		l.logsDir,
 		"sessions",
@@ -151,7 +144,6 @@ func (l *Logger) WriteLogs(logs []any) {
 
 	l.bufferMu.Lock()
 	l.clientBuffer = append(l.clientBuffer, logs...)
-	l.clientEntries += uint64(len(logs))
 	shouldFlush := len(l.clientBuffer) >= MaxBufferSize
 	l.bufferMu.Unlock()
 
@@ -173,51 +165,39 @@ func (l *Logger) Flush() {
 	l.clientBuffer = make([]any, 0, MaxBufferSize)
 	l.bufferMu.Unlock()
 
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	l.fileMu.Lock()
+	defer l.fileMu.Unlock()
+	appendJSONL(l.currentSessionFile, serverBatch)
+	appendJSONL(l.currentDebugFile, clientBatch)
 
-	if len(serverBatch) > 0 {
-		f, err := os.OpenFile(l.currentSessionFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-		if err == nil {
-			for _, log := range serverBatch {
-				line, err := json.Marshal(log)
-				if err != nil {
-					continue
-				}
-				f.Write(line)
-				f.WriteString("\n")
-			}
-			f.Close()
-		}
+	l.totalEntries.Add(uint64(len(serverBatch) + len(clientBatch)))
+	l.totalBatches.Add(1)
+}
+
+// appendJSONL writes one JSON line per entry and skips an entry that cannot be encoded.
+func appendJSONL(path string, batch []any) {
+	if len(batch) == 0 {
+		return
 	}
-
-	if len(clientBatch) > 0 {
-		f, err := os.OpenFile(l.currentDebugFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-		if err == nil {
-			for _, log := range clientBatch {
-				line, err := json.Marshal(log)
-				if err != nil {
-					continue
-				}
-				f.Write(line)
-				f.WriteString("\n")
-			}
-			f.Close()
-		}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
 	}
+	defer f.Close()
 
-	l.totalEntries += uint64(len(serverBatch) + len(clientBatch))
-	l.totalBatches++
+	w := bufio.NewWriter(f)
+	enc := json.NewEncoder(w)
+	for _, entry := range batch {
+		_ = enc.Encode(entry)
+	}
+	w.Flush()
 }
 
 // Log queues a server-side log entry.
 func (l *Logger) Log(level, category, event string, data any, context map[string]any) {
-	l.mu.Lock()
-	if !l.enabled {
-		l.mu.Unlock()
+	if !l.enabled.Load() {
 		return
 	}
-	l.mu.Unlock()
 
 	if context == nil {
 		context = make(map[string]any)
@@ -235,7 +215,6 @@ func (l *Logger) Log(level, category, event string, data any, context map[string
 
 	l.bufferMu.Lock()
 	l.serverBuffer = append(l.serverBuffer, entry)
-	l.serverEntries++
 	l.bufferMu.Unlock()
 }
 
@@ -264,80 +243,18 @@ func (l *Logger) Debug(category, event string, data any, context map[string]any)
 	l.Log("DEBUG", category, event, data, context)
 }
 
-func (l *Logger) Info(category, event string, data any, context map[string]any) {
-	l.Log("INFO", category, event, data, context)
-}
-
-func (l *Logger) Warn(category, event string, data any, context map[string]any) {
-	l.Log("WARN", category, event, data, context)
-}
-
-func (l *Logger) Critical(category, event string, data any, context map[string]any) {
-	l.writeErrorLine("[SERVER] "+category, event, data)
-	l.Log("CRITICAL", category, event, data, context)
-}
-
 type LogStats struct {
-	TotalEntries     uint64 `json:"totalEntries"`
-	TotalBatches     uint64 `json:"totalBatches"`
-	ClientEntries    uint64 `json:"clientEntries"`
-	ServerEntries    uint64 `json:"serverEntries"`
-	BufferSize       int    `json:"bufferSize"`
-	ServerBufferSize int    `json:"serverBufferSize"`
-	ClientBufferSize int    `json:"clientBufferSize"`
+	TotalEntries uint64
+	TotalBatches uint64
+	BufferSize   int
 }
 
 func (l *Logger) GetStats() LogStats {
 	l.bufferMu.Lock()
-	serverBufSize := len(l.serverBuffer)
-	clientBufSize := len(l.clientBuffer)
-	l.bufferMu.Unlock()
-
+	defer l.bufferMu.Unlock()
 	return LogStats{
-		TotalEntries:     l.totalEntries,
-		TotalBatches:     l.totalBatches,
-		ClientEntries:    l.clientEntries,
-		ServerEntries:    l.serverEntries,
-		BufferSize:       serverBufSize + clientBufSize,
-		ServerBufferSize: serverBufSize,
-		ClientBufferSize: clientBufSize,
+		TotalEntries: l.totalEntries.Load(),
+		TotalBatches: l.totalBatches.Load(),
+		BufferSize:   len(l.serverBuffer) + len(l.clientBuffer),
 	}
-}
-
-type SessionStats struct {
-	SessionFile     string `json:"sessionFile"`
-	LineCount       int    `json:"lineCount"`
-	FileSize        int64  `json:"fileSize"`
-	SessionDuration int    `json:"sessionDuration"`
-}
-
-func (l *Logger) GetSessionStats() SessionStats {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	stats := SessionStats{
-		SessionFile:     l.currentSessionFile,
-		SessionDuration: int(time.Since(l.sessionStartTime).Seconds()),
-	}
-
-	info, err := os.Stat(l.currentSessionFile)
-	if err != nil {
-		return stats
-	}
-	stats.FileSize = info.Size()
-
-	f, err := os.Open(l.currentSessionFile)
-	if err != nil {
-		return stats
-	}
-	defer f.Close()
-
-	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
-		if strings.TrimSpace(scanner.Text()) != "" {
-			stats.LineCount++
-		}
-	}
-
-	return stats
 }
