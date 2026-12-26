@@ -1,13 +1,49 @@
-// synthetic: grid markup and glyph state checked against fabricated matrices, no real registry needed.
+// synthetic: grid markup and line states checked against fabricated matrices, cells against the shipped game data.
 
 import {describe, expect, test} from 'vitest';
-import {generateResourceGrid, tierState} from './ResourcesHelper.js';
+import {readJSON} from '../__fixtures__/realDatabases.js';
+import {RESOURCE_CELLS, generateResourceGrid, lineState, tierState} from './ResourcesHelper.js';
 
 function parse(html) {
     const div = document.createElement('div');
     div.innerHTML = html;
     return div;
 }
+
+describe('cells the game can match', () => {
+    const FAMILIES = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'];
+    const named = key => RESOURCE_CELLS[key].map(({tier, enchant}) => `T${tier} E${enchant}`).sort();
+    const items = new Set(JSON.stringify(readJSON('items.min.json')).match(/T\d_(?:FIBER|HIDE|WOOD|ORE|ROCK)(?:_LEVEL\d@\d)?(?=")/g));
+
+    test('@verified 2026-12-26: the ten matrices have 133 static and 127 living cells', () => {
+        const counts = kind => FAMILIES.map(family => RESOURCE_CELLS[`settingResources${kind}${family}`].length);
+        expect(counts('Static')).toEqual([27, 28, 28, 27, 23]);
+        expect(counts('Living')).toEqual([26, 28, 26, 26, 21]);
+    });
+
+    test.each(FAMILIES)('@verified 2026-12-26: a static cell of %s exists exactly when the game has the item', family => {
+        const shipped = [...items].filter(name => name.includes(`_${family.toUpperCase()}`)).map(name => `T${name[1]} E${name.split('@')[1] ?? 0}`);
+        expect(named(`settingResourcesStatic${family}`)).toEqual(shipped.sort());
+    });
+
+    test.each(FAMILIES)('@verified 2026-12-26: a living cell of %s exists exactly when a creature of that tier gives an item of that enchantment', family => {
+        const loot = new RegExp(`^${family.toUpperCase()}(_|$)`);
+        const tiers = new Set(readJSON('mobs.min.json').filter(mob => loot.test(mob?.l ?? '')).map(mob => mob.lt));
+        const shipped = named(`settingResourcesStatic${family}`).filter(cell => tiers.has(Number(cell[1])));
+        expect(named(`settingResourcesLiving${family}`)).toEqual(shipped);
+    });
+});
+
+describe('lineState', () => {
+    const matrix = {e0: [true, false, false, true], e1: [true, false, false, false]};
+
+    test('@verified 2026-12-26: a line is all, some or none of its cells, the other cells are not read', () => {
+        const [t4e0, t4e1, t3e0] = [{tier: 4, enchant: 0}, {tier: 4, enchant: 1}, {tier: 3, enchant: 0}];
+        expect(lineState(matrix, [t4e0])).toBe('all');
+        expect(lineState(matrix, [t4e0, t4e1])).toBe('some');
+        expect(lineState(matrix, [t4e1, t3e0])).toBe('none');
+    });
+});
 
 describe('generateResourceGrid', () => {
     test('renders the registry label as heading', () => {

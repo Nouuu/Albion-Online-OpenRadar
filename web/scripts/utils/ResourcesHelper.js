@@ -1,3 +1,18 @@
+const FIRST_TIER = {
+    Static: {Fiber: 2, Hide: 1, Wood: 1, Ore: 2, Rock: 1},
+    Living: {Fiber: 3, Hide: 1, Wood: 3, Ore: 3, Rock: 3},
+};
+
+// Resource settings by key, each with the tiers and enchantments the game can match: no enchantment under T4, no E4 rock
+export const RESOURCE_CELLS = Object.fromEntries(Object.entries(FIRST_TIER).flatMap(([kind, families]) => Object.entries(families)
+    .map(([family, first]) => [`settingResources${kind}${family}`, [1, 2, 3, 4, 5, 6, 7, 8].filter(tier => tier >= first)
+        .flatMap(tier => (tier < 4 ? [0] : family === 'Rock' ? [0, 1, 2, 3] : [0, 1, 2, 3, 4]).map(enchant => ({tier, enchant})))])));
+
+export function lineState(matrix, cells) {
+    const on = cells.filter(({tier, enchant}) => matrix[`e${enchant}`]?.[tier - 1]).length;
+    return on === 0 ? 'none' : on === cells.length ? 'all' : 'some';
+}
+
 const ENCHANTS = ['e0', 'e1', 'e2', 'e3', 'e4'];
 
 export function renderedEnchants(tier) {
