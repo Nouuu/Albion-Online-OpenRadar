@@ -591,6 +591,44 @@ describe('EventRouter', () => {
         });
     });
 
+    // pcap-derived
+    describe('entering an instanced zone', () => {
+        const islandName = () => zonesDatabase.zones['ISLAND-PLAYER-SWAMP-0001f'].name;
+
+        async function enterIsland() {
+            const fix = await loadFixture('router', 'enter-island');
+            const p = normalizeParams(fix.messages[0].parameters);
+            EventRouter.onResponse(p, clearHandlers);
+            return p[0];
+        }
+
+        test('the zone named beside the instance id gives its name and bounds', async () => {
+            const id = await enterIsland();
+
+            expect(map.id).toBe(id);
+            expect(zonesDatabase.getZoneName(map.id)).toBe(islandName());
+            expect(zonesDatabase.getMapImageName(map.id)).toBe('ISLAND-PLAYER-SWAMP-0001f');
+        });
+
+        test('the Join that follows with the instance id alone keeps it', async () => {
+            const id = await enterIsland();
+            EventRouter.onResponse({253: OperationCodes.Join, 8: id, 9: [150, 60]}, clearHandlers);
+
+            expect(zonesDatabase.getZoneName(map.id)).toBe(islandName());
+        });
+
+        test('a page reload inside the instance keeps it', async () => {
+            const id = await enterIsland();
+            zonesDatabase.instances.clear();
+            map.id = -1;
+
+            EventRouter.restoreMapFromSession();
+
+            expect(map.id).toBe(id);
+            expect(zonesDatabase.getZoneName(map.id)).toBe(islandName());
+        });
+    });
+
     // -------------------------------------------------------------------------
     // onResponse legacy map change (opcode 35)
     // -------------------------------------------------------------------------
