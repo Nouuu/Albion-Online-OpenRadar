@@ -6,8 +6,10 @@
     var pc = document.getElementById('page-content');
     if (pc) pc.dataset.page = '{{.Page}}';
 
-    // Update document title
+    // The browser tab and the phone header sit outside the swapped part
     document.title = '{{.Title}}';
+    var header = document.getElementById('header-title');
+    if (header) header.textContent = document.title;
 
     // Update sidebar active states
     var pages = {

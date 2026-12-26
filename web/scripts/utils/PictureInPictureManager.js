@@ -189,7 +189,7 @@ class PictureInPictureManager {
             });
         }
 
-        this.cleanup();
+        this.onPipClosed();
 
         if (this._onCanvasSizeChanged) {
             document.removeEventListener('canvasSizeChanged', this._onCanvasSizeChanged);

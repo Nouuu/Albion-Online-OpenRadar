@@ -25,9 +25,9 @@ function renderSidebar(active) {
     return root;
 }
 
-function contentScript(active) {
+function contentScript(active, title = 'x') {
     const source = expandNav(readFileSync(join(LAYOUTS, 'content.gohtml'), 'utf8'), active);
-    return source.match(/<script>([\s\S]*?)<\/script>/)[1].replaceAll('{{.Page}}', 'x').replaceAll('{{.Title}}', 'x');
+    return source.match(/<script>([\s\S]*?)<\/script>/)[1].replaceAll('{{.Page}}', 'x').replaceAll('{{.Title}}', title);
 }
 
 function baseScripts() {
@@ -64,6 +64,18 @@ describe('sidebar active state after an htmx page swap', () => {
         new Function(contentScript(target))();
 
         expect(linkClasses(live)).toEqual(linkClasses(renderSidebar(target)));
+    });
+});
+
+describe('titles after an htmx page swap', () => {
+    test('@verified 2026-12-26: the phone header and the browser tab name the page swapped in', () => {
+        document.body.innerHTML = readFileSync(join(LAYOUTS, 'header.gohtml'), 'utf8').replaceAll('{{.Title}}', 'OpenRadar - Radar');
+        const shown = document.querySelector('header p');
+        expect(shown.textContent).toBe('OpenRadar - Radar');
+
+        new Function(contentScript('/chests', 'OpenRadar - Chests'))();
+
+        expect([shown.textContent, document.title]).toEqual(['OpenRadar - Chests', 'OpenRadar - Chests']);
     });
 });
 
