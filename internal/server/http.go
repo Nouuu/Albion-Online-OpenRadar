@@ -230,24 +230,7 @@ func noStore(h http.Handler) http.Handler {
 
 // renderPage renders a page template
 func (s *HTTPServer) renderPage(w http.ResponseWriter, r *http.Request, page string) {
-	// Get page title
-	titles := map[string]string{
-		"radar":      "Radar",
-		"players":    "Players",
-		"resources":  "Resources",
-		"enemies":    "Enemies",
-		"chests":     "Chests",
-		"dungeons":   "Dungeons & Mists",
-		"ignorelist": "Ignore List",
-		"settings":   "Settings",
-	}
-	title := titles[page]
-	if title == "" && page != "" {
-		// Capitalize first letter
-		title = strings.ToUpper(page[:1]) + page[1:]
-	}
-
-	data := templates.NewPageData(page, "OpenRadar - "+title).WithVersion(s.version).WithIsHost(isHost(r))
+	data := templates.NewPageData(page).WithVersion(s.version).WithIsHost(isHost(r))
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
