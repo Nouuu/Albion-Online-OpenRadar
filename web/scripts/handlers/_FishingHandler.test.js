@@ -78,6 +78,25 @@ describe('FishingHandler', () => {
             expect(handler.fishes[0].totalSize).toBe(9);
         });
 
+        test('@verified 2026-12-26: pcap-derived: each spot knows its kind and its water', async () => {
+            const fx = await loadFixture('fishing', 'kinds');
+            for (const msg of fx.messages) handler.newFishEvent(normalizeParams(msg.parameters));
+
+            expect(handler.fishes.map(({id, kind, ocean}) => [id, kind, ocean])).toEqual([
+                [396, 'Chest', false], [1323, 'Swarm', true], [46, 'Fish', false], [48, 'Swarm', false], [1904, 'Swarm', false],
+            ]);
+        });
+
+        test.each([
+            ['FishingNodeOceanShark', 'Shark', true],
+            ['FishingNodeOceanChest', 'Chest', true],
+            ['FishingNodeNew', 'Fish', false],
+        ])('@verified 2026-12-26: synthetic: %s is a %s', (type, kind, ocean) => {
+            handler.newFishEvent({0: 1, 1: [0, 0], 2: 1, 3: 0, 4: type});
+
+            expect(handler.fishes[0]).toMatchObject({kind, ocean});
+        });
+
         // @verified 2026-04-24: settingResourcesFishing=false no longer gates spawn; filter is applied at render so toggles take effect instantly.
         test('synthetic: settingResourcesFishing=false still adds pool to list (render-time filter only)', () => {
             settingsSync.getBool.mockReturnValue(false);
