@@ -1,1 +1,1 @@
-export const CONVERTED = ['enemies', 'chests', 'dungeons'];
+export const CONVERTED = ['enemies', 'chests', 'dungeons', 'resources'];

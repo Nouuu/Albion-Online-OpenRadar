@@ -4,7 +4,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, test, expect, vi} from 'vitest';
 import {migrateSettings} from './SettingsMigration.js';
-import {MIGRATION_ROWS} from './SettingsRegistry.js';
+import {FAMILIES, MIGRATION_ROWS} from './SettingsRegistry.js';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../__fixtures__/settings');
 
@@ -74,7 +74,9 @@ describe('migrateSettings', () => {
             'settingResourceClusters', 'settingClusterRadius', 'settingClusterMinSize',
             'settingRadarResourceClusters', 'settingRadarClusterRadius', 'settingRadarClusterMinSize',
             'settingShowEventEnemies', 'settingEnemiesEvent',
-            'collapse-mists', 'settingUiEnemiesMistsOpen', 'collapse-other', 'settingUiEnemiesOtherOpen'];
+            'collapse-mists', 'settingUiEnemiesMistsOpen', 'collapse-other', 'settingUiEnemiesOtherOpen',
+            ...FAMILIES.flatMap(family => [`collapse-${family.toLowerCase()}`, `settingUiResources${family}Open`]),
+            'settingUiResourcesDisplayOpen'];
         const storage = memoryStorage({settingSchemaVersion: '1', ...Object.fromEntries(removed.map(key => [key, 'true']))});
         migrateSettings(storage);
         expect(storage.snapshot()).toEqual({settingSchemaVersion: '1'});

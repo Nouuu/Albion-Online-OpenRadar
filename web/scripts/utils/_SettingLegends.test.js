@@ -6,7 +6,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {installRealDatabasesOnWindow, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import {LEGENDS, legendHtml} from './SettingLegends.js';
-import {SETTINGS} from './SettingsRegistry.js';
+import {FAMILIES, SETTINGS} from './SettingsRegistry.js';
 import settingsSync from './SettingsSync.js';
 import {DrawingUtils} from './DrawingUtils.js';
 import {ChestsDrawing} from '../drawings/ChestsDrawing.js';
@@ -42,7 +42,8 @@ describe('legend marks', () => {
     test('@verified 2026-12-26: every filter except the log areas has a legend, and every legend belongs to a setting or a note', () => {
         const keys = new Set(SETTINGS.map(entry => entry.key));
         expect(SETTINGS.filter(entry => entry.filter && !entry.key.startsWith('settingLogCategory') && !LEGENDS[entry.key]).map(entry => entry.key)).toEqual([]);
-        expect(Object.keys(LEGENDS).filter(key => !keys.has(key))).toEqual(['unknownChest']);
+        expect(Object.keys(LEGENDS).filter(key => !keys.has(key))).toEqual(['unknownChest',
+            ...FAMILIES.flatMap(family => [`rich${family}`, `area${family}`])]);
     });
 
     test('@verified 2026-12-26: every picture of a legend is on disk', () => {
@@ -153,6 +154,18 @@ describe('legends against the drawings', () => {
     test.each(ENCHANTS)('@verified 2026-12-26: the rows of enchantment %i show everything of that level', enchant => {
         expect(images(`settingDungeonsEnchant${enchant}`)).toEqual([...paintEntrance('T5_PORTAL_ROYAL_SOLO', enchant), ...paintEntrance('T5_MORGANA', enchant)].sort());
         expect(images(`settingMistsEnchant${enchant}`)).toEqual([...paintWisp(enchant), ...paintEntrance('MISTS_SOLO_YELLOW', enchant), ...paintEntrance('MISTS_DUO_BLACK', enchant)].sort());
+    });
+
+    test('@verified 2026-12-26: a rich deposit shows the halo of the radar around its picture, an area its own picture', () => {
+        const stops = [];
+        const ctx = {...createRecordingContext(), createRadialGradient: () => ({addColorStop: (at, color) => stops.push(color)})};
+        new MobsDrawing().drawHalo(ctx, 0, 0);
+        const sample = readFileSync(join(WEB, 'styles', 'input.css'), 'utf8').match(/\.sample-halo \{([^}]*)}/)[1];
+        const [r, g, b] = stops[0].match(/\d+/g);
+        expect(sample).toContain(`rgb(${r} ${g} ${b})`);
+        expect(LEGENDS.richWood).toEqual([{image: 'log_6_1', sample: 'halo'}]);
+        const areas = [...new Set(Object.values(window.zonesDatabase?.zones ?? readJSON('zones.json')).flatMap(zone => zone.areas ?? []).map(([name]) => `area_${name.toLowerCase()}`))];
+        expect(FAMILIES.flatMap(family => images(`area${family}`)).sort()).toEqual(areas.sort());
     });
 
     test('@verified 2026-12-26: the health sample is filled like the bar of a healthy enemy', () => {

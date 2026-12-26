@@ -33,7 +33,9 @@ const LABELS = {
     settingPlayersShowMounted: 'Show Mounted Status',
     settingPlayersShowHealthBars: 'Show Health Bars',
     settingEnemiesShowHealthBars: 'Health bars',
-    settingResourcesShowHealthBars: 'Show Health Bars',
+    settingResourcesShowHealthBars: 'Health bars',
+    settingResourcesFishing: 'Fishing pools',
+    settingUiResourcesTab: 'Resource family',
     settingEnemiesChampion: 'Champion',
     settingEnemiesWorldBossCrystal: 'Crystal creatures',
     settingEnemiesWorldBossKeeper: 'Keeper',
@@ -163,6 +165,7 @@ describe('template settings contract', () => {
 
     test('every bound control outside a matrix has its label on the same page', () => {
         const missing = controls.filter(({page, el}) => registryEntry(el.dataset.setting)?.shape !== 'matrix'
+            && el.getAttribute('aria-label') !== registryEntry(el.dataset.setting)?.label
             && !all(`[data-setting-label~="${el.dataset.setting}"]`).some(label => label.page === page))
             .map(({page, el}) => `${page}: ${el.dataset.setting}`);
         expect(missing).toEqual([]);
@@ -213,7 +216,7 @@ describe('template settings contract', () => {
 
     test('every bound input or select is named by a label element, inside a label or not', () => {
         const drift = pages.flatMap(({name, root}) => [...root.querySelectorAll('input, select')]
-            .filter(el => el.closest('[data-setting]')).flatMap(el => {
+            .filter(el => el.closest('[data-setting]') && !el.closest('[data-matrix]')).flatMap(el => {
                 const key = el.dataset.setting;
                 const isLabel = label => label?.matches('[data-setting-label]') === true && normalized(label) !== ''
                     && (!key || label.dataset.settingLabel.split(' ').includes(key));
@@ -342,10 +345,8 @@ describe('page removals', () => {
 
 describe('collapsible settings sections', () => {
     const ADVANCED_CLOSED = ['settingUiSettingsLoggingOpen', 'settingUiSettingsDebugOpen', 'settingUiSettingsNetworkOpen'];
-    const PRE_EXISTING_CLOSED = ['settingUiResourcesHideOpen', 'settingUiResourcesWoodOpen',
-        'settingUiResourcesOreOpen', 'settingUiResourcesRockOpen'];
     const isHeader = el => el.classList.contains('card') && el.querySelector('h1') !== null;
-    const SETTINGS_PAGES = ['resources', 'settings', 'players', 'ignorelist'];
+    const SETTINGS_PAGES = ['settings', 'players', 'ignorelist'];
 
     // @verified 2026-10-10: a collapse checkbox is named through aria-labelledby on its label-<key> title, per the settings DOM contract.
     test.each(SETTINGS_PAGES)('%s: every collapse toggle is named by aria-labelledby="label-<key>", never aria-label', name => {
@@ -366,7 +367,7 @@ describe('collapsible settings sections', () => {
             const checkbox = section.querySelector(':scope > input[type="checkbox"][data-setting]');
             const key = checkbox?.dataset.setting;
             expect(key, section.outerHTML.slice(0, 80)).toMatch(/^settingUi[A-Z][A-Za-z0-9]*Open$/);
-            expect(registryDefault(key), key).toBe(![...ADVANCED_CLOSED, ...PRE_EXISTING_CLOSED].includes(key));
+            expect(registryDefault(key), key).toBe(!ADVANCED_CLOSED.includes(key));
         }
     });
 });
@@ -866,6 +867,16 @@ describe('card sub-groups', () => {
         expect(cards.map(({title}) => title)).toEqual(['players: Alerts', 'radar: Radar settings',
             'settings: Logging', 'settings: Debug']);
         expect(drift).toEqual([]);
+    });
+});
+
+describe('reduced motion', () => {
+    test('@verified 2026-12-26: every animated selector is silenced under the same selector, so no rule outweighs it', () => {
+        const css = readFileSync(join(ROOT, 'web/styles/app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        const [, silenced] = css.match(/@media \(prefers-reduced-motion: reduce\) \{\s*([^{]+)\{ animation: none; }/);
+        const animated = [...css.matchAll(/^([^\s@}][^{}]*)\{\s*animation: [^}]*}/gm)].map(([, selector]) => selector.trim());
+        expect(animated.length).toBeGreaterThan(2);
+        expect(silenced.split(/,(?![^(]*\))/).map(selector => selector.trim()).sort()).toEqual(animated.sort());
     });
 });
 

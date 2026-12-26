@@ -1,12 +1,14 @@
 import {ALERT_SOUNDS, DEFAULT_SOUND} from './AlertSoundCatalog.js';
 
+export const FAMILIES = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'];
+
 const ENCHANTS = ['e0', 'e1', 'e2', 'e3', 'e4'];
 
 const DEFAULT_MATRIX = Object.fromEntries(ENCHANTS.map(e => [e, [false, false, false, true, true, true, true, true]]));
 
 export const ALL_FALSE_MATRIX_STRING = JSON.stringify(Object.fromEntries(ENCHANTS.map(e => [e, Array(8).fill(false)])));
 
-const MATRIX_ROWS = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].flatMap(resource => ['Static', 'Living'].map(kind =>
+const MATRIX_ROWS = FAMILIES.flatMap(resource => ['Static', 'Living'].map(kind =>
     [`settingResources${kind}${resource}`, 'json', DEFAULT_MATRIX, `setting${kind}${resource}Enchants`, 'product', {shape: 'matrix'}]));
 
 const ROWS = [
@@ -142,13 +144,10 @@ const ROWS = [
     ['settingUiEnemiesOtherOpen', 'bool', false, 'settingUiEnemiesOtherOpen', 'remove'],
     ['settingUiEnemiesDisplayOpen', 'bool', true, null, 'new'],
     ['collapse-debug', 'bool', false, 'collapse-debug', 'remove'],
-    ['settingUiResourcesFiberOpen', 'bool', true, 'collapse-fiber', 'rename'],
-    ['settingUiResourcesHideOpen', 'bool', false, 'collapse-hide', 'rename'],
-    ['settingUiResourcesWoodOpen', 'bool', false, 'collapse-wood', 'rename'],
-    ['settingUiResourcesOreOpen', 'bool', false, 'collapse-ore', 'rename'],
-    ['settingUiResourcesRockOpen', 'bool', false, 'collapse-rock', 'rename'],
+    ...FAMILIES.flatMap(family => [`collapse-${family.toLowerCase()}`, `settingUiResources${family}Open`].map(key => [key, 'bool', true, key, 'remove'])),
+    ['settingUiResourcesTab', 'enum', 'Fiber', null, 'new', {values: FAMILIES}],
     ['settingUiResourcesOtherOpen', 'bool', true, null, 'new'],
-    ['settingUiResourcesDisplayOpen', 'bool', true, null, 'new'],
+    ['settingUiResourcesDisplayOpen', 'bool', true, 'settingUiResourcesDisplayOpen', 'remove'],
     ['settingUiSettingsLoggingOpen', 'bool', false, 'collapse-settings-logging', 'rename'],
     ['settingUiSettingsDebugOpen', 'bool', false, 'collapse-settings-debug', 'rename'],
     ['settingUiSettingsNetworkOpen', 'bool', false, 'collapse-settings-network', 'rename'],
@@ -221,9 +220,9 @@ const TEXTS = {
     settingDebugEnemiesTier: ['Show Tier'],
     settingDebugEnemiesName: ['Show Name'],
     settingDebugEnemiesCategoryBadge: ['Show Category Badge'],
-    ...Object.fromEntries(MATRIX_ROWS.map(([key]) => [key, [key.includes('Living') ? 'Living' : 'Static']])),
-    settingResourcesFishing: ['Show Fishing Pools'],
-    settingResourcesShowHealthBars: ['Show Health Bars', 'Display health bar on living resources (mobs).'],
+    ...Object.fromEntries(MATRIX_ROWS.map(([key]) => [key, key.includes('Living') ? ['Living', 'Creatures to kill and harvest.'] : ['Static', 'Nodes that do not move.']])),
+    settingResourcesFishing: ['Fishing pools'],
+    settingResourcesShowHealthBars: ['Health bars', 'Display health bar on living resources (mobs).'],
     settingDebugResourcesTypeId: ['Show ID', 'Draws the internal type ID on resource nodes and living resources (debug).'],
     settingDebugResourcesDbName: ['Show DB Name', 'Shows the DB name mapped from the wire type ID (debug, for offset verification).'],
     settingChestsGreen: ['Green'],
@@ -259,9 +258,8 @@ const TEXTS = {
     settingUiEnemiesClassicOpen: ['Mobs'],
     settingUiEnemiesWorldBossesOpen: ['Named bosses'],
     settingUiEnemiesDisplayOpen: ['Health'],
-    ...Object.fromEntries(['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(resource => [`settingUiResources${resource}Open`, [resource]])),
-    settingUiResourcesOtherOpen: ['Other'],
-    settingUiResourcesDisplayOpen: ['Display'],
+    settingUiResourcesTab: ['Resource family'],
+    settingUiResourcesOtherOpen: ['Fishing and health bars'],
     settingUiSettingsLoggingOpen: ['Logging'],
     settingUiSettingsDebugOpen: ['Debug'],
     settingUiSettingsNetworkOpen: ['Network'],
@@ -296,12 +294,10 @@ const LOCATIONS = {
         'settingUiEnemiesDisplayOpen'],
     'Settings > Debug > Enemies': ['settingDebugEnemiesUnidentified', 'settingDebugEnemiesTypeId', 'settingDebugEnemiesTier',
         'settingDebugEnemiesName', 'settingDebugEnemiesCategoryBadge'],
-    ...Object.fromEntries(['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].flatMap(resource => ['Static', 'Living'].map(kind =>
+    ...Object.fromEntries(FAMILIES.flatMap(resource => ['Static', 'Living'].map(kind =>
         [`Resources > ${resource} > ${kind}`, [`settingResources${kind}${resource}`]]))),
-    ...Object.fromEntries(['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(resource =>
-        [`Resources > ${resource}`, [`settingUiResources${resource}Open`]])),
-    'Resources > Other': ['settingResourcesFishing', 'settingUiResourcesOtherOpen'],
-    'Resources > Display': ['settingResourcesShowHealthBars', 'settingUiResourcesDisplayOpen'],
+    'Resources': ['settingUiResourcesTab'],
+    'Resources > Fishing and health bars': ['settingResourcesFishing', 'settingResourcesShowHealthBars', 'settingUiResourcesOtherOpen'],
     'Settings > Debug > Resources': ['settingDebugResourcesTypeId', 'settingDebugResourcesDbName'],
     'Chests > Loot chests by rarity': ['settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple', 'settingChestsYellow',
         'settingUiChestsRaritiesOpen'],

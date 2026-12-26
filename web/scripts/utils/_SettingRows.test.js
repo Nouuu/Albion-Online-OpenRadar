@@ -158,6 +158,28 @@ describe('sections and presets', () => {
         expect(legend.querySelector('img').getAttribute('src')).toBe('/images/Resources/green.webp');
     });
 
+    test('@verified 2026-12-26: family tabs follow the tab list pattern, each with the picture of its family and its panel', () => {
+        const panels = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(family => `<div data-panel="${family}"></div>`).join('');
+        const root = build(`<div data-tabs="settingUiResourcesTab"></div>${panels}`);
+        const list = root.querySelector('[data-tabs]');
+        expect([list.getAttribute('role'), list.getAttribute('aria-label'), list.dataset.setting]).toEqual(['tablist', 'Resource family', 'settingUiResourcesTab']);
+        const tabs = [...list.children];
+        expect(tabs.map(tab => [tab.getAttribute('role'), tab.type, textOf(tab)])).toEqual(['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(family => ['tab', 'button', family]));
+        expect(tabs[2].querySelector('img').getAttribute('src')).toBe('/images/Resources/log_4_0.webp');
+        for (const tab of tabs) {
+            const panel = root.querySelector(`#${tab.getAttribute('aria-controls')}`);
+            expect([panel.dataset.panel, panel.getAttribute('role'), panel.getAttribute('aria-labelledby')]).toEqual([textOf(tab), 'tabpanel', tab.id]);
+        }
+    });
+
+    test('@verified 2026-12-26: a matrix is a card bound to its setting, with its info and legends built', () => {
+        const card = build('<section data-matrix="settingResourcesStaticOre"></section>').querySelector('section');
+        expect([card.dataset.setting, card.classList.contains('setting-section')]).toEqual(['settingResourcesStaticOre', true]);
+        expect(card.querySelectorAll('.setting-cell')).toHaveLength(27);
+        expect(card.querySelector('h2 .tooltip').dataset.tip).toBe('Nodes that do not move.');
+        expect([...card.querySelectorAll('.setting-note img')].map(img => img.getAttribute('src'))).toEqual(['/images/Resources/ore_6_1.webp', '/images/Resources/area_ore.webp']);
+    });
+
     test('@verified 2026-12-26: presets are the All and Clear buttons of a page, read as one group', () => {
         const presets = build('<div data-presets="Enemies"></div>').querySelector('[data-presets]');
         expect([presets.getAttribute('role'), presets.getAttribute('aria-label')]).toEqual(['group', 'All filters']);
