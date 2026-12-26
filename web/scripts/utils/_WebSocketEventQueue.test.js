@@ -73,6 +73,32 @@ describe('WebSocketEventQueue', () => {
         expect(delivered).toEqual(['3:1:a', '3:1:b']);
     });
 
+    describe('a message the radar cannot handle', () => {
+        const failOn = code => (type, params) => {
+            if ((params[252] ?? params[253]) === code) throw new Error('shape changed');
+            delivered.push(params[252] ?? params[253]);
+        };
+
+        beforeEach(() => vi.stubGlobal('logger', {warn: vi.fn(), error: vi.fn()}));
+
+        test('@verified 2026-12-26: the events around it are delivered once, and it is not tried again', () => {
+            queue.setFlushCallback(failOn(29));
+            queue.queueRawMessage(batch(event(1, 1), event(29, 2), event(123, 3)));
+            queue.flush();
+            queue.flush();
+            expect(delivered).toEqual([1, 123]);
+            expect(window.logger.error).toHaveBeenCalledExactlyOnceWith('NETWORK', 'MessageHandlerFailed', {messageType: 'event', code: 29, error: 'shape changed'});
+        });
+
+        test('@verified 2026-12-26: a response that fails does not drop the rest of its batch', () => {
+            queue.setFlushCallback(failOn(41));
+            queue.queueRawMessage(batch(response(41), event(123, 3)));
+            queue.flush();
+            expect(delivered).toEqual([123]);
+            expect(window.logger.warn).not.toHaveBeenCalled();
+        });
+    });
+
     describe('zone entry: a new connection (operation 0) opens, the first spawns arrive, then the Join response (operation 2)', () => {
         beforeEach(() => {
             vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
