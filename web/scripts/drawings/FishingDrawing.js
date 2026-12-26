@@ -12,7 +12,7 @@ const KIND_SETTINGS = {
 function fishTier()
 {
     const zone = zonesDatabase.getZone(window.currentMapId);
-    return zone?.tier >= 3 && !/CITY|ISLAND|HIDEOUT/.test(zone.type) ? zone.tier : 0;
+    return zone?.tier >= 3 && !/CITY|ISLAND/.test(zone.type) ? zone.tier : 0;
 }
 
 export class FishingDrawing extends DrawingUtils

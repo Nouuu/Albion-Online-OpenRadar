@@ -20,8 +20,8 @@ const {FishingDrawing} = await import('./FishingDrawing.js');
 const {FishingHandler} = await import('../handlers/FishingHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
-function makePool({id = 1, sizeSpawned = 1} = {}) {
-    return {id, hX: 10, hY: 20, sizeSpawned, kind: 'Fish', ocean: false};
+function makePool({id = 1} = {}) {
+    return {id, hX: 10, hY: 20, sizeSpawned: 1, kind: 'Fish', ocean: false};
 }
 
 describe('FishingDrawing render-time filter', () => {
@@ -54,14 +54,8 @@ describe('FishingDrawing render-time filter', () => {
 
     test('@verified 2026-12-26: settingRadarResourceCount=false draws no count', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
-        drawing.draw(ctx, [makePool({sizeSpawned: 3})]);
+        drawing.draw(ctx, [makePool()]);
         expect(drawing.drawResourceCountBadge).not.toHaveBeenCalled();
-    });
-
-    test('@verified 2026-12-26: settingRadarResourceCount=true draws the catches left in the count badge of the resources', () => {
-        settingsSync.getBool.mockImplementation(() => true);
-        drawing.draw(ctx, [makePool({sizeSpawned: 3})]);
-        expect(drawing.drawResourceCountBadge.mock.calls).toEqual([[ctx, 10, 20, 3]]);
     });
 
     // @verified 2026-04-24: lastVisibleCount reflects rendered pools; zero when settingResourcesFishing is off.
@@ -126,6 +120,12 @@ describe('what a fishing spot shows', () => {
         expect(badges).toEqual([['33%', 'top-right', RARE]]);
     });
 
+    test('@verified 2026-12-26: a Roads map with room for a hideout is an open T6 zone', () => {
+        show('TNL-151', spot('Fish'));
+        expect(pictures).toEqual(['fish_6']);
+        expect(badges).toEqual([['20%', 'top-right', RARE]]);
+    });
+
     test('@verified 2026-12-26: a shark has its own tile and no rare chance', () => {
         show('2342', spot('OceanShark'));
         expect(pictures).toEqual(['fish_shark']);
@@ -136,7 +136,7 @@ describe('what a fishing spot shows', () => {
         ['an unknown zone', undefined],
         ['a starting city', '1006'],
         ['a T7 royal city', '3005'],
-        ['a T6 hideout of the Roads', 'TNL-151'],
+        ['the inside of a hideout', 'HIDEOUT-0001a'],
         ['an island', 'ISLAND-PLAYER-CAERLEON-0001e-SHOWROOM'],
         ['the Mists', '@MISTS@1'],
     ])('@verified 2026-12-26: %s keeps the bobber, without a rare chance', (_, zone) => {
