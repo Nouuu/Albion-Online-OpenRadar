@@ -1,6 +1,6 @@
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 
-const YEAR_ONE_MS = -62135596800000;
+export const YEAR_ONE_MS = -62135596800000;
 const GUID_BYTES = [3, 2, 1, 0, '-', 5, 4, '-', 7, 6, '-', 8, 9, '-', 10, 11, 12, 13, 14, 15];
 
 export class TreasuresHandler {

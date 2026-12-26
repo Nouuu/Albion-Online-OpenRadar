@@ -211,6 +211,50 @@ describe('EventRouter', () => {
         });
     });
 
+    describe('Mist closing time', () => {
+        const CLOSES_AT = 1792847100968;
+        const saved = () => JSON.parse(sessionStorage.getItem('lastMapDisplayed'));
+
+        async function joinMist() {
+            const fix = await loadFixture('router', 'patch-2026-10-12');
+            EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@x', 9: [0, 0]}, clearHandlers);
+            EventRouter.onEvent(normalizeParams(fix.messages.find(m => m.parameters['252'] === 521).parameters));
+        }
+
+        beforeEach(() => sessionStorage.clear());
+
+        // pcap-derived
+        test('event 521 keeps the closing time on the map and in the session', async () => {
+            await joinMist();
+
+            expect(map.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+            expect(saved().mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+        });
+
+        // synthetic
+        test('a map change drops the closing time', async () => {
+            await joinMist();
+
+            EventRouter.onResponse({253: OperationCodes.ChangeCluster, 0: '0317'}, clearHandlers);
+
+            expect(map.mistClosesAt).toBeNull();
+            expect(saved().mistClosesAt).toBeNull();
+        });
+
+        // pcap-derived
+        test('the closing time comes back when the radar page is opened again', async () => {
+            await joinMist();
+            EventRouter.reset();
+            const reopened = {id: -1, hX: 0, hY: 0, isBZ: false};
+            EventRouter.init({handlers, map: reopened, radarRenderer});
+
+            EventRouter.restoreMapFromSession();
+
+            expect(reopened.id).toBe('@MISTS@x');
+            expect(reopened.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+        });
+    });
+
     // -------------------------------------------------------------------------
     // Mist override lifecycle (#90)
     // -------------------------------------------------------------------------
