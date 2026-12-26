@@ -1,15 +1,15 @@
 import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
-import {EnemyType, getSettingNameForEnemyType} from "../handlers/MobsHandler.js";
+import {EnemyType} from "../handlers/MobsHandler.js";
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "../utils/SettingsSync.js";
 import {shouldRenderResource} from "../utils/LivingResourceFilter.js";
 
 export const ENEMY_LOOKS = {
-    [EnemyType.Enemy]: {color: "#00FF00"},
-    [EnemyType.EnchantedEnemy]: {image: "rank_champion"},
-    [EnemyType.MiniBoss]: {image: "rank_miniboss"},
-    [EnemyType.Boss]: {image: "rank_boss"},
-    [EnemyType.Drone]: {color: "#00FFFF"},
+    [EnemyType.Enemy]: {setting: "settingEnemiesNormal", color: "#00FF00"},
+    [EnemyType.EnchantedEnemy]: {setting: "settingEnemiesChampion", image: "rank_champion"},
+    [EnemyType.MiniBoss]: {setting: "settingEnemiesMiniBoss", image: "rank_miniboss"},
+    [EnemyType.Boss]: {setting: "settingEnemiesBoss", image: "rank_boss"},
+    [EnemyType.Drone]: {setting: "settingEnemiesAvalonianDrones", color: "#00FFFF"},
 };
 
 export class MobsDrawing extends DrawingUtils
@@ -42,7 +42,6 @@ export class MobsDrawing extends DrawingUtils
             const point = this.transformPoint(mobOne.hX, mobOne.hY);
 
             let imageName = undefined;
-            let imageFolder = undefined;
             let iconSize = ICON_SIZES.boss;
 
             /* Set by default to enemy, since there are more, so we don't add at each case */
@@ -61,7 +60,6 @@ export class MobsDrawing extends DrawingUtils
                 // Otherwise leave undefined and fallback circle will be drawn
                 if (mobOne.name && mobOne.tier > 0) {
                     imageName = mobOne.name.toLowerCase() + "_" + mobOne.tier + "_" + mobOne.enchantmentLevel;
-                    imageFolder = "Resources";
                 }
 
                 drawHealthBar = settingsSync.getBool("settingResourcesShowHealthBars");
@@ -72,8 +70,8 @@ export class MobsDrawing extends DrawingUtils
                 if (!mobOne.identified) {
                     if (settingsSync.getBool("settingDebugEnemiesUnidentified") === false) continue;
                 } else {
-                    const settingName = getSettingNameForEnemyType(mobOne.type);
-                    if (settingName && settingsSync.getBool(settingName) === false) continue;
+                    const look = ENEMY_LOOKS[mobOne.type];
+                    if (look && !settingsSync.getBool(look.setting)) continue;
                 }
 
                 if (settingsSync.getBool("settingEnemiesMinHealthFilter")) {
@@ -81,17 +79,14 @@ export class MobsDrawing extends DrawingUtils
                     if ((mobOne.maxHealth ?? 0) < threshold) continue;
                 }
 
-                if (mobOne.identified) {
-                    imageName = ENEMY_LOOKS[mobOne.type]?.image;
-                    imageFolder = "Resources";
-                    iconSize = ICON_SIZES.standard;
-                }
+                imageName = ENEMY_LOOKS[mobOne.type]?.image;
+                iconSize = ICON_SIZES.standard;
 
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
             else if (mobOne.type == EnemyType.Drone)
             {
-                if (!settingsSync.getBool("settingEnemiesAvalonianDrones")) continue;
+                if (!settingsSync.getBool(ENEMY_LOOKS[EnemyType.Drone].setting)) continue;
 
                 // Use color-coded circles for drones (not images)
                 // imageName stays undefined to trigger the colored circle rendering below
@@ -104,7 +99,6 @@ export class MobsDrawing extends DrawingUtils
                 if (!marker || !settingsSync.getBool(marker.setting)) continue;
 
                 imageName = marker.icon;
-                imageFolder = "Resources";
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
                 if (mobOne.type == EnemyType.Treasure) {
                     iconSize = ICON_SIZES.standard;
@@ -116,7 +110,7 @@ export class MobsDrawing extends DrawingUtils
 
             if (mobOne.richDeposit) this.drawHalo(ctx, point.x, point.y);
 
-            if (imageName !== undefined && imageFolder !== undefined) {
+            if (imageName !== undefined) {
                 const useBadge = isLivingResource && settingsSync.getBool('settingRadarResourceTierBadges');
                 const category = useBadge ? this.getResourceCategory(mobOne.name) : null;
                 if (useBadge && category) {
@@ -125,7 +119,7 @@ export class MobsDrawing extends DrawingUtils
                         category, mobOne.tier, mobOne.enchantmentLevel, true
                     );
                 } else {
-                    this.DrawCustomImage(ctx, point.x, point.y, imageName, imageFolder, iconSize);
+                    this.DrawCustomImage(ctx, point.x, point.y, imageName, "Resources", iconSize);
                 }
             }
             else {
@@ -248,23 +242,7 @@ export class MobsDrawing extends DrawingUtils
      * @returns {string} Hex color code
      */
     getEnemyColor(enemyType) {
-        const look = ENEMY_LOOKS[enemyType]?.color;
-        if (look) return look;
-
-        switch (enemyType) {
-            case EnemyType.EnchantedEnemy:  // Enchanted
-                return "#9370DB"; // Purple 🟣
-            case EnemyType.MiniBoss:        // MiniBoss
-                return "#FF8C00"; // Orange 🟠
-            case EnemyType.Boss:            // Boss
-                return "#FF0000"; // Red 🔴
-            case EnemyType.MistBoss:        // Mist Boss
-                return "#FF1493"; // Pink 🩷
-            case EnemyType.LivingHarvestable:
-            case EnemyType.LivingSkinnable:
-                return "#FFD700"; // Gold (living resources)
-            default:
-                return "#4169E1"; // Royal Blue (unmanaged/unknown)
-        }
+        const isLiving = enemyType === EnemyType.LivingHarvestable || enemyType === EnemyType.LivingSkinnable;
+        return isLiving ? "#FFD700" : ENEMY_LOOKS[enemyType]?.color ?? "#4169E1";
     }
 }

@@ -50,16 +50,6 @@ export function isMistPortalName(name) {
     return typeof name === 'string' && name.toUpperCase().startsWith(MIST_PORTAL_NAME_PREFIX);
 }
 
-export function getSettingNameForEnemyType(type) {
-    switch (type) {
-        case EnemyType.Enemy: return 'settingEnemiesNormal';
-        case EnemyType.EnchantedEnemy: return 'settingEnemiesChampion';
-        case EnemyType.MiniBoss: return 'settingEnemiesMiniBoss';
-        case EnemyType.Boss: return 'settingEnemiesBoss';
-        default: return null;
-    }
-}
-
 class Mob {
     constructor(id, typeId, posX, posY, health, maxHealth, enchantmentLevel, rarity) {
         this.id = id;
@@ -598,16 +588,6 @@ export class MobsHandler {
             // - crystalcreatures: Non-mob entities
             // These shouldn't reach this point as they have isHarvestable=false or shouldn't be spawned
         }
-    }
-
-    /**
-     * Get setting name for enemy type
-     * @param {number} type - EnemyType enum value
-     * @returns {string|null} Setting name or null if no setting exists
-     * @private
-     */
-    _getSettingNameForEnemyType(type) {
-        return getSettingNameForEnemyType(type);
     }
 
     /**

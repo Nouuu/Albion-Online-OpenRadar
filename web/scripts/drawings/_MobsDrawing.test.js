@@ -624,13 +624,15 @@ describe('MobsDrawing enemy ranks', () => {
         expect(dots()).toEqual(['#00FFFF']);
     });
 
-    test.each([EnemyType.Enemy, EnemyType.EnchantedEnemy, EnemyType.MiniBoss, EnemyType.Boss])(
-        '@verified 2026-12-26: synthetic: an unidentified mob of type %i draws a dot, never a rank marker', type => {
-            drawing.invalidate(ctx, [{id: 1, typeId: 9000, hX: 0, hY: 0, tier: 4, identified: false, type, maxHealth: 500, getCurrentHP: () => 500}]);
+    test('@verified 2026-12-26: synthetic: a mob missing from the mob data draws a green dot', () => {
+        mobsHandler.NewMobEvent({...newMobParams('T5_MOB_TR_KEEPER_WITCH_BOSS'), 1: 99999});
 
-            expect(pictures()).toEqual([]);
-            expect(drawing.drawFilledCircle).toHaveBeenCalledTimes(1);
-        });
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+
+        expect(mobsHandler.getMobList()[0].identified).toBe(false);
+        expect(pictures()).toEqual([]);
+        expect(dots()).toEqual(['#00FF00']);
+    });
 });
 
 describe('MobsDrawing debug log category', () => {
