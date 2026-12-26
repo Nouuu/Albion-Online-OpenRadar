@@ -107,35 +107,6 @@ export default [
         }
     },
 
-    // Node.js tools/scripts (JS)
-    {
-        files: ["tools/**/*.js"],
-        languageOptions: {
-            ecmaVersion: 2022,
-            sourceType: "module",
-            globals: globals.node
-        },
-        plugins: {
-            import: importPlugin
-        },
-        rules: {
-            "no-unused-vars": ["error", {
-                "argsIgnorePattern": "^_",
-                "varsIgnorePattern": "^_"
-            }],
-            "import/no-duplicates": "warn"
-        }
-    },
-
-    // Map download Chrome extension (browser)
-    {
-        files: ["tools/map-download-extension/**/*.js"],
-        languageOptions: {
-            sourceType: "script",
-            globals: globals.browser
-        }
-    },
-
     // Node.js tools/scripts (TS) - TypeScript parser
     {
         files: ["tools/**/*.ts"],

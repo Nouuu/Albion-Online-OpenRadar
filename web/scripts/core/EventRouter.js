@@ -61,6 +61,7 @@ function persistMapToSession() {
             hY: map.hY,
             isBZ: map.isBZ,
             mistClosesAt: map.mistClosesAt,
+            instanceZone: zonesDatabase.instances.get(map.id),
             timestamp: Date.now()
         }));
     } catch (e) {
@@ -191,6 +192,11 @@ function decodeJoinPosition(p9) {
 
 function handleChangeClusterResponse(Parameters, clearHandlersCallback) {
     const newMapId = Parameters[0];
+    // 1 = zone an instance is made from, absent for a plain zone; seen on the wire entering a player island.
+    if (Parameters[1]) {
+        zonesDatabase.setInstanceZone(newMapId, Parameters[1]);
+        if (newMapId === map.id) persistMapToSession();
+    }
     if (typeof newMapId !== 'string' || newMapId.length === 0 || newMapId === map.id) {
         return;
     }
@@ -292,6 +298,7 @@ export function restoreMapFromSession() {
                 map.hX = data.hX || 0;
                 map.hY = data.hY || 0;
                 map.mistClosesAt = data.mistClosesAt;
+                if (data.instanceZone) zonesDatabase.setInstanceZone(map.id, data.instanceZone);
                 syncMapIsBZ();
                 window.currentMapId = map.id;
 
