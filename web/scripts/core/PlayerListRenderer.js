@@ -20,7 +20,7 @@ function formatElapsedTime(detectedAt) {
 function renderGuildBadge(guildName) {
     return guildName
         ? `<span class="text-note font-mono font-medium text-warning bg-warning/10 px-s5 py-s3 rounded border border-warning/20">[${guildName}]</span>`
-        : '<span class="text-note text-base-content/70 italic">No Guild</span>';
+        : '<span class="text-note text-base-content/70 italic">No guild</span>';
 }
 
 function renderAllianceBadge(allianceName) {

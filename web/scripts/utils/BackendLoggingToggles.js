@@ -1,5 +1,5 @@
 const ENDPOINT = '/api/settings/logging';
-const UNREACHABLE = 'Radar backend unreachable';
+const UNREACHABLE = 'Cannot reach the radar PC';
 
 export class BackendLoggingToggles {
     constructor(container) {

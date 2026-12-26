@@ -2,7 +2,7 @@
 <dialog id="modal-resetSettings" class="modal">
     <div class="modal-box bg-base-200 p-s21">
         <h2 class="flex items-center gap-s13 text-section font-bold"><i data-lucide="alert-triangle" class="size-5 text-error"></i> Reset all settings</h2>
-        <p class="mt-s13 text-body text-base-content/70">Resets every radar setting and layout preference in this browser to its default, then reloads. Your ignore list is kept. Capture interfaces, backend logs and pcap recording are saved on the radar PC and are not changed.</p>
+        <p class="mt-s13 text-body text-base-content/70">Puts all settings and the layout of the pages back to default in this browser, then reloads. Your ignore list stays, and so do the capture interfaces, backend logs and pcap recording, which are saved on the radar PC.</p>
         <div class="modal-action mt-s21">
             <form method="dialog">
                 <button class="btn btn-ghost btn-sm text-note">Cancel</button>
@@ -38,8 +38,8 @@
             <div data-row="settingDebugBackendLogs"></div>
             <div data-row="settingDebugPcapRecording"></div>
         </div>
-        <p class="setting-note">Logs land in <code>logs/sessions/</code>, <code>logs/debug/</code>, <code>logs/errors/</code>. Backend errors are always saved to <code>logs/errors/</code>. Browser errors are saved only while this browser sends its logs (Save browser logs).</p>
-        <h3>Areas kept in DEBUG and INFO <span data-info="Keep DEBUG and INFO entries of these areas. WARN and above ignore this filter."></span></h3>
+        <p class="setting-note">Logs go to <code>logs/sessions/</code>, <code>logs/debug/</code> and <code>logs/errors/</code>. Backend errors are always saved in <code>logs/errors/</code>, browser errors only while Save browser logs is on.</p>
+        <h3>Areas kept in DEBUG and INFO <span data-info="Only the ticked areas log DEBUG and INFO. WARN and above are not filtered."></span></h3>
         <div class="setting-grid-short">
             <div data-row="settingLogCategorySystem"></div>
             <div data-row="settingLogCategoryNetwork"></div>
@@ -75,7 +75,7 @@
         </div>
         <div class="mt-s21 flex flex-wrap items-center gap-s13">
             <button id="downloadLogsBtn" type="button" class="btn btn-sm text-note"><i data-lucide="download" class="size-4"></i> Export debug data</button>
-            <p class="setting-note mt-0">Downloads registry settings, UI state and backend logging values as JSON. The ignore list is not included.</p>
+            <p class="setting-note mt-0">Downloads a JSON file with your settings, open sections, backend log options and browser details. Your ignore list is not in it.</p>
         </div>
     </section>
 

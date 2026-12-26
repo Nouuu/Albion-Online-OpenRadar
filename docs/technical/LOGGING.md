@@ -91,7 +91,7 @@ What each key does:
 - `settingDebugBackendLogs`: save backend Go logs to `logs/sessions/` (errors always go to `logs/errors/` regardless).
 - `settingDebugPcapRecording`: record raw network capture to `logs/captures/`.
 
-The note under the destinations reads: "Logs land in `logs/sessions/`, `logs/debug/`, `logs/errors/`. Backend errors are always saved to `logs/errors/`. Browser errors are saved only while this browser sends its logs (Save browser logs)."
+The note under the destinations reads: "Logs go to `logs/sessions/`, `logs/debug/` and `logs/errors/`. Backend errors are always saved in `logs/errors/`, browser errors only while Save browser logs is on."
 
 ## Frontend log API
 

@@ -730,7 +730,7 @@ describe('bindSettingControls ignore list', () => {
         <input type="text" data-ignore-input>
         <button data-ignore-add>Add name</button>
         <span data-ignore-count></span>
-        <p data-ignore-empty>The ignore list is empty</p>
+        <p data-ignore-empty>No names yet. Add a player, a guild or an alliance above.</p>
         <div data-ignore-items></div>
     </div>`;
 
@@ -810,13 +810,13 @@ describe('ignorelist page', () => {
         bind(root, newSync());
         const text = root.textContent.replace(/\s+/g, ' ');
 
-        expect(text).toContain('Names on this list never trigger the alert sound, the screen flash or the red border. Ignored players still appear in the player list.');
+        expect(text).toContain('These names never set off the sound, the screen flash or the red border. You still see them in the player list.');
         expect(text).not.toContain("Manage players that won't trigger alerts or be shown on radar.");
         expect(text).not.toContain('A player name, a guild name or an alliance name all work.');
         expect(root.querySelector('h2 [data-setting-label="settingIgnoreList"]').textContent.trim()).toBe('Ignored names');
         expect(root.querySelector('[data-ignore-add]').textContent.trim()).toBe('Add name');
         expect(root.querySelector('[data-ignore-input]').placeholder).toBe('Player, guild or alliance name');
-        expect(root.querySelector('[data-ignore-empty]').textContent.trim()).toBe('The ignore list is empty');
+        expect(root.querySelector('[data-ignore-empty]').textContent.trim()).toBe('No names yet. Add a player, a guild or an alliance above.');
         expect(root.querySelector('[data-ignore-items]').textContent).toContain('Treasure Map');
     });
 });

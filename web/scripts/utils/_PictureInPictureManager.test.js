@@ -100,7 +100,7 @@ describe('Picture in Picture button of the header', () => {
     });
 
     const shown = () => [button.textContent.trim(), button.querySelector('[data-lucide]').dataset.lucide, button.classList.contains('btn-primary')];
-    const REST = ['PiP Mode', 'picture-in-picture-2', false];
+    const REST = ['PiP mode', 'picture-in-picture-2', false];
     const OPEN = ['Exit PiP', 'picture-in-picture', true];
 
     test('@verified 2026-12-26: words, icon and color follow the window', () => {

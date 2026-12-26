@@ -83,7 +83,7 @@ describe('resourceCard', () => {
         const title = cardOf('settingResourcesLivingOre').querySelector('h2');
         expect(title.querySelector('label > input[type="checkbox"]')).not.toBeNull();
         expect(textOf(title.querySelector('label > #label-settingResourcesLivingOre'))).toBe('Living');
-        expect(title.querySelector('[data-info]').dataset.info).toBe('Creatures to kill and harvest.');
+        expect(title.querySelector('[data-info]').dataset.info).toBe('Creatures you kill, then harvest.');
         expect(title.lastElementChild.hasAttribute('data-count')).toBe(true);
     });
 

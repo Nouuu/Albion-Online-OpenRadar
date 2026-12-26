@@ -18,7 +18,7 @@ export class NetworkSettingsHandler {
         ]);
         if (!ifacesRes.ok || !stateRes.ok) {
             this.shown = null;
-            this.container.innerHTML = `<div class="setting-callout bg-error/10">Failed to load network configuration.</div>`;
+            this.container.innerHTML = `<div class="setting-callout bg-error/10">Could not load the network settings.</div>`;
             return;
         }
         this.interfaces = await ifacesRes.json();
@@ -47,7 +47,7 @@ export class NetworkSettingsHandler {
         this.container.innerHTML = `
             <div class="setting-list">${banner}${this.renderExitLagNotice()}</div>
             <h3>Capture interfaces</h3>
-            <p class="setting-note mt-0 mb-s8">Captured packets are merged across all checked interfaces. Tick at least one to start capture.</p>
+            <p class="setting-note mt-0 mb-s8">The radar reads the game traffic on every interface you tick. It needs at least one.</p>
             <div class="setting-list">${rows}</div>
             <div class="mt-s13 flex flex-wrap items-center gap-s8">
                 <button type="button" class="btn btn-sm text-note" data-action="refresh"${locked ? ' disabled' : ''}>Refresh list</button>
@@ -55,8 +55,8 @@ export class NetworkSettingsHandler {
                 ${locked ? '<span class="text-note text-base-content/70">Only the PC running the radar can change this.</span>' : ''}
             </div>
             <h3>LAN access</h3>
-            <p class="setting-note mt-0">Reachable from devices on the same local network. Independent of the capture interfaces above.</p>
-            <ul class="mt-s8 list-disc pl-s21">${lan || '<li class="text-base-content/70">No LAN address detected.</li>'}</ul>
+            <p class="setting-note mt-0">Open one of these addresses on a phone or another PC of your network. They do not depend on the interfaces above.</p>
+            <ul class="mt-s8 list-disc pl-s21">${lan || '<li class="text-base-content/70">No address found on your network.</li>'}</ul>
         `;
         this.bindEvents();
         this.updateApplyState();
@@ -68,7 +68,7 @@ export class NetworkSettingsHandler {
                 <p>
                     <strong>Using ExitLag?</strong>
                     Open ExitLag &rarr; Settings &rarr; Advanced Options &rarr; Redirection method and select NDIS (legacy).
-                    The default WFP mode hides Albion's traffic from packet capture; the radar will see no packets.
+                    With WFP, the default, the game traffic stays hidden and the radar sees nothing.
                 </p>
             </div>
         `;
@@ -131,7 +131,7 @@ export class NetworkSettingsHandler {
             });
             if (!res.ok) {
                 const txt = await res.text();
-                window.toast?.error?.(`Apply failed: ${txt}`);
+                window.toast?.error?.(`Could not apply the changes: ${txt}`);
                 await this.load();
                 return;
             }
@@ -147,12 +147,12 @@ export class NetworkSettingsHandler {
         try {
             const r = await fetch('/api/network/refresh', {method: 'POST'});
             if (!r.ok) {
-                window.toast?.error?.('Refresh failed.');
+                window.toast?.error?.('Could not refresh the list.');
                 return;
             }
             await this.load();
         } catch (err) {
-            window.toast?.error?.(`Refresh error: ${err.message ?? err}`);
+            window.toast?.error?.(`Could not refresh the list: ${err.message ?? err}`);
         }
     }
 }

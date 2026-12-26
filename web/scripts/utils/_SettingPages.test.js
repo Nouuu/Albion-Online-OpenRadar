@@ -79,11 +79,11 @@ const PAGES = {
             ['Dungeon entrances',
                 ['Show', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingDungeonsCorrupted', 'settingDungeonsHellgate',
                     'settingDungeonsLairSolo', 'settingDungeonsLairGroup'],
-                ['Enchantment of the solo and group dungeons', ...levels('settingDungeons')]],
+                ['Enchantment, for solo and group dungeons', ...levels('settingDungeons')]],
             ['Mists',
                 ['Show', 'settingMistsWisps', 'settingMistsWispCages', 'settingMistsKnightfallAbbey'],
-                ['Group size of the wisps and their entrances', 'settingMistsSolo', 'settingMistsDuo'],
-                ['Enchantment of the wisps and their entrances', ...levels('settingMists')]],
+                ['Group size, for wisps and entrances', 'settingMistsSolo', 'settingMistsDuo'],
+                ['Enchantment, for wisps and entrances', ...levels('settingMists')]],
         ],
     },
 };
@@ -310,7 +310,7 @@ describe('settings page details', () => {
     test('@verified 2026-12-26: the eight log areas share one info icon, on their title', () => {
         const root = mountPage('settings');
         const title = [...root.querySelectorAll('h3')].find(h3 => textOf(h3) === 'Areas kept in DEBUG and INFO');
-        expect(title.querySelector('[data-info]').dataset.tip).toBe('Keep DEBUG and INFO entries of these areas. WARN and above ignore this filter.');
+        expect(title.querySelector('[data-info]').dataset.tip).toBe('Only the ticked areas log DEBUG and INFO. WARN and above are not filtered.');
         expect(title.nextElementSibling.querySelectorAll('[data-info]')).toHaveLength(0);
     });
 });
@@ -320,7 +320,7 @@ describe('players page details', () => {
 
     test('@verified 2026-12-26: says why players are not on the map, with a link that opens apart', () => {
         const note = root.querySelector('.setting-callout');
-        expect(textOf(note)).toMatch(/^Why can't I see players on the radar\? The game only sends player names, not their positions\./);
+        expect(textOf(note)).toMatch(/^Why can't I see players on the radar\? The game says who is around you, not where they are\./);
         const link = note.querySelector('a');
         expect([textOf(link), link.target, link.rel]).toEqual(['Learn more', '_blank', 'noopener noreferrer']);
     });
@@ -337,16 +337,16 @@ describe('chests page details', () => {
     const [loot, treasures] = [...root.querySelectorAll('.setting-page > section')].map(section => section.lastElementChild);
 
     test('@verified 2026-12-26: the title says what Experimental means', () => {
-        expect(root.querySelector('h1 [data-info]').dataset.tip).toBe('Chests detection is still a work in progress. Some elements may not display correctly or at all.');
+        expect(root.querySelector('h1 [data-info]').dataset.tip).toBe('Chest detection is still being worked on. Some chests may look wrong or not show at all.');
     });
 
     test('@verified 2026-12-26: the loot chests end with the picture of an unknown chest and when it shows', () => {
         const note = loot.lastElementChild;
         expect(note.firstElementChild.dataset.legend).toBe('unknownChest');
-        expect(textOf(note)).toBe('Rarity not known yet: drawn as soon as one rarity is on.');
+        expect(textOf(note)).toBe('Rarity not known yet. These show as soon as one color is on.');
     });
 
     test('@verified 2026-12-26: the treasures end with what the edge of the radar shows', () => {
-        expect(textOf(treasures.lastElementChild)).toBe('Treasures announced by the zone sit on the edge of the radar while they are far, with an arrow, a distance and the time left.');
+        expect(textOf(treasures.lastElementChild)).toBe('While they are far, the treasures the zone announces sit on the edge of the radar, with an arrow, their distance and the time left.');
     });
 });

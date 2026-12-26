@@ -118,7 +118,7 @@ describe('fullscreenchange rendering', () => {
         FullscreenButton.initFullscreenButton(button);
         stub(document, 'fullscreenElement', document.documentElement);
         document.dispatchEvent(new Event('fullscreenchange'));
-        expect(button.querySelector('span').textContent).toBe('Exit Fullscreen');
+        expect(button.querySelector('span').textContent).toBe('Exit fullscreen');
         expect(button.querySelector('[data-lucide]').dataset.lucide).toBe('minimize');
         expect(window.lucide.createIcons).toHaveBeenCalledWith({root: button});
     });

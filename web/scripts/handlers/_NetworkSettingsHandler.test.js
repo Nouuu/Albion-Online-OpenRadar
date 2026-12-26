@@ -352,7 +352,7 @@ describe('NetworkSettingsHandler', () => {
 
         globalThis.fetch.mockResolvedValueOnce({ok: false}).mockResolvedValueOnce({ok: false});
         await h.load(true);
-        expect(container.textContent).toContain('Failed to load network configuration.');
+        expect(container.textContent).toContain('Could not load the network settings.');
         answer(['192.168.1.5']);
         await h.load(true);
         expect(container.querySelectorAll('[data-iface]')).toHaveLength(1);

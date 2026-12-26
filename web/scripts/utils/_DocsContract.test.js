@@ -72,8 +72,8 @@ describe('docs contract', () => {
         const flat = normalize(logging);
         expect(flat).toContain('Logger.shouldLog(level, category)');
         expect(flat).toContain('bootInterfaces');
-        expect(flat).toContain('Backend errors are always saved to');
-        expect(flat).toContain('Browser errors are saved only while this browser sends its logs');
+        expect(flat).toContain('Backend errors are always saved in');
+        expect(flat).toContain('browser errors only while Save browser logs is on');
     });
 
     const readme = read('README.md');

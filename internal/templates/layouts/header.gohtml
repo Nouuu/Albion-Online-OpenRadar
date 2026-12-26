@@ -16,7 +16,7 @@
 
         <button id="pipToggleBtn" class="btn btn-sm text-note" disabled style="display:none;">
             <i data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
-            <span id="pipText" class="hidden sm:inline">PiP Mode</span>
+            <span id="pipText" class="hidden sm:inline">PiP mode</span>
         </button>
 
         <button id="fullscreenToggleBtn" class="btn btn-sm text-note" style="display:none;">
@@ -92,7 +92,7 @@
 
         pipBtn.classList.toggle('btn-primary', isActive);
         pipBtn.querySelector('[data-lucide]').setAttribute('data-lucide', isActive ? 'picture-in-picture' : 'picture-in-picture-2');
-        pipText.textContent = isActive ? 'Exit PiP' : 'PiP Mode';
+        pipText.textContent = isActive ? 'Exit PiP' : 'PiP mode';
         window.lucide?.createIcons({root: pipBtn});
     }
 

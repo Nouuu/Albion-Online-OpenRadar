@@ -31,8 +31,8 @@ function note(legend, name, info) {
 }
 
 function notesOf(kind, family) {
-    const rich = name => note(`rich${family}`, name, 'Golden halo. Drawn when the icon of its tier and enchantment is on in this card.');
-    if (kind === 'Static') return rich('Rich deposit') + note(`area${family}`, 'Resource area', 'Fixed resource area of the zone. Drawn as soon as one icon of this card is on.');
+    const rich = name => note(`rich${family}`, name, 'It has a golden halo, and shows when its tier and enchantment are ticked above.');
+    if (kind === 'Static') return rich('Rich deposit') + note(`area${family}`, 'Resource area', 'A fixed area of the zone for this resource. It shows as soon as one picture above is on.');
     return family === 'Hide' ? rich('Rich animal') : '';
 }
 

@@ -83,46 +83,46 @@ const LABELS = {
 };
 
 const TOOLTIPS = {
-    settingRadarSize: 'Width and height in pixels, shrunk on small windows. Ignored while Fit to screen is on.',
-    settingRadarFitToScreen: 'Largest square that fits the window, up to 1200 px, next to the player list when the list sits beside. Overrides Max size.',
-    settingRadarHudZoneInfo: 'Top-left box with the zone name, tier and a PvP marker.',
-    settingRadarHudStats: 'Top-right box: resource and mob counts, plus player count when detection is on.',
+    settingRadarSize: 'Width and height of the radar, smaller when the window has no room for it. Does nothing while Fit to screen is on.',
+    settingRadarFitToScreen: 'Makes the radar as large as the window allows, up to 1200 px, and leaves room for the player list when it sits beside. Max size is then ignored.',
+    settingRadarHudZoneInfo: 'Zone name, tier and PvP marker in the top left corner. In the Mists, it also shows the time left.',
+    settingRadarHudStats: 'Resource and mob counts in the top right corner, and player count while detection is on.',
     settingRadarPlayersBeside: 'Shows the player list to the right of the radar when the window is wide enough.',
     settingRadarKeepAwake: 'Stops the screen from sleeping while the radar page is open. Uses more battery on phones.',
-    settingRadarResourceCount: 'Resources or catches left, from game data, bonuses excluded.',
-    settingRadarResourceDistance: 'Distance in meters: hidden under 2 m, green under 10 m, yellow 10-19 m, orange 20 m+.',
-    settingRadarResourceTierBadges: 'Colored squares by type instead of icons, with tier. Living creatures get a gold border.',
-    settingPlayersDetect: 'Tracks players in range. Off: no player list, no player counts, no flash, border or sound.',
+    settingRadarResourceCount: 'How much is left to gather or catch, going by the game data. Your bonuses are not counted.',
+    settingRadarResourceDistance: 'In meters: green under 10, yellow from 10 to 19, orange from 20. Hidden when you are within 2 m.',
+    settingRadarResourceTierBadges: 'Colored squares with the tier instead of pictures, one color per resource. Living creatures have a gold border.',
+    settingPlayersDetect: 'Lists the players around you. When it is off, you get no list, no count and no alerts.',
     settingPlayersShowTotalIp: 'Average item power of the gear the player wears.',
-    settingPlayersHostile: 'Players flagged hostile, meaning everyone in black zones. Does not affect alerts.',
-    settingAlertFlash: 'Flashes on threats: hostile players in yellow/red, anyone in black. Ignored names excluded.',
-    settingAlertSound: 'Plays the alert sound on the radar PC, same trigger rule as Screen Flash. Ignored names never trigger it.',
-    settingAlertBorder: 'Pulses a red border around the radar while a threat is in range. Ignored names do not count.',
-    settingAlertSoundCooldown: 'Minimum delay between two alert sounds. At zero, every alert plays.',
-    settingEnemiesChampion: 'Champion mobs, and solo mobs in random dungeons.',
-    settingEnemiesMinHealthFilter: 'Compares the max HP, unidentified mobs included. Drones, named bosses and living resources always stay.',
-    settingEnemiesAvalonianDrones: 'Not validated in game yet.',
-    settingMistsWisps: 'The wisp to chase. Once caught, it opens the Mists entrance.',
-    settingMistsWispCages: 'One image per cage type: Morgana, Undead, Heretic.',
-    settingDungeonsLairSolo: 'Solo boss lair portals, opened from a Lair Map in a monster camp.',
-    settingDungeonsLairGroup: 'Group boss lair portals, opened from a Lair Map in a monster camp.',
+    settingPlayersHostile: 'Players flagged hostile, which means everyone in black zones. You still get alerts for them when this is off.',
+    settingAlertFlash: 'Flashes when a threat shows up: a hostile player in yellow and red zones, anyone in black zones. Ignored names never count.',
+    settingAlertSound: 'Played on the radar PC, for the same threats as the screen flash.',
+    settingAlertBorder: 'A red border pulses around the radar for as long as a threat is in range. Same threats as the screen flash.',
+    settingAlertSoundCooldown: 'Shortest time between two sounds. At zero, every alert plays one.',
+    settingEnemiesChampion: 'Also covers the solo mobs of random dungeons.',
+    settingEnemiesMinHealthFilter: 'Goes by max HP, for unidentified mobs too. Drones, named bosses and living resources always stay.',
+    settingEnemiesAvalonianDrones: 'Not confirmed in game yet.',
+    settingMistsWisps: 'Catch one and it opens an entrance to the Mists.',
+    settingMistsWispCages: 'Each type has its own picture: Morgana, Undead or Heretic.',
+    settingDungeonsLairSolo: 'Boss lair opened with a Lair Map, in a monster camp.',
+    settingDungeonsLairGroup: 'Boss lair opened with a Lair Map, in a monster camp.',
     settingChestsHiddenTreasures: 'Chests you break open: Hidden Treasures, camp and dungeon chests, urns and seasonal chests.',
     settingChestsDragons: 'Dragon portals and the open world Fire Dragon.',
-    settingChestsCrates: 'Piles of smuggler crates announced in the zone.',
+    settingChestsCrates: 'Piles the game announces in the zone.',
     settingChestsPowerCores: 'Hideout and wisp power cores.',
-    settingResourcesFishingRareChance: 'Best rare fish of the zone tier and its odds, from game data. The game announces none per spot.',
+    settingResourcesFishingRareChance: 'Best rare fish for the tier of the zone, and the odds of catching it. This comes from game data: the game never says which pool has one.',
     settingEnemiesWorldBossCrystal: 'Crystal Spider, Crystal Cobra and Crystal Beetle.',
     settingEnemiesWorldBossKeeper: 'Earthmother, Seer and the event Keeper bosses.',
     settingEnemiesWorldBossMorgana: 'Demon Prince and Knight.',
     settingEnemiesWorldBossUndead: 'General and Harvester.',
-    settingDebugEnemiesUnidentified: 'Shows enemies missing from mob data, usually new post-update mobs. Type filters skip them.',
-    settingDebugResourcesTypeId: 'Draws the internal type ID on resource nodes and living resources (debug).',
-    settingDebugResourcesDbName: 'Shows the DB name mapped from the wire type ID (debug, for offset verification).',
-    settingDebugWsCoalescing: 'Keeps only the latest move, health and regen update per entity each frame.',
-    settingDebugBackendLogs: 'Logs one line per game event to logs/sessions/. Only changeable on the radar PC.',
-    settingDebugPcapRecording: 'Records UDP 5056 traffic to logs/captures/, one file per interface. PC-only setting.',
-    settingLogToServer: 'Saves filtered entries on the radar PC in logs/debug/. Errors are also copied to logs/errors/.',
-    settingLogLevel: 'The lowest level shown, though DEBUG and INFO also need their category on. OFF disables all logging.',
+    settingDebugEnemiesUnidentified: 'Mobs the radar does not know, usually new ones after a game update. The type filters do not apply to them.',
+    settingDebugResourcesTypeId: 'Internal type ID, written on static and living resources.',
+    settingDebugResourcesDbName: 'Name the radar finds for that ID. Use it to check that its data still matches the game.',
+    settingDebugWsCoalescing: 'Between two frames, keeps only the last move, health and regen update of each entity.',
+    settingDebugBackendLogs: 'Writes one line per game event to logs/sessions/.',
+    settingDebugPcapRecording: 'Records the game traffic (UDP 5056) to logs/captures/, one file per interface.',
+    settingLogToServer: 'Writes what passes the level and the areas to logs/debug/ on the radar PC. Errors also go to logs/errors/.',
+    settingLogLevel: 'Lowest level that is kept, nothing with OFF. DEBUG and INFO also need their area ticked below.',
 };
 
 const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowMounted',
@@ -273,15 +273,14 @@ describe('settings page', () => {
     test('the Logs note tells where backend and browser errors are saved', () => {
         const logging = root.querySelector('[data-setting="settingUiSettingsLoggingOpen"]').closest('.collapse');
         const banner = normalized(logging.querySelector('.setting-note'));
-        expect(banner).toContain('Backend errors are always saved to logs/errors/.');
-        expect(banner).toContain('Browser errors are saved only while this browser sends its logs (Save browser logs).');
+        expect(banner).toContain('Backend errors are always saved in logs/errors/, browser errors only while Save browser logs is on.');
         expect(template).not.toContain('Errors are always saved on the backend side');
     });
 
     // @verified 2026-10-10: the Export hint lists registry settings, UI state and backend logging values, without the ignore list.
     test('the Export hint lists the registry settings, UI state and backend logging values, without the ignore list', () => {
         expect(normalized(root.querySelector('#downloadLogsBtn').nextElementSibling))
-            .toBe('Downloads registry settings, UI state and backend logging values as JSON. The ignore list is not included.');
+            .toBe('Downloads a JSON file with your settings, open sections, backend log options and browser details. Your ignore list is not in it.');
     });
 });
 
