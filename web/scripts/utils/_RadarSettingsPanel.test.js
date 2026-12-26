@@ -8,7 +8,7 @@ import {computeRadarSize, destroyRadarSettingsPanel, initRadarSettingsPanel, rad
 import {bindSettingControls} from './SettingControls.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 
-vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
+vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
 
 const RADAR_KEYS = ['settingRadarSize', 'settingRadarFitToScreen', 'settingRadarPlayersBeside'];
 

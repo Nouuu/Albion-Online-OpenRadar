@@ -1,5 +1,5 @@
 import settingsSync from './SettingsSync.js';
-import {registerPage, reinitCurrentPage} from '../core/PageController.js';
+import {registerPage} from '../core/PageController.js';
 import {SETTINGS, registryEntry} from './SettingsRegistry.js';
 import {buildSettingRows} from './SettingRows.js';
 import {lineCells, lineState} from './ResourcesHelper.js';
@@ -254,34 +254,28 @@ export function applyPreset(root, name, sync) {
     }
 }
 
-const registeredPages = new Set();
-
 export function registerBoundPage(name, {init, destroy} = {}) {
     const page = document.getElementById('page-content');
     if (page) {
         buildSettingRows(page);
         renderAll(page, settingsSync);
     }
-    if (!registeredPages.has(name)) {
-        registeredPages.add(name);
-        let activation = null;
-        registerPage(name, {
-            async init() {
-                activation?.abort();
-                activation = new AbortController();
-                const {signal} = activation;
-                const root = document.getElementById('page-content');
-                bindSettingControls(root, signal);
-                await init?.({root, signal});
-            },
-            async destroy() {
-                activation?.abort();
-                activation = null;
-                await destroy?.();
-            },
-        });
-    }
-    window.onGlobalsReady(() => reinitCurrentPage());
+    let activation = null;
+    window.onGlobalsReady(() => registerPage(name, {
+        async init() {
+            activation?.abort();
+            activation = new AbortController();
+            const {signal} = activation;
+            const root = document.getElementById('page-content');
+            bindSettingControls(root, signal);
+            await init?.({root, signal});
+        },
+        async destroy() {
+            activation?.abort();
+            activation = null;
+            await destroy?.();
+        },
+    }));
 }
 
 function exportableEntries() {

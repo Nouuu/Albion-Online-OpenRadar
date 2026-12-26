@@ -20,7 +20,7 @@ import {loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
-vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
+vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
 vi.mock('../core/DatabaseLoader.js', () => ({load: vi.fn()}));
 vi.mock('../core/WebSocketManager.js', () => ({
     connect: vi.fn(), disconnect: vi.fn(), setMessageCallback: vi.fn(),
@@ -77,7 +77,7 @@ function playersHidden() {
 }
 
 beforeAll(() => {
-    window.onGlobalsReady = () => {};
+    window.onGlobalsReady = callback => callback();
     registerBoundPage('radar', {init: initRadarPage, destroy: destroyRadarPage});
     page = registerPage.mock.calls.find(([name]) => name === 'radar')[1];
 });

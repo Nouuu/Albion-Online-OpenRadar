@@ -208,7 +208,7 @@ The game sends the zone treasure list (event 284) on zone entry and on change on
 
 ### SPA navigation
 
-HTMX swaps page partials without full reloads. Pages call `registerBoundPage(name, {init, destroy})` from `SettingControls.js`, which registers the page with `PageController` once and binds its `data-setting` controls on each activation. `registerBoundPage` hands `init` an AbortController `signal`. Page modules attach their listeners with `{signal}`, and leaving the page aborts it, which removes them all.
+HTMX swaps page partials without full reloads. Pages call `registerBoundPage(name, {init, destroy})` from `SettingControls.js`, which starts the page through `PageController` and binds its `data-setting` controls. `registerBoundPage` hands `init` an AbortController `signal`. Page modules attach their listeners with `{signal}`, and leaving the page aborts it, which removes them all.
 
 ### WebSocket client
 
@@ -247,7 +247,7 @@ class XHandler {
 
 Drawing skeleton: extends `DrawingUtils`. `interpolate(entities, lpX, lpY, t)` calls `interpolateEntity` per entry. `invalidate(ctx, entities)` reads settings via `settingsSync.getBool(...)` and draws via inherited `DrawCustomImage`, `drawFilledCircle`, `transformPoint`.
 
-Page registration: in the page gohtml `<script>`, dynamic-import `registerBoundPage` from `SettingControls.js` and call `registerBoundPage('<name>', {init, destroy})`. It registers once per page name, so SPA navigation does not double-register. The page script may add classes and styles to any element: `base.gohtml` tells htmx not to put back the ones of the template.
+Page registration: in the page gohtml `<script>`, dynamic-import `registerBoundPage` from `SettingControls.js` and call `registerBoundPage('<name>', {init, destroy})`. The script runs on a full load and after every swap, and that call is the only thing that starts a page. `PageController` ends the page before the next swap. The page script may add classes and styles to any element: `base.gohtml` tells htmx not to put back the ones of the template.
 
 Adding a setting:
 

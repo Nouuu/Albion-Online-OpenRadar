@@ -10,7 +10,7 @@ import {registerPage} from '../core/PageController.js';
 import {NetworkSettingsHandler} from '../handlers/NetworkSettingsHandler.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 
-vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
+vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
 
 const SETTINGS_PATH = join(dirname(fileURLToPath(import.meta.url)), '../../../internal/templates/pages/settings.gohtml');
 const LOGGING = '/api/settings/logging';
@@ -44,7 +44,7 @@ function click(id) {
 }
 
 beforeAll(() => {
-    window.onGlobalsReady = () => {};
+    window.onGlobalsReady = callback => callback();
     registerBoundPage('settings', {init: initSettingsPage});
     page = registerPage.mock.calls.find(([name]) => name === 'settings')[1];
 });

@@ -117,25 +117,11 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   The settings page shows the state, the terminal dashboard does not.
 - **Players page init is inline**. `players.gohtml` passes an inline `init` to `registerBoundPage` that fills the alert
   sound field and binds its preview button. Page logic should live in a module, like `initSettingsPage`.
-- **Two owners for page arrival init**. `registerBoundPage` calls `reinitCurrentPage()` while `PageController` also
-  inits on `DOMContentLoaded` and `htmx:afterSettle`. Every page now goes through `registerBoundPage`, which aborts the
-  previous activation before it binds again, so listeners no longer double: the players preview button fires once per
-  click after three SPA round trips. The init callback can still run twice on a full load, which only matters for init
-  code with effects outside the abort signal. Radar `initRadar` is guarded by `isInitialized`. The reported "first click
-  on the radar settings collapse does not stick" did not reproduce: it came from writing `localStorage` directly past
-  the `settingsSync` cache, or from clicking during the HTMX swap before the binder ran. Fix is still one owner for
-  the arrival init.
 - **`/api/settings/server-logs`**. Replaced by `/api/settings/logging` in 2.2. The old path returns 404 with no
   compatibility shim. Noted in case an old bug report mentions it.
-- **An event that makes a handler throw is replayed on every frame**. `WebSocketEventQueue.flush()` empties the queue only
-  after its loop, so a throw leaves every event of the frame in place and the next flush delivers them again. Read in the
-  code, no such event seen in the captures.
 - **`NetworkSettingsHandler.load()` has no try/catch**. Its two fetches are not guarded, so an unreachable backend
   throws an unhandled `TypeError` on every 5 s poll tick. `apply()` and `refresh()` already wrap their fetch in
   try/catch, `load()` does not.
-- **`initRadar` concurrent re-entry**. `isInitialized` (`Utils.js`) is set true only after the `DatabaseLoader.load()`
-  await resolves. Two overlapping calls to `initRadar` both pass the guard and run the setup twice, leaking the first
-  call's intervals.
 - **Player card health label and colour go stale**. When the card key is unchanged, `updateSectionPlayers` only
   resizes the health bar, so the `%` text and the bar colour keep their first-render values.
 - **Stale comments in `HarvestablesHandler.js`**. Several still talk about size changes and about event 38 on the event
