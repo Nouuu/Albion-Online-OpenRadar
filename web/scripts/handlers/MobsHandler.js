@@ -1,28 +1,8 @@
 import {CATEGORIES} from '../constants/LoggerConstants.js';
+import {EnemyType, MIST_BOSSES} from '../constants/RadarPictures.js';
 import {getLivingHarvestTier} from '../utils/LivingResourceTier.js';
 
-export const EnemyType =
-    {
-        LivingHarvestable: 0,
-        LivingSkinnable: 1,
-        Enemy: 2,
-        EnchantedEnemy: 4,
-        MiniBoss: 5,
-        Boss: 6,
-        Drone: 7,
-        MistBoss: 8,
-        Events: 9,
-        WorldBoss: 10,
-        Treasure: 11,
-    };
-
 const MIST_PORTAL_NAME_PREFIX = 'MISTS_';
-
-const MIST_BOSSES = [
-    {match: '_MOB_MISTS_FAIRYDRAGON', icon: 'FAIRYDRAGON', setting: 'settingEnemiesMistsFairyDragon'},
-    {match: '_MOB_MISTS_GRIFFIN', icon: 'GRIFFIN', setting: 'settingEnemiesMistsGriffin'},
-    {match: '_MOB_MISTS_SPIDER', icon: 'VEILWEAVER', setting: 'settingEnemiesMistsVeilWeaver'},
-];
 
 export function findMistBoss(uniqueName) {
     return MIST_BOSSES.find(b => typeof uniqueName === 'string' && uniqueName.includes(b.match)) ?? null;
@@ -49,16 +29,6 @@ function findTreasure({category, uniqueName, avatar}) {
 
 export function isMistPortalName(name) {
     return typeof name === 'string' && name.toUpperCase().startsWith(MIST_PORTAL_NAME_PREFIX);
-}
-
-export function getSettingNameForEnemyType(type) {
-    switch (type) {
-        case EnemyType.Enemy: return 'settingEnemiesNormal';
-        case EnemyType.EnchantedEnemy: return 'settingEnemiesChampion';
-        case EnemyType.MiniBoss: return 'settingEnemiesMiniBoss';
-        case EnemyType.Boss: return 'settingEnemiesBoss';
-        default: return null;
-    }
 }
 
 class Mob {
@@ -602,16 +572,6 @@ export class MobsHandler {
     }
 
     /**
-     * Get setting name for enemy type
-     * @param {number} type - EnemyType enum value
-     * @returns {string|null} Setting name or null if no setting exists
-     * @private
-     */
-    _getSettingNameForEnemyType(type) {
-        return getSettingNameForEnemyType(type);
-    }
-
-    /**
      * Get human-readable name for enemy type (for debugging)
      * @param {number} type - EnemyType enum value
      * @returns {string} Type name
@@ -626,7 +586,6 @@ export class MobsHandler {
             6: "Boss",
             7: "Drone",
             8: "MistBoss",
-            9: "Events",
             10: "WorldBoss",
             11: "Treasure"
         };

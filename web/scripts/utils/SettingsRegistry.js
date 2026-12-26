@@ -1,13 +1,17 @@
 import {ALERT_SOUNDS, DEFAULT_SOUND} from './AlertSoundCatalog.js';
 
+export const FAMILIES = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'];
+
 const ENCHANTS = ['e0', 'e1', 'e2', 'e3', 'e4'];
 
 const DEFAULT_MATRIX = Object.fromEntries(ENCHANTS.map(e => [e, [false, false, false, true, true, true, true, true]]));
 
 export const ALL_FALSE_MATRIX_STRING = JSON.stringify(Object.fromEntries(ENCHANTS.map(e => [e, Array(8).fill(false)])));
 
-const MATRIX_ROWS = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].flatMap(resource => ['Static', 'Living'].map(kind =>
+const MATRIX_ROWS = FAMILIES.flatMap(resource => ['Static', 'Living'].map(kind =>
     [`settingResources${kind}${resource}`, 'json', DEFAULT_MATRIX, `setting${kind}${resource}Enchants`, 'product', {shape: 'matrix'}]));
+
+const choices = options => ({options, values: options.map(([value]) => value)});
 
 const ROWS = [
     ['settingRadarZoom', 'float', 1, 'settingRadarZoom', 'keep', {min: 0.1, max: 3, step: 0.1, unit: '%'}],
@@ -22,9 +26,6 @@ const ROWS = [
     ['settingRadarResourceCount', 'bool', false, 'settingResourceCount', 'rename'],
     ['settingRadarResourceDistance', 'bool', false, 'settingResourceDistance', 'rename'],
     ['settingRadarResourceTierBadges', 'bool', false, 'settingResourceColorBadges', 'rename'],
-    ['settingRadarResourceClusters', 'bool', false, 'settingResourceClusters', 'rename'],
-    ['settingRadarClusterRadius', 'int', 30, 'settingClusterRadius', 'fix', {min: 10, max: 100, step: 5}],
-    ['settingRadarClusterMinSize', 'int', 2, 'settingClusterMinSize', 'fix', {min: 2, max: 10, step: 1}],
     ['settingPlayersDetect', 'bool', true, 'settingShowPlayers', 'product'],
     ['settingPlayersShowEquipment', 'bool', true, 'settingItems', 'product'],
     ['settingPlayersShowSpells', 'bool', false, 'settingShowSpells', 'rename'],
@@ -40,18 +41,17 @@ const ROWS = [
     ['settingAlertBorder', 'bool', false, 'settingFlashDangerousPlayer', 'rename'],
     ['settingAlertSound', 'bool', false, 'settingSound', 'rename'],
     ['settingAlertSoundFile', 'enum', DEFAULT_SOUND, 'settingSoundFile', 'rename',
-        {values: ALERT_SOUNDS.map(sound => sound.file), options: ALERT_SOUNDS}],
+        choices(ALERT_SOUNDS.map(({file, label}) => [file, label]))],
     ['settingAlertSoundVolume', 'float', 1, 'settingSoundVolume', 'rename', {min: 0, max: 1, step: 0.05, unit: '%'}],
     ['settingAlertSoundCooldown', 'int', 500, 'settingSoundCooldown', 'rename', {min: 0, max: 3000, step: 100, unit: ' ms'}],
     ['settingDebugPlayersIds', 'bool', false, null, 'new'],
     ['settingIgnoreList', 'json', [], 'ignoreList', 'rename', {shape: 'stringList'}],
-    ['settingAllEnemies', 'bool', false, 'settingAllEnemies', 'remove'],
     ['settingEnemiesNormal', 'bool', false, 'settingNormalEnemy', 'rename'],
     ['settingEnemiesChampion', 'bool', true, 'settingEnchantedEnemy', 'product'],
     ['settingEnemiesMiniBoss', 'bool', true, 'settingMiniBossEnemy', 'product'],
     ['settingEnemiesBoss', 'bool', true, 'settingBossEnemy', 'product'],
     ['settingEnemiesMinHealthFilter', 'bool', false, 'settingShowMinimumHealthEnemies', 'rename'],
-    ['settingEnemiesMinHealth', 'int', 2100, 'settingTextMinimumHealthEnemies', 'rename', {min: 100, max: 1000000, step: 100}],
+    ['settingEnemiesMinHealth', 'int', 2100, 'settingTextMinimumHealthEnemies', 'rename', {min: 100, max: 1000000, step: 100, suffix: 'HP'}],
     ['settingEnemiesMistsFairyDragon', 'bool', true, 'settingBossFairyDragon', 'product'],
     ['settingEnemiesMistsVeilWeaver', 'bool', true, 'settingBossVeilWeaver', 'product'],
     ['settingEnemiesMistsGriffin', 'bool', true, 'settingBossGriffin', 'product'],
@@ -60,7 +60,6 @@ const ROWS = [
     ['settingEnemiesWorldBossMorgana', 'bool', true, null, 'new'],
     ['settingEnemiesWorldBossUndead', 'bool', true, null, 'new'],
     ['settingEnemiesAvalonianDrones', 'bool', false, 'settingAvaloneDrones', 'rename'],
-    ['settingEnemiesEvent', 'bool', false, 'settingShowEventEnemies', 'rename'],
     ['settingEnemiesShowHealthBars', 'bool', false, 'settingEnemiesHealthBar', 'rename'],
     ['settingDebugEnemiesUnidentified', 'bool', false, 'settingShowUnmanagedEnemies', 'rename'],
     ['settingDebugEnemiesTypeId', 'bool', false, 'settingEnemiesID', 'rename'],
@@ -71,7 +70,6 @@ const ROWS = [
     ['settingResourcesFishing', 'bool', true, 'settingFishing', 'product'],
     ['settingResourcesShowHealthBars', 'bool', false, 'settingLivingResourcesHealthBar', 'rename'],
     ['settingDebugResourcesTypeId', 'bool', false, 'settingLivingResourcesID', 'rename'],
-    ['livingResourcesID', 'bool', false, 'livingResourcesID', 'remove'],
     ['settingDebugResourcesDbName', 'bool', false, 'settingLivingResourcesName', 'rename'],
     ['settingChestsGreen', 'bool', true, 'settingChestGreen', 'product'],
     ['settingChestsBlue', 'bool', true, 'settingChestBlue', 'product'],
@@ -103,7 +101,8 @@ const ROWS = [
     ['settingChestsDragons', 'bool', true, null, 'new'],
     ['settingChestsCrates', 'bool', true, null, 'new'],
     ['settingChestsPowerCores', 'bool', true, null, 'new'],
-    ['settingLogLevel', 'enum', 'WARN', 'logLevel', 'rename', {values: ['OFF', 'ERROR', 'WARN', 'INFO', 'DEBUG']}],
+    ['settingLogLevel', 'enum', 'WARN', 'logLevel', 'rename', choices([['OFF', 'OFF - No logs'], ['ERROR', 'ERROR - Errors only'],
+        ['WARN', 'WARN - Warnings & Errors'], ['INFO', 'INFO - Info, Warnings & Errors'], ['DEBUG', 'DEBUG - Everything']])],
     ['settingLogCategorySystem', 'bool', false, 'categorySystem', 'rename'],
     ['settingLogCategoryNetwork', 'bool', false, 'categoryNetwork', 'rename'],
     ['settingLogCategoryMap', 'bool', false, 'categoryMap', 'rename'],
@@ -112,37 +111,24 @@ const ROWS = [
     ['settingLogCategoryResources', 'bool', false, 'categoryHarvestables', 'rename'],
     ['settingLogCategoryDungeons', 'bool', false, 'categoryDungeons', 'rename'],
     ['settingLogCategoryFishing', 'bool', false, 'categoryFishing', 'rename'],
-    ['categoryRendering', 'bool', false, 'categoryRendering', 'remove'],
     ['settingLogToConsole', 'bool', false, 'settingLogToConsole', 'keep'],
     ['settingLogToServer', 'bool', false, 'settingLogToServer', 'keep'],
     ['settingDebugBackendLogs', 'bool', false, 'settingServerLogsEnabled', 'backend'],
     ['settingDebugPcapRecording', 'bool', false, 'settingPcapRecording', 'backend'],
     ['settingDebugWsCoalescing', 'bool', true, 'settingWsCoalescing', 'rename'],
-    ['settingWsThrottling', 'bool', true, 'settingWsThrottling', 'remove'],
     ['settingUiRadarSettingsOpen', 'bool', false, null, 'new'],
     ['settingUiPlayersDisplayOpen', 'bool', true, null, 'new'],
     ['settingUiPlayersAlertsOpen', 'bool', true, null, 'new'],
     ['settingUiPlayersTypesOpen', 'bool', true, null, 'new'],
-    ['settingUiPlayersLimitsOpen', 'bool', true, null, 'new'],
     ['settingUiChestsRaritiesOpen', 'bool', true, null, 'new'],
     ['settingUiChestsTreasuresOpen', 'bool', true, null, 'new'],
     ['settingUiChestsMistsOpen', 'bool', true, null, 'new'],
     ['settingUiChestsDungeonsOpen', 'bool', true, null, 'new'],
-    ['settingUiIgnoreListAddNameOpen', 'bool', true, null, 'new'],
-    ['settingUiIgnoreListIgnoredNamesOpen', 'bool', true, null, 'new'],
     ['settingUiEnemiesClassicOpen', 'bool', true, 'collapse-classic', 'rename'],
-    ['settingUiEnemiesMistsOpen', 'bool', true, 'collapse-mists', 'rename'],
     ['settingUiEnemiesWorldBossesOpen', 'bool', true, null, 'new'],
-    ['settingUiEnemiesOtherOpen', 'bool', false, 'collapse-other', 'rename'],
     ['settingUiEnemiesDisplayOpen', 'bool', true, null, 'new'],
-    ['collapse-debug', 'bool', false, 'collapse-debug', 'remove'],
-    ['settingUiResourcesFiberOpen', 'bool', true, 'collapse-fiber', 'rename'],
-    ['settingUiResourcesHideOpen', 'bool', false, 'collapse-hide', 'rename'],
-    ['settingUiResourcesWoodOpen', 'bool', false, 'collapse-wood', 'rename'],
-    ['settingUiResourcesOreOpen', 'bool', false, 'collapse-ore', 'rename'],
-    ['settingUiResourcesRockOpen', 'bool', false, 'collapse-rock', 'rename'],
+    ['settingUiResourcesTab', 'enum', 'Fiber', null, 'new', {values: FAMILIES}],
     ['settingUiResourcesOtherOpen', 'bool', true, null, 'new'],
-    ['settingUiResourcesDisplayOpen', 'bool', true, null, 'new'],
     ['settingUiSettingsLoggingOpen', 'bool', false, 'collapse-settings-logging', 'rename'],
     ['settingUiSettingsDebugOpen', 'bool', false, 'collapse-settings-debug', 'rename'],
     ['settingUiSettingsNetworkOpen', 'bool', false, 'collapse-settings-network', 'rename'],
@@ -150,8 +136,15 @@ const ROWS = [
     ['settingUiSidebarCollapsed', 'bool', false, 'sidebarCollapsed', 'rename'],
 ];
 
-const NOT_DETECTED = 'Not detected yet: no mob is classified as this type today.';
-const CATEGORY_TIP = 'Keep DEBUG and INFO entries of this area. WARN and above ignore this filter.';
+// Former settings, erased from saved profiles
+const REMOVED_KEYS = [
+    'settingResourceClusters', 'settingRadarResourceClusters', 'settingClusterRadius', 'settingRadarClusterRadius', 'settingClusterMinSize',
+    'settingRadarClusterMinSize', 'settingAllEnemies', 'settingShowEventEnemies', 'settingEnemiesEvent', 'livingResourcesID',
+    'categoryRendering', 'settingWsThrottling', 'settingUiPlayersLimitsOpen', 'settingUiIgnoreListAddNameOpen',
+    'settingUiIgnoreListIgnoredNamesOpen', 'collapse-mists', 'settingUiEnemiesMistsOpen', 'collapse-other', 'settingUiEnemiesOtherOpen',
+    'collapse-debug', 'settingUiResourcesDisplayOpen',
+    ...FAMILIES.flatMap(family => [`collapse-${family.toLowerCase()}`, `settingUiResources${family}Open`]),
+];
 
 const TEXTS = {
     settingRadarZoom: ['Zoom'],
@@ -165,45 +158,39 @@ const TEXTS = {
     settingRadarKeepAwake: ['Keep screen awake', 'Stops the screen from sleeping while the radar page is open. Uses more battery on phones.'],
     settingRadarResourceCount: ['Resource count', 'Resources left in the node, from game data, bonuses excluded. Fishing shows spawned/total fish.'],
     settingRadarResourceDistance: ['Resource distance', 'Distance in meters: hidden under 2 m, green under 10 m, yellow 10-19 m, orange 20 m+.'],
-    settingRadarResourceTierBadges: ['Resource tier color badges', 'Colored squares by type instead of icons, with tier. Living creatures get a gold border.'],
-    settingRadarResourceClusters: ['Resource clusters', 'Circles groups of nearby same-type nodes, with count and distance. Only nodes your filters show are grouped.'],
-    settingRadarClusterRadius: ['Cluster radius (m)', 'Groups same-type, same-tier resources within this range. Default 30 m.'],
-    settingRadarClusterMinSize: ['Min nodes per cluster', 'Smallest group drawn as a cluster. Default: 2.'],
+    settingRadarResourceTierBadges: ['Tier color badges', 'Colored squares by type instead of icons, with tier. Living creatures get a gold border.'],
     settingUiRadarSettingsOpen: ['Radar settings'],
-    settingUiPlayersDisplayOpen: ['Display'],
+    settingUiPlayersDisplayOpen: ['Player cards'],
     settingUiPlayersAlertsOpen: ['Alerts'],
-    settingUiPlayersTypesOpen: ['Player Types'],
-    settingUiPlayersLimitsOpen: ['Limits'],
-    settingUiChestsRaritiesOpen: ['Chests'],
+    settingUiPlayersTypesOpen: ['Detection'],
+    settingUiChestsRaritiesOpen: ['Loot chests by rarity'],
     settingUiChestsTreasuresOpen: ['Treasures'],
     settingUiChestsMistsOpen: ['Mists'],
-    settingUiChestsDungeonsOpen: ['Dungeons'],
-    settingUiIgnoreListAddNameOpen: ['Add name'],
-    settingUiIgnoreListIgnoredNamesOpen: ['Ignored names'],
+    settingUiChestsDungeonsOpen: ['Dungeon entrances'],
     settingPlayersDetect: ['Detect players', 'Tracks players in range. Off: no player list, no player counts, no flash, border or sound.'],
-    settingPlayersShowEquipment: ['Show Equipment'],
-    settingPlayersShowSpells: ['Show Spells'],
-    settingPlayersShowGuild: ['Show Guild Name'],
-    settingPlayersShowTotalIp: ['Show Total IP', 'Average item power of the gear the player wears.'],
-    settingPlayersShowMounted: ['Show Mounted Status'],
-    settingPlayersShowHealthBars: ['Show Health Bars', 'Shows health bar on player cards when health data is available.'],
+    settingPlayersShowEquipment: ['Equipment'],
+    settingPlayersShowSpells: ['Spells'],
+    settingPlayersShowGuild: ['Guild name'],
+    settingPlayersShowTotalIp: ['Total IP', 'Average item power of the gear the player wears.'],
+    settingPlayersShowMounted: ['Mounted status'],
+    settingPlayersShowHealthBars: ['Health bars', 'Shows health bar on player cards when health data is available.'],
     settingPlayersPassive: ['Passive', 'Show players who are not flagged for PvP.'],
     settingPlayersFaction: ['Faction', 'Show players flagged for faction warfare.'],
     settingPlayersHostile: ['Hostile', 'Players flagged hostile, meaning everyone in black zones. Does not affect alerts.'],
-    settingPlayersMaxDisplayed: ['Maximum Players Displayed', 'Maximum number of players to display (1-100). Default: 50'],
-    settingAlertFlash: ['Screen Flash', 'Flashes on threats: hostile players in yellow/red, anyone in black. Ignored names excluded.'],
-    settingAlertBorder: ['Pulsating Border While Hostile Nearby', 'Pulses a red border around the radar while a threat is in range. Ignored names do not count.'],
-    settingAlertSound: ['Sound Alert', 'Plays the alert sound on the radar PC, same trigger rule as Screen Flash. Ignored names never trigger it.'],
+    settingPlayersMaxDisplayed: ['Max players listed', 'Maximum number of players to display (1-100). Default: 50'],
+    settingAlertFlash: ['Screen flash', 'Flashes on threats: hostile players in yellow/red, anyone in black. Ignored names excluded.'],
+    settingAlertBorder: ['Red border on threat', 'Pulses a red border around the radar while a threat is in range. Ignored names do not count.'],
+    settingAlertSound: ['Sound alert', 'Plays the alert sound on the radar PC, same trigger rule as Screen Flash. Ignored names never trigger it.'],
     settingAlertSoundFile: ['Sound'],
     settingAlertSoundVolume: ['Volume'],
     settingAlertSoundCooldown: ['Cooldown', 'Minimum delay between two alert sounds. At zero, every alert plays.'],
-    settingDebugPlayersIds: ['Show Player IDs'],
+    settingDebugPlayersIds: ['Player IDs'],
     settingIgnoreList: ['Ignored names'],
     settingEnemiesNormal: ['Normal'],
     settingEnemiesChampion: ['Champion', 'Champion mobs, and solo mobs in random dungeons.'],
-    settingEnemiesMiniBoss: ['Mini-Boss'],
+    settingEnemiesMiniBoss: ['Mini-boss'],
     settingEnemiesBoss: ['Boss'],
-    settingEnemiesMinHealthFilter: ['Show enemies with minimum HP', 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses, events and living resources are exempt.'],
+    settingEnemiesMinHealthFilter: ['Hide mobs below', 'Compares the max HP, unidentified mobs included. Drones, named bosses and living resources always stay.'],
     settingEnemiesMinHealth: ['Minimum HP'],
     settingEnemiesMistsFairyDragon: ['Fairy Dragon'],
     settingEnemiesMistsVeilWeaver: ['Veil Weaver'],
@@ -212,19 +199,18 @@ const TEXTS = {
     settingEnemiesWorldBossKeeper: ['Keeper', 'Earthmother, Seer and the event Keeper bosses.'],
     settingEnemiesWorldBossMorgana: ['Morgana', 'Demon Prince and Knight.'],
     settingEnemiesWorldBossUndead: ['Undead', 'General and Harvester.'],
-    settingEnemiesAvalonianDrones: ['Avalonian Drones'],
-    settingEnemiesEvent: ['Event Enemies', NOT_DETECTED],
-    settingEnemiesShowHealthBars: ['Show Health Bars'],
-    settingDebugEnemiesUnidentified: ['Show unidentified enemies', 'Shows enemies missing from mob data, usually new post-update mobs. Type filters skip them.'],
-    settingDebugEnemiesTypeId: ['Show ID'],
-    settingDebugEnemiesTier: ['Show Tier'],
-    settingDebugEnemiesName: ['Show Name'],
-    settingDebugEnemiesCategoryBadge: ['Show Category Badge'],
-    ...Object.fromEntries(MATRIX_ROWS.map(([key]) => [key, [key.includes('Living') ? 'Living' : 'Static']])),
-    settingResourcesFishing: ['Show Fishing Pools'],
-    settingResourcesShowHealthBars: ['Show Health Bars', 'Display health bar on living resources (mobs).'],
-    settingDebugResourcesTypeId: ['Show ID', 'Draws the internal type ID on resource nodes and living resources (debug).'],
-    settingDebugResourcesDbName: ['Show DB Name', 'Shows the DB name mapped from the wire type ID (debug, for offset verification).'],
+    settingEnemiesAvalonianDrones: ['Avalonian drones', 'Not validated in game yet.'],
+    settingEnemiesShowHealthBars: ['Health bars'],
+    settingDebugEnemiesUnidentified: ['Unidentified enemies', 'Shows enemies missing from mob data, usually new post-update mobs. Type filters skip them.'],
+    settingDebugEnemiesTypeId: ['ID'],
+    settingDebugEnemiesTier: ['Tier'],
+    settingDebugEnemiesName: ['Name'],
+    settingDebugEnemiesCategoryBadge: ['Category badge'],
+    ...Object.fromEntries(MATRIX_ROWS.map(([key]) => [key, key.includes('Living') ? ['Living', 'Creatures to kill and harvest.'] : ['Static', 'Nodes that do not move.']])),
+    settingResourcesFishing: ['Fishing pools'],
+    settingResourcesShowHealthBars: ['Health bars', 'Display health bar on living resources (mobs).'],
+    settingDebugResourcesTypeId: ['ID', 'Draws the internal type ID on resource nodes and living resources (debug).'],
+    settingDebugResourcesDbName: ['DB name', 'Shows the DB name mapped from the wire type ID (debug, for offset verification).'],
     settingChestsGreen: ['Green'],
     settingChestsBlue: ['Blue'],
     settingChestsPurple: ['Purple'],
@@ -232,10 +218,10 @@ const TEXTS = {
     settingMistsSolo: ['Solo'],
     settingMistsDuo: ['Duo'],
     ...Object.fromEntries([0, 1, 2, 3, 4].flatMap(e => [[`settingMistsEnchant${e}`, [`E${e}`]], [`settingDungeonsEnchant${e}`, [`E${e}`]]])),
-    settingMistsWispCages: ['Show Wisp Cages'],
-    settingMistsWisps: ['Wisp signs (pre-portal)'],
-    settingMistsKnightfallAbbey: ['Show Knightfall Abbey'],
-    settingDebugMistsWispIds: ['Show wisp ID (debug)'],
+    settingMistsWispCages: ['Wisp cages', 'One image per cage type: Morgana, Undead, Heretic.'],
+    settingMistsWisps: ['Wisps', 'The wisp to chase. Once caught, it opens the Mists entrance.'],
+    settingMistsKnightfallAbbey: ['Knightfall Abbey'],
+    settingDebugMistsWispIds: ['Wisp ID'],
     settingDungeonsSolo: ['Solo'],
     settingDungeonsGroup: ['Group'],
     settingDungeonsCorrupted: ['Corrupted', 'Corrupted dungeon entrances (PvP)'],
@@ -246,99 +232,27 @@ const TEXTS = {
     settingChestsDragons: ['Dragons', 'Dragon portals and the open world Fire Dragon.'],
     settingChestsCrates: ['Smuggler crates', 'Piles of smuggler crates announced in the zone.'],
     settingChestsPowerCores: ['Power cores', 'Hideout and wisp power cores.'],
-    settingLogLevel: ['Log Level', 'The lowest level shown, though DEBUG and INFO also need their category on. OFF disables all logging.'],
-    ...Object.fromEntries([['System', 'System'], ['Network', 'Network'], ['Map', 'Map'], ['Players', 'Players'], ['Mobs', 'Mobs'],
-        ['Resources', 'Harvestables'], ['Dungeons', 'Dungeons'], ['Fishing', 'Fishing']].map(([area, label]) =>
-        [`settingLogCategory${area}`, [label, CATEGORY_TIP]])),
-    settingLogToConsole: ['Browser Console (F12)'],
+    settingLogLevel: ['Log level', 'The lowest level shown, though DEBUG and INFO also need their category on. OFF disables all logging.'],
+    ...Object.fromEntries(['System', 'Network', 'Map', 'Players', 'Mobs', 'Resources', 'Dungeons', 'Fishing'].map(area => [`settingLogCategory${area}`, [area]])),
+    settingLogToConsole: ['Browser console (F12)'],
     settingLogToServer: ['Save browser logs', 'Saves filtered entries on the radar PC in logs/debug/. Errors are also copied to logs/errors/.'],
     settingDebugBackendLogs: ['Save backend logs', 'Logs one line per game event to logs/sessions/. Only changeable on the radar PC.'],
-    settingDebugPcapRecording: ['Record Network Capture (pcap)', 'Records UDP 5056 traffic to logs/captures/, one file per interface. PC-only setting.'],
-    settingDebugWsCoalescing: ['Merge entity updates per frame', 'Keeps only the latest move, health and regen update per entity each frame.'],
-    settingUiEnemiesClassicOpen: ['Classic Enemies'],
-    settingUiEnemiesMistsOpen: ['Mists Bosses'],
-    settingUiEnemiesWorldBossesOpen: ['World Bosses'],
-    settingUiEnemiesOtherOpen: ['Other Enemies'],
-    settingUiEnemiesDisplayOpen: ['Display'],
-    ...Object.fromEntries(['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(resource => [`settingUiResources${resource}Open`, [resource]])),
-    settingUiResourcesOtherOpen: ['Other'],
-    settingUiResourcesDisplayOpen: ['Display'],
-    settingUiSettingsLoggingOpen: ['Logging'],
+    settingDebugPcapRecording: ['Record capture (pcap)', 'Records UDP 5056 traffic to logs/captures/, one file per interface. PC-only setting.'],
+    settingDebugWsCoalescing: ['Merge updates per frame', 'Keeps only the latest move, health and regen update per entity each frame.'],
+    settingUiEnemiesClassicOpen: ['Mobs'],
+    settingUiEnemiesWorldBossesOpen: ['Named bosses'],
+    settingUiEnemiesDisplayOpen: ['Health'],
+    settingUiResourcesTab: ['Resource family'],
+    settingUiResourcesOtherOpen: ['Fishing and health bars'],
+    settingUiSettingsLoggingOpen: ['Logs'],
     settingUiSettingsDebugOpen: ['Debug'],
     settingUiSettingsNetworkOpen: ['Network'],
-    settingUiSettingsDangerZoneOpen: ['Danger Zone'],
+    settingUiSettingsDangerZoneOpen: ['Danger zone'],
 };
 
-const LOCATIONS = {
-    'Radar > Radar settings > View': ['settingRadarZoom', 'settingRadarSize', 'settingRadarFitToScreen', 'settingRadarIconSize'],
-    'Radar > Radar settings > Display': ['settingRadarMapBackground', 'settingRadarHudZoneInfo', 'settingRadarHudStats',
-        'settingRadarPlayersBeside', 'settingRadarKeepAwake'],
-    'Radar > Radar settings > Resources': ['settingRadarResourceCount', 'settingRadarResourceDistance',
-        'settingRadarResourceTierBadges', 'settingRadarResourceClusters', 'settingRadarClusterRadius',
-        'settingRadarClusterMinSize'],
-    'Radar > Radar settings': ['settingUiRadarSettingsOpen'],
-    'Players > Display': ['settingPlayersDetect', 'settingPlayersShowEquipment', 'settingPlayersShowSpells',
-        'settingPlayersShowGuild', 'settingPlayersShowTotalIp', 'settingPlayersShowMounted', 'settingPlayersShowHealthBars',
-        'settingUiPlayersDisplayOpen'],
-    'Players > Player types': ['settingPlayersPassive', 'settingPlayersFaction', 'settingPlayersHostile',
-        'settingUiPlayersTypesOpen'],
-    'Players > Limits': ['settingPlayersMaxDisplayed', 'settingUiPlayersLimitsOpen'],
-    'Players > Alerts': ['settingAlertFlash', 'settingAlertBorder', 'settingAlertSound', 'settingAlertSoundFile',
-        'settingAlertSoundVolume', 'settingAlertSoundCooldown', 'settingUiPlayersAlertsOpen'],
-    'Settings > Debug > Players': ['settingDebugPlayersIds'],
-    'Ignore List': ['settingIgnoreList'],
-    'Ignore List > Add name': ['settingUiIgnoreListAddNameOpen'],
-    'Ignore List > Ignored names': ['settingUiIgnoreListIgnoredNamesOpen'],
-    'Enemies > Classic': ['settingEnemiesNormal', 'settingEnemiesChampion', 'settingEnemiesMiniBoss', 'settingEnemiesBoss',
-        'settingEnemiesMinHealthFilter', 'settingEnemiesMinHealth', 'settingUiEnemiesClassicOpen'],
-    'Enemies > Mists bosses': ['settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver', 'settingEnemiesMistsGriffin',
-        'settingUiEnemiesMistsOpen'],
-    'Enemies > World bosses': ['settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper',
-        'settingEnemiesWorldBossMorgana', 'settingEnemiesWorldBossUndead', 'settingUiEnemiesWorldBossesOpen'],
-    'Enemies > Other': ['settingEnemiesAvalonianDrones', 'settingEnemiesEvent', 'settingUiEnemiesOtherOpen'],
-    'Enemies > Display': ['settingEnemiesShowHealthBars', 'settingUiEnemiesDisplayOpen'],
-    'Settings > Debug > Enemies': ['settingDebugEnemiesUnidentified', 'settingDebugEnemiesTypeId', 'settingDebugEnemiesTier',
-        'settingDebugEnemiesName', 'settingDebugEnemiesCategoryBadge'],
-    ...Object.fromEntries(['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].flatMap(resource => ['Static', 'Living'].map(kind =>
-        [`Resources > ${resource} > ${kind}`, [`settingResources${kind}${resource}`]]))),
-    ...Object.fromEntries(['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(resource =>
-        [`Resources > ${resource}`, [`settingUiResources${resource}Open`]])),
-    'Resources > Other': ['settingResourcesFishing', 'settingUiResourcesOtherOpen'],
-    'Resources > Display': ['settingResourcesShowHealthBars', 'settingUiResourcesDisplayOpen'],
-    'Settings > Debug > Resources': ['settingDebugResourcesTypeId', 'settingDebugResourcesDbName'],
-    'Chests > Chests': ['settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple', 'settingChestsYellow',
-        'settingUiChestsRaritiesOpen'],
-    'Chests > Treasures': ['settingChestsHiddenTreasures', 'settingChestsDragons', 'settingChestsCrates', 'settingChestsPowerCores',
-        'settingUiChestsTreasuresOpen'],
-    'Chests > Mists': ['settingMistsSolo', 'settingMistsDuo', 'settingMistsEnchant0', 'settingMistsEnchant1',
-        'settingMistsEnchant2', 'settingMistsEnchant3', 'settingMistsEnchant4', 'settingMistsWispCages', 'settingMistsWisps',
-        'settingMistsKnightfallAbbey', 'settingUiChestsMistsOpen'],
-    'Settings > Debug > Mists': ['settingDebugMistsWispIds'],
-    'Chests > Dungeons': ['settingDungeonsSolo', 'settingDungeonsGroup', 'settingDungeonsEnchant0', 'settingDungeonsEnchant1',
-        'settingDungeonsEnchant2', 'settingDungeonsEnchant3', 'settingDungeonsEnchant4', 'settingDungeonsCorrupted',
-        'settingDungeonsHellgate', 'settingDungeonsLairSolo', 'settingDungeonsLairGroup', 'settingUiChestsDungeonsOpen'],
-    'Settings > Logging': ['settingLogLevel', 'settingLogCategorySystem', 'settingLogCategoryNetwork', 'settingLogCategoryMap',
-        'settingLogCategoryPlayers', 'settingLogCategoryMobs', 'settingLogCategoryResources', 'settingLogCategoryDungeons',
-        'settingLogCategoryFishing', 'settingLogToConsole', 'settingLogToServer', 'settingUiSettingsLoggingOpen'],
-    'Settings > Debug > Backend logs': ['settingDebugBackendLogs'],
-    'Settings > Debug > Network traffic': ['settingDebugPcapRecording', 'settingDebugWsCoalescing'],
-    'Settings > Debug': ['settingUiSettingsDebugOpen'],
-    'Settings > Network': ['settingUiSettingsNetworkOpen'],
-    'Settings > Danger Zone': ['settingUiSettingsDangerZoneOpen'],
-    'Layout > Sidebar': ['settingUiSidebarCollapsed'],
-};
-
-const LOCATION_OF = new Map(Object.entries(LOCATIONS).flatMap(([location, keys]) => keys.map(key => [key, location])));
-
-function placeOf(key) {
-    const [page, ...section] = LOCATION_OF.get(key)?.split(' > ') ?? [''];
-    return {page, section: section.join(' > ')};
-}
-
-function scopeOf(key, legacyKey, migration) {
+function scopeOf(key, migration) {
     if (migration === 'backend') return 'backend';
-    if (key.startsWith('settingUi') || legacyKey?.startsWith('collapse-')) return 'ui';
-    return 'setting';
+    return key.startsWith('settingUi') ? 'ui' : 'setting';
 }
 
 export function deepFreeze(value) {
@@ -349,19 +263,17 @@ export function deepFreeze(value) {
     return value;
 }
 
-const REMOVED = new Set(['remove', 'backend']);
+const FILTER = /^setting(Chests|Dungeons|Mists|LogCategory|Players(Hostile|Faction|Passive)$|Enemies(?!MinHealth|ShowHealthBars))/;
 
-export const SETTINGS = deepFreeze(ROWS.filter(row => row[4] !== 'remove').map(([key, type, def, legacyKey, migration, extra = {}]) => ({
+export const SETTINGS = deepFreeze(ROWS.map(([key, type, def, , migration, extra = {}]) => ({
     key,
     type,
     default: structuredClone(def),
     label: TEXTS[key]?.[0] ?? '',
     tooltip: TEXTS[key]?.[1] ?? '',
-    ...placeOf(key),
     ...structuredClone(extra),
-    scope: scopeOf(key, legacyKey, migration),
-    migration,
-    legacyKey,
+    scope: scopeOf(key, migration),
+    filter: FILTER.test(key),
 })));
 
 const BY_KEY = new Map(SETTINGS.map(entry => [entry.key, entry]));
@@ -376,5 +288,7 @@ export function registryDefault(key) {
     return entry.default;
 }
 
-export const MIGRATION_ROWS = deepFreeze(ROWS.map(([key, , , legacyKey, migration]) =>
-    ({legacyKey, key: REMOVED.has(migration) ? null : key, migration})));
+export const MIGRATION_ROWS = deepFreeze([
+    ...ROWS.map(([key, , , legacyKey, migration]) => ({legacyKey, key: migration === 'backend' ? null : key, migration})),
+    ...REMOVED_KEYS.map(legacyKey => ({legacyKey, key: null, migration: 'remove'})),
+]);

@@ -1,206 +1,44 @@
 {{define "pages/enemies"}}
-<div class="space-y-6 stagger">
-    <div class="card bg-base-200">
-        <div class="card-body">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                    <h1 class="text-3xl font-bold text-base-content">Enemies</h1>
-                    <p class="text-base-content/60 mt-2">Configure enemy and mob detection settings.</p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" data-enemy-preset="all" class="btn btn-primary btn-xs">All</button>
-                    <button type="button" data-enemy-preset="clear" class="btn btn-error btn-xs">Clear</button>
-                </div>
-            </div>
+<div class="setting-page stagger">
+    <header class="page-head">
+        <div>
+            <h1>Enemies</h1>
+            <p>Mobs and bosses drawn on the radar.</p>
         </div>
-    </div>
+        <div data-presets></div>
+    </header>
 
-    <div class="collapse collapse-arrow bg-base-200 rounded-xl">
-        <input type="checkbox" data-setting="settingUiEnemiesClassicOpen" aria-labelledby="label-settingUiEnemiesClassicOpen"/>
-        <div class="collapse-title text-xl font-semibold flex items-center gap-2">
-            <i data-lucide="swords" class="w-5 h-5"></i>
-            <span id="label-settingUiEnemiesClassicOpen" data-setting-label="settingUiEnemiesClassicOpen">Classic Enemies</span>
+    <section data-section="settingUiEnemiesClassicOpen" data-icon="swords">
+        <div class="setting-grid">
+            <div data-row="settingEnemiesNormal"></div>
+            <div data-row="settingEnemiesChampion"></div>
+            <div data-row="settingEnemiesMiniBoss"></div>
+            <div data-row="settingEnemiesBoss"></div>
+            <div data-row="settingEnemiesAvalonianDrones"></div>
         </div>
-        <div class="collapse-content">
-            <div class="pt-2">
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                        <input type="checkbox" data-setting="settingEnemiesNormal" aria-labelledby="label-settingEnemiesNormal" class="checkbox checkbox-info checkbox-xs">
-                        <span class="w-3 h-3 rounded-full bg-tier-3"></span>
-                        <span id="label-settingEnemiesNormal" data-setting-label="settingEnemiesNormal" class="text-base-content/80 text-xs group-hover:text-base-content">Normal</span>
-                    </label>
+    </section>
 
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                        <input type="checkbox" data-setting="settingEnemiesChampion" aria-labelledby="label-settingEnemiesChampion" class="checkbox checkbox-secondary checkbox-xs">
-                        <span class="w-3 h-3 rounded-full bg-tier-4"></span>
-                        <span id="label-settingEnemiesChampion" data-setting-label="settingEnemiesChampion" class="text-base-content/80 text-xs group-hover:text-base-content">Champion</span>
-                        <div class="tooltip" data-setting-tip="settingEnemiesChampion" data-tip="Champion mobs, and solo mobs in random dungeons.">
-                            <span tabindex="0" role="img" aria-label="Champion mobs, and solo mobs in random dungeons." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                        </div>
-                    </label>
-
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                        <input type="checkbox" data-setting="settingEnemiesMiniBoss" aria-labelledby="label-settingEnemiesMiniBoss" class="checkbox checkbox-warning checkbox-xs">
-                        <span class="w-3 h-3 rounded-full bg-tier-5"></span>
-                        <span id="label-settingEnemiesMiniBoss" data-setting-label="settingEnemiesMiniBoss" class="text-base-content/80 text-xs group-hover:text-base-content">Mini-Boss</span>
-                    </label>
-
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                        <input type="checkbox" data-setting="settingEnemiesBoss" aria-labelledby="label-settingEnemiesBoss" class="checkbox checkbox-error checkbox-xs">
-                        <span class="w-3 h-3 rounded-full bg-tier-7"></span>
-                        <span id="label-settingEnemiesBoss" data-setting-label="settingEnemiesBoss" class="text-base-content/80 text-xs group-hover:text-base-content">Boss</span>
-                    </label>
-                </div>
-
-                <div class="border-t border-base-content/10 mt-4 pt-4">
-                    <div class="grid grid-cols-1 gap-2 max-w-xl">
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingEnemiesMinHealthFilter" aria-labelledby="label-settingEnemiesMinHealthFilter" class="toggle toggle-primary toggle-sm">
-                            <span id="label-settingEnemiesMinHealthFilter" data-setting-label="settingEnemiesMinHealthFilter" class="text-base-content/80 text-xs group-hover:text-base-content">Show enemies with minimum HP</span>
-                            <div class="tooltip" data-setting-tip="settingEnemiesMinHealthFilter" data-tip="Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses, events and living resources are exempt.">
-                                <span tabindex="0" role="img" aria-label="Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses, events and living resources are exempt." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                            </div>
-                        </label>
-
-                        <div class="ml-8">
-                            <label class="flex flex-wrap items-center gap-3">
-                                <input type="number" data-setting="settingEnemiesMinHealth" data-enabled-by="settingEnemiesMinHealthFilter"
-                                       min="100" max="1000000" step="100"
-                                       class="input input-bordered input-sm w-32 disabled:opacity-50">
-                                <span id="label-settingEnemiesMinHealth" data-setting-label="settingEnemiesMinHealth" class="text-base-content/60 text-xs">Minimum HP</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <section data-section="settingUiEnemiesWorldBossesOpen" data-icon="crown">
+        <h3>Open world</h3>
+        <div class="setting-grid-long setting-gallery">
+            <div data-row="settingEnemiesWorldBossCrystal"></div>
+            <div data-row="settingEnemiesWorldBossKeeper"></div>
+            <div data-row="settingEnemiesWorldBossMorgana"></div>
+            <div data-row="settingEnemiesWorldBossUndead"></div>
         </div>
-    </div>
-
-    <div class="collapse collapse-arrow bg-base-200 rounded-xl">
-        <input type="checkbox" data-setting="settingUiEnemiesMistsOpen" aria-labelledby="label-settingUiEnemiesMistsOpen"/>
-        <div class="collapse-title text-xl font-semibold flex flex-wrap items-center gap-2">
-            <i data-lucide="cloud-fog" class="w-5 h-5"></i>
-            <span id="label-settingUiEnemiesMistsOpen" data-setting-label="settingUiEnemiesMistsOpen">Mists Bosses</span>
-            <span class="badge bg-warning/20 border-warning/40 text-warning gap-1"><i data-lucide="flask-conical" class="w-3 h-3"></i>Experimental</span>
+        <h3>Mists</h3>
+        <div class="setting-grid">
+            <div data-row="settingEnemiesMistsFairyDragon"></div>
+            <div data-row="settingEnemiesMistsVeilWeaver"></div>
+            <div data-row="settingEnemiesMistsGriffin"></div>
         </div>
-        <div class="collapse-content">
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 pt-2">
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesMistsFairyDragon" aria-labelledby="label-settingEnemiesMistsFairyDragon" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
-                    <span id="label-settingEnemiesMistsFairyDragon" data-setting-label="settingEnemiesMistsFairyDragon" class="text-base-content/80 text-xs group-hover:text-base-content">Fairy Dragon</span>
-                </label>
+    </section>
 
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesMistsVeilWeaver" aria-labelledby="label-settingEnemiesMistsVeilWeaver" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
-                    <span id="label-settingEnemiesMistsVeilWeaver" data-setting-label="settingEnemiesMistsVeilWeaver" class="text-base-content/80 text-xs group-hover:text-base-content">Veil Weaver</span>
-                </label>
-
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesMistsGriffin" aria-labelledby="label-settingEnemiesMistsGriffin" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
-                    <span id="label-settingEnemiesMistsGriffin" data-setting-label="settingEnemiesMistsGriffin" class="text-base-content/80 text-xs group-hover:text-base-content">Griffin</span>
-                </label>
-            </div>
+    <section data-section="settingUiEnemiesDisplayOpen" data-icon="heart-pulse">
+        <div class="setting-grid-long">
+            <div data-row="settingEnemiesShowHealthBars"></div>
+            <div data-row="settingEnemiesMinHealthFilter" data-with="settingEnemiesMinHealth"></div>
         </div>
-    </div>
-
-    <div class="collapse collapse-arrow bg-base-200 rounded-xl">
-        <input type="checkbox" data-setting="settingUiEnemiesWorldBossesOpen" aria-labelledby="label-settingUiEnemiesWorldBossesOpen"/>
-        <div class="collapse-title text-xl font-semibold flex flex-wrap items-center gap-2">
-            <i data-lucide="crown" class="w-5 h-5"></i>
-            <span id="label-settingUiEnemiesWorldBossesOpen" data-setting-label="settingUiEnemiesWorldBossesOpen">World Bosses</span>
-        </div>
-        <div class="collapse-content">
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 pt-2">
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesWorldBossCrystal" aria-labelledby="label-settingEnemiesWorldBossCrystal" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
-                    <span id="label-settingEnemiesWorldBossCrystal" data-setting-label="settingEnemiesWorldBossCrystal" class="text-base-content/80 text-xs group-hover:text-base-content">Crystal creatures</span>
-                    <div class="tooltip" data-setting-tip="settingEnemiesWorldBossCrystal" data-tip="Crystal Spider, Crystal Cobra and Crystal Beetle.">
-                        <span tabindex="0" role="img" aria-label="Crystal Spider, Crystal Cobra and Crystal Beetle." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                    </div>
-                </label>
-
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesWorldBossKeeper" aria-labelledby="label-settingEnemiesWorldBossKeeper" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
-                    <span id="label-settingEnemiesWorldBossKeeper" data-setting-label="settingEnemiesWorldBossKeeper" class="text-base-content/80 text-xs group-hover:text-base-content">Keeper</span>
-                    <div class="tooltip" data-setting-tip="settingEnemiesWorldBossKeeper" data-tip="Earthmother, Seer and the event Keeper bosses.">
-                        <span tabindex="0" role="img" aria-label="Earthmother, Seer and the event Keeper bosses." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                    </div>
-                </label>
-
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesWorldBossMorgana" aria-labelledby="label-settingEnemiesWorldBossMorgana" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
-                    <span id="label-settingEnemiesWorldBossMorgana" data-setting-label="settingEnemiesWorldBossMorgana" class="text-base-content/80 text-xs group-hover:text-base-content">Morgana</span>
-                    <div class="tooltip" data-setting-tip="settingEnemiesWorldBossMorgana" data-tip="Demon Prince and Knight.">
-                        <span tabindex="0" role="img" aria-label="Demon Prince and Knight." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                    </div>
-                </label>
-
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesWorldBossUndead" aria-labelledby="label-settingEnemiesWorldBossUndead" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
-                    <span id="label-settingEnemiesWorldBossUndead" data-setting-label="settingEnemiesWorldBossUndead" class="text-base-content/80 text-xs group-hover:text-base-content">Undead</span>
-                    <div class="tooltip" data-setting-tip="settingEnemiesWorldBossUndead" data-tip="General and Harvester.">
-                        <span tabindex="0" role="img" aria-label="General and Harvester." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                    </div>
-                </label>
-            </div>
-        </div>
-    </div>
-
-    <div class="collapse collapse-arrow bg-base-200 rounded-xl">
-        <input type="checkbox" data-setting="settingUiEnemiesOtherOpen" aria-labelledby="label-settingUiEnemiesOtherOpen"/>
-        <div class="collapse-title text-xl font-semibold flex flex-wrap items-center gap-2">
-            <i data-lucide="sparkles" class="w-5 h-5"></i>
-            <span id="label-settingUiEnemiesOtherOpen" data-setting-label="settingUiEnemiesOtherOpen">Other Enemies</span>
-            <span class="badge bg-warning/20 border-warning/40 text-warning gap-1"><i data-lucide="flask-conical" class="w-3 h-3"></i>Not validated yet</span>
-        </div>
-        <div class="collapse-content">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesAvalonianDrones" aria-labelledby="label-settingEnemiesAvalonianDrones" class="checkbox checkbox-primary checkbox-xs">
-                    <span id="label-settingEnemiesAvalonianDrones" data-setting-label="settingEnemiesAvalonianDrones" class="text-base-content/80 text-xs group-hover:text-base-content">Avalonian Drones</span>
-                </label>
-
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesEvent" aria-labelledby="label-settingEnemiesEvent" class="checkbox checkbox-primary checkbox-xs">
-                    <span id="label-settingEnemiesEvent" data-setting-label="settingEnemiesEvent" class="text-base-content/80 text-xs group-hover:text-base-content">Event Enemies</span>
-                    <div class="tooltip" data-setting-tip="settingEnemiesEvent" data-tip="Not detected yet: no mob is classified as this type today.">
-                        <span tabindex="0" role="img" aria-label="Not detected yet: no mob is classified as this type today." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                    </div>
-                </label>
-            </div>
-        </div>
-    </div>
-
-    <div class="collapse collapse-arrow bg-base-200 rounded-xl">
-        <input type="checkbox" data-setting="settingUiEnemiesDisplayOpen" aria-labelledby="label-settingUiEnemiesDisplayOpen"/>
-        <div class="collapse-title text-xl font-semibold flex items-center gap-2">
-            <i data-lucide="eye" class="w-5 h-5 text-primary"></i>
-            <span id="label-settingUiEnemiesDisplayOpen" data-setting-label="settingUiEnemiesDisplayOpen">Display</span>
-        </div>
-        <div class="collapse-content">
-            <div class="grid grid-cols-1 gap-2 max-w-xl">
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingEnemiesShowHealthBars" class="toggle toggle-primary toggle-sm">
-                    <span id="label-settingEnemiesShowHealthBars" data-setting-label="settingEnemiesShowHealthBars" class="text-base-content/80 text-xs group-hover:text-base-content">Show Health Bars</span>
-                </label>
-            </div>
-            <p class="text-xs text-base-content/50 pt-4">
-                Logging options in <a href="/settings" class="text-primary hover:underline">Settings &gt; Logging</a>, debug options in <a href="/settings" class="text-primary hover:underline">Settings &gt; Debug</a>
-            </p>
-        </div>
-    </div>
+    </section>
 </div>
-{{end}}
-
-{{define "scripts/enemies"}}
-<script>
-    import('/scripts/utils/SettingControls.js').then(({registerBoundPage}) => registerBoundPage('enemies'));
-</script>
 {{end}}

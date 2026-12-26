@@ -1,0 +1,53 @@
+// What the radar draws for each setting. Read by the handlers, the drawings and the legends of the settings pages.
+
+export const EnemyType =
+    {
+        LivingHarvestable: 0,
+        LivingSkinnable: 1,
+        Enemy: 2,
+        EnchantedEnemy: 4,
+        MiniBoss: 5,
+        Boss: 6,
+        Drone: 7,
+        MistBoss: 8,
+        WorldBoss: 10,
+        Treasure: 11,
+    };
+
+export const ENEMY_LOOKS = {
+    [EnemyType.Enemy]: {setting: "settingEnemiesNormal", color: "#00FF00"},
+    [EnemyType.EnchantedEnemy]: {setting: "settingEnemiesChampion", image: "rank_champion"},
+    [EnemyType.MiniBoss]: {setting: "settingEnemiesMiniBoss", image: "rank_miniboss"},
+    [EnemyType.Boss]: {setting: "settingEnemiesBoss", image: "rank_boss"},
+    [EnemyType.Drone]: {setting: "settingEnemiesAvalonianDrones", image: "AVALONMINION6"},
+};
+
+export const MIST_BOSSES = [
+    {match: '_MOB_MISTS_FAIRYDRAGON', icon: 'FAIRYDRAGON', setting: 'settingEnemiesMistsFairyDragon'},
+    {match: '_MOB_MISTS_GRIFFIN', icon: 'GRIFFIN', setting: 'settingEnemiesMistsGriffin'},
+    {match: '_MOB_MISTS_SPIDER', icon: 'VEILWEAVER', setting: 'settingEnemiesMistsVeilWeaver'},
+];
+
+export const CHEST_PICTURES = {
+    green: "settingChestsGreen", blue: "settingChestsBlue", rare: "settingChestsPurple", legendary: "settingChestsYellow",
+};
+
+export const CAGE_PICTURES = {MOR: "cage_mor", UNDEAD: "cage_und", HERETICS: "cage_her"};
+
+export const ENTRANCES = {
+    solo: {setting: "settingDungeonsSolo", enchants: "settingDungeonsEnchant", picture: "dungeon_"},
+    group: {setting: "settingDungeonsGroup", enchants: "settingDungeonsEnchant", picture: "group_"},
+    corrupted: {setting: "settingDungeonsCorrupted", picture: "corrupt"},
+    hellgate: {setting: "settingDungeonsHellgate", picture: "hellgate"},
+    lairSolo: {setting: "settingDungeonsLairSolo", picture: "lair_solo"},
+    lairGroup: {setting: "settingDungeonsLairGroup", picture: "lair_group"},
+    mistsSolo: {setting: "settingMistsSolo", enchants: "settingMistsEnchant", picture: "mistportal_solo_"},
+    mistsDuo: {setting: "settingMistsDuo", enchants: "settingMistsEnchant", picture: "mistportal_duo_"},
+};
+
+export const RESOURCE_COLORS = {Fiber: '#4CAF50', Hide: '#A1887F', Wood: '#8D6E63', Ore: '#42A5F5', Rock: '#9C27B0'};
+
+export const COUNT_COLOR = "rgba(0,0,0,0.85)";
+
+// Meters under which each color applies
+export const DISTANCE_COLORS = [[10, "rgba(0,200,0,0.85)"], [20, "rgba(255,200,0,0.85)"], [Infinity, "rgba(255,100,0,0.85)"]];

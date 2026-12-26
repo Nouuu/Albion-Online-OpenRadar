@@ -87,7 +87,7 @@ describe('docs contract', () => {
     test('README Radar Controls table lists every radar panel control by its panel label', () => {
         const section = readme.split('## Radar Controls')[1].split(/\r?\n\r?\n/)[1];
         const rows = section.split(/\r?\n/).slice(2).map(line => line.split('|')[1].trim());
-        const panel = SETTINGS.filter(entry => entry.page === 'Radar' && entry.section.startsWith('Radar settings >'))
+        const panel = SETTINGS.filter(entry => entry.key.startsWith('settingRadar'))
             .map(entry => entry.label);
         expect(rows).toEqual(expect.arrayContaining(panel));
         expect(rows).not.toContain('Size');

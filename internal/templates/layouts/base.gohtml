@@ -11,6 +11,7 @@
 
     <script src="/scripts/vendors/lucide.min.js"></script>
 
+    <link rel="preload" href="/styles/fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/styles/app.css">
     <link rel="stylesheet" href="/styles/components.css">
 
@@ -40,7 +41,6 @@
     <script type="module" src="/scripts/logger.js"></script>
     <script type="module" src="/scripts/core/PageController.js"></script>
     <script type="module" src="/scripts/utils/Toast.js"></script>
-    <script type="module" src="/scripts/utils/Modal.js"></script>
     <script type="module" src="/scripts/utils/TooltipPlacement.js"></script>
     <script src="/scripts/vendors/htmx.min.js"></script>
 
@@ -110,8 +110,8 @@
                 }
             },
 
-            navActive: ['text-primary', 'border-l-2', 'border-primary', '-ml-px', 'pl-2.5'],
-            navInactive: ['text-base-content/60', 'hover:text-base-content/80', 'hover:bg-base-content/[0.02]'],
+            navActive: ['text-primary', 'border-primary'],
+            navInactive: ['border-transparent', 'text-base-content/70', 'hover:text-base-content', 'hover:bg-base-content/5'],
 
             markActive(path) {
                 document.querySelectorAll('#desktop-nav a[href], #mobile-nav a[href]').forEach(link => {
@@ -136,30 +136,12 @@
             {{template "layouts/header.gohtml" .}}
 
             <main id="page-content"
-                  class="flex-1 overflow-y-auto p-2 sm:p-6 phone-landscape:p-2 bg-base-100"
+                  class="flex-1 overflow-y-auto p-s8 sm:p-s21 phone-landscape:p-s8 bg-base-100"
                   data-page="{{.Page}}"
                   data-is-host="{{.IsHost}}"
                   hx-swap="innerHTML transition:true"
                   hx-swap-oob="true">
-                <div class="container mx-auto animate-in has-[#radarLayout[data-players-beside]]:max-w-none">
-                    {{if eq .Page "radar"}}{{template "pages/radar" .}}
-                    {{else if eq .Page "players"}}{{template "pages/players" .}}
-                    {{else if eq .Page "resources"}}{{template "pages/resources" .}}
-                    {{else if eq .Page "enemies"}}{{template "pages/enemies" .}}
-                    {{else if eq .Page "chests"}}{{template "pages/chests" .}}
-                    {{else if eq .Page "ignorelist"}}{{template "pages/ignorelist" .}}
-                    {{else if eq .Page "settings"}}{{template "pages/settings" .}}
-                    {{else}}{{template "pages/radar" .}}{{end}}
-                </div>
-
-                {{if eq .Page "radar"}}{{template "scripts/radar" .}}
-                {{else if eq .Page "players"}}{{template "scripts/players" .}}
-                {{else if eq .Page "resources"}}{{template "scripts/resources" .}}
-                {{else if eq .Page "enemies"}}{{template "scripts/enemies" .}}
-                {{else if eq .Page "chests"}}{{template "scripts/chests" .}}
-                {{else if eq .Page "ignorelist"}}{{template "scripts/ignorelist" .}}
-                {{else if eq .Page "settings"}}{{template "scripts/settings" .}}
-                {{end}}
+                {{template "layouts/page" .}}
             </main>
         </div>
     </div>

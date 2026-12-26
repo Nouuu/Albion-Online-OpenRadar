@@ -60,6 +60,18 @@ describe('NetworkSettingsHandler', () => {
         expect(vpnRow.querySelector('input[type="checkbox"]').checked).toBe(false);
     });
 
+    test('@verified 2026-12-26: a row reads as its kind in plain words, its name, then its address', async () => {
+        const kinds = ['wifi', 'ethernet', 'exitlag', 'vpn', 'virtual', 'other', 'unheard of'];
+        globalThis.fetch
+            .mockResolvedValueOnce({ok: true, json: async () => kinds.map(category => ({name: category, description: 'Card', address: '10.0.0.1', category, isAvailable: true}))})
+            .mockResolvedValueOnce({ok: true, json: async () => ({captureInterfaces: [], lanAddresses: [], status: 'running'})});
+
+        await new NetworkSettingsHandler(container).load();
+
+        const rows = [...container.querySelectorAll('[data-iface]')].map(row => [...row.querySelectorAll('span')].map(el => el.textContent.trim()));
+        expect(rows).toEqual(['WiFi', 'Ethernet', 'ExitLag', 'VPN', 'Virtual', 'Other', 'Other'].map(kind => [kind, 'Card', '10.0.0.1']));
+    });
+
     test('apply submits selected names to backend and refetches state', async () => {
         globalThis.fetch
             .mockResolvedValueOnce({
@@ -142,9 +154,9 @@ describe('NetworkSettingsHandler', () => {
 
         const row = container.querySelector('[data-iface="a"]');
         const [box, , name, address] = row.children;
-        expect([...row.classList]).toEqual(expect.arrayContaining(['flex', 'items-center', 'gap-2', 'p-2', 'rounded-lg', 'bg-base-300', 'cursor-pointer']));
+        expect([row.tagName, row.classList.contains('setting-item')]).toEqual(['LABEL', true]);
         expect([...box.classList].sort()).toEqual(['checkbox', 'checkbox-primary', 'checkbox-xs']);
-        expect(name.classList.contains('min-w-0')).toBe(true);
+        expect(name.classList.contains('flex-1')).toBe(true);
         expect(address.classList.contains('whitespace-nowrap')).toBe(true);
     });
 
@@ -316,6 +328,34 @@ describe('NetworkSettingsHandler', () => {
         expect(container.querySelector('[data-iface="a"] input').checked).toBe(true);
         expect(container.querySelector('[data-iface="b"] input').checked).toBe(true);
         expect(container.querySelector('[data-action="apply"]').disabled).toBe(false);
+    });
+
+    test('@verified 2026-12-26: a poll that brings nothing new leaves the section alone, so the keyboard focus stays', async () => {
+        const answer = (addresses = []) => {
+            globalThis.fetch
+                .mockResolvedValueOnce({ok: true, json: async () => ([{name: 'a', description: 'Wi-Fi', address: '1', category: 'wifi', isPersisted: true, isAvailable: true}])})
+                .mockResolvedValueOnce({ok: true, json: async () => ({captureInterfaces: [{name: 'a'}], lanAddresses: addresses, status: 'running'})});
+        };
+        const h = new NetworkSettingsHandler(container);
+        answer();
+        await h.load();
+        const box = container.querySelector('[data-iface="a"] input');
+        box.focus();
+
+        answer();
+        await h.load(true);
+        expect(document.activeElement).toBe(box);
+
+        answer(['192.168.1.5']);
+        await h.load(true);
+        expect(container.querySelectorAll('[data-lan-url]')).toHaveLength(1);
+
+        globalThis.fetch.mockResolvedValueOnce({ok: false}).mockResolvedValueOnce({ok: false});
+        await h.load(true);
+        expect(container.textContent).toContain('Failed to load network configuration.');
+        answer(['192.168.1.5']);
+        await h.load(true);
+        expect(container.querySelectorAll('[data-iface]')).toHaveLength(1);
     });
 
     test('a plain reload drops an unapplied tick and reflects the server truth', async () => {

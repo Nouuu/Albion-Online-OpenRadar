@@ -14,7 +14,7 @@
 
 .animate-in { animation: fadeIn 0.1s ease-out; }
 
-.stagger > * { animation: fadeIn 0.15s ease-out both; }
+.stagger > :not([role="tabpanel"]) { animation: fadeIn 0.15s ease-out both; }
 .stagger > *:nth-child(1) { animation-delay: 0ms; }
 .stagger > *:nth-child(2) { animation-delay: 15ms; }
 .stagger > *:nth-child(3) { animation-delay: 30ms; }
@@ -32,6 +32,10 @@
 }
 
 input[type="checkbox"]:checked { animation: checkmark 0.15s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-in, .stagger > :not([role="tabpanel"]), input[type="checkbox"]:checked { animation: none; }
+}
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 8px; height: 8px; }

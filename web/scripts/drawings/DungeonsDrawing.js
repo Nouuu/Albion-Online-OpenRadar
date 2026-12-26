@@ -18,7 +18,6 @@ export class DungeonsDrawing extends DrawingUtils
     {
         for (const dungeonOne of dungeons)
         {
-            if (dungeonOne.drawName === undefined) continue;
             if (!dungeonOne.settingKeys.every(enabled)) continue;
 
             const point = this.transformPoint(dungeonOne.hX, dungeonOne.hY);

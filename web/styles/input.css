@@ -13,15 +13,24 @@
 
 /* Custom theme extending DaisyUI dark theme */
 @theme {
-    /* Tier colors for resources */
-    --color-tier-1: #a0a0a0;
-    --color-tier-2: #22c55e;
-    --color-tier-3: #3b82f6;
-    --color-tier-4: #a855f7;
-    --color-tier-5: #eab308;
-    --color-tier-6: #f97316;
-    --color-tier-7: #ef4444;
-    --color-tier-8: #ec4899;
+    /* Spacing scale, named after the pixels at the default font size */
+    --spacing-s3: 0.1875rem;
+    --spacing-s5: 0.3125rem;
+    --spacing-s8: 0.5rem;
+    --spacing-s13: 0.8125rem;
+    --spacing-s21: 1.3125rem;
+    --spacing-s34: 2.125rem;
+    --spacing-s55: 3.4375rem;
+
+    /* Text scale */
+    --text-note: 0.8125rem;
+    --text-note--line-height: 1.4;
+    --text-body: 1rem;
+    --text-body--line-height: 1.5;
+    --text-section: 1.3125rem;
+    --text-section--line-height: 1.25;
+    --text-page: 2.125rem;
+    --text-page--line-height: 1.25;
 
     /* Fonts */
     --font-display: 'Space Grotesk', sans-serif;
@@ -36,4 +45,201 @@
 .tooltip:not(:hover):not(:has(:focus-visible)):not(.tooltip-open)::before,
 .tooltip:not(:hover):not(:has(:focus-visible)):not(.tooltip-open)::after {
     display: none;
+}
+
+/* Above the DaisyUI classes, which live in the utilities layer too, and below the Tailwind utilities */
+@layer utilities {
+    @layer settings {
+        /* A plain button has the color of what it sits on: its outline tells it apart */
+        .btn:not(.btn-primary, .btn-ghost, .btn-outline, .btn-error) {
+            --btn-color: var(--color-base-300);
+            --btn-border: color-mix(in oklab, var(--color-base-content) 50%, #0000);
+        }
+        .setting-page {
+            @apply flex flex-col gap-s21;
+        }
+        /* Hidden until built, at the height of a closed section, so nothing below it moves */
+        [data-section]:not([data-built]), [data-matrix]:not([data-built]) {
+            @apply invisible overflow-hidden;
+            height: calc(2 * var(--spacing-s21) + 1.25 * var(--text-section));
+        }
+        .page-head {
+            @apply flex flex-wrap items-end justify-between gap-s13;
+            & h1 { @apply flex flex-wrap items-center gap-s13 text-page font-bold; }
+            & p { @apply mt-s5 max-w-xl text-body text-base-content/70; }
+            /* The buttons sit on the right on every page, whatever the length of the line under the title */
+            & > div:first-child { @apply grow basis-64; }
+        }
+        [data-presets] {
+            @apply flex min-h-8 min-w-28 gap-s8;
+        }
+
+        .setting-section {
+            @apply rounded-xl bg-base-200 text-body;
+            & > h2 {
+                @apply flex min-h-0 items-center gap-s13 p-s21 pb-s13 text-section font-bold;
+                & > svg { @apply size-5 shrink-0; }
+                & [data-info] { @apply z-2; }
+            }
+            &.collapse > h2 {
+                @apply pr-s34;
+                &::after { @apply mt-s3; }
+            }
+            & > input { @apply p-0; }
+            & > div { @apply px-s21 pb-s21; }
+            &.collapse:not(:has(> input:checked)) {
+                & > h2 { @apply pb-s21; }
+                & > h2::after { @apply mt-0; }
+                & > div { @apply pb-0; }
+            }
+            & .select, & .input {
+                @apply text-body;
+                &:not(:focus) { --input-color: color-mix(in oklab, var(--color-base-content) 50%, #0000); }
+                &:disabled { @apply border-base-content/30 text-base-content/60; }
+            }
+            & .btn:disabled { @apply text-base-content/60; }
+            & h3 {
+                @apply mt-s21 mb-s8 flex flex-wrap items-center gap-s8 text-body font-medium text-base-content/70;
+                &:first-child { @apply mt-0; }
+            }
+        }
+        .setting-callout {
+            @apply flex items-start gap-s13 rounded-xl bg-info/10 px-s21 py-s13 text-body;
+            & > [data-lucide] { @apply mt-s3 size-5 shrink-0 text-info; }
+            & > p { @apply max-w-xl; }
+            & strong { @apply block font-medium; }
+        }
+        .setting-tag {
+            @apply rounded-full border border-warning/40 px-s8 text-note font-medium text-warning;
+        }
+        .setting-note {
+            @apply mt-s13 max-w-120 text-note text-base-content/70;
+        }
+
+        .setting-grid, .setting-grid-short, .setting-grid-long, .setting-grid-tight {
+            --widest: calc((100% - (var(--columns) - 1) * var(--spacing-s8)) / var(--columns));
+            @apply grid grid-cols-[repeat(auto-fill,minmax(min(max(var(--column),var(--widest)),100%),1fr))] gap-s8;
+        }
+        .setting-grid { --columns: 3; --column: 18rem; }
+        .setting-grid-short { --columns: 4; --column: 13rem; }
+        .setting-grid-long { --columns: 2; --column: 24rem; }
+        .setting-grid-tight { --columns: 5; --column: 11.25rem; }
+        .setting-list { @apply grid grid-cols-1 gap-s8; }
+        [class^="setting-grid"] + .setting-list { @apply mt-s8; }
+
+        [data-row], .setting-item {
+            @apply relative flex min-h-11 flex-wrap items-center gap-s8 rounded-lg bg-base-300 px-s13 py-s5 text-body font-normal;
+        }
+        label.setting-item {
+            @apply cursor-pointer;
+            &:hover { @apply bg-base-content/5; }
+        }
+        [data-row] {
+            &:has(> label:hover) { @apply bg-base-content/5; }
+            &:has(input.checkbox:not(:checked)) [data-setting-label] { @apply text-base-content/70; }
+            & > :not(.setting-lead) { @apply z-1; }
+        }
+        .setting-lead {
+            @apply flex items-center gap-s8;
+            [data-row]:has(.range) > & { @apply min-w-28; }
+            /* The whole row ticks the box */
+            label&::after { @apply absolute inset-0 cursor-pointer content-['']; }
+            & [data-info] { @apply z-1; }
+        }
+        .setting-name {
+            @apply flex min-w-0 items-center gap-s8;
+        }
+        .setting-control {
+            @apply ml-auto flex min-w-0 items-center justify-end gap-s8;
+            &:has(.select) { @apply max-w-80 grow; }
+            &:has(.range) { @apply max-w-96 grow basis-60; }
+            & .select, & .range { @apply w-auto min-w-0 grow; }
+            & .input { @apply w-28; }
+        }
+        .setting-reason {
+            @apply basis-full text-note text-base-content/70;
+        }
+        .setting-value {
+            @apply w-14 text-right font-mono text-note tabular-nums whitespace-nowrap text-base-content/70;
+        }
+
+        [data-tabs] {
+            @apply grid min-h-11 grid-cols-5 gap-s5 xl:flex xl:gap-s8;
+            & > [role="tab"] {
+                @apply flex cursor-pointer flex-col items-center gap-x-s8 rounded-lg bg-base-200 px-s5 py-s5 text-note text-base-content/70 xl:flex-row xl:px-s13 xl:text-body;
+                &:hover { @apply bg-base-300; }
+                &[aria-selected="true"] { @apply text-primary ring-2 ring-primary ring-inset; }
+                & img { @apply size-s34 object-contain; }
+                & [data-count] { @apply min-w-10 text-center text-note tabular-nums text-base-content/70; }
+            }
+        }
+        [data-panel] {
+            @apply grid grid-cols-[repeat(auto-fit,minmax(min(22rem,100%),1fr))] gap-s21;
+        }
+        [data-matrix] {
+            & > h2 > label {
+                @apply relative flex cursor-pointer items-center gap-s13;
+                &::after { @apply absolute inset-x-0 -inset-y-s13 content-['']; }
+            }
+            & [data-count] { @apply ml-auto text-note font-normal tabular-nums text-base-content/70; }
+            & > .setting-note { @apply mt-0 flex flex-wrap items-center gap-x-s21 gap-y-s8 px-s21 pb-s21; }
+        }
+        .setting-cells {
+            @apply grid auto-cols-[minmax(0,2.75rem)] grid-cols-[max-content] justify-start gap-s3 sm:gap-s5;
+        }
+        .setting-line {
+            @apply flex min-h-11 cursor-pointer items-center justify-between gap-s5 rounded pr-s3 text-note text-base-content/70;
+            &.flex-col { @apply justify-center pr-0; }
+            &:hover { @apply bg-base-content/5 text-base-content; }
+        }
+        .setting-cell {
+            @apply relative grid min-h-11 cursor-pointer place-items-center rounded;
+            &:hover { @apply bg-base-content/5; }
+            &:has(:focus-visible) { @apply outline-2 outline-primary; }
+            & input { @apply absolute inset-0 cursor-pointer opacity-0; }
+            & img { @apply size-s34 max-w-full object-contain; }
+        }
+        [data-off] img, .setting-cell:not(:has(:checked)) img {
+            @apply opacity-45 grayscale;
+        }
+
+        [data-info] {
+            @apply text-body font-normal;
+            &:is(:hover, :focus-within) { @apply z-10; }
+            &::before { @apply text-note; }
+            & svg { @apply size-3.5 text-base-content/60; }
+        }
+        [data-legend] {
+            @apply inline-flex min-w-s34 shrink-0 items-center justify-center gap-s3;
+            & img { @apply size-s34 object-contain; }
+        }
+        .setting-gallery {
+            & [data-row] { @apply py-s8; }
+            & .setting-lead { @apply w-full flex-wrap; }
+            & [data-legend] {
+                @apply order-1 shrink basis-full flex-wrap justify-start;
+                padding-left: calc(1rem + var(--spacing-s8));
+            }
+        }
+        .setting-grid-tight [data-legend] { @apply gap-0; }
+        .setting-dot {
+            @apply size-[13px] rounded-full;
+        }
+        .setting-badge {
+            @apply rounded-sm border border-white/30 px-s3 font-mono text-note font-bold text-white not-italic text-shadow-sm;
+        }
+        .sample-halo {
+            @apply grid size-s34 place-items-center;
+            background: radial-gradient(closest-side, rgb(255 217 90) 50%, transparent);
+            & img { @apply size-[22px]; }
+        }
+        .sample-card-health {
+            @apply h-1.5 w-14 overflow-hidden rounded-full bg-base-content/5;
+            &::before { @apply block h-full w-4/5 rounded-full bg-gradient-to-r from-success to-green-500 content-['']; }
+        }
+        .sample-health {
+            @apply h-2.5 w-14 border border-white/60;
+            background: linear-gradient(90deg, #00ff00, #88ff88) 0 / 80% 100% no-repeat rgb(0 0 0 / 0.7);
+        }
+    }
 }

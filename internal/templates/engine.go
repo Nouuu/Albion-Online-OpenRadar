@@ -88,17 +88,6 @@ func FuncMap() template.FuncMap {
 		"safeJS": func(s string) template.JS {
 			return template.JS(s)
 		},
-		// tierColor returns the Tailwind color class for a tier
-		"tierColor": func(tier int) string {
-			colors := map[int]string{
-				1: "tier-1", 2: "tier-2", 3: "tier-3", 4: "tier-4",
-				5: "tier-5", 6: "tier-6", 7: "tier-7", 8: "tier-8",
-			}
-			if c, ok := colors[tier]; ok {
-				return c
-			}
-			return "gray-400"
-		},
 	}
 }
 

@@ -44,7 +44,7 @@ export class HarvestablesDrawing extends DrawingUtils  {
 
         this.drawEntryName(ctx, point, harvestable);
 
-        // Distance indicator (if enabled) - use game-units (hX/hY) so metrics match clusters
+        // Distance indicator (if enabled) - use game-units (hX/hY)
         if (settingsSync.getBool('settingRadarResourceDistance')) {
             const distanceGameUnits = this.calculateDistance(harvestable.hX, harvestable.hY, 0, 0);
             this.drawDistanceIndicator(ctx, point.x, point.y, distanceGameUnits);
@@ -61,8 +61,6 @@ export class HarvestablesDrawing extends DrawingUtils  {
 
     invalidate(ctx, harvestables)
     {
-        // Clusters are detected and drawn centrally in Utils.render when overlayCluster is enabled
-        // (to merge static harvestables and living resources into the same clustering pass)
         this.lastVisibleCount = 0;
 
         for (const harvestableOne of harvestables)

@@ -80,9 +80,9 @@ On settings page load, `BackendLoggingToggles` (`web/scripts/utils/BackendLoggin
 
 The Settings page carries the logging-related controls in two places:
 
-- Settings > Logging: `settingLogLevel`, the category filters, `settingLogToConsole` and `settingLogToServer`.
-- Settings > Debug: a Backend logs group with `settingDebugBackendLogs` (host-only), and a Network traffic group with
-  `settingDebugPcapRecording` (host-only) and `settingDebugWsCoalescing`.
+- Settings > Logs: `settingLogLevel`, the four destinations (`settingLogToConsole`, `settingLogToServer`,
+  `settingDebugBackendLogs` and `settingDebugPcapRecording`, the last two host-only) and the eight areas.
+- Settings > Debug: `settingDebugWsCoalescing`.
 
 What each key does:
 
@@ -91,7 +91,7 @@ What each key does:
 - `settingDebugBackendLogs`: save backend Go logs to `logs/sessions/` (errors always go to `logs/errors/` regardless).
 - `settingDebugPcapRecording`: record raw network capture to `logs/captures/`.
 
-The Logging section banner reads: "Logs land in `logs/sessions/`, `logs/debug/`, `logs/errors/`. Backend errors are always saved to `logs/errors/`. Browser errors are saved only while this browser sends its logs (Settings > Logging > "Save browser logs")."
+The note under the destinations reads: "Logs land in `logs/sessions/`, `logs/debug/`, `logs/errors/`. Backend errors are always saved to `logs/errors/`. Browser errors are saved only while this browser sends its logs (Save browser logs)."
 
 ## Frontend log API
 

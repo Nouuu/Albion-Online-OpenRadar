@@ -59,7 +59,7 @@ describe('fresh profile full flow', () => {
         expect(document.querySelectorAll('#hostileList [data-player-id]')).toHaveLength(8);
         expect(dungeonsHandler.dungeonList.map(d => d.id)).toEqual([5418, 41517]);
         expect(ctx.calls.filter(c => c[0] === 'drawImage').map(c => c[1].src))
-            .toEqual([expect.stringContaining('group_1.webp'), expect.stringContaining('group_2.webp')]);
+            .toEqual([expect.stringContaining('group_1.webp'), expect.stringContaining('mistportal_duo_2.webp')]);
         expect(chestsHandler.chestsList.map(c => c.id)).toEqual([chests.messages[0].parameters['0']]);
         expect(window.logger.error).not.toHaveBeenCalled();
     });

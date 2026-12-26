@@ -10,7 +10,7 @@ class ToastManager {
         if (!this.container) {
             this.container = document.createElement('div');
             this.container.id = 'toast-container';
-            this.container.className = 'fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none';
+            this.container.className = 'fixed bottom-s13 right-s13 z-50 flex flex-col gap-s8 pointer-events-none';
             document.body.appendChild(this.container);
         }
     }
@@ -20,7 +20,7 @@ class ToastManager {
         const id = Date.now();
         toast.id = `toast-${id}`;
 
-        const baseClasses = 'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg border shadow-lg backdrop-blur-sm transform transition-all duration-200 translate-x-full opacity-0';
+        const baseClasses = 'pointer-events-auto flex items-center gap-s13 px-s21 py-s13 rounded-lg border shadow-lg backdrop-blur-sm transform transition-all duration-200 translate-x-full opacity-0';
 
         const typeStyles = {
             success: 'bg-success/10 border-success/20 text-success',
@@ -39,8 +39,8 @@ class ToastManager {
         toast.className = `${baseClasses} ${typeStyles[type] || typeStyles.info}`;
         toast.innerHTML = `
             <i data-lucide="${icons[type] || icons.info}" class="w-5 h-5 flex-shrink-0"></i>
-            <span class="text-sm font-medium">${this.escapeHtml(message)}</span>
-            <button onclick="window.toast.dismiss(${id})" class="ml-2 p-1 rounded hover:bg-white/10 transition-colors">
+            <span class="text-body">${this.escapeHtml(message)}</span>
+            <button onclick="window.toast.dismiss(${id})" aria-label="Dismiss" class="ml-s8 p-s5 rounded hover:bg-white/10 transition-colors">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         `;

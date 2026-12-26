@@ -1,69 +1,25 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
-
-const DungeonType =
-{
-    Solo: 0,
-    Group: 1,
-    Corrupted: 2,
-    Hellgate: 3,
-    LairSolo: 4,
-    LairGroup: 5
-};
+import {ENTRANCES} from "../constants/RadarPictures.js";
 
 class Dungeon
 {
-    constructor(id, posX, posY, name, type, enchant, settingKeys)
+    constructor(id, posX, posY, name, {setting, enchants, picture}, enchant)
     {
         this.id = id;
         this.posX = posX;
         this.posY = posY;
         this.name = name;
-        this.enchant = enchant;
 
-        this.type = type;
-        this.settingKeys = settingKeys;
-
-        this.drawName = undefined
+        this.settingKeys = enchants ? [setting, enchants + enchant] : [setting];
+        this.drawName = enchants ? picture + enchant : picture;
 
         this.hY = 0;
         this.hX = 0;
         this.lastUpdateTime = Date.now();
-
-        this.setDrawNameByType();
     }
 
     touch() {
         this.lastUpdateTime = Date.now();
-    }
-
-    setDrawNameByType()
-    {
-        switch (this.type)
-        {
-            case DungeonType.Solo:
-                this.drawName = "dungeon_" + this.enchant;
-                break;
-
-            case DungeonType.Group:
-                this.drawName = "group_" + this.enchant;
-                break;
-
-            case DungeonType.Corrupted:
-                this.drawName = "corrupt";
-                break;
-
-            case DungeonType.Hellgate:
-                this.drawName = "hellgate";
-                break;
-
-            case DungeonType.LairSolo:
-                this.drawName = "lair_solo";
-                break;
-
-            case DungeonType.LairGroup:
-                this.drawName = "lair_group";
-                break;
-        }
     }
 }
 
@@ -111,59 +67,27 @@ export class DungeonsHandler
 
         const upperCaseName = name.toUpperCase();
         const lowerCaseName = name.toLowerCase();
-        // eslint-disable-next-line no-useless-assignment
-        let dungeonType = undefined;
-        let settingKeys;
+        let entrance;
 
         // MISTS portals route through the Mists settings, not Dungeon settings.
         if (upperCaseName.startsWith("MISTS_"))
         {
-            const isSolo = upperCaseName.includes("_SOLO_");
-
-            if (isSolo) {
-                dungeonType = DungeonType.Solo;
-                settingKeys = ["settingMistsSolo", "settingMistsEnchant" + enchant];
-            } else {
-                dungeonType = DungeonType.Group;
-                settingKeys = ["settingMistsDuo", "settingMistsEnchant" + enchant];
-            }
+            entrance = upperCaseName.includes("_SOLO_") ? ENTRANCES.mistsSolo : ENTRANCES.mistsDuo;
         }
         else if (upperCaseName.includes("_BOSSROOM_"))
         {
-            if (upperCaseName.includes("SOLO")) {
-                dungeonType = DungeonType.LairSolo;
-                settingKeys = ["settingDungeonsLairSolo"];
-            } else {
-                dungeonType = DungeonType.LairGroup;
-                settingKeys = ["settingDungeonsLairGroup"];
-            }
+            entrance = upperCaseName.includes("SOLO") ? ENTRANCES.lairSolo : ENTRANCES.lairGroup;
         }
         // Corrupted dungeons have "solo" in their names
         // So check before solo to avoid problems
         // "CORRUPTED_SOLO"
-        else if (lowerCaseName.includes("corrupted")) // corrupt
-        {
-            dungeonType = DungeonType.Corrupted;
-            settingKeys = ["settingDungeonsCorrupted"];
-        }
-        else if (lowerCaseName.includes("solo")) // solo
-        {
-            dungeonType = DungeonType.Solo;
-            settingKeys = ["settingDungeonsSolo", "settingDungeonsEnchant" + enchant];
-        }
+        else if (lowerCaseName.includes("corrupted")) entrance = ENTRANCES.corrupted;
+        else if (lowerCaseName.includes("solo")) entrance = ENTRANCES.solo;
         // "HELLGATE_2V2_NON_LETHAL"
-        else if (lowerCaseName.includes("hellgate")) // hellgate
-        {
-            dungeonType = DungeonType.Hellgate;
-            settingKeys = ["settingDungeonsHellgate"];
-        }
-        else // group
-        {
-            dungeonType = DungeonType.Group;
-            settingKeys = ["settingDungeonsGroup", "settingDungeonsEnchant" + enchant];
-        }
+        else if (lowerCaseName.includes("hellgate")) entrance = ENTRANCES.hellgate;
+        else entrance = ENTRANCES.group;
 
-        const d = new Dungeon(id, posX, posY, name, dungeonType, enchant, settingKeys);
+        const d = new Dungeon(id, posX, posY, name, entrance, enchant);
         this.dungeonList.push(d);
     }
 

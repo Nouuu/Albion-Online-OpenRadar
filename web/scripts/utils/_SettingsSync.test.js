@@ -83,7 +83,7 @@ describe('SettingsSync registry reads', () => {
     test('an unset key reads its registry default', async () => {
         const s = await freshSync();
         expect(s.getBool('settingPlayersHostile')).toBe(true);
-        expect(s.getNumber('settingRadarClusterRadius')).toBe(30);
+        expect(s.getNumber('settingEnemiesMinHealth')).toBe(2100);
         expect(s.getFloat('settingRadarZoom')).toBe(1);
         expect(s.get('settingLogLevel')).toBe('WARN');
         expect(s.getJSON('settingResourcesStaticFiber').e2).toEqual(DEFAULT_ROW);
@@ -92,21 +92,21 @@ describe('SettingsSync registry reads', () => {
     test('a caller default is ignored', async () => {
         const s = await freshSync();
         expect(s.getBool('settingPlayersHostile', false)).toBe(true);
-        expect(s.getNumber('settingRadarClusterRadius', 99)).toBe(30);
+        expect(s.getNumber('settingEnemiesMinHealth', 99)).toBe(2100);
         expect(s.get('settingLogLevel', 'DEBUG')).toBe('WARN');
         expect(s.getJSON('settingIgnoreList', ['x'])).toEqual([]);
     });
 
     test('numbers clamp to the registry bounds', async () => {
-        const s = await freshSync({settingRadarClusterRadius: '0', settingRadarZoom: '4000', settingRadarIconSize: '-5'});
-        expect(s.getNumber('settingRadarClusterRadius')).toBe(10);
+        const s = await freshSync({settingEnemiesMinHealth: '0', settingRadarZoom: '4000', settingRadarIconSize: '-5'});
+        expect(s.getNumber('settingEnemiesMinHealth')).toBe(100);
         expect(s.getFloat('settingRadarZoom')).toBe(3);
         expect(s.getFloat('settingRadarIconSize')).toBe(0.5);
     });
 
     test('a non-numeric number reads the default', async () => {
-        const s = await freshSync({settingRadarClusterRadius: 'abc', settingRadarSize: ''});
-        expect(s.getNumber('settingRadarClusterRadius')).toBe(30);
+        const s = await freshSync({settingEnemiesMinHealth: 'abc', settingRadarSize: ''});
+        expect(s.getNumber('settingEnemiesMinHealth')).toBe(2100);
         expect(s.getNumber('settingRadarSize')).toBe(500);
     });
 

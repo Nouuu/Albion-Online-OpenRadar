@@ -2,8 +2,6 @@ import {CanvasManager} from './CanvasManager.js';
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "./SettingsSync.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
-import {isLivingNode, shouldRenderResource} from './LivingResourceFilter.js';
-import {EnemyType} from '../handlers/MobsHandler.js';
 
 export class RadarRenderer {
     constructor(dependencies) {
@@ -24,10 +22,7 @@ export class RadarRenderer {
 
         this.TARGET_FPS = 30;
         this.FRAME_TIME = 1000 / this.TARGET_FPS;
-        this.CLUSTER_UPDATE_INTERVAL = 2000;
         this.lastFrameTime = 0;
-        this.lastClusterUpdate = 0;
-        this.cachedClusters = null;
     }
 
     /**
@@ -202,40 +197,6 @@ export class RadarRenderer {
             this.drawings.mapsDrawing.draw(contextMap, this.map);
         }
 
-        // Cluster detection with caching (recalculated every CLUSTER_UPDATE_INTERVAL)
-        let clustersForInfo = null;
-        if (settingsSync.getBool('settingRadarResourceClusters') && context) {
-            const currentTime = performance.now();
-            const timeSinceLastUpdate = currentTime - this.lastClusterUpdate;
-
-            if (!this.cachedClusters || timeSinceLastUpdate > this.CLUSTER_UPDATE_INTERVAL) {
-                try {
-                    const merged = this._collectClusterCandidates();
-
-                    this.cachedClusters = this.drawingUtils.detectClusters(
-                        merged,
-                        settingsSync.getNumber('settingRadarClusterRadius'),
-                        settingsSync.getNumber('settingRadarClusterMinSize')
-                    );
-                    this.lastClusterUpdate = currentTime;
-                } catch (e) {
-                    window.logger?.error(CATEGORIES.HARVESTABLES, 'cluster_compute_failed', e);
-                }
-            }
-
-            clustersForInfo = this.cachedClusters;
-
-            if (clustersForInfo) {
-                for (const cluster of clustersForInfo) {
-                    if (typeof this.drawingUtils?.drawClusterRingsFromCluster === 'function') {
-                        this.drawingUtils.drawClusterRingsFromCluster(context, cluster);
-                    } else if (typeof this.drawingUtils?.drawClusterIndicatorFromCluster === 'function') {
-                        this.drawingUtils.drawClusterIndicatorFromCluster(context, cluster);
-                    }
-                }
-            }
-        }
-
         if (context) {
             if (this.drawings.harvestablesDrawing && this.handlers.harvestablesHandler) {
                 this.drawings.harvestablesDrawing.invalidate(
@@ -310,20 +271,6 @@ export class RadarRenderer {
                         chests: this.handlers.chestsHandler.chestsList
                     }
                 );
-            }
-        }
-
-        if (clustersForInfo?.length && context) {
-            for (const cluster of clustersForInfo) {
-                try {
-                    if (typeof this.drawingUtils?.drawClusterInfoBox === 'function') {
-                        this.drawingUtils.drawClusterInfoBox(context, cluster);
-                    } else if (typeof this.drawingUtils?.drawClusterIndicatorFromCluster === 'function') {
-                        this.drawingUtils.drawClusterIndicatorFromCluster(context, cluster);
-                    }
-                } catch (e) {
-                    window.logger?.error(CATEGORIES.HARVESTABLES, 'cluster_draw_failed', e);
-                }
             }
         }
 
@@ -496,19 +443,6 @@ export class RadarRenderer {
         ctx.lineWidth = 5;
         ctx.strokeRect(3, 3, canvasSize - 6, canvasSize - 6);
         ctx.restore();
-    }
-
-    _collectClusterCandidates() {
-        const getSetting = key => settingsSync.getJSON(key);
-        const staticList = (this.handlers.harvestablesHandler?.harvestableList || []).filter(h => {
-            const entity = {name: h.stringType, tier: h.tier, enchantmentLevel: h.rareState};
-            return shouldRenderResource(entity, isLivingNode(h.mobileTypeId), getSetting);
-        });
-        const livingList = (this.handlers.mobsHandler?.mobsList || [])
-            .filter(mob => mob.type === EnemyType.LivingHarvestable
-                || mob.type === EnemyType.LivingSkinnable)
-            .filter(mob => shouldRenderResource(mob, !mob.lockedDeposit, getSetting));
-        return staticList.concat(livingList);
     }
 }
 

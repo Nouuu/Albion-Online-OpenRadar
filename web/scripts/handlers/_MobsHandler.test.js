@@ -16,7 +16,8 @@ vi.mock('../utils/SettingsSync.js', () => ({
     },
 }));
 
-const {MobsHandler, EnemyType} = await import('./MobsHandler.js');
+const {MobsHandler} = await import('./MobsHandler.js');
+const {EnemyType} = await import('../constants/RadarPictures.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
 const allTrueSettings = {

@@ -23,7 +23,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {DrawingUtils} = await import('../utils/DrawingUtils.js');
-const {MobsHandler, EnemyType, findMistBoss} = await import('../handlers/MobsHandler.js');
+const {MobsHandler, findMistBoss} = await import('../handlers/MobsHandler.js');
 const {HarvestablesHandler} = await import('../handlers/HarvestablesHandler.js');
 const {MobsDrawing} = await import('./MobsDrawing.js');
 const {HarvestablesDrawing} = await import('./HarvestablesDrawing.js');
@@ -31,6 +31,7 @@ const {ChestsDrawing} = await import('./ChestsDrawing.js');
 const {DungeonsDrawing} = await import('./DungeonsDrawing.js');
 const {FishingDrawing} = await import('./FishingDrawing.js');
 const {WispCageDrawing} = await import('./WispCageDrawing.js');
+const {CAGE_PICTURES, ENTRANCES, EnemyType} = await import('../constants/RadarPictures.js');
 const {MistsWispDrawing} = await import('./MistsWispDrawing.js');
 const {MistsDungeonDrawing} = await import('./MistsDungeonDrawing.js');
 const {MapDrawing} = await import('./MapsDrawing.js');
@@ -201,21 +202,6 @@ describe('the labels', () => {
     });
 });
 
-describe('the ring around a cluster', () => {
-    const cluster = {count: 2, type: 'Ore', tier: 7, x: 12, y: -7, resources: [{hX: 12, hY: -7, count: 9}, {hX: 14, hY: -7, count: 9}]};
-
-    test('@verified 2026-12-25: it follows the map at any scale, without a failed drawing', () => {
-        vi.useFakeTimers({now: 0});
-        const rings = settings => record(ctx => new DrawingUtils().drawClusterRingsFromCluster(ctx, cluster), settings).map(c => c[3]);
-        const reference = rings({});
-        expect(reference).toHaveLength(2);
-        for (const zoom of [0.1, 0.3, 2]) rings({zoom}).forEach((radius, i) => expect(Math.abs(radius - reference[i] * zoom)).toBeLessThanOrEqual(1));
-        expect(Math.min(...rings({zoom: 0.1}))).toBeGreaterThan(0);
-        expect(window.logger.error).not.toHaveBeenCalled();
-        vi.useRealTimers();
-    });
-});
-
 describe('the pictures', () => {
     const images = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', 'Resources');
 
@@ -232,14 +218,16 @@ describe('the pictures', () => {
         'breakable chests': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_SWAMP_CHEST', 'T8_MOB_UNDEAD_CHEST_VETERAN')),
         'power cores': ctx => new MobsDrawing().invalidate(ctx, mobs(...[0, 1, 2, 3].map(r => `MOB_UNIQUE_POWERCRYSTAL_HIDEOUT_R${r}`), 'MOB_UNIQUE_POWERCRYSTAL_WISP_BLACK_R2')),
         'loot chests': ctx => new ChestsDrawing().invalidate(ctx, [-1, 0, 1, 2, 3].map(rarity => ({...at, rarity}))),
-        'dungeons': ctx => new DungeonsDrawing().draw(ctx, ['dungeon_0', 'group_4', 'corrupt', 'hellgate', 'lair_solo', 'lair_group'].map(drawName => ({...at, drawName, settingKeys: []}))),
+        'dungeons and Mists entrances': ctx => new DungeonsDrawing().draw(ctx, Object.values(ENTRANCES).flatMap(({picture, enchants}) => (enchants ? [0, 1, 2, 3, 4] : ['']).map(e => ({...at, drawName: picture + e, settingKeys: []})))),
         'Mists portals': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, enchant: 0, type: 0}, {...at, enchant: 4, type: 1}]),
         'the Knightfall Abbey': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey'}]),
         'fishing pools': ctx => new FishingDrawing().draw(ctx, [{...at, sizeSpawned: 1, totalSize: 1}]),
-        'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at]),
+        'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at, ...Object.keys(CAGE_PICTURES).map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`}))]),
+        'rank markers': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_KEEPER_FANATIC_SPEAR_CHAMPION', 'T5_MOB_RD_STATUE_SECOND_PLACE', 'T5_MOB_TR_KEEPER_WITCH_BOSS')),
     };
+    const WITH_GLOW = {'loot chests': 26};
 
-    test.each(Object.entries(STANDARD))('@verified 2026-12-25: %s show 20 to 25 px of picture at the default scale', async (_, draw) => {
+    test.each(Object.entries(STANDARD))('@verified 2026-12-26: %s show 20 to 25 px of picture at the default scale, 26 with a rarity glow', async (what, draw) => {
         Object.assign(radar, {size: 500, zoom: 1, icon: 1});
         const picture = vi.spyOn(DrawingUtils.prototype, 'DrawCustomImage').mockImplementation(() => {});
         draw(createRecordingContext());
@@ -250,13 +238,13 @@ describe('the pictures', () => {
         for (const [name, box] of drawn) {
             const size = await visibleSize(name, box);
             expect(size, name).toBeGreaterThanOrEqual(20);
-            expect(size, name).toBeLessThanOrEqual(25);
+            expect(size, name).toBeLessThanOrEqual(WITH_GLOW[what] ?? 25);
         }
     });
 
     test.each([
         ...['T8_MOB_MISTS_FAIRYDRAGON', 'T8_MOB_MISTS_GRIFFIN', 'T8_MOB_MISTS_SPIDER'].map(name => findMistBoss(name).icon),
-        ...new Set(readJSON('mobs.min.json').filter(m => m.wb || m.c === 'chest').map(m => m.avatar)),
+        ...new Set(readJSON('mobs.min.json').filter(m => m.wb || m.c === 'chest' || m.c === 'treasuredrones').map(m => m.avatar)),
         'DRAGONFIRE1',
     ])('@verified 2026-12-25: %s fills its image, no empty margin shrinks it on the radar', async (name) => {
         expect(await visibleSize(name, 1)).toBeGreaterThanOrEqual(0.95);

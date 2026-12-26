@@ -83,6 +83,8 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **Enchant of a listed treasure animal** (#212). The radar reads `[3]` of event 284 as the enchant of deposits and of
   animals. Captures prove it for deposits only: the one listed animal, `[3]` = 1, was never seen up close. Needs a
   capture of a treasure animal listed, then met.
+- **Griffin and Veil Weaver never seen in a capture**. The Fairy Dragon of the Mists is confirmed by one (2026-09-03). The
+  other two come from the same list of names, next to it. Confirm them on the next capture of the Mists that holds one.
 - **Feu follet rarity slot**. Every fixture sample is Common (`Parameters[33]=0`). Live play shows an Uncommon portal
   labelled as such in game, so the rarity is carried somewhere. Needs a multi-rarity capture.
 - **Smuggler cages on the wisp cage layer**. `NewCagedObject` also announces `SHARED_CAGED_SMUGGLER` (seen with
@@ -146,22 +148,15 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   39 path, where the log is also named `Event38_BatchSpawn`. The `HarvestablesDatabase.js` header still says it
   validates resource types.
 - **`HarvestablesHandler` keeps `mobsHandler` and `stats`**. Nothing reads either. Remove both.
-- **Resource debug tooltips describe the old model**. Show ID says "internal type ID" and Show DB Name "mapped from the
+- **Resource debug tooltips describe the old model**. ID says "internal type ID" and DB name "mapped from the
   wire type ID". They draw the node's position and its `harvestables.xml` entry name. Needs the settings change loop.
-- **Functions above CRAP 10**. `drawClusterInfoBox` (23) and `drawClusterRingsFromCluster` (15) in `DrawingUtils.js`,
-  `cleanupStaleEntities` (34) in `Utils.js`.
-- **`drawClusterIndicator` has no caller** in `DrawingUtils.js`. Remove it.
+- **Function above CRAP 10**. `cleanupStaleEntities` (34) in `Utils.js`.
 - **Radar canvases ignore `devicePixelRatio`**. `RadarSettingsPanel.js` sets each canvas backing store to its CSS size,
   so the radar is blurry on HiDPI screens and under Windows display scaling.
 - **`MapsDrawing` background fill reads `ctx.width`**. A 2D context has no `width`, so the dark fill behind the map
   image never paints. It should read `ctx.canvas.width`.
 - **`lucide.createIcons({nodes})` re-renders every icon**. The vendored lucide takes `root`, not `nodes`, so the
-  `htmx:afterSwap` hook in `base.gohtml`, `Modal.js` and `Toast.js` fall back to `document` and rescan the whole page.
-- **Header PiP icon is a detached node**. `header.gohtml` keeps a reference to `<i id="pipIcon">`, which lucide
-  replaces with an `<svg>` on first render. `updatePipButton` then sets `data-lucide` on the detached element, so the
-  icon never switches.
-- **Rock E4 controls with no matching item**. The resource grids show E4 for every family, but the item catalog has
-  no rock above enchant 3.
+  `htmx:afterSwap` hook in `base.gohtml` and `Toast.js` fall back to `document` and rescan the whole page.
 - **Unidentified mobs never reach their colour branch**. A mob with no database entry keeps `EnemyType.Enemy`, so
   `getEnemyColor` paints it green like a Normal enemy. The royal blue "unknown" default is never used for them.
 - **Knightfall handler test covers a path the router never takes**. `_DungeonsHandler.test.js` feeds the abbey
@@ -169,11 +164,15 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   `MISTS_DUNGEON` tag to `mistsDungeonHandler.addPortal`.
 - **A missing saved adapter is not listed**. `GET /api/network/interfaces` builds its rows from the interfaces present
   now, so an adapter saved in `network.json` that is gone disappears instead of showing as unavailable.
-- **Page container wrapper is duplicated**. `base.gohtml` and `content.gohtml` each carry the same
-  `container mx-auto animate-in` div and page switch, so a change has to land in both.
-- **DaisyUI version differs between release and local builds**. `package-lock.json` pins 5.7.16, which `npm ci` and
-  the release CSS use. A local `node_modules` can hold a later 5.7.x (5.7.43 on the dev machine), so local CSS can
-  differ from the shipped one.
+- **`_map-download-server.test.ts` "re-arms on every request" fails now and then under load**. Its margin is 50 ms.
+- **Template helpers nobody calls**. `FuncMap`, five partial structs, `WithData`, `RenderString`, `HasTemplate` and
+  `ListTemplates` in `internal/templates/` have no caller outside their own tests.
+- **Small duplicates in the frontend**. `setFloat` and `setNumber` have the same body in `SettingsSync.js`.
+  `DrawingUtils.js` draws the same rounded rectangle by hand twice, `ctx.roundRect` does it. `MobsDrawing.js` reads
+  `settingDebugEnemiesTypeId` again in three branches that already hold it.
+- **`components.css` is one rule**. Only `.scrollbar-thin` is still used. Move it to `app.css`, drop the file and its
+  request.
+- **Two pictures are never drawn**. `AVALONMINIONCHEST.webp` and `EVENTEASTERCHEST1.webp` in `web/images/Resources/`.
 
 ## Permanent limitations
 

@@ -1,25 +1,25 @@
 {{define "layouts/header.gohtml"}}
-<header class="flex items-center justify-between h-14 px-4 bg-base-200/50 border-b border-base-content/[0.03] phone-landscape:h-10 phone-landscape:px-2">
-    <button onclick="window.sidebar.openMobile()"
-        class="p-2 rounded-md text-base-content/60 hover:text-base-content hover:bg-base-content/5 transition-colors md:hidden phone-landscape:block">
+<header class="flex items-center justify-between h-14 px-s13 bg-base-200/50 border-b border-base-content/[0.03] phone-landscape:h-10 phone-landscape:px-s8">
+    <button onclick="window.sidebar.openMobile()" title="Open the menu" aria-label="Open the menu"
+        class="p-s8 rounded-md text-base-content/70 hover:text-base-content hover:bg-base-content/5 transition-colors md:hidden phone-landscape:block">
         <i data-lucide="menu" class="w-5 h-5" stroke-width="1.5"></i>
     </button>
 
-    <h1 class="text-sm font-medium text-base-content/80 md:hidden phone-landscape:block">{{.Title}}</h1>
+    <p id="header-title" class="text-note font-medium text-base-content/80 md:hidden phone-landscape:block">{{.Title}}</p>
     <div class="hidden md:block phone-landscape:hidden"></div>
 
-    <div class="flex items-center gap-3">
-        <div id="wsStatusIndicator" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-base-content/[0.02]">
+    <div class="flex items-center gap-s13">
+        <div id="wsStatusIndicator" class="flex items-center gap-s5 px-s8 py-s5 rounded-md bg-base-content/[0.02]">
             <span id="wsStatusDot" class="status status-neutral"></span>
-            <span id="wsStatusText" class="text-xs text-base-content/50 hidden sm:inline">Connecting...</span>
+            <span id="wsStatusText" class="text-note text-base-content/70 hidden sm:inline">Connecting...</span>
         </div>
 
-        <button id="pipToggleBtn" class="btn btn-primary btn-sm" disabled style="display:none;">
-            <i id="pipIcon" data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
+        <button id="pipToggleBtn" class="btn btn-sm text-note" disabled style="display:none;">
+            <i data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
             <span id="pipText" class="hidden sm:inline">PiP Mode</span>
         </button>
 
-        <button id="fullscreenToggleBtn" class="btn btn-primary btn-sm" style="display:none;">
+        <button id="fullscreenToggleBtn" class="btn btn-sm text-note" style="display:none;">
             <i data-lucide="maximize" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Fullscreen</span>
         </button>
@@ -32,7 +32,6 @@
     const text = document.getElementById('wsStatusText');
     const indicator = document.getElementById('wsStatusIndicator');
     const pipBtn = document.getElementById('pipToggleBtn');
-    const pipIcon = document.getElementById('pipIcon');
     const pipText = document.getElementById('pipText');
 
     function isOnRadarPage() {
@@ -89,21 +88,12 @@
     }
 
     function updatePipButton(isActive) {
-        if (!pipBtn || !pipIcon || !pipText) return;
+        if (!pipBtn || !pipText) return;
 
-        if (isActive) {
-            pipBtn.classList.remove('btn-primary');
-            pipBtn.classList.add('btn-secondary');
-            pipIcon.setAttribute('data-lucide', 'picture-in-picture');
-            pipText.textContent = 'Exit PiP';
-        } else {
-            pipBtn.classList.remove('btn-secondary');
-            pipBtn.classList.add('btn-primary');
-            pipIcon.setAttribute('data-lucide', 'picture-in-picture-2');
-            pipText.textContent = 'PiP Mode';
-        }
-        // Re-render lucide icon
-        if (window.lucide) window.lucide.createIcons();
+        pipBtn.classList.toggle('btn-primary', isActive);
+        pipBtn.querySelector('[data-lucide]').setAttribute('data-lucide', isActive ? 'picture-in-picture' : 'picture-in-picture-2');
+        pipText.textContent = isActive ? 'Exit PiP' : 'PiP Mode';
+        window.lucide?.createIcons({root: pipBtn});
     }
 
     // PiP button click handler
