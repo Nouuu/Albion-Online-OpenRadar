@@ -294,6 +294,29 @@ describe('player card refreshes on a display setting change without a new spawn'
         expect(document.body.innerHTML).toContain('data-health-bar');
     });
 
+    // synthetic: the health told by the events, and what the card says of it
+    test('@verified 2026-12-26: the bar, its color and the percentage follow the health, without a new card', async () => {
+        const renderer = await import('./PlayerListRenderer.js');
+        window.settingsSync = {getBool: () => true};
+        const id = 90005;
+        handler.handleNewPlayerEvent(id, {1: 'Hurt', 8: '', 53: 0, 51: null, 40: [], 43: []});
+        renderer.reset();
+        const shownAt = async (health, max) => {
+            handler.UpdatePlayerHealth({0: id, 2: health, 3: max});
+            renderer.update(handler);
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            const bar = document.querySelector('[data-health-bar]');
+            return [bar.style.width, bar.className.match(/from-(\w+)/)[1], bar.classList.contains('animate-pulse'), document.querySelector('[data-player-id]').textContent.match(/\d+%/)[0]];
+        };
+
+        expect(await shownAt(900, 1000)).toEqual(['90%', 'success', false, '90%']);
+        const card = document.querySelector('[data-player-id]');
+        expect(await shownAt(500, 1000)).toEqual(['50%', 'warning', false, '50%']);
+        expect(await shownAt(200, 1000)).toEqual(['20%', 'error', true, '20%']);
+        expect(await shownAt(200, 400)).toEqual(['50%', 'warning', false, '50%']);
+        expect(document.querySelector('[data-player-id]')).toBe(card);
+    });
+
     // @verified 2026-10-10: Show Health Bars is part of the card key, so ticking it rebuilds the card on the next refresh.
     // synthetic: a player with health, the corpus holds no health update.
     test('Show Health Bars off then on rebuilds the card with its bar on the next refresh', async () => {

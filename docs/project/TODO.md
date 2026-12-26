@@ -124,8 +124,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **`NetworkSettingsHandler.load()` has no try/catch**. Its two fetches are not guarded, so an unreachable backend
   throws an unhandled `TypeError` on every 5 s poll tick. `apply()` and `refresh()` already wrap their fetch in
   try/catch, `load()` does not.
-- **Player card health label and colour go stale**. When the card key is unchanged, `updateSectionPlayers` only
-  resizes the health bar, so the `%` text and the bar colour keep their first-render values.
 - **Stale comments in `HarvestablesHandler.js`**. Several still talk about size changes and about event 38 on the event
   39 path, where the log is also named `Event38_BatchSpawn`.
 - **Resource debug tooltips describe the old model**. ID says "internal type ID" and DB name "mapped from the

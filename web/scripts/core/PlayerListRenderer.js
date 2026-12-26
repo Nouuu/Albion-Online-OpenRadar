@@ -39,6 +39,15 @@ const PLAYER_TYPES = {
     hostile: {name: 'Hostile', colors: 'text-error bg-error/10 border-error/25', accent: 'bg-error'},
 };
 
+const healthPercent = player => Math.round((player.currentHealth / player.initialHealth) * 100);
+
+function healthBarClass(pct) {
+    const color = pct > 60 ? 'bg-gradient-to-r from-success to-green-500'
+        : pct > 30 ? 'bg-gradient-to-r from-warning to-amber-500'
+            : 'bg-gradient-to-r from-error to-red-500 animate-pulse';
+    return `h-full rounded-full transition-all duration-300 ${color}`;
+}
+
 function renderPlayerCard(player, threatType = null) {
     const timeStr = formatElapsedTime(player.detectedAt);
     const guildBadge = window.settingsSync?.getBool('settingPlayersShowGuild') ? renderGuildBadge(player.guildName) : '';
@@ -110,11 +119,8 @@ function renderPlayerCard(player, threatType = null) {
     // Health bar
     let healthHtml = '';
     if (window.settingsSync?.getBool('settingPlayersShowHealthBars') && player.currentHealth > 0 && player.initialHealth > 0) {
-        const pct = Math.round((player.currentHealth / player.initialHealth) * 100);
-        const colorClass = pct > 60 ? 'bg-gradient-to-r from-success to-green-500'
-            : pct > 30 ? 'bg-gradient-to-r from-warning to-amber-500'
-                : 'bg-gradient-to-r from-error to-red-500 animate-pulse';
-        healthHtml = `<div class="flex items-center gap-s8 mt-s13 phone-landscape:mt-s5"><div class="flex-1 h-1.5 bg-base-content/5 rounded-full overflow-hidden"><div data-health-bar class="h-full rounded-full transition-all duration-300 ${colorClass}" style="width: ${pct}%;"></div></div><span class="text-note font-mono text-base-content/70 min-w-[2.5rem] text-right">${pct}%</span></div>`;
+        const pct = healthPercent(player);
+        healthHtml = `<div class="flex items-center gap-s8 mt-s13 phone-landscape:mt-s5"><div class="flex-1 h-1.5 bg-base-content/5 rounded-full overflow-hidden"><div data-health-bar class="${healthBarClass(pct)}" style="width: ${pct}%;"></div></div><span data-health-text class="text-note font-mono text-base-content/70 min-w-[2.5rem] text-right">${pct}%</span></div>`;
     }
 
     // ID display
@@ -179,12 +185,12 @@ function updateSectionPlayers(listContainer, players, threatType) {
                 timeEl.textContent = formatElapsedTime(player.detectedAt);
             }
 
-            if (player.currentHealth !== lastRender.health) {
-                const healthBar = existingCard.querySelector('[data-health-bar]');
-                if (healthBar && player.initialHealth > 0) {
-                    const pct = Math.round((player.currentHealth / player.initialHealth) * 100);
-                    healthBar.style.width = `${pct}%`;
-                }
+            const healthBar = existingCard.querySelector('[data-health-bar]');
+            const pct = healthPercent(player);
+            if (healthBar && pct !== lastRender.pct) {
+                healthBar.style.width = `${pct}%`;
+                healthBar.className = healthBarClass(pct);
+                existingCard.querySelector('[data-health-text]').textContent = `${pct}%`;
             }
         } else if (existingCard) {
             // Card key changed (a drawn field or a display setting) - rebuild in place
@@ -196,7 +202,7 @@ function updateSectionPlayers(listContainer, players, threatType) {
             fragment.appendChild(card);
         }
 
-        drawnFrom.set(card, {health: player.currentHealth, key});
+        drawnFrom.set(card, {pct: healthPercent(player), key});
     }
 
     // 4. Batch DOM operations: removals first, then single append
