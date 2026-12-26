@@ -204,6 +204,13 @@ describe('radar settings panel', () => {
         expect(hidden).toEqual(['settingRadarKeepAwake']);
     });
 
+    test('@verified 2026-12-26: two player cards share a row: the grid takes off the same gap as the one it draws', () => {
+        const rule = root.querySelector('style').textContent.match(/\[data-sections="1"] \.player-cards \{([^}]*)}/)[1];
+        expect(rule).toContain('calc((100% - var(--spacing-s13)) / 2)');
+        const lists = [...root.querySelectorAll('.player-cards')];
+        expect(lists.map(list => list.classList.contains('gap-s13'))).toEqual([true, true, true]);
+    });
+
     test('@verified 2026-12-26: the counters and the lists give each player type the same name', () => {
         const names = ['Hostile', 'Faction', 'Passive'];
         expect([...root.querySelectorAll('#playerStats .stat-title')].map(textOf)).toEqual(names);
