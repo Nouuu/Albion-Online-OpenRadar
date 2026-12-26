@@ -1,6 +1,6 @@
 import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
-import {EnemyType, getSettingNameForEnemyType} from "../handlers/MobsHandler.js";
 import {CATEGORIES} from "../constants/LoggerConstants.js";
+import {ENEMY_LOOKS, EnemyType} from "../constants/RadarPictures.js";
 import settingsSync from "../utils/SettingsSync.js";
 import {shouldRenderResource} from "../utils/LivingResourceFilter.js";
 
@@ -21,7 +21,6 @@ export class MobsDrawing extends DrawingUtils
 
     invalidate(ctx, mobs)
     {
-        // Note: cluster detection & drawing is handled centrally in Utils.render (merged static + living resources)
         this.lastVisibleCount = 0;
 
         const offset12 = this.getScaledSize(12);
@@ -35,7 +34,6 @@ export class MobsDrawing extends DrawingUtils
             const point = this.transformPoint(mobOne.hX, mobOne.hY);
 
             let imageName = undefined;
-            let imageFolder = undefined;
             let iconSize = ICON_SIZES.boss;
 
             /* Set by default to enemy, since there are more, so we don't add at each case */
@@ -54,40 +52,22 @@ export class MobsDrawing extends DrawingUtils
                 // Otherwise leave undefined and fallback circle will be drawn
                 if (mobOne.name && mobOne.tier > 0) {
                     imageName = mobOne.name.toLowerCase() + "_" + mobOne.tier + "_" + mobOne.enchantmentLevel;
-                    imageFolder = "Resources";
                 }
 
                 drawHealthBar = settingsSync.getBool("settingResourcesShowHealthBars");
                 drawId = settingsSync.getBool("settingDebugResourcesTypeId");
             }
-            else if (mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.Boss)
+            else if (ENEMY_LOOKS[mobOne.type])
             {
-                if (!mobOne.identified) {
-                    if (settingsSync.getBool("settingDebugEnemiesUnidentified") === false) continue;
-                } else {
-                    const settingName = getSettingNameForEnemyType(mobOne.type);
-                    if (settingName && settingsSync.getBool(settingName) === false) continue;
-                }
+                const {setting, image} = ENEMY_LOOKS[mobOne.type];
+                if (!settingsSync.getBool(mobOne.identified ? setting : "settingDebugEnemiesUnidentified")) continue;
 
-                if (settingsSync.getBool("settingEnemiesMinHealthFilter")) {
-                    const threshold = settingsSync.getNumber("settingEnemiesMinHealth");
-                    if ((mobOne.maxHealth ?? 0) < threshold) continue;
-                }
+                // Drones stay, whatever their health
+                if (mobOne.type !== EnemyType.Drone && settingsSync.getBool("settingEnemiesMinHealthFilter")
+                    && (mobOne.maxHealth ?? 0) < settingsSync.getNumber("settingEnemiesMinHealth")) continue;
 
-                // Use color-coded circles for hostile mobs (not images)
-                // imageName stays undefined to trigger the colored circle rendering below
-                // The color is determined by mob.type (Enemy=green, EnchantedEnemy=purple, MiniBoss=orange, Boss=red)
-
-                drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
-            }
-            else if (mobOne.type == EnemyType.Drone)
-            {
-                if (!settingsSync.getBool("settingEnemiesAvalonianDrones")) continue;
-
-                // Use color-coded circles for drones (not images)
-                // imageName stays undefined to trigger the colored circle rendering below
-
-                drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
+                imageName = image;
+                iconSize = ICON_SIZES.standard;
             }
             else if (mobOne.type == EnemyType.MistBoss || mobOne.type == EnemyType.WorldBoss || mobOne.type == EnemyType.Treasure)
             {
@@ -95,32 +75,17 @@ export class MobsDrawing extends DrawingUtils
                 if (!marker || !settingsSync.getBool(marker.setting)) continue;
 
                 imageName = marker.icon;
-                imageFolder = "Resources";
-                drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
                 if (mobOne.type == EnemyType.Treasure) {
                     iconSize = ICON_SIZES.standard;
                     drawHealthBar = false;
                 }
-            }
-            else if (mobOne.type == EnemyType.Events)
-            {
-                if (!settingsSync.getBool("settingEnemiesEvent")) continue;
-
-                // Only set imageName if mob has been identified (has name from mobinfo)
-                // Otherwise leave undefined and fallback blue circle will be drawn
-                if (mobOne.name) {
-                    imageName = mobOne.name;
-                    imageFolder = "Resources";
-                }
-
-                drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
 
             this.lastVisibleCount++;
 
             if (mobOne.richDeposit) this.drawHalo(ctx, point.x, point.y);
 
-            if (imageName !== undefined && imageFolder !== undefined) {
+            if (imageName !== undefined) {
                 const useBadge = isLivingResource && settingsSync.getBool('settingRadarResourceTierBadges');
                 const category = useBadge ? this.getResourceCategory(mobOne.name) : null;
                 if (useBadge && category) {
@@ -129,7 +94,7 @@ export class MobsDrawing extends DrawingUtils
                         category, mobOne.tier, mobOne.enchantmentLevel, true
                     );
                 } else {
-                    this.DrawCustomImage(ctx, point.x, point.y, imageName, imageFolder, iconSize);
+                    this.DrawCustomImage(ctx, point.x, point.y, imageName, "Resources", iconSize);
                 }
             }
             else {
@@ -252,38 +217,7 @@ export class MobsDrawing extends DrawingUtils
      * @returns {string} Hex color code
      */
     getEnemyColor(enemyType) {
-        const EnemyType = {
-            LivingHarvestable: 0,
-            LivingSkinnable: 1,
-            Enemy: 2,           // Normal - Green
-            EnchantedEnemy: 4,  // Enchanted - Purple
-            MiniBoss: 5,        // MiniBoss - Orange
-            Boss: 6,            // Boss - Red
-            Drone: 7,           // Drone - Cyan
-            MistBoss: 8,        // MistBoss - Pink
-            Events: 9           // Events - White
-        };
-
-        switch (enemyType) {
-            case EnemyType.Enemy:           // Normal
-                return "#00FF00"; // Green 🟢
-            case EnemyType.EnchantedEnemy:  // Enchanted
-                return "#9370DB"; // Purple 🟣
-            case EnemyType.MiniBoss:        // MiniBoss
-                return "#FF8C00"; // Orange 🟠
-            case EnemyType.Boss:            // Boss
-                return "#FF0000"; // Red 🔴
-            case EnemyType.Drone:           // Avalon Drone
-                return "#00FFFF"; // Cyan 🔵
-            case EnemyType.MistBoss:        // Mist Boss
-                return "#FF1493"; // Pink 🩷
-            case EnemyType.Events:          // Event enemies
-                return "#FFFFFF"; // White ⚪
-            case EnemyType.LivingHarvestable:
-            case EnemyType.LivingSkinnable:
-                return "#FFD700"; // Gold (living resources)
-            default:
-                return "#4169E1"; // Royal Blue (unmanaged/unknown)
-        }
+        const isLiving = enemyType === EnemyType.LivingHarvestable || enemyType === EnemyType.LivingSkinnable;
+        return isLiving ? "#FFD700" : ENEMY_LOOKS[enemyType]?.color ?? "#4169E1";
     }
 }

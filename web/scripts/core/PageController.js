@@ -83,7 +83,7 @@ async function initCurrentPage() {
         } catch (error) {
             window.logger?.error(CATEGORIES.SYSTEM, 'PageController_InitError', {page: newPage, error: error.message});
             if (window.toast) {
-                window.toast.error(`Failed to initialize ${newPage} page`);
+                window.toast.error(`The ${newPage} page could not start`);
             }
         }
     }

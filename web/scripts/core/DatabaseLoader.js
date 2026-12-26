@@ -53,7 +53,7 @@ async function loadDatabaseWithRetry(database, path, name, ...extraArgs) {
 
 function showDatabaseError(databaseName, error) {
     if (window.toast) {
-        window.toast.error(`Failed to load ${databaseName} database`);
+        window.toast.error(`Could not load the ${databaseName} data`);
     }
 
     // Also create a DOM notification for persistent visibility

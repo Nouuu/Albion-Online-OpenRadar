@@ -1,6 +1,7 @@
 import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
+import {RARE_FISH_COLOR} from "../constants/RadarPictures.js";
 
 const KIND_SETTINGS = {
     Fish: 'settingResourcesFishingSingle',
@@ -40,7 +41,7 @@ export class FishingDrawing extends DrawingUtils
 
             this.drawSpot(ctx, point, fish, tier);
             if (bestRare && (fish.kind === 'Fish' || fish.kind === 'Swarm')) {
-                this.drawResourceCountBadge(ctx, point.x, point.y, bestRare, 'top-right', '#D8A0FF');
+                this.drawResourceCountBadge(ctx, point.x, point.y, bestRare, 'top-right', RARE_FISH_COLOR);
             }
             if (showCount) this.drawResourceCountBadge(ctx, point.x, point.y, fish.sizeSpawned);
             this.lastVisibleCount++;
@@ -53,10 +54,7 @@ export class FishingDrawing extends DrawingUtils
             this.DrawCustomImage(ctx, x + this.getScaledSize(dx), y + this.getScaledSize(dy), image, "Resources", size);
 
         if (kind === 'Shark') return draw('fish_shark', ICON_SIZES.padded);
-        if (kind === 'Chest') {
-            draw('green', ICON_SIZES.padded);
-            return draw('fish', 15, 10, -9);
-        }
+        if (kind === 'Chest') return draw('fish_chest', ICON_SIZES.padded);
         const shoal = kind === 'Swarm';
         if (!tier) return draw('fish', shoal ? ICON_SIZES.boss : ICON_SIZES.standard);
         // T1 zones (islands, hideout interiors) give fish up to T2

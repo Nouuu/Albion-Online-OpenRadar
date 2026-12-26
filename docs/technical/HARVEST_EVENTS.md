@@ -71,13 +71,11 @@ The family of a node is the `r` of its entry. This holds for static nodes and fo
 
 `HarvestablesHandler.GetStringType` maps the family to the radar type: `WOOD` to `Log`, `ROCK` to `Rock`, `FIBER` to `Fiber`, `HIDE` to `Hide`, `ORE` to `Ore`. An unknown position or a `null` family gives an empty type, and the node is not drawn.
 
-## Count badge and cluster totals
+## Count badge
 
 `HarvestablesDatabase.countAt(position, tier, chargeLevel)` returns the sum, over charge levels 1 up to the current level, of each level's yield truncated to an integer. It returns 0 for charge level 0, for a charge level past the length of the tier's yield table, and for an unknown entry or tier.
 
-The count badge reads `Harvestable.count`, which calls `countAt`. The cluster total (`DrawingUtils.clusterStacks`) sums `count` over the nodes of a cluster.
-
-A living mob has no `count`. Its cluster share is a fixed value by tier: 3 up to tier 3, 2 at tier 4, 1 above.
+The count badge reads `Harvestable.count`, which calls `countAt`. A living mob has no `count`.
 
 ## Lifecycle
 
@@ -98,7 +96,7 @@ The mob key (`Parameters[6]` of event 40) splits the two origins. `isLivingNode(
 | mob named `*_LEVEL4_LOCKED` | locked .4 deposit | Static settings |
 | any other number | left by a mob | Living settings |
 
-`HarvestablesDrawing.invalidate` and the cluster candidate list in `RadarRenderer` apply `shouldRenderLivingResource` to a node left by a mob and `shouldRenderStaticResource` to a static node. Both helpers share `resolveSettingsCell`: tier 1 to 8, rare state 0 to 4, and one setting cell per family. `MobsDrawing.invalidate` and the cluster list apply `shouldRenderMobResource` to `LivingHarvestable` and `LivingSkinnable` mobs: static settings for a locked .4 deposit, living settings for the others. Filtering happens every frame at the drawing layer, not at spawn.
+`HarvestablesDrawing.invalidate` applies `shouldRenderLivingResource` to a node left by a mob and `shouldRenderStaticResource` to a static node. Both helpers share `resolveSettingsCell`: tier 1 to 8, rare state 0 to 4, and one setting cell per family. `MobsDrawing.invalidate` applies `shouldRenderMobResource` to `LivingHarvestable` and `LivingSkinnable` mobs: static settings for a locked .4 deposit, living settings for the others. Filtering happens every frame at the drawing layer, not at spawn.
 
 ## Living resource tier
 
@@ -110,8 +108,8 @@ A node left by a mob arrives through event 40 and takes its tier from `Parameter
 
 Both are drawn under the node, one setting each.
 
-- Show ID (`settingDebugResourcesTypeId`) draws the position, `Parameters[5]`.
-- Show DB Name (`settingDebugResourcesDbName`) draws `T<tier>_<entry name>`, with `@<rare state>` added when the rare state is above 0. Example: `T5_WOOD@2`.
+- ID (`settingDebugResourcesTypeId`) draws the position, `Parameters[5]`.
+- DB name (`settingDebugResourcesDbName`) draws `T<tier>_<entry name>`, with `@<rare state>` added when the rare state is above 0. Example: `T5_WOOD@2`.
 
 ## Data refresh
 
@@ -157,5 +155,4 @@ Canvas (drawCanvas layer)
 | `web/scripts/drawings/MobsDrawing.js` | living resource and mob rendering |
 | `web/scripts/utils/LivingResourceFilter.js` | `isLivingNode`, per-frame settings gate (static and living) |
 | `web/scripts/utils/LivingResourceTier.js` | living mob tier |
-| `web/scripts/utils/DrawingUtils.js` | cluster detection and cluster totals |
 | `tools/update-ao-data.ts` | `minifyHarvestables`, `diffHarvestablePositions` |

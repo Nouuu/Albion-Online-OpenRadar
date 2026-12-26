@@ -27,11 +27,11 @@ Images used by the main README and the release notes.
 
 <table>
   <tr>
-    <td><img src="settings.png" alt="Logging and debug settings" width="350"></td>
+    <td><img src="settings.png" alt="Logs and debug settings" width="350"></td>
     <td><img src="players.png" alt="Players" width="350"></td>
   </tr>
   <tr>
-    <td align="center"><em>Logging section and start of Debug</em></td>
+    <td align="center"><em>Logs and debug settings</em></td>
     <td align="center"><em>Players settings</em></td>
   </tr>
   <tr>
@@ -43,10 +43,12 @@ Images used by the main README and the release notes.
     <td align="center"><em>Enemy filtering</em></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="chest%20&%20dungeon.png" alt="Chests and dungeons" width="350"></td>
+    <td><img src="chests.png" alt="Chests" width="350"></td>
+    <td><img src="dungeons.png" alt="Dungeons and Mists" width="350"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><em>Chests and dungeons settings</em></td>
+    <td align="center"><em>Chests and treasures</em></td>
+    <td align="center"><em>Dungeon and Mists entrances</em></td>
   </tr>
 </table>
 
@@ -67,10 +69,11 @@ Bubble Tea dashboard: packets, WebSocket clients, memory, goroutines, live log t
 | `radar_2.png` | radar with entities |
 | `radar_3.png` | radar settings panel |
 | `pip.jpg` | Picture-in-Picture window |
-| `settings.png` | Logging section and start of Debug on /settings |
+| `settings.png` | Logs and Debug on /settings, network section closed |
 | `players.png` | players settings |
 | `resources.png` | resources settings |
 | `ennemies.png` | enemies settings |
-| `chest & dungeon.png` | chests and dungeons settings |
+| `chests.png` | chests and treasures settings |
+| `dungeons.png` | dungeons and Mists settings |
 | `exitlag.png` | ExitLag NDIS setting, main README |
 | `overlay.png` | legacy, the Wails-era floating window. Replaced by Picture-in-Picture |

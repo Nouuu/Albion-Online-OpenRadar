@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"embed"
@@ -180,23 +181,16 @@ func (s *HTTPServer) setupRoutes() {
 		s.mux.Handle("/ws", s.wsHandler)
 	}
 
-	// Page routes - SSR with Go templates
-	pageRoutes := map[string]string{
-		"/":           "radar",
-		"/home":       "radar",
-		"/players":    "players",
-		"/resources":  "resources",
-		"/enemies":    "enemies",
-		"/chests":     "chests",
-		"/ignorelist": "ignorelist",
-		"/settings":   "settings",
-	}
-
-	for route, page := range pageRoutes {
-		s.mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+	// Page routes - SSR with Go templates, one per menu entry
+	for _, item := range templates.DefaultNavItems() {
+		page := cmp.Or(strings.TrimPrefix(item.Path, "/"), "radar")
+		s.mux.HandleFunc(item.Path, func(w http.ResponseWriter, r *http.Request) {
 			s.renderPage(w, r, page)
 		})
 	}
+	s.mux.HandleFunc("/home", func(w http.ResponseWriter, r *http.Request) {
+		s.renderPage(w, r, "radar")
+	})
 
 	// Items and Spells: serve fallback image if not found
 	s.mux.Handle("/images/Items/", s.fsHandlerWithFallback("/images/Items/", s.images, "Items", "_default.webp"))
@@ -229,23 +223,7 @@ func noStore(h http.Handler) http.Handler {
 
 // renderPage renders a page template
 func (s *HTTPServer) renderPage(w http.ResponseWriter, r *http.Request, page string) {
-	// Get page title
-	titles := map[string]string{
-		"radar":      "Radar",
-		"players":    "Players",
-		"resources":  "Resources",
-		"enemies":    "Enemies",
-		"chests":     "Chests",
-		"ignorelist": "Ignore List",
-		"settings":   "Settings",
-	}
-	title := titles[page]
-	if title == "" && page != "" {
-		// Capitalize first letter
-		title = strings.ToUpper(page[:1]) + page[1:]
-	}
-
-	data := templates.NewPageData(page, "OpenRadar - "+title).WithVersion(s.version).WithIsHost(isHost(r))
+	data := templates.NewPageData(page).WithVersion(s.version).WithIsHost(isHost(r))
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")

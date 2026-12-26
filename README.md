@@ -194,10 +194,7 @@ encrypts live positions, see [Known limitations](#known-limitations).
 | Keep screen awake          | toggle on touch screens, keeps the screen on    |
 | Resource count             | toggle, estimated quantity per node             |
 | Resource distance          | toggle, distance in meters per node             |
-| Resource tier color badges | toggle, colored squares with tier and enchant   |
-| Resource clusters          | toggle, rings around groups of nearby nodes     |
-| Cluster radius (m)         | 10 m to 100 m                                   |
-| Min nodes per cluster      | 2 to 10                                         |
+| Tier color badges          | toggle, colored squares with tier and enchant   |
 | Fullscreen                 | header button                                   |
 | PiP                        | Picture-in-Picture floating window              |
 
@@ -229,11 +226,11 @@ internet.
     <td align="center"><em>PiP floating window</em></td>
   </tr>
   <tr>
-    <td><img src="docs/images/settings.png" alt="Logging and debug settings" width="400"></td>
+    <td><img src="docs/images/settings.png" alt="Logs and debug settings" width="400"></td>
     <td><img src="docs/images/resources.png" alt="Resources" width="400"></td>
   </tr>
   <tr>
-    <td align="center"><em>Logging and debug settings</em></td>
+    <td align="center"><em>Logs and debug settings</em></td>
     <td align="center"><em>Resource filtering</em></td>
   </tr>
   <tr>

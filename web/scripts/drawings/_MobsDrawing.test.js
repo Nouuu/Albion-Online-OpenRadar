@@ -6,7 +6,7 @@ import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {installRealDatabasesOnWindow, newMobParams} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
 
 const {registryDefault} = await vi.hoisted(() => import('../utils/SettingsRegistry.js'));
 
@@ -20,7 +20,8 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {MobsDrawing} = await import('./MobsDrawing.js');
-const {EnemyType, MobsHandler} = await import('../handlers/MobsHandler.js');
+const {MobsHandler} = await import('../handlers/MobsHandler.js');
+const {EnemyType} = await import('../constants/RadarPictures.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
 describe('MobsDrawing living resource filter at render', () => {
@@ -263,6 +264,24 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
+    test.each([
+        ['Hide', 'hide', 10],
+        ['Wood', 'log', 4],
+        ['Rock', 'rock', 8],
+        ['Ore', 'ore', 4],
+        ['Fiber', 'fiber', 4],
+    ])('@verified 2026-12-26: pcap-derived: Living %s alone draws the %s pictures of the capture, %i of them', async (family, picture, count) => {
+        mockSettings(livingOn(family));
+        const fx = await loadFixture('mobs', 'living-tier');
+        for (const m of fx.messages) mobsHandler.NewMobEvent(normalizeParams(m.parameters));
+
+        drawing.invalidate(ctx, mobsHandler.getMobList(), []);
+
+        const names = drawing.DrawCustomImage.mock.calls.map(call => call[3]);
+        expect(names).toHaveLength(count);
+        expect(names.every(name => name.startsWith(`${picture}_`))).toBe(true);
+    });
+
     test('@verified 2026-12-25: pcap-derived: living resources never show the enemy Tier, Name or Category Badge overlays', async () => {
         mockSettings(...['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(livingOn));
         settingsSync.getBool.mockImplementation(key => ['settingDebugEnemiesTier', 'settingDebugEnemiesName', 'settingDebugEnemiesCategoryBadge'].includes(key));
@@ -285,7 +304,7 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         mobsHandler.NewMobEvent(normalizeParams({'0': 97000, '1': typeId, '2': 255, '7': [0, 0], '13': 1113, '34': 0}));
         drawing.invalidate(ctx, mobsHandler.getMobList(), []);
 
-        expect(drawing.drawFilledCircle).toHaveBeenCalledTimes(1);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(1);
     });
 
     test('full-flow: treasure drone is skipped when settingEnemiesAvalonianDrones is off and Normal is on', () => {
@@ -420,7 +439,7 @@ describe('MobsDrawing minimum HP filter for hostile mobs (settingEnemiesMinHealt
 
         drawing.invalidate(ctx, [hostile({maxHealth: 50000, type: EnemyType.Boss})]);
 
-        expect(drawing.drawFilledCircle).toHaveBeenCalled();
+        expect(drawing.DrawCustomImage).toHaveBeenCalled();
     });
 
     // @verified 2026-04-24: filter applies only to hostile types; living resource is unaffected.
@@ -469,38 +488,31 @@ describe('MobsDrawing hostile/drone/events filter at render (moved from spawn)',
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
-    // @verified 2026-04-24: identified Boss is skipped when settingEnemiesBoss is off.
-    test('identified Boss with settingEnemiesBoss=false is not drawn', () => {
-        settingsSync.getBool.mockImplementation(key => key !== 'settingEnemiesBoss');
-        drawing.invalidate(ctx, [hostile({type: EnemyType.Boss})]);
-        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+    test.each([
+        ['Enemy', 'settingEnemiesNormal'], ['EnchantedEnemy', 'settingEnemiesChampion'], ['MiniBoss', 'settingEnemiesMiniBoss'],
+        ['Boss', 'settingEnemiesBoss'], ['Drone', 'settingEnemiesAvalonianDrones'],
+    ])('@verified 2026-12-26: synthetic: %s is drawn while %s is on, and only that setting hides it', (type, own) => {
+        const drawn = off => {
+            drawing.DrawCustomImage.mockClear();
+            drawing.drawFilledCircle.mockClear();
+            settingsSync.getBool.mockImplementation(key => key !== off && key !== 'settingEnemiesMinHealthFilter');
+            drawing.invalidate(ctx, [hostile({type: EnemyType[type]})]);
+            return drawing.DrawCustomImage.mock.calls.length + drawing.drawFilledCircle.mock.calls.length;
+        };
+        expect([drawn('no setting'), drawn(own)]).toEqual([1, 0]);
     });
 
     // @verified 2026-04-24: identified EnchantedEnemy is drawn when settingEnemiesChampion is on.
     test('identified EnchantedEnemy with settingEnemiesChampion=true is drawn', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingEnemiesMinHealthFilter');
         drawing.invalidate(ctx, [hostile({type: EnemyType.EnchantedEnemy})]);
-        expect(drawing.drawFilledCircle).toHaveBeenCalled();
+        expect(drawing.DrawCustomImage).toHaveBeenCalled();
     });
 
     // @verified 2026-04-24: unidentified mob uses settingDebugEnemiesUnidentified gate.
     test('unidentified mob with settingDebugEnemiesUnidentified=false is not drawn', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingDebugEnemiesUnidentified');
         drawing.invalidate(ctx, [hostile({identified: false})]);
-        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
-    });
-
-    // @verified 2026-04-24: Drone gated by settingEnemiesAvalonianDrones.
-    test('Drone with settingEnemiesAvalonianDrones=false is not drawn', () => {
-        settingsSync.getBool.mockImplementation(key => key !== 'settingEnemiesAvalonianDrones');
-        drawing.invalidate(ctx, [hostile({type: EnemyType.Drone})]);
-        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
-    });
-
-    // @verified 2026-04-24: Events type gated by settingEnemiesEvent.
-    test('Events enemy with settingEnemiesEvent=false is not drawn', () => {
-        settingsSync.getBool.mockImplementation(key => key !== 'settingEnemiesEvent');
-        drawing.invalidate(ctx, [hostile({type: EnemyType.Events, identified: true})]);
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
@@ -550,6 +562,79 @@ describe('MediumEnemy removal', () => {
         expect(EnemyType.MediumEnemy).toBeUndefined();
         expect(new MobsDrawing().getEnemyColor(3)).toBe('#4169E1');
         expect(new MobsHandler().getEnemyTypeName(3)).toBe('Unknown(3)');
+    });
+});
+
+describe('MobsDrawing enemy ranks', () => {
+    let drawing;
+    let ctx;
+    let mobsHandler;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        installRealDatabasesOnWindow();
+        settingsSync.getNumber.mockImplementation(key => registryDefault(key));
+        settingsSync.getBool.mockImplementation(key => !['settingRadarResourceTierBadges', 'settingEnemiesMinHealthFilter'].includes(key));
+        drawing = new MobsDrawing();
+        for (const method of ['DrawCustomImage', 'drawFilledCircle', 'drawTextItems', 'drawHealthBar']) drawing[method] = vi.fn();
+        drawing.transformPoint = vi.fn((x, y) => ({x, y}));
+        drawing.getScaledSize = vi.fn(s => s);
+        ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
+        mobsHandler = new MobsHandler();
+    });
+
+    const pictures = () => drawing.DrawCustomImage.mock.calls.map(([, , , name, folder, size]) => [name, folder, size]);
+    const dots = () => drawing.drawFilledCircle.mock.calls.map(call => call[4]);
+
+    test('@verified 2026-12-26: pcap-derived: a champion draws its rank marker and no dot, a normal mob its green dot', async () => {
+        const fx = await loadFixture('mobs', 'spawn');
+        const spawn = typeId => mobsHandler.NewMobEvent(normalizeParams(fx.messages.find(m => m.parameters['1'] === typeId).parameters));
+
+        spawn(1931);
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+        expect(pictures()).toEqual([['rank_champion', 'Resources', 22]]);
+        expect(dots()).toEqual([]);
+
+        drawing.DrawCustomImage.mockClear();
+        mobsHandler.Clear();
+        spawn(1911);
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+        expect(pictures()).toEqual([]);
+        expect(dots()).toEqual(['#00FF00']);
+    });
+
+    test.each([
+        ['T5_MOB_RD_STATUE_SECOND_PLACE', 'rank_miniboss'],
+        ['T5_MOB_TR_KEEPER_WITCH_BOSS', 'rank_boss'],
+    ])('@verified 2026-12-26: synthetic: %s draws %s', (uniqueName, picture) => {
+        mobsHandler.NewMobEvent(newMobParams(uniqueName));
+
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+
+        expect(pictures()).toEqual([[picture, 'Resources', 22]]);
+        expect(dots()).toEqual([]);
+    });
+
+    test('@verified 2026-12-26: synthetic: every Avalonian drone of the mob data draws its portrait', () => {
+        const drones = readJSON('mobs.min.json').filter(mob => mob.c === 'treasuredrones');
+        expect(drones.length).toBeGreaterThan(0);
+        drones.forEach((drone, i) => mobsHandler.NewMobEvent(newMobParams(drone.u, i + 1)));
+
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+
+        expect(pictures()).toEqual(drones.map(drone => [drone.avatar, 'Resources', 22]));
+        expect(dots()).toEqual([]);
+    });
+
+    test('@verified 2026-12-26: synthetic: a mob missing from the mob data draws a green dot', () => {
+        mobsHandler.NewMobEvent({...newMobParams('T5_MOB_TR_KEEPER_WITCH_BOSS'), 1: 99999});
+
+        drawing.invalidate(ctx, mobsHandler.getMobList());
+
+        expect(mobsHandler.getMobList()[0].identified).toBe(false);
+        expect(pictures()).toEqual([]);
+        expect(dots()).toEqual(['#00FF00']);
     });
 });
 

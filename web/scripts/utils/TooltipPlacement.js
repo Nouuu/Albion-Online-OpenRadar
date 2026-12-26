@@ -27,6 +27,7 @@ function place(target) {
 export function bindTooltipPlacement(root = document, signal) {
     root.addEventListener('mouseover', e => place(e.target), {signal});
     root.addEventListener('focusin', e => place(e.target), {signal});
+    window.addEventListener('resize', () => root.querySelectorAll('.tooltip[data-tip]').forEach(place), {signal});
 }
 
 bindTooltipPlacement();

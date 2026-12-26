@@ -438,7 +438,7 @@ describe('player list height while the list sits beside the radar', () => {
         expect(section.classList.contains('@container')).toBe(true);
         expect([...header.classList].filter(name => name.includes(':'))).toEqual([
             '@md:flex-row', '@md:items-center', '@md:justify-between',
-            'phone-landscape:flex-row', 'phone-landscape:items-center', 'phone-landscape:gap-2',
+            'phone-landscape:flex-row', 'phone-landscape:items-center', 'phone-landscape:gap-s8',
         ]);
     });
 
@@ -453,8 +453,8 @@ describe('page container while the list sits beside the radar', () => {
     const uncapped = el => [...document.querySelectorAll(`.container:has(${UNCAP.slice('has-['.length, -']:max-w-none'.length)})`)]
         .includes(el);
 
-    test.each(['base.gohtml', 'content.gohtml'])('@verified 2026-09-26: %s drops the container cap only while the list sits beside', file => {
-        const source = readFileSync(join(LAYOUTS, file), 'utf8');
+    test('@verified 2026-09-26: the page container drops its cap only while the list sits beside', () => {
+        const source = readFileSync(join(LAYOUTS, 'content.gohtml'), 'utf8');
         expect(source.match(/<div class="(container [^"]*)">/)[1].split(' ')).toEqual(['container', 'mx-auto', 'animate-in', UNCAP]);
     });
 

@@ -187,7 +187,7 @@ Single server on port 5001 handling both HTTP and WebSocket:
 
 | Route | Purpose |
 |---|---|
-| `/`, `/home`, `/players`, `/resources`, `/enemies`, `/chests`, `/ignorelist`, `/settings` | SPA pages (Go templates) |
+| `/`, `/home`, `/players`, `/resources`, `/enemies`, `/chests`, `/dungeons`, `/ignorelist`, `/settings` | SPA pages (Go templates) |
 | `/ws` | WebSocket upgrade |
 | `/images/` | static assets |
 | `/scripts/`, `/styles/`, `/ao-bin-dumps/` | static assets with gzip variants |
@@ -262,7 +262,34 @@ class XHandler {
 
 Drawing skeleton: extends `DrawingUtils`. `interpolate(entities, lpX, lpY, t)` calls `interpolateEntity` per entry. `invalidate(ctx, entities)` reads settings via `settingsSync.getBool(...)` and draws via inherited `DrawCustomImage`, `drawFilledCircle`, `transformPoint`.
 
-Page registration: in the page gohtml `<script>`, dynamic-import `registerBoundPage` from `SettingControls.js` and call `registerBoundPage('<name>', {init, destroy})`. It registers once per page name, so SPA navigation does not double-register.
+Page registration: in the page gohtml `<script>`, dynamic-import `registerBoundPage` from `SettingControls.js` and call `registerBoundPage('<name>', {init, destroy})`. It registers once per page name, so SPA navigation does not double-register. The page script may add classes and styles to any element: `base.gohtml` tells htmx not to put back the ones of the template.
+
+Adding a setting:
+
+1. Add its row to `ROWS` and its name and tooltip to `TEXTS` in `web/scripts/utils/SettingsRegistry.js`. Type `'filter'` when it picks what the radar, the player list or the log shows (a checkbox, written by the All and Clear buttons), `'bool'` for any other choice (a switch).
+2. Write `<div data-row="<key>"></div>` in the page template, in a group of its kind: a group holds filters only or switches only. `SettingRows.js` builds the control, the name and the info icon, `SettingControls.js` binds them.
+3. If the radar draws something for it, add its picture or color to `LEGENDS` in `SettingLegends.js`. Pictures shared with the drawings live in `web/scripts/constants/RadarPictures.js`.
+4. Read it in the handler or the drawing with `settingsSync`. A test refuses a setting that no code reads.
+
+Adding a page:
+
+1. Add its entry to `DefaultNavItems` in `internal/templates/data.go`. The menu, the title and the route come from it.
+2. Write `internal/templates/pages/<name>.gohtml` and add its line in `layouts/content.gohtml`. A page with its own `init` also gets a `scripts/<name>` template and a line in the second list of that file. Without one, the last branch registers the page.
+3. Describe its sections, groups and rows in `PAGES` of `web/scripts/utils/_SettingPages.test.js`. The test fails until you do.
+
+Look of the pages, the same everywhere:
+
+| Part | Use |
+|---|---|
+| Page | `setting-page`, a `page-head` with the title and one line under it, then sections |
+| Section | `<section data-section="<open key>" data-icon="<icon>">`. It folds and remembers it. Group titles are `h3` |
+| Group of settings | `setting-grid` (3 columns), `setting-grid-short` (4), `setting-grid-tight` (5), `setting-grid-long` (2, long rows). `setting-list` for a setting on its own |
+| Resource pictures, tabs, All and Clear, info icon, picture alone | `data-matrix`, `data-tabs` with `data-panel`, `data-presets`, `data-info`, `data-legend` |
+| Note, highlighted message, tag | `setting-note`, `setting-callout`, `setting-tag` |
+| Buttons, fields, lists | `btn btn-sm text-note`, `input input-sm`, `select select-sm`. One `btn-primary` per page at most |
+| Spacing, text | `s3` `s5` `s8` `s13` `s21` `s34` `s55`, `text-note` `text-body` `text-section` `text-page` |
+
+Tests refuse a spacing or a text size off this scale, a group outside the grids, a button or a field of another size, a class name assembled from pieces. A page works from 320 px wide, with rows at least 44 px high.
 
 Imports:
 
