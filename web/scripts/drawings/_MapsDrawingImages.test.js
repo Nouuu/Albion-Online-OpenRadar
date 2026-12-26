@@ -1,8 +1,8 @@
-// synthetic: zone ids picked by hand, not observable in a capture. Reads the real zones.json and the shipped
+// synthetic: zone ids picked by hand. Reads the real zones.json and the shipped
 // web/images/Maps folder; only canvas, settings and image cache are stubbed.
 
 import {describe, test, expect, beforeAll, beforeEach, vi} from 'vitest';
-import {readFileSync, existsSync} from 'node:fs';
+import {readFileSync, readdirSync, existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 
@@ -43,11 +43,17 @@ function buildCtx() {
     };
 }
 
-function requestedSrc(zoneId) {
+function drawAt(zoneId, x, y) {
+    const ctx = buildCtx();
     const drawing = new MapDrawing();
     drawing.getZoomLevel = vi.fn(() => 1.0);
     drawing.getCanvasCenter = vi.fn(() => 250);
-    drawing.draw(buildCtx(), {id: zoneId, hX: 0, hY: 0});
+    drawing.draw(ctx, {id: zoneId, hX: x, hY: -y});
+    return ctx;
+}
+
+function requestedSrc(zoneId) {
+    drawAt(zoneId, 0, 0);
     return imageCache.GetPreloadedImage.mock.calls[0][0];
 }
 
@@ -65,6 +71,8 @@ describe('MapsDrawing requests the image shipped on disk', () => {
         ['Avalon road', 'TNL-201', 'TNL-001'],
         ['numbered passage', 'PSG-0039#2', 'PSG-0039'],
         ['zone whose id equals its file prefix', '1000', '1000'],
+        ["smuggler's den", 'BLACKBANK-2342', 'BLACKBANK-2342'],
+        ['Knightfall Abbey', '@MISTSDUNGEON@abc', 'DNG-MISTS-UND-WIP-01-01'],
     ])('%s %s', (_label, zoneId, imageName) => {
         const src = requestedSrc(zoneId);
 
@@ -79,5 +87,43 @@ describe('MapsDrawing requests the image shipped on disk', () => {
 
         expect(src).toBe('/images/Maps/@MISTS@abc.webp');
         expect(existsSync(join(webRoot, src))).toBe(false);
+    });
+
+    test('every zone but one test zone has its image, and every image has its zone', () => {
+        const wanted = new Set(Object.keys(zonesDatabase.zones).map(id => `${zonesDatabase.getMapImageName(id)}.webp`));
+        const shipped = new Set(readdirSync(join(webRoot, 'images', 'Maps')));
+
+        expect([...wanted].filter(name => !shipped.has(name))).toEqual(['1900-DynamicTest.webp']);
+        expect([...shipped].filter(name => !wanted.has(name))).toEqual([]);
+    });
+
+    test('every image is a square: it covers the whole square of its zone', () => {
+        const folder = join(webRoot, 'images', 'Maps');
+        const uneven = readdirSync(folder).filter(name => {
+            const file = readFileSync(join(folder, name));
+            return file.toString('latin1', 12, 16) !== 'VP8 ' || file.readUInt16LE(26) !== file.readUInt16LE(28);
+        });
+
+        expect(uneven).toEqual([]);
+    });
+});
+
+describe('MapsDrawing puts the player on the right pixel', () => {
+    // pcap-derived positions
+    test.each([
+        ['player island', 'ISLAND-PLAYER-SWAMP-0001f', 172.2, 71.0],
+        ['Knightfall Abbey', '@MISTSDUNGEON@abc', 106.2, 200.7],
+        ['Avalon road', 'TNL-032', -429.7, 281.5],
+        ['city market', '0007', -4.8, 99.3],
+        ["smuggler's den", 'BLACKBANK-2342', -31.2, 1.6],
+    ])('%s', (_label, zoneId, x, y) => {
+        const ctx = drawAt(zoneId, x, y);
+
+        const [, left, top, width, height] = ctx.drawImage.mock.calls[0];
+        const [shiftX, shiftY] = ctx.translate.mock.calls.at(-1);
+        const {bounds} = zonesDatabase.zones[zonesDatabase.getMapImageName(zoneId)];
+        const side = bounds.max[0] - bounds.min[0];
+        expect((-shiftX - left) / width).toBeCloseTo((x - bounds.min[0]) / side, 6);
+        expect((-shiftY - top) / height).toBeCloseTo((y - bounds.min[1]) / side, 6);
     });
 });
