@@ -34,10 +34,11 @@
 
 ### Maps
 
-- [ ] **Map tiles for the zones that still have none**: 200 of the 400 Roads of Avalon maps, every Hellgate, Corrupted
-  Lair and Smuggler's Den.
-- [ ] **Map tiles missing on the CDN**. 44 zone files answer `HTTP 404` (`BLACKBANK-*`, `*-HellDen`, `ARENA-1v1-01`,
-  `1900-DynamicTest`, `PSG-0055`, seen 2026-11-01), so every `make download-map` run retries them for about a minute.
+- [ ] **Maps of the Mists and of random dungeons**. Their layout changes with each instance, so no image is shipped.
+- [ ] **Background fill behind the map draws nothing**. `DrawImageMap` in `MapsDrawing.js` reads `ctx.width`, which a 2D
+  context does not have, so the area outside the map stays transparent.
+- [ ] **Knightfall Abbey entered before the radar started answers safe**. Its PvP type comes from the zone the Mists were
+  entered from, which the radar has not seen, so no hostile player raises an alert there.
 
 ### Platforms
 
@@ -58,8 +59,6 @@
       `role="group"` labelled by the grid heading would tell them apart.
 - [ ] **HUD test mock fallbacks**. `mockSettings` in `_RadarRendererHud.test.js` falls back to literal values (`false`,
       `500`, `1`) for unset keys instead of `registryDefault(key)`.
-- [ ] **Map download watchdog test flakes**. `tools/_map-download-server.test.ts` "idle watchdog re-arms on every
-      request" sometimes fails in a full run and passes alone.
 - [ ] **Harvestable test titles cite issue numbers**. `_HarvestablesHandler.test.js` names #30 and #32 in comments and
       one title. Reword when these tests next change.
 - [ ] **`photon-dump` registers id 0 for a primary without the correlation key**. `extract.go` stores
@@ -181,5 +180,5 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   scope without a MITM proxy. See [PLAYER_POSITIONS_MITM.md](../technical/PLAYER_POSITIONS_MITM.md).
 - **Event 46 timing**. `HarvestableChangeState` can skip sizes or arrive late depending on server batching. The radar
   shows what the wire delivers. See [HARVEST_EVENTS.md](../technical/HARVEST_EVENTS.md).
-- **Missing map tiles**. 200 of the 400 Roads of Avalon maps, the Hellgates, Corrupted Lairs and Smuggler's Dens have
-  no background art in the shipped set. Turn the map background off in the radar settings panel. Backlog above.
+- **No map in the Mists and in random dungeons**. Their layout changes with each instance. Turn the map background off
+  in the radar settings panel. Backlog above.
