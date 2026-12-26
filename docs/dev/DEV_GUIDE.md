@@ -360,6 +360,9 @@ make refresh-assets       # all of the above
 enable Developer mode, click **Load unpacked** and pick `tools/map-download-extension`. Tick the Cloudflare box if
 Chrome shows one.
 
+No target refreshes the rare fish odds (`BEST_RARE` in `FishingDrawing.js`). Recompute them by hand from the
+`T<n>_FISHING_ZONE_*_BASE_*_LOOT` lists of `loot.xml` in ao-bin-dumps.
+
 ### Add a new HTTP API
 
 In `internal/server/http.go` (or a sibling `*_api.go` file):
