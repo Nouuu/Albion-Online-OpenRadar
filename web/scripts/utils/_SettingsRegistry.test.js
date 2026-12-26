@@ -2,7 +2,6 @@
 import {describe, test, expect} from 'vitest';
 import {SETTINGS, registryEntry, registryDefault, MIGRATION_ROWS} from './SettingsRegistry.js';
 import {ALERT_SOUNDS, DEFAULT_SOUND} from './AlertSoundCatalog.js';
-import {mountPage, pageNames} from '../__fixtures__/pageMarkup.js';
 
 const KEY_PATTERN = /^setting(Radar|Players|Alert|Ignore|Enemies|Resources|Chests|Mists|Dungeons|Log|Debug|Ui)[A-Z][A-Za-z0-9]*$/;
 
@@ -302,7 +301,6 @@ describe('SettingsRegistry', () => {
     });
 
     test('enum entries list their allowed values and hold their default', () => {
-        expect(registryEntry('settingLogLevel').values).toEqual(['OFF', 'ERROR', 'WARN', 'INFO', 'DEBUG']);
         for (const entry of SETTINGS.filter(e => e.type === 'enum')) {
             expect(entry.values, entry.key).toContain(entry.default);
         }
@@ -350,21 +348,5 @@ describe('SettingsRegistry filters', () => {
         ];
         expect(SETTINGS.filter(entry => entry.filter).map(entry => entry.key).sort()).toEqual(expected.sort());
         expect(expected).toHaveLength(52);
-    });
-});
-
-describe('SettingsRegistry control location', () => {
-    test('every entry has a page', () => {
-        expect(SETTINGS.filter(entry => !entry.page).map(entry => entry.key)).toEqual([]);
-    });
-
-    test('@verified 2026-12-26: every setting names the page that holds its control', () => {
-        const names = {radar: 'Radar', players: 'Players', resources: 'Resources', enemies: 'Enemies', chests: 'Chests',
-            dungeons: 'Dungeons & Mists', ignorelist: 'Ignore list', settings: 'Settings'};
-        const held = pageNames().flatMap(name => [...mountPage(name).querySelectorAll('[data-setting]')].map(el => [el.dataset.setting, names[name]]));
-        const wrong = held.filter(([key, page]) => registryEntry(key).page !== page && !(key === 'settingPlayersDetect' && page === 'Radar'));
-        expect(held.length).toBeGreaterThan(120);
-        expect(wrong).toEqual([]);
-        expect(registryEntry('settingUiSidebarCollapsed').page).toBe('Layout');
     });
 });

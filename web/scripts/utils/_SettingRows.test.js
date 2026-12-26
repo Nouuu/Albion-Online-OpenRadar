@@ -77,6 +77,15 @@ describe('setting rows', () => {
         }
     });
 
+    test('@verified 2026-12-26: the name of a field or of a list is its label, so a click on it goes to the control', () => {
+        for (const key of ['settingPlayersMaxDisplayed', 'settingAlertSoundFile', 'settingLogLevel']) {
+            const el = row(key);
+            const control = el.querySelector(`[data-setting="${key}"]`);
+            expect(el.querySelector(`#label-${key}`).control, key).toBe(control);
+            expect(control.labels, key).toHaveLength(1);
+        }
+    });
+
     test('@verified 2026-12-26: a gated number sits in the row of its switch, with its suffix, outside the label of the switch', () => {
         const el = row('settingEnemiesMinHealthFilter', ' data-with="settingEnemiesMinHealth"');
         const field = el.querySelector('input[type="number"]');
@@ -107,7 +116,7 @@ describe('setting rows', () => {
     });
 
     test('@verified 2026-12-26: a second build changes nothing', () => {
-        const root = build('<section data-section="settingUiEnemiesClassicOpen" data-icon="swords"><div data-row="settingEnemiesBoss"></div><div data-presets="Enemies"></div></section>');
+        const root = build('<section data-section="settingUiEnemiesClassicOpen" data-icon="swords"><div data-row="settingEnemiesBoss"></div><div data-presets></div></section>');
         const before = root.innerHTML;
         buildSettingRows(root);
         expect(root.innerHTML).toBe(before);
@@ -185,7 +194,7 @@ describe('sections and presets', () => {
     });
 
     test('@verified 2026-12-26: presets are the All and Clear buttons of a page, read as one group', () => {
-        const presets = build('<div data-presets="Enemies"></div>').querySelector('[data-presets]');
+        const presets = build('<div data-presets></div>').querySelector('[data-presets]');
         expect([presets.getAttribute('role'), presets.getAttribute('aria-label')]).toEqual(['group', 'All filters']);
         const buttons = [...presets.children];
         expect(buttons.map(button => [button.type, button.dataset.preset, textOf(button)])).toEqual([['button', 'all', 'All'], ['button', 'clear', 'Clear']]);

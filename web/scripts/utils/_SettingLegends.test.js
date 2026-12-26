@@ -168,6 +168,21 @@ describe('legends against the drawings', () => {
         expect(FAMILIES.flatMap(family => images(`area${family}`)).sort()).toEqual(areas.sort());
     });
 
+    test('@verified 2026-12-26: the samples of count, distance and tier badges have the colors the radar draws', () => {
+        const drawing = new DrawingUtils();
+        const fills = draw => {
+            const colors = [];
+            const ctx = Object.defineProperty({...createRecordingContext(), createLinearGradient: () => ({addColorStop: (at, color) => colors.push(color)})},
+                'fillStyle', {set(color) { if (typeof color === 'string') colors.push(color); }, get: () => ''});
+            draw(ctx);
+            return colors[0];
+        };
+        const samples = key => LEGENDS[key].map(({color, text}) => [text, color]);
+        expect(samples('settingRadarResourceCount')).toEqual([['5', fills(ctx => drawing.drawResourceCountBadge(ctx, 0, 0, 5))]]);
+        expect(samples('settingRadarResourceDistance')).toEqual([['8m', fills(ctx => drawing.drawDistanceIndicator(ctx, 0, 0, 8 * 3))]]);
+        expect(samples('settingRadarResourceTierBadges')).toEqual([['T6', fills(ctx => drawing.drawResourceBadge(ctx, 0, 0, 26, 'Ore', 6, 0, false))]]);
+    });
+
     test('@verified 2026-12-26: Health bars of Players shows the bar of a healthy player card', () => {
         const card = readFileSync(join(WEB, 'scripts', 'core', 'PlayerListRenderer.js'), 'utf8').match(/pct > 60 \? 'bg-gradient-to-r ([^']+)'/)[1];
         const sample = readFileSync(join(WEB, 'styles', 'input.css'), 'utf8').match(/\.sample-card-health \{([\s\S]*?content-[\s\S]*?})/)[1];

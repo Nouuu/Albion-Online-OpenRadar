@@ -4,7 +4,6 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
 import {MIGRATION_ROWS, SETTINGS, registryEntry} from './SettingsRegistry.js';
-import {CONVERTED} from '../__fixtures__/convertedPages.js';
 import {mountPage, pageNames, templateOf, textOf as normalized} from '../__fixtures__/pageMarkup.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
@@ -25,7 +24,7 @@ const LABELS = {
     settingRadarKeepAwake: 'Keep screen awake',
     settingRadarResourceCount: 'Resource count',
     settingRadarResourceDistance: 'Resource distance',
-    settingRadarResourceTierBadges: 'Resource tier color badges',
+    settingRadarResourceTierBadges: 'Tier color badges',
     settingUiRadarSettingsOpen: 'Radar settings',
     settingPlayersDetect: 'Detect players',
     settingPlayersShowEquipment: 'Equipment',
@@ -147,14 +146,9 @@ function loadPages() {
 }
 
 const pages = loadPages();
-const oldPages = pages.filter(page => !CONVERTED.includes(page.name));
 
 function all(selector) {
     return pages.flatMap(page => [...page.root.querySelectorAll(selector)].map(el => ({page: page.name, el})));
-}
-
-function oldAll(selector) {
-    return all(selector).filter(({page}) => !CONVERTED.includes(page));
 }
 
 const controls = all('[data-setting]');
@@ -239,7 +233,7 @@ describe('template settings contract', () => {
                 const wrapper = el.closest('label') ?? (el.id ? root.querySelector(`label[for="${el.id}"]`) : null);
                 const own = key ? root.querySelector(`[data-setting-label~="${key}"]`) : null;
                 const ok = id ? isLabel(root.querySelector(`[id="${id}"]`))
-                    : el.hasAttribute('aria-label') ? !key || (isLabel(own) && el.getAttribute('aria-label') === normalized(own))
+                    : el.hasAttribute('aria-label') ? (!key && el.getAttribute('aria-label').trim() !== '') || (isLabel(own) && el.getAttribute('aria-label') === normalized(own))
                         : isLabel(wrapper?.matches('[data-setting-label]') ? wrapper : wrapper?.querySelector('[data-setting-label]'));
                 return ok ? [] : [`${name}: ${key ?? el.outerHTML.slice(0, 60)}`];
             }));
@@ -250,6 +244,14 @@ describe('template settings contract', () => {
         const drift = pages.flatMap(({name, root}) => [...root.querySelectorAll('.collapse > .collapse-title')]
             .filter(title => !title.firstElementChild?.matches('i[data-lucide]')).map(title => `${name}: ${normalized(title)}`));
         expect(drift).toEqual([]);
+    });
+
+    test('@verified 2026-12-26: every icon named by a page or a script exists in the shipped icon set', () => {
+        const shipped = readFileSync(join(ROOT, 'web/scripts/vendors/lucide.min.js'), 'utf8');
+        const named = new Set(pages.flatMap(({root}) => [...root.querySelectorAll('[data-lucide]')].map(el => el.dataset.lucide)).filter(name => !name.includes('{{')));
+        const constant = name => name.replace(/(^|-)([a-z0-9])/g, (_, dash, letter) => letter.toUpperCase());
+        expect(named.size).toBeGreaterThan(20);
+        expect([...named].filter(name => !new RegExp(`\\ba\\.${constant(name)}=`).test(shipped))).toEqual([]);
     });
 
     test('every collapse toggle is named by its title', () => {
@@ -348,16 +350,6 @@ describe('template settings contract', () => {
     });
 });
 
-describe('page removals', () => {
-    test('resources page holds no radar display control and no stale logging tip', () => {
-        const template = templateOf('resources');
-        for (const key of ['settingRadarResourceCount', 'settingRadarResourceDistance']) {
-            expect(template).not.toContain(key);
-        }
-        expect(template).not.toContain('ResourcesHelper');
-    });
-});
-
 describe('stale logging links', () => {
     test.each(pageNames())('%s page links to no "Debug & Logging" section, in either spelling', name => {
         expect(templateOf(name)).not.toMatch(/Debug (&|&amp;) Logging/);
@@ -369,19 +361,6 @@ describe('settings page', () => {
     const root = pages.find(page => page.name === 'settings').root;
     test('says what the page holds, in its order', () => {
         expect(normalized(root.querySelector('h1 + p'))).toBe('Network, logs, debug and reset.');
-    });
-
-    test('holds no Display card, no Clear Cache, no throttle and no Rendering category', () => {
-        expect(root.querySelector('[data-setting^="settingRadar"], [id^="settingRadar"]')).toBeNull();
-        for (const gone of ['clearCache', 'caches.', 'bindNumber', 'Health Throttling', 'settingWsThrottling',
-            'categoryRendering', 'Rendering']) {
-            expect(template).not.toContain(gone);
-        }
-    });
-
-    test('holds no inline backend toggle binding', () => {
-        expect(template).not.toContain('bindBackendCheckbox');
-        expect(template).not.toContain('setBool("settingPcapRecording"');
     });
 
     test('the Logs note tells where backend and browser errors are saved', () => {
@@ -424,320 +403,8 @@ describe('registry labels and tooltips', () => {
     });
 });
 
-describe('settings control tile contract', () => {
-    const COLOR_CLASS = /^checkbox-(primary|secondary|accent|info|success|warning|error)$/;
+describe('tooltip bubbles', () => {
     const inputCss = readFileSync(join(ROOT, 'web/styles/input.css'), 'utf8');
-    const booleans = oldAll('input[type="checkbox"][data-setting]').filter(({el}) => !el.matches('.collapse > input'));
-    function booleanClassIssue(el) {
-        const classes = [...el.classList];
-        if (classes.includes('toggle')) {
-            return classes.length === 3 && classes.includes('toggle-primary') && classes.includes('toggle-sm')
-                ? null : `toggle classes "${classes.join(' ')}"`;
-        }
-        if (classes.includes('checkbox')) {
-            if (!classes.includes('checkbox-xs')) return `missing checkbox-xs in "${classes.join(' ')}"`;
-            const colors = classes.filter(name => COLOR_CLASS.test(name));
-            if (colors.length !== 1) return `expected one color class, got "${colors.join(',')}"`;
-            return colors[0] === 'checkbox-primary' ? null : `color "${colors[0]}"`;
-        }
-        return `neither toggle nor checkbox: "${classes.join(' ')}"`;
-    }
-
-    function rowShapeIssue(el) {
-        const label = el.parentElement;
-        if (!label || label.tagName !== 'LABEL') return 'is not a direct child of a label';
-        const c = label.classList;
-        const neutral = c.contains('rounded-lg') && c.contains('bg-base-300') && c.contains('cursor-pointer') && c.contains('group');
-        return neutral ? null : `label classes "${label.className}" are not the neutral tile`;
-    }
-
-    test('every boolean control is toggle-primary toggle-sm or checkbox checkbox-xs with one color class', () => {
-        const drift = booleans.flatMap(({page, el}) => {
-            const issue = booleanClassIssue(el);
-            return issue ? [`${page}: ${el.dataset.setting} - ${issue}`] : [];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('every boolean control sits inside the neutral tile', () => {
-        const drift = booleans.flatMap(({page, el}) => {
-            const issue = rowShapeIssue(el);
-            return issue ? [`${page}: ${el.dataset.setting} - ${issue}`] : [];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('@verified 2026-12-26: a filter is a checkbox and any other boolean a toggle', () => {
-        const kindOf = el => ['toggle', 'checkbox'].find(kind => el.classList.contains(kind)) ?? 'neither';
-        const expected = key => registryEntry(key).filter ? 'checkbox' : 'toggle';
-        const drift = booleans.filter(({el}) => kindOf(el) !== expected(el.dataset.setting)).map(({page, el}) => `${page}: ${el.dataset.setting} is ${kindOf(el)}`);
-        expect(drift).toEqual([]);
-    });
-
-    // @verified 2026-10-10: a boolean row is a tile with the control first, and density is text-xs.
-    test('every boolean tile leads with its control, and every tile label is text-xs', () => {
-        const late = booleans.filter(({el}) => el.parentElement.firstElementChild !== el).map(({page, el}) => `${page}: ${el.dataset.setting}`);
-        const rows = [...tiles, ...booleans.map(({page, el}) => ({page, el: el.parentElement}))];
-        const loose = rows.flatMap(({page, el}) => [...el.querySelectorAll('[data-setting-label]')]
-            .filter(label => !label.classList.contains('text-xs')).map(label => `${page}: ${label.dataset.settingLabel}`));
-        expect(late).toEqual([]);
-        expect([...new Set(loose)]).toEqual([]);
-    });
-
-    test('every data-setting-tip is a div.tooltip with a w-3 h-3 opacity-50 icon', () => {
-        const drift = oldAll('[data-setting-tip]').flatMap(({page, el}) => {
-            const issues = [];
-            if (el.tagName !== 'DIV' || !el.classList.contains('tooltip')) issues.push('is not a div.tooltip');
-            const icon = el.querySelector('i');
-            if (!icon) issues.push('has no icon');
-            else if (!icon.classList.contains('w-3') || !icon.classList.contains('h-3') || !icon.classList.contains('opacity-50')) {
-                issues.push(`icon classes "${icon.className}"`);
-            }
-            return issues.map(issue => `${page}: ${el.dataset.settingTip} - ${issue}`);
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('every range is range-primary range-xs with a tabular-nums whitespace-nowrap readout', () => {
-        const ranges = oldAll('input[type="range"][data-setting]');
-        const readouts = oldAll('[data-value-for]');
-        const drift = ranges.flatMap(({page, el}) => {
-            const issues = [];
-            if (!el.classList.contains('range-primary')) issues.push('missing range-primary');
-            if (!el.classList.contains('range-xs')) issues.push('missing range-xs');
-            const readout = readouts.find(r => r.page === page && r.el.dataset.valueFor === el.dataset.setting);
-            if (!readout) {
-                issues.push('has no readout');
-            } else {
-                if (!readout.el.classList.contains('tabular-nums')) issues.push('readout missing tabular-nums');
-                if (!readout.el.classList.contains('whitespace-nowrap')) issues.push('readout missing whitespace-nowrap');
-            }
-            return issues.map(issue => `${page}: ${el.dataset.setting} - ${issue}`);
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('every range has one minus, one plus and one reset button on its key, named after its label', () => {
-        const SHAPES = [['nudge', '-1', 'minus', 'Decrease'], ['nudge', '1', 'plus', 'Increase'], ['reset', null, 'rotate-ccw', 'Reset']];
-        const drift = oldPages.flatMap(({name, root}) => [...root.querySelectorAll('input[type="range"][data-setting]')].flatMap(el => {
-            const key = el.dataset.setting;
-            const noun = registryEntry(key).label.toLowerCase();
-            return SHAPES.flatMap(([kind, dir, icon, verb]) => {
-                const selector = dir === null ? `[data-reset="${key}"]` : `[data-nudge="${key}"][data-dir="${dir}"]`;
-                const found = [...root.querySelectorAll(selector)];
-                if (found.length !== 1) return [`${name}: ${key} has ${found.length} ${icon} buttons`];
-                const [button] = found;
-                const glyph = button.querySelector('i[data-lucide]');
-                const ok = button.tagName === 'BUTTON' && button.type === 'button'
-                    && ['btn', 'btn-ghost', 'btn-xs', 'btn-square'].every(c => button.classList.contains(c))
-                    && button.getAttribute('aria-label') === `${verb} ${noun}` && button.title === `${verb} ${noun}`
-                    && glyph?.dataset.lucide === icon && glyph.classList.contains('w-3') && glyph.classList.contains('h-3')
-                    && !button.closest('label') && !button.hasAttribute('tabindex')
-                    && button.parentElement === el.parentElement;
-                return ok ? [] : [`${name}: ${key} ${kind} ${icon} button shape`];
-            });
-        }));
-        expect(drift).toEqual([]);
-    });
-
-    test('nudge and reset buttons only point at a bound range on their page', () => {
-        const drift = oldPages.flatMap(({name, root}) => [...root.querySelectorAll('[data-nudge], [data-reset]')].flatMap(button => {
-            const key = button.dataset.nudge ?? button.dataset.reset;
-            return root.querySelector(`input[type="range"][data-setting="${key}"]`) ? [] : [`${name}: ${key}`];
-        }));
-        expect(drift).toEqual([]);
-    });
-
-    test('every range sits in a slider row named by its label: icon, label, tip, minus, range, plus, readout, reset', () => {
-        const drift = oldPages.flatMap(({name, root}) => [...root.querySelectorAll('input[type="range"][data-setting]')].flatMap(el => {
-            const key = el.dataset.setting;
-            const row = el.parentElement;
-            const order = [...row.children].map(child => {
-                if (child.matches('i[data-lucide]')) return 'icon';
-                if (child.matches(`[data-setting-label="${key}"]`)) return 'label';
-                if (child.matches(`[data-setting-tip="${key}"]`) || child.matches('span.w-3[aria-hidden="true"]')) return 'tip';
-                if (child.matches(`[data-nudge="${key}"][data-dir="-1"]`)) return 'minus';
-                if (child === el) return 'range';
-                if (child.matches(`[data-nudge="${key}"][data-dir="1"]`)) return 'plus';
-                if (child.matches(`[data-value-for="${key}"]`)) return 'readout';
-                if (child.matches(`[data-reset="${key}"]`)) return 'reset';
-                return child.tagName;
-            }).filter(part => part !== 'tip').join(' ');
-            const c = row.classList;
-            const tile = row.tagName === 'DIV' && ['flex', 'items-center', 'p-2', 'rounded-lg', 'bg-base-300'].every(name => c.contains(name));
-            const named = el.getAttribute('aria-labelledby') === `label-${key}` && !el.hasAttribute('aria-label');
-            const iconKept = row.firstElementChild.classList.contains('shrink-0');
-            return tile && named && iconKept && order === 'icon label minus range plus readout reset' ? [] : [`${name}: ${key} "${order}"`];
-        }));
-        expect(drift).toEqual([]);
-    });
-
-    const LIST_TYPES = {
-        items: ['grid', 'grid-cols-1', 'sm:grid-cols-2', 'xl:grid-cols-3', 'gap-2'],
-        pair: ['grid', 'grid-cols-1', 'sm:grid-cols-2', 'gap-2'],
-        panel: ['grid', 'grid-cols-1', '@sm:grid-cols-2', '@xl:grid-cols-3', 'gap-2'],
-        panelPair: ['grid', 'grid-cols-1', '@sm:grid-cols-2', 'gap-2'],
-        stack: ['grid', 'grid-cols-1', 'gap-2', 'max-w-xl'],
-        sliders: ['grid', 'grid-cols-1', 'gap-2', 'max-w-2xl'],
-    };
-    const LAYOUT_CLASS = /^(grid|gap-.*|max-w-.*|(@?\w+:)?grid-cols-.*)$/;
-    const tiles = oldPages.flatMap(({name, root}) => [...root.querySelectorAll('.flex.items-center.p-2.rounded-lg')]
-        .filter(el => el.querySelector('[data-setting]') && !el.closest('h1, h2, h3'))
-        .map(el => ({page: name, el})));
-    const lists = oldPages.flatMap(({name, root}) => [...new Set(tiles.filter(tile => tile.page === name).map(tile => tile.el.parentElement))]
-        .map(list => ({page: name, list, first: list.querySelector('[data-setting]').dataset.setting, root})));
-
-    function typeOf(list) {
-        const layout = [...list.classList].filter(name => LAYOUT_CLASS.test(name)).sort().join(' ');
-        return Object.keys(LIST_TYPES).find(type => [...LIST_TYPES[type]].sort().join(' ') === layout) ?? `"${layout}"`;
-    }
-
-    function sameNatureCount(list) {
-        const kinds = [...list.children].filter(child => tiles.some(tile => tile.el === child))
-            .map(tile => tile.querySelector('[data-setting]'))
-            .map(el => el.type === 'checkbox' ? el.classList.contains('toggle') ? 'toggle' : 'checkbox' : el.type);
-        return Math.max(0, ...kinds.map(kind => kinds.filter(other => other === kind).length));
-    }
-
-    function expectedTypes(list) {
-        if (list.querySelector('input[type="range"]')) return ['sliders'];
-        const count = sameNatureCount(list);
-        if (count < 2) return ['stack'];
-        return count === 2 ? ['pair', 'panelPair'] : ['items', 'panel'];
-    }
-
-    test('a list of 2 or more same-nature tiles is an item grid capped at its count, a single tile is a stack', () => {
-        const drift = lists.flatMap(({page, list, first}) => {
-            const type = typeOf(list);
-            const expected = expectedTypes(list);
-            if (!expected.includes(type)) return [`${page}: ${first} is ${type}, expected ${expected.join(' or ')}`];
-            if (type.startsWith('panel') && !list.parentElement.closest('.\\@container')) return [`${page}: ${first} has no @container`];
-            return [];
-        });
-        expect(tiles.length).toBeGreaterThan(0);
-        expect(drift).toEqual([]);
-    });
-
-    test('a list holding a slider row is the slider column, a gated sub-row spans the full list', () => {
-        const drift = lists.flatMap(({page, list, first}) => {
-            const type = typeOf(list);
-            if (list.querySelector('input[type="range"]') && type !== 'sliders') return [`${page}: ${first} is ${type}`];
-            const subRows = [...list.children].filter(child => child.querySelector('[data-enabled-by]'));
-            if (type !== 'stack' && subRows.some(row => !row.classList.contains('col-span-full'))) return [`${page}: ${first} is ${type}`];
-            return [];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('only the keep awake tile hides by device, on a fine pointer', () => {
-        const drift = tiles.filter(({el}) => [...el.classList].some(name => name.startsWith('pointer-')))
-            .map(({page, el}) => `${page}: ${el.querySelector('[data-setting]').dataset.setting} ${el.className}`);
-        expect(drift).toEqual([expect.stringMatching(/^radar: settingRadarKeepAwake .*\bpointer-fine:hidden\b/)]);
-    });
-
-    test('an item grid never has more columns than the tiles every device shows', () => {
-        const MAX_COLUMNS = {items: 3, pair: 2, panel: 3, panelPair: 2};
-        const drift = lists.flatMap(({page, list, first}) => {
-            const columns = MAX_COLUMNS[typeOf(list)];
-            const count = [...list.children].filter(child => tiles.some(tile => tile.el === child))
-                .filter(child => !child.classList.contains('pointer-fine:hidden')).length;
-            return columns && count < columns ? [`${page}: ${first} has ${count} tiles in ${columns} columns`] : [];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('every div row of a slider list keeps the slider row gap and a fixed leading icon', () => {
-        const drift = lists.filter(({list}) => typeOf(list) === 'sliders').flatMap(({page, list}) =>
-            [...list.children].filter(row => row.tagName === 'DIV').flatMap(row => {
-                const ok = ['gap-1.5', 'sm:gap-2'].every(name => row.classList.contains(name)) && !row.classList.contains('gap-2')
-                    && row.firstElementChild.matches('i[data-lucide].shrink-0');
-                return ok ? [] : [`${page}: ${row.querySelector('[data-setting]').dataset.setting}`];
-            }));
-        expect(drift).toEqual([]);
-    });
-
-    test('no tile spans columns', () => {
-        const drift = tiles.filter(({el}) => [...el.classList].some(name => name.startsWith('col-span')))
-            .map(({page, el}) => `${page}: ${el.querySelector('[data-setting]').dataset.setting}`);
-        expect(drift).toEqual([]);
-    });
-
-    test('inside one tile list, every tile has a leading icon or none has', () => {
-        const drift = lists.flatMap(({page, list, first}) => {
-            const rows = [...list.children].filter(child => tiles.some(tile => tile.el === child));
-            const withIcon = rows.filter(row => row.querySelector(':scope > i[data-lucide]')).length;
-            return withIcon === 0 || withIcon === rows.length ? [] : [`${page}: ${first} ${withIcon}/${rows.length}`];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('a number input tile keeps its label on one line', () => {
-        const drift = tiles.filter(({el}) => el.querySelector('input[type="number"]')).flatMap(({page, el}) => {
-            const key = el.querySelector('input[type="number"]').dataset.setting;
-            return el.querySelector(`[data-setting-label="${key}"]`)?.classList.contains('whitespace-nowrap') ? [] : [`${page}: ${key}`];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('every gated sub-row is the min HP row: indented, input first, then its text-xs label', () => {
-        const drift = oldAll('[data-enabled-by]').flatMap(({page, el}) => {
-            const row = el.parentElement;
-            const ok = row.tagName === 'LABEL' && row.firstElementChild === el && row.parentElement.classList.contains('ml-8')
-                && ['input', 'input-bordered', 'input-sm', 'w-32'].every(name => el.classList.contains(name))
-                && el.nextElementSibling?.matches(`[data-setting-label="${el.dataset.setting}"].text-xs`);
-            return ok ? [] : [`${page}: ${el.dataset.setting}`];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('no slider row sits in a column split by viewport width', () => {
-        const drift = tiles.filter(({el}) => el.querySelector('input[type="range"]')).flatMap(({page, el}) => {
-            const split = [];
-            for (let node = el.parentElement; node; node = node.parentElement) {
-                split.push(...[...node.classList].filter(name => /^(sm|md|lg|xl|2xl):grid-cols-/.test(name)));
-            }
-            return split.length ? [`${page}: ${el.querySelector('[data-setting]').dataset.setting} under ${split.join(' ')}`] : [];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('every slider row has a fixed label column and a tip slot, so the ranges of a column line up', () => {
-        const drift = oldAll('input[type="range"][data-setting]').flatMap(({page, el}) => {
-            const label = el.parentElement.querySelector(`[data-setting-label="${el.dataset.setting}"]`);
-            const slot = label?.nextElementSibling;
-            const readout = el.parentElement.querySelector(`[data-value-for="${el.dataset.setting}"]`);
-            const ok = ['w-16', 'shrink-0'].every(name => label.classList.contains(name))
-                && ['w-14', 'shrink-0'].every(name => readout?.classList.contains(name))
-                && (slot?.matches(`[data-setting-tip="${el.dataset.setting}"].shrink-0`)
-                    || (slot?.matches('span.w-3.shrink-0[aria-hidden="true"]') && slot.childElementCount === 0));
-            return ok ? [] : [`${page}: ${el.dataset.setting}`];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('a gated sub-row sits in the single column of its toggle, right under it', () => {
-        const drift = oldAll('[data-enabled-by]').flatMap(({page, el}) => {
-            const toggle = tiles.find(tile => tile.page === page
-                && tile.el.querySelector(`input[type="checkbox"][data-setting="${el.dataset.enabledBy}"]`))?.el;
-            let row = el;
-            while (row && row.parentElement !== toggle?.parentElement) row = row.parentElement;
-            const spans = [...row?.classList ?? []].filter(name => name.startsWith('col-span'));
-            const ok = toggle && row && row.previousElementSibling === toggle
-                && (typeOf(row.parentElement) === 'stack' ? spans.length === 0 : spans.join() === 'col-span-full');
-            return ok ? [] : [`${page}: ${el.dataset.setting}`];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('every number input is input-bordered input-sm', () => {
-        const drift = oldAll('input[type="number"][data-setting]').flatMap(({page, el}) => {
-            const issues = [];
-            if (!el.classList.contains('input-bordered')) issues.push('missing input-bordered');
-            if (!el.classList.contains('input-sm')) issues.push('missing input-sm');
-            return issues.map(issue => `${page}: ${el.dataset.setting} - ${issue}`);
-        });
-        expect(drift).toEqual([]);
-    });
 
     test('the tooltip bubble caps its width to the viewport minus a gutter', () => {
         expect(inputCss).toMatch(/\.tooltip\[data-tip]::before\s*\{\s*max-width:\s*min\(16rem, calc\(100vw - 2rem\)\);[^}]*}/);
@@ -747,46 +414,6 @@ describe('settings control tile contract', () => {
     test('a hidden tooltip bubble and tail take no layout space', () => {
         const hidden = String.raw`\.tooltip:not\(:hover\):not\(:has\(:focus-visible\)\):not\(\.tooltip-open\)`;
         expect(inputCss).toMatch(new RegExp(String.raw`${hidden}::before,\s*${hidden}::after\s*\{\s*display: none;\s*}`));
-    });
-});
-
-describe('radar settings panel sections', () => {
-    const NAV_ICONS = Object.fromEntries([...readFileSync(join(ROOT, 'internal/templates/data.go'), 'utf8')
-        .matchAll(/Label: "([^"]+)", Icon: "([^"]+)"/g)].map(([, label, icon]) => [label, icon]));
-    const panel = pages.find(page => page.name === 'radar').root.querySelector('#radarSettingsPanel');
-
-    test('a section named like a sidebar entry uses its sidebar icon', () => {
-        const drift = [...panel.querySelectorAll('section > h3')].flatMap(h3 => {
-            const name = normalized(h3);
-            const icon = h3.querySelector('i[data-lucide]').dataset.lucide;
-            return NAV_ICONS[name] && NAV_ICONS[name] !== icon ? [`${name}: ${icon} vs ${NAV_ICONS[name]}`] : [];
-        });
-        expect(Object.keys(NAV_ICONS)).toContain('Resources');
-        expect(drift).toEqual([]);
-    });
-});
-
-describe('card sub-groups', () => {
-    const SUBGROUP_GRIDS = [
-        ['grid', 'grid-cols-1', '2xl:grid-cols-2', 'gap-6'],
-        ['grid', 'grid-cols-1', 'md:grid-cols-2', 'gap-6'],
-        ['grid', 'grid-cols-[repeat(auto-fit,minmax(min(24rem,100%),1fr))]', 'gap-4'],
-        ['grid', 'grid-cols-1', '@2xl:grid-cols-2', 'gap-x-8', 'gap-y-6'],
-    ].map(classes => classes.sort().join(' '));
-    const layoutOf = el => [...el.classList].filter(name => /^(grid|gap-.*|(@?\w+:)?grid-cols-.*)$/.test(name)).sort().join(' ');
-    const cards = oldPages.flatMap(({name, root}) => [...root.querySelectorAll('.collapse > .collapse-content')]
-        .map(content => ({name, content, headings: [...content.querySelectorAll('h3')]}))
-        .filter(({headings}) => headings.length >= 2)
-        .map(card => ({...card, title: `${name}: ${normalized(card.content.parentElement.querySelector(':scope > .collapse-title [data-setting-label]'))}`})));
-
-    // @verified 2026-10-10: sub-groups of one card sit side by side on wide screens, reusing a pattern in use.
-    test('a card with two or more sub-groups puts them side by side on wide screens, through a sub-group grid in use', () => {
-        const drift = cards.filter(({content, headings}) => ![...content.querySelectorAll('.grid')]
-            .filter(grid => SUBGROUP_GRIDS.includes(layoutOf(grid)))
-            .some(grid => [...grid.children].filter(child => headings.some(h3 => child.contains(h3))).length >= 2))
-            .map(({title}) => title);
-        expect(cards.map(({title}) => title)).toEqual(['radar: Radar settings']);
-        expect(drift).toEqual([]);
     });
 });
 

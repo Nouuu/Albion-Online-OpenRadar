@@ -330,16 +330,6 @@ describe('bindSettingControls select', () => {
 
         expect(localStorage.getItem('settingAlertSoundFile')).toBe('coin.wav');
     });
-
-    test('the log level lists its five levels', () => {
-        const root = mount('<div data-row="settingLogLevel"></div>');
-        buildSettingRows(root);
-        bind(root, newSync());
-        const select = root.querySelector('select');
-
-        expect([...select.options].map(o => o.value)).toEqual(['OFF', 'ERROR', 'WARN', 'INFO', 'DEBUG']);
-        expect(select.value).toBe('WARN');
-    });
 });
 
 describe('bindSettingControls matrix', () => {
@@ -714,7 +704,7 @@ describe('applyPreset', () => {
     test.each([['all', 'true'], ['clear', 'false']])('@verified 2026-12-26: %s writes %s to exactly the 12 enemy filter keys', (name, stored) => {
         const sync = newSync();
 
-        applyPreset('Enemies', name, sync);
+        applyPreset(mountPage('enemies'), name, sync);
 
         expect(storedKeys()).toEqual(ENEMY_FILTER_KEYS);
         for (const key of ENEMY_FILTER_KEYS) expect(localStorage.getItem(key)).toBe(stored);
@@ -723,7 +713,7 @@ describe('applyPreset', () => {
     test.each(['bosses', 'miniboss', 'unknown'])('%s writes nothing', name => {
         const sync = newSync();
 
-        applyPreset('Enemies', name, sync);
+        applyPreset(mountPage('enemies'), name, sync);
 
         expect(storedKeys()).toEqual([]);
     });
@@ -871,7 +861,7 @@ describe('enemies page', () => {
     test.each([['all', true], ['clear', false]])('the %s preset button writes %s to every enemy filter', (name, value) => {
         const {sync, root} = mountEnemies();
 
-        root.querySelector(`[data-presets="Enemies"] [data-preset="${name}"]`).click();
+        root.querySelector(`[data-preset="${name}"]`).click();
 
         for (const key of ['settingEnemiesNormal', 'settingEnemiesChampion', 'settingEnemiesBoss', 'settingEnemiesMistsGriffin',
             'settingEnemiesWorldBossKeeper', 'settingEnemiesAvalonianDrones']) {

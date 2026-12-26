@@ -16,7 +16,7 @@ const levels = prefix => [0, 1, 2, 3, 4].map(level => `${prefix}Enchant${level}`
 const PAGES = {
     enemies: {
         title: 'Enemies',
-        presets: 'Enemies',
+        presets: true,
         sections: [
             ['Mobs', ['settingEnemiesNormal', 'settingEnemiesChampion', 'settingEnemiesMiniBoss', 'settingEnemiesBoss', 'settingEnemiesAvalonianDrones']],
             ['Named bosses',
@@ -56,7 +56,7 @@ const PAGES = {
     },
     chests: {
         title: 'Chests Experimental',
-        presets: 'Chests',
+        presets: true,
         sections: [
             ['Loot chests by rarity', ['settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple', 'settingChestsYellow']],
             ['Treasures', ['settingChestsHiddenTreasures', 'settingChestsDragons', 'settingChestsCrates', 'settingChestsPowerCores']],
@@ -64,7 +64,7 @@ const PAGES = {
     },
     dungeons: {
         title: 'Dungeons & Mists',
-        presets: 'Dungeons & Mists',
+        presets: true,
         sections: [
             ['Dungeon entrances',
                 ['Show', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingDungeonsCorrupted', 'settingDungeonsHellgate',
@@ -101,13 +101,13 @@ describe.each(CONVERTED)('%s page', name => {
         const head = root.querySelector('.setting-page > header.page-head');
         expect(textOf(head.querySelector('h1'))).toBe(page.title);
         expect(textOf(head.querySelector('h1 + p')).length).toBeGreaterThan(10);
-        expect(head.querySelector('[data-presets]')?.dataset.presets).toBe(page.presets);
+        expect(head.querySelector('[data-presets]') !== null).toBe(page.presets === true);
     });
 
     test.runIf(page.presets)('@verified 2026-12-26: All and Clear write exactly the filters of the page', () => {
         const rows = [...root.querySelectorAll('[data-row]')].map(row => row.dataset.row).filter(key => registryEntry(key).filter);
         const written = [];
-        applyPreset(page.presets, 'all', {setBool: key => written.push(key)});
+        applyPreset(root, 'all', {setBool: key => written.push(key)});
         expect(written.sort()).toEqual(rows.sort());
     });
 
@@ -162,6 +162,29 @@ describe('spacing and text scale', () => {
         expect(steps).toEqual([3, 5, 8, 13, 21, 34, 55].map(px => [px, px]));
         const sizes = [...css.matchAll(/--text-(\w+): ([\d.]+)rem;/g)].map(([, name, rem]) => [name, rem * 16]);
         expect(sizes).toEqual([['note', 13], ['body', 16], ['section', 21], ['page', 34]]);
+    });
+});
+
+describe('radar settings panel', () => {
+    const root = mountPage('radar').cloneNode(true);
+    const panel = root.querySelector('#radarSettingsPanel');
+
+    test('@verified 2026-12-26: holds View, Map and Resources on the map, under the canvas and inside its card', () => {
+        expect(outline(panel)).toEqual(['Radar settings',
+            ['View', 'settingRadarZoom', 'settingRadarIconSize', 'settingRadarSize', 'settingRadarFitToScreen', 'settingRadarPlayersBeside', 'settingRadarKeepAwake'],
+            ['Map', 'settingRadarMapBackground', 'settingRadarHudZoneInfo', 'settingRadarHudStats'],
+            ['Resources on the map', 'settingRadarResourceCount', 'settingRadarResourceDistance', 'settingRadarResourceTierBadges']]);
+        expect(panel.previousElementSibling.id).toBe('canvasContainer');
+        expect(panel.querySelector('input').dataset.setting).toBe('settingUiRadarSettingsOpen');
+    });
+
+    test('@verified 2026-12-26: only the row that keeps the screen awake hides with a mouse', () => {
+        const hidden = [...root.querySelectorAll('[data-row]')].filter(row => row.classList.contains('pointer-fine:hidden')).map(row => row.dataset.row);
+        expect(hidden).toEqual(['settingRadarKeepAwake']);
+    });
+
+    test('@verified 2026-12-26: the player list keeps its own Detect players switch', () => {
+        expect(root.querySelector('#playersSection [data-row="settingPlayersDetect"] input')).not.toBeNull();
     });
 });
 

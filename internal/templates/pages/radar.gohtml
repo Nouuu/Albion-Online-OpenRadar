@@ -21,136 +21,35 @@
                 <canvas class="ttcan absolute top-0 left-0 max-w-full" id="ourPlayerCanvas" width="500" height="500" style="z-index: 5;"></canvas>
                 <canvas class="ttcan absolute top-0 left-0 max-w-full" id="uiCanvas" width="500" height="500" style="z-index: 6;"></canvas>
             </div>
-            <div id="radarSettingsPanel" class="collapse collapse-arrow bg-base-300/50 rounded-lg mt-3 phone-landscape:grow phone-landscape:basis-72">
-                <input type="checkbox" data-setting="settingUiRadarSettingsOpen" aria-label="Radar settings"/>
-                <div class="collapse-title text-sm font-semibold flex items-center gap-2">
-                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-                    <span id="label-settingUiRadarSettingsOpen" data-setting-label="settingUiRadarSettingsOpen">Radar settings</span>
-                </div>
-                <div class="collapse-content @container text-sm text-base-content/80">
-                    <div class="grid grid-cols-1 @2xl:grid-cols-2 gap-x-8 gap-y-6 pt-1">
-                        <section>
-                            <h3 class="text-sm font-semibold text-base-content/80 mb-3 flex items-center gap-2">
-                                <i data-lucide="monitor" class="w-4 h-4"></i>
-                                View
-                            </h3>
-                            <div class="grid grid-cols-1 gap-2 max-w-2xl">
-                                <div class="flex items-center gap-1.5 sm:gap-2 p-2 rounded-lg bg-base-300">
-                                    <i data-lucide="zoom-in" class="w-4 h-4 shrink-0 text-base-content/50"></i>
-                                    <span id="label-settingRadarZoom" data-setting-label="settingRadarZoom" class="text-base-content/80 text-xs whitespace-nowrap w-16 shrink-0">Zoom</span>
-                                    <span class="w-3 shrink-0" aria-hidden="true"></span>
-                                    <button type="button" data-nudge="settingRadarZoom" data-dir="-1" aria-label="Decrease zoom" title="Decrease zoom" class="btn btn-ghost btn-xs btn-square ml-auto"><i data-lucide="minus" class="w-3 h-3"></i></button>
-                                    <input type="range" data-setting="settingRadarZoom" aria-labelledby="label-settingRadarZoom" min="0.1" max="3" step="0.1" class="range range-primary range-xs min-w-0 w-full max-w-64">
-                                    <button type="button" data-nudge="settingRadarZoom" data-dir="1" aria-label="Increase zoom" title="Increase zoom" class="btn btn-ghost btn-xs btn-square"><i data-lucide="plus" class="w-3 h-3"></i></button>
-                                    <span data-value-for="settingRadarZoom" class="text-xs text-base-content/60 font-mono tabular-nums w-14 shrink-0 text-right whitespace-nowrap"></span>
-                                    <button type="button" data-reset="settingRadarZoom" aria-label="Reset zoom" title="Reset zoom" class="btn btn-ghost btn-xs btn-square"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
-                                </div>
-                                <div class="flex items-center gap-1.5 sm:gap-2 p-2 rounded-lg bg-base-300">
-                                    <i data-lucide="maximize" class="w-4 h-4 shrink-0 text-base-content/50"></i>
-                                    <span id="label-settingRadarSize" data-setting-label="settingRadarSize" class="text-base-content/80 text-xs whitespace-nowrap w-16 shrink-0">Max size</span>
-                                    <div class="tooltip shrink-0" data-setting-tip="settingRadarSize" data-tip="Width and height in pixels, shrunk on small windows. Ignored while Fit to screen is on.">
-                                        <span tabindex="0" role="img" aria-label="Width and height in pixels, shrunk on small windows. Ignored while Fit to screen is on." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                                    </div>
-                                    <button type="button" data-nudge="settingRadarSize" data-dir="-1" aria-label="Decrease max size" title="Decrease max size" class="btn btn-ghost btn-xs btn-square ml-auto"><i data-lucide="minus" class="w-3 h-3"></i></button>
-                                    <input type="range" data-setting="settingRadarSize" aria-labelledby="label-settingRadarSize" min="300" max="1200" step="50" class="range range-primary range-xs min-w-0 w-full max-w-64">
-                                    <button type="button" data-nudge="settingRadarSize" data-dir="1" aria-label="Increase max size" title="Increase max size" class="btn btn-ghost btn-xs btn-square"><i data-lucide="plus" class="w-3 h-3"></i></button>
-                                    <span data-value-for="settingRadarSize" class="text-xs text-base-content/60 font-mono tabular-nums w-14 shrink-0 text-right whitespace-nowrap"></span>
-                                    <button type="button" data-reset="settingRadarSize" aria-label="Reset max size" title="Reset max size" class="btn btn-ghost btn-xs btn-square"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
-                                </div>
-                                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                    <input type="checkbox" data-setting="settingRadarFitToScreen" aria-labelledby="label-settingRadarFitToScreen" class="toggle toggle-primary toggle-sm">
-                                    <i data-lucide="expand" class="w-4 h-4 text-base-content/50"></i>
-                                    <span id="label-settingRadarFitToScreen" data-setting-label="settingRadarFitToScreen" class="text-base-content/80 text-xs group-hover:text-base-content">Fit to screen</span>
-                                    <div class="tooltip" data-setting-tip="settingRadarFitToScreen" data-tip="Largest square that fits the window, up to 1200 px, next to the player list when the list sits beside. Overrides Max size.">
-                                        <span tabindex="0" role="img" aria-label="Largest square that fits the window, up to 1200 px, next to the player list when the list sits beside. Overrides Max size." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                                    </div>
-                                </label>
-                                <div class="flex items-center gap-1.5 sm:gap-2 p-2 rounded-lg bg-base-300">
-                                    <i data-lucide="image" class="w-4 h-4 shrink-0 text-base-content/50"></i>
-                                    <span id="label-settingRadarIconSize" data-setting-label="settingRadarIconSize" class="text-base-content/80 text-xs whitespace-nowrap w-16 shrink-0">Icon size</span>
-                                    <span class="w-3 shrink-0" aria-hidden="true"></span>
-                                    <button type="button" data-nudge="settingRadarIconSize" data-dir="-1" aria-label="Decrease icon size" title="Decrease icon size" class="btn btn-ghost btn-xs btn-square ml-auto"><i data-lucide="minus" class="w-3 h-3"></i></button>
-                                    <input type="range" data-setting="settingRadarIconSize" aria-labelledby="label-settingRadarIconSize" min="0.5" max="2" step="0.1" class="range range-primary range-xs min-w-0 w-full max-w-64">
-                                    <button type="button" data-nudge="settingRadarIconSize" data-dir="1" aria-label="Increase icon size" title="Increase icon size" class="btn btn-ghost btn-xs btn-square"><i data-lucide="plus" class="w-3 h-3"></i></button>
-                                    <span data-value-for="settingRadarIconSize" class="text-xs text-base-content/60 font-mono tabular-nums w-14 shrink-0 text-right whitespace-nowrap"></span>
-                                    <button type="button" data-reset="settingRadarIconSize" aria-label="Reset icon size" title="Reset icon size" class="btn btn-ghost btn-xs btn-square"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
-                                </div>
-                            </div>
-                        </section>
-                        <div class="@container space-y-6 @2xl:border-l @2xl:border-base-content/5 @2xl:pl-8">
-                            <section>
-                                <h3 class="text-sm font-semibold text-base-content/80 mb-3 flex items-center gap-2">
-                                    <i data-lucide="eye" class="w-4 h-4"></i>
-                                    Display
-                                </h3>
-                                <div class="grid grid-cols-1 @sm:grid-cols-2 @xl:grid-cols-3 gap-2">
-                                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                        <input type="checkbox" data-setting="settingRadarMapBackground" class="toggle toggle-primary toggle-sm">
-                                        <span id="label-settingRadarMapBackground" data-setting-label="settingRadarMapBackground" class="text-base-content/80 text-xs group-hover:text-base-content">Map background</span>
-                                    </label>
-                                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                        <input type="checkbox" data-setting="settingRadarHudZoneInfo" aria-labelledby="label-settingRadarHudZoneInfo" class="toggle toggle-primary toggle-sm">
-                                        <span id="label-settingRadarHudZoneInfo" data-setting-label="settingRadarHudZoneInfo" class="text-base-content/80 text-xs group-hover:text-base-content">Zone info box</span>
-                                        <div class="tooltip" data-setting-tip="settingRadarHudZoneInfo" data-tip="Top-left box with the zone name, tier and a PvP marker.">
-                                            <span tabindex="0" role="img" aria-label="Top-left box with the zone name, tier and a PvP marker." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                                        </div>
-                                    </label>
-                                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                        <input type="checkbox" data-setting="settingRadarHudStats" aria-labelledby="label-settingRadarHudStats" class="toggle toggle-primary toggle-sm">
-                                        <span id="label-settingRadarHudStats" data-setting-label="settingRadarHudStats" class="text-base-content/80 text-xs group-hover:text-base-content">Stats box</span>
-                                        <div class="tooltip" data-setting-tip="settingRadarHudStats" data-tip="Top-right box: resource and mob counts, plus player count when detection is on.">
-                                            <span tabindex="0" role="img" aria-label="Top-right box: resource and mob counts, plus player count when detection is on." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                                        </div>
-                                    </label>
-                                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                        <input type="checkbox" data-setting="settingRadarPlayersBeside" aria-labelledby="label-settingRadarPlayersBeside" class="toggle toggle-primary toggle-sm">
-                                        <span id="label-settingRadarPlayersBeside" data-setting-label="settingRadarPlayersBeside" class="text-base-content/80 text-xs group-hover:text-base-content">Players beside radar</span>
-                                        <div class="tooltip" data-setting-tip="settingRadarPlayersBeside" data-tip="Shows the player list to the right of the radar when the window is wide enough.">
-                                            <span tabindex="0" role="img" aria-label="Shows the player list to the right of the radar when the window is wide enough." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                                        </div>
-                                    </label>
-                                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors pointer-fine:hidden">
-                                        <input type="checkbox" data-setting="settingRadarKeepAwake" aria-labelledby="label-settingRadarKeepAwake" class="toggle toggle-primary toggle-sm">
-                                        <span id="label-settingRadarKeepAwake" data-setting-label="settingRadarKeepAwake" class="text-base-content/80 text-xs group-hover:text-base-content">Keep screen awake</span>
-                                        <div class="tooltip" data-setting-tip="settingRadarKeepAwake" data-tip="Stops the screen from sleeping while the radar page is open. Uses more battery on phones.">
-                                            <span tabindex="0" role="img" aria-label="Stops the screen from sleeping while the radar page is open. Uses more battery on phones." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                                        </div>
-                                    </label>
-                                </div>
-                            </section>
-                            <section>
-                                <h3 class="text-sm font-semibold text-base-content/80 mb-3 flex items-center gap-2">
-                                    <i data-lucide="gem" class="w-4 h-4"></i>
-                                    Resources
-                                </h3>
-                                <div class="grid grid-cols-1 @sm:grid-cols-2 @xl:grid-cols-3 gap-2">
-                                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                        <input type="checkbox" data-setting="settingRadarResourceCount" aria-labelledby="label-settingRadarResourceCount" class="toggle toggle-primary toggle-sm">
-                                        <span id="label-settingRadarResourceCount" data-setting-label="settingRadarResourceCount" class="text-base-content/80 text-xs group-hover:text-base-content">Resource count</span>
-                                        <div class="tooltip" data-setting-tip="settingRadarResourceCount" data-tip="Resources left in the node, from game data, bonuses excluded. Fishing shows spawned/total fish.">
-                                            <span tabindex="0" role="img" aria-label="Resources left in the node, from game data, bonuses excluded. Fishing shows spawned/total fish." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                                        </div>
-                                    </label>
-                                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                        <input type="checkbox" data-setting="settingRadarResourceDistance" aria-labelledby="label-settingRadarResourceDistance" class="toggle toggle-primary toggle-sm">
-                                        <span id="label-settingRadarResourceDistance" data-setting-label="settingRadarResourceDistance" class="text-base-content/80 text-xs group-hover:text-base-content">Resource distance</span>
-                                        <div class="tooltip" data-setting-tip="settingRadarResourceDistance" data-tip="Distance in meters: hidden under 2 m, green under 10 m, yellow 10-19 m, orange 20 m+.">
-                                            <span tabindex="0" role="img" aria-label="Distance in meters: hidden under 2 m, green under 10 m, yellow 10-19 m, orange 20 m+." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                                        </div>
-                                    </label>
-                                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                        <input type="checkbox" data-setting="settingRadarResourceTierBadges" aria-labelledby="label-settingRadarResourceTierBadges" class="toggle toggle-primary toggle-sm">
-                                        <span id="label-settingRadarResourceTierBadges" data-setting-label="settingRadarResourceTierBadges" class="text-base-content/80 text-xs group-hover:text-base-content">Resource tier color badges</span>
-                                        <div class="tooltip" data-setting-tip="settingRadarResourceTierBadges" data-tip="Colored squares by type instead of icons, with tier. Living creatures get a gold border.">
-                                            <span tabindex="0" role="img" aria-label="Colored squares by type instead of icons, with tier. Living creatures get a gold border." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                                        </div>
-                                    </label>
-                                </div>
-                            </section>
+            <section id="radarSettingsPanel" data-section="settingUiRadarSettingsOpen" data-icon="sliders-horizontal" class="mt-s13 phone-landscape:grow phone-landscape:basis-72 [&>div]:px-0 [&>h2]:pl-0">
+                <div class="setting-columns">
+                    <div>
+                        <h3>View</h3>
+                        <div class="setting-list">
+                            <div data-row="settingRadarZoom"></div>
+                            <div data-row="settingRadarIconSize"></div>
+                            <div data-row="settingRadarSize"></div>
+                            <div data-row="settingRadarFitToScreen"></div>
+                            <div data-row="settingRadarPlayersBeside"></div>
+                            <div data-row="settingRadarKeepAwake" class="pointer-fine:hidden"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3>Map</h3>
+                        <div class="setting-list">
+                            <div data-row="settingRadarMapBackground"></div>
+                            <div data-row="settingRadarHudZoneInfo"></div>
+                            <div data-row="settingRadarHudStats"></div>
+                        </div>
+                        <h3>Resources on the map</h3>
+                        <div class="setting-list">
+                            <div data-row="settingRadarResourceCount"></div>
+                            <div data-row="settingRadarResourceDistance"></div>
+                            <div data-row="settingRadarResourceTierBadges"></div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
         </div>
     </div>
 
@@ -160,13 +59,7 @@
             <div class="flex flex-col @md:flex-row @md:items-center @md:justify-between gap-4 phone-landscape:flex-row phone-landscape:items-center phone-landscape:gap-2">
                 <h3 class="text-xl phone-landscape:text-base font-semibold text-base-content flex flex-wrap items-center gap-3 phone-landscape:gap-2">
                     Detected Players
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors phone-landscape:gap-1 phone-landscape:p-1">
-                        <input type="checkbox" data-setting="settingPlayersDetect" aria-labelledby="label-settingPlayersDetect" class="toggle toggle-primary toggle-sm">
-                        <span id="label-settingPlayersDetect" data-setting-label="settingPlayersDetect" class="text-base-content/80 text-xs group-hover:text-base-content">Detect players</span>
-                        <div class="tooltip" data-setting-tip="settingPlayersDetect" data-tip="Tracks players in range. Off: no player list, no player counts, no flash, border or sound.">
-                            <span tabindex="0" role="img" aria-label="Tracks players in range. Off: no player list, no player counts, no flash, border or sound." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                        </div>
-                    </label>
+                    <span data-row="settingPlayersDetect"></span>
                 </h3>
                 <!-- Compact Player Stats (next to title) -->
                 <div id="playerStats" class="hidden stats stats-horizontal shrink-0 bg-base-300/50 shadow-sm text-xs">

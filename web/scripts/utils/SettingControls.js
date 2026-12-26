@@ -206,7 +206,7 @@ function showStored(el, sync) {
 function onButton(root, sync, event) {
     const preset = event.target.closest('[data-preset]');
     if (preset && root.contains(preset)) {
-        applyPreset(preset.closest('[data-presets]').dataset.presets, preset.dataset.preset, sync);
+        applyPreset(root, preset.dataset.preset, sync);
         return;
     }
     const button = event.target.closest('[data-nudge], [data-reset]');
@@ -250,10 +250,10 @@ export function bindSettingControls(root, signal, sync = settingsSync) {
 
 const PRESETS = {all: true, clear: false};
 
-export function applyPreset(page, name, sync = settingsSync) {
+export function applyPreset(root, name, sync = settingsSync) {
     if (!Object.hasOwn(PRESETS, name)) return;
-    for (const entry of SETTINGS) {
-        if (entry.filter && entry.page === page) sync.setBool(entry.key, PRESETS[name]);
+    for (const {dataset} of root.querySelectorAll('[data-setting]')) {
+        if (registryEntry(dataset.setting)?.filter) sync.setBool(dataset.setting, PRESETS[name]);
     }
 }
 

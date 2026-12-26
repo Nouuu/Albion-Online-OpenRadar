@@ -170,7 +170,7 @@ const TEXTS = {
     settingRadarKeepAwake: ['Keep screen awake', 'Stops the screen from sleeping while the radar page is open. Uses more battery on phones.'],
     settingRadarResourceCount: ['Resource count', 'Resources left in the node, from game data, bonuses excluded. Fishing shows spawned/total fish.'],
     settingRadarResourceDistance: ['Resource distance', 'Distance in meters: hidden under 2 m, green under 10 m, yellow 10-19 m, orange 20 m+.'],
-    settingRadarResourceTierBadges: ['Resource tier color badges', 'Colored squares by type instead of icons, with tier. Living creatures get a gold border.'],
+    settingRadarResourceTierBadges: ['Tier color badges', 'Colored squares by type instead of icons, with tier. Living creatures get a gold border.'],
     settingUiRadarSettingsOpen: ['Radar settings'],
     settingUiPlayersDisplayOpen: ['Player cards'],
     settingUiPlayersAlertsOpen: ['Alerts'],
@@ -262,18 +262,6 @@ const TEXTS = {
     settingUiSettingsDangerZoneOpen: ['Danger zone'],
 };
 
-const PAGES = [
-    ['Radar', /^setting(Ui)?Radar/],
-    ['Players', /^setting(Ui)?(Players|Alert)/],
-    ['Resources', /^setting(Ui)?Resources/],
-    ['Enemies', /^setting(Ui)?Enemies/],
-    ['Dungeons & Mists', /^setting(Dungeons|Mists|UiChestsDungeons|UiChestsMists)/],
-    ['Chests', /^setting(Ui)?Chests/],
-    ['Ignore list', /^settingIgnoreList/],
-    ['Settings', /^setting(Log|Debug|UiSettings)/],
-    ['Layout', /^settingUiSidebar/],
-];
-
 function scopeOf(key, legacyKey, migration) {
     if (migration === 'backend') return 'backend';
     if (key.startsWith('settingUi') || legacyKey?.startsWith('collapse-')) return 'ui';
@@ -297,7 +285,6 @@ export const SETTINGS = deepFreeze(ROWS.filter(row => row[4] !== 'remove').map((
     default: structuredClone(def),
     label: TEXTS[key]?.[0] ?? '',
     tooltip: TEXTS[key]?.[1] ?? '',
-    page: PAGES.find(([, keys]) => keys.test(key))?.[0],
     ...structuredClone(extra),
     scope: scopeOf(key, legacyKey, migration),
     filter: FILTER.test(key),

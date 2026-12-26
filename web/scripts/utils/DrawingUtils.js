@@ -1,4 +1,5 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
+import {COUNT_COLOR, DISTANCE_COLORS, RESOURCE_COLORS} from "../constants/RadarPictures.js";
 import imageCache from "./ImageCache.js";
 import settingsSync from "./SettingsSync.js";
 
@@ -52,14 +53,7 @@ export class DrawingUtils {
     }
 
     getResourceCategoryColor(category) {
-        switch (category) {
-            case 'Fiber': return '#4CAF50';
-            case 'Hide':  return '#A1887F';
-            case 'Wood':  return '#8D6E63';
-            case 'Ore':   return '#42A5F5';
-            case 'Rock':  return '#9C27B0';
-            default:      return null;
-        }
+        return RESOURCE_COLORS[category] ?? null;
     }
 
     drawHalo(ctx, x, y) {
@@ -200,7 +194,7 @@ export class DrawingUtils {
         const rectX = pos.x; const rectY = pos.y;
 
         const gradient = ctx.createLinearGradient(rectX, rectY, rectX, rectY + rectHeight);
-        gradient.addColorStop(0, "rgba(0,0,0,0.85)");
+        gradient.addColorStop(0, COUNT_COLOR);
         gradient.addColorStop(1, "rgba(0,0,0,0.75)");
         ctx.fillStyle = gradient;
 
@@ -248,12 +242,7 @@ export class DrawingUtils {
         const rectX = x - rectWidth - this.getScaledSize(8);
         const rectY = y - this.getScaledSize(20);
 
-        let color;
-        if (realDistance < 10) color = "rgba(0,200,0,0.85)";
-        else if (realDistance < 20) color = "rgba(255,200,0,0.85)";
-        else color = "rgba(255,100,0,0.85)";
-
-        ctx.fillStyle = color;
+        [, ctx.fillStyle] = DISTANCE_COLORS.find(([under]) => realDistance < under);
         ctx.beginPath();
         ctx.moveTo(rectX + radius, rectY);
         ctx.lineTo(rectX + rectWidth - radius, rectY);
