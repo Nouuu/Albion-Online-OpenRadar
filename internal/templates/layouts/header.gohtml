@@ -5,7 +5,7 @@
         <i data-lucide="menu" class="w-5 h-5" stroke-width="1.5"></i>
     </button>
 
-    <p class="text-note font-medium text-base-content/80 md:hidden phone-landscape:block">{{.Title}}</p>
+    <p id="header-title" class="text-note font-medium text-base-content/80 md:hidden phone-landscape:block">{{.Title}}</p>
     <div class="hidden md:block phone-landscape:hidden"></div>
 
     <div class="flex items-center gap-s13">
@@ -15,7 +15,7 @@
         </div>
 
         <button id="pipToggleBtn" class="btn btn-sm text-note" disabled style="display:none;">
-            <i id="pipIcon" data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
+            <i data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
             <span id="pipText" class="hidden sm:inline">PiP Mode</span>
         </button>
 
@@ -32,7 +32,6 @@
     const text = document.getElementById('wsStatusText');
     const indicator = document.getElementById('wsStatusIndicator');
     const pipBtn = document.getElementById('pipToggleBtn');
-    const pipIcon = document.getElementById('pipIcon');
     const pipText = document.getElementById('pipText');
 
     function isOnRadarPage() {
@@ -89,13 +88,12 @@
     }
 
     function updatePipButton(isActive) {
-        if (!pipBtn || !pipIcon || !pipText) return;
+        if (!pipBtn || !pipText) return;
 
         pipBtn.classList.toggle('btn-primary', isActive);
-        pipIcon.setAttribute('data-lucide', isActive ? 'picture-in-picture' : 'picture-in-picture-2');
+        pipBtn.querySelector('[data-lucide]').setAttribute('data-lucide', isActive ? 'picture-in-picture' : 'picture-in-picture-2');
         pipText.textContent = isActive ? 'Exit PiP' : 'PiP Mode';
-        // Re-render lucide icon
-        if (window.lucide) window.lucide.createIcons();
+        window.lucide?.createIcons({root: pipBtn});
     }
 
     // PiP button click handler

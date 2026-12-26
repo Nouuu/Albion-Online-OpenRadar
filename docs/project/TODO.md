@@ -155,9 +155,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   image never paints. It should read `ctx.canvas.width`.
 - **`lucide.createIcons({nodes})` re-renders every icon**. The vendored lucide takes `root`, not `nodes`, so the
   `htmx:afterSwap` hook in `base.gohtml` and `Toast.js` fall back to `document` and rescan the whole page.
-- **Header PiP icon is a detached node**. `header.gohtml` keeps a reference to `<i id="pipIcon">`, which lucide
-  replaces with an `<svg>` on first render. `updatePipButton` then sets `data-lucide` on the detached element, so the
-  icon never switches.
 - **Unidentified mobs never reach their colour branch**. A mob with no database entry keeps `EnemyType.Enemy`, so
   `getEnemyColor` paints it green like a Normal enemy. The royal blue "unknown" default is never used for them.
 - **Knightfall handler test covers a path the router never takes**. `_DungeonsHandler.test.js` feeds the abbey
@@ -165,11 +162,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   `MISTS_DUNGEON` tag to `mistsDungeonHandler.addPortal`.
 - **A missing saved adapter is not listed**. `GET /api/network/interfaces` builds its rows from the interfaces present
   now, so an adapter saved in `network.json` that is gone disappears instead of showing as unavailable.
-- **Crystal creatures come back on after a direct upgrade from 2.2.4-beta1 or older**. The registry only knows the 2.3.0
-  name of the old Crystal Spider choice, not `settingBossCrystalSpider`. Make that name the legacy name of
-  `settingEnemiesWorldBossCrystal`, kind `product`, and keep one extra rename row for the 2.3.0 name.
-- **The page title in the phone header does not follow the menu**. `header.gohtml` sits outside the swapped content, so
-  it keeps the title of the first page loaded until a reload.
 - **`_map-download-server.test.ts` "re-arms on every request" fails now and then under load**. Its margin is 50 ms.
 - **Template helpers nobody calls**. `FuncMap`, five partial structs, `WithData`, `RenderString`, `HasTemplate` and
   `ListTemplates` in `internal/templates/` have no caller outside their own tests.
