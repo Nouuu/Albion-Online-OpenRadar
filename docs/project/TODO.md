@@ -11,7 +11,7 @@
 | Mobs | working | typeIds re-anchored after the 2026-06-29 patch. Named non-portal mobs route to the hostile list since #160. Mists bosses (#127) and world bosses drawn with their portrait, one filter per world boss family |
 | Players | working | faction, guild, alliance, equipment and item power. Ignore list gates the alerts since #161. Positions are never drawn, see permanent limitations |
 | Zones | working | PvP type drives the alert gate. Roads of Avalon and the Mists forced to black |
-| Mists | working | Solo and Duo portals with rarity, feu follets, wisp cages, Knightfall Abbey |
+| Mists | working | Solo and Duo portals with rarity, feu follets, wisp cages, Knightfall Abbey, closing countdown (#170) |
 | Dungeons | working | per-type filters (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), per-enchant E0-E4 on Solo and Group. Avalonian families and per-difficulty filters still missing |
 | Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed, then its colour; an emptied chest leaves the radar |
 | Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait, not as enemies (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar, with a countdown for what is not open yet. The fixed resource areas of the zone show too |
@@ -22,7 +22,6 @@
 ### Detection
 
 - [ ] **Dungeons database** (`DungeonsDatabase.js`) for Avalonian families and per-difficulty filters.
-- [ ] **Mist closing timer** (#170).
 - [ ] **Event 38 is not routed**. `NewSimpleHarvestableObject` (one node, short form) never showed up in captures so
       far. Route it once a capture holds one.
 - [ ] **HarvestFinished `[8]` is not read**. Event 61 carries the node's charge level after a harvest. The radar waits
