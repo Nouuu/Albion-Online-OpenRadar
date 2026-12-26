@@ -30,10 +30,8 @@
     </script>
 
     <script type="module">
-        import { CATEGORIES } from '/scripts/constants/LoggerConstants.js';
         import settingsSync from '/scripts/utils/SettingsSync.js';
 
-        window.CATEGORIES = CATEGORIES;
         window.settingsSync = settingsSync;
 
         window.__globalsReady = true;
@@ -156,12 +154,9 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => window.sidebar.init());
 
-        // Page lifecycle cleanup - prevents memory leaks on navigation
         document.addEventListener('htmx:beforeSwap', (e) => {
             if (e.detail.target?.id === 'page-content') {
                 e.detail.target.style.opacity = '0';
-                // Dispatch cleanup event for page scripts to unregister listeners
-                document.dispatchEvent(new CustomEvent('pageCleanup'));
             }
         });
 

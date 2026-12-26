@@ -46,8 +46,6 @@ class Mob {
         this.name = null;
         this.identified = false;
         this.category = null;           // Mob category from database (boss, miniboss, champion, etc.)
-        this.namelocatag = null;        // Localization tag for translated name
-        this.exp = 0;
         this.hX = 0;
         this.hY = 0;
         this.lastUpdateTime = Date.now(); // For stale entity cleanup
@@ -187,7 +185,6 @@ export class MobsHandler {
         const actualHealth = healthNormalized < 10 ? 255 : healthNormalized;
 
         const mob = new Mob(id, typeId, posX, posY, actualHealth, maxHealth, enchant, rarity);
-        Number(actualHealth) || 0;
         // Phase 5: MobsDatabase ONLY (no fallback to test new system)
         const dbInfo = window.mobsDatabase?.getMobInfo(typeId);
         let hasKnownInfo = false;
@@ -226,7 +223,6 @@ export class MobsHandler {
             mob.name = dbInfo.uniqueName;
             mob.tier = dbInfo.tier || 0;   // Store tier for hostile mobs
             mob.category = dbInfo.category || null;  // Store category for badge display
-            mob.namelocatag = dbInfo.namelocatag || null;  // Store localization tag for translated name
             hasKnownInfo = true;
 
             window.logger?.debug(CATEGORIES.MOBS, 'HostileMobMatch', {
@@ -459,14 +455,6 @@ export class MobsHandler {
         }
     }
 
-    updateMistEnchantmentLevel(id, enchantmentLevel) {
-        const mist = this.mistList.find(m => m.id === id);
-        if (mist) {
-            mist.enchant = enchantmentLevel;
-            mist.touch();
-        }
-    }
-
     Clear() {
         this.mobsList = [];
         this.mistList = [];
@@ -616,34 +604,6 @@ export class MobsHandler {
             window.logger?.debug(CATEGORIES.MOBS, 'cleanup', {removedMobs, removedMists, maxAgeMs});
         }
         return removedMobs + removedMists;
-    }
-
-    /**
-     * Enforce maximum list sizes by removing oldest entries
-     * @param {number} maxMobs - Maximum mobs (default: 500)
-     * @param {number} maxMists - Maximum mists (default: 50)
-     * @returns {number} - Total entities removed
-     */
-    enforceMaxSize(maxMobs = 500, maxMists = 50) {
-        let totalRemoved = 0;
-
-        if (this.mobsList.length > maxMobs) {
-            this.mobsList.sort((a, b) => b.lastUpdateTime - a.lastUpdateTime);
-            const removed = this.mobsList.length - maxMobs;
-            this.mobsList = this.mobsList.slice(0, maxMobs);
-            totalRemoved += removed;
-            window.logger?.debug(CATEGORIES.MOBS, 'max_mobs_enforced', {removed});
-        }
-
-        if (this.mistList.length > maxMists) {
-            this.mistList.sort((a, b) => b.lastUpdateTime - a.lastUpdateTime);
-            const removed = this.mistList.length - maxMists;
-            this.mistList = this.mistList.slice(0, maxMists);
-            totalRemoved += removed;
-            window.logger?.debug(CATEGORIES.MOBS, 'max_mists_enforced', {removed});
-        }
-
-        return totalRemoved;
     }
 
     /**

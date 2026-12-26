@@ -163,19 +163,10 @@ export class MobsDrawing extends DrawingUtils
                 currentYOffset += offset12; // Move down for next element
             }
 
-            // Display Name (localized if available, fallback to technical name)
+            // Display Name
             if (settingsSync.getBool("settingDebugEnemiesName") && mobOne.name && !isLivingResource) {
-                // Try to get localized name first
-                let displayName = null;
-                if (mobOne.namelocatag && window.localizationDatabase) {
-                    displayName = window.localizationDatabase.getText(mobOne.namelocatag);
-                }
-
-                // Fallback to technical name if no localization available
-                if (!displayName) {
-                    // Simplify the technical name by removing tier prefix
-                    displayName = mobOne.name.replace(/^T\d+_MOB_/, '').replace(/_/g, ' ');
-                }
+                // Simplify the technical name by removing tier prefix
+                let displayName = mobOne.name.replace(/^T\d+_MOB_/, '').replace(/_/g, ' ');
 
                 // Limit length to prevent overcrowding
                 if (displayName.length > 20) {

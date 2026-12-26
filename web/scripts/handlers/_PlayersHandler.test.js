@@ -449,8 +449,6 @@ describe('PlayersHandler', () => {
         });
 
         // @verified 2026-08-02 (PLAY-2): a player on the ignore list stays silent when their faction flips to hostile.
-        // This used to assert the opposite against alreadyIgnoredPlayers, a field nothing ever populated, while the
-        // list the Ignore List page actually writes was never read at all.
         test('synthetic PLAY-2: ignored player does not trigger alert on faction change in red zone', () => {
             zonesDatabase.getPvpType.mockReturnValue('red');
             settingsSync.getJSON.mockImplementation(k => k === 'settingIgnoreList' ? ['Alice'] : null);
@@ -648,15 +646,13 @@ describe('PlayersHandler', () => {
             expect(handler.playersList[0].id).toBe(2);
         });
 
-        // @verified 2026-04-18: Clear empties playersList and resets alreadyIgnoredPlayers.
-        test('synthetic: Clear empties playersList and resets alreadyIgnoredPlayers', () => {
+        // @verified 2026-04-18: Clear empties playersList.
+        test('synthetic: Clear empties playersList', () => {
             handler.handleNewPlayerEvent(1, {1: 'A', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.alreadyIgnoredPlayers = [{id: 1}];
 
             handler.Clear();
 
             expect(handler.getSize()).toBe(0);
-            expect(handler.alreadyIgnoredPlayers).toEqual([]);
         });
 
         // @verified 2026-04-18: cleanupStaleEntities removes players older than maxAgeMs and returns count.
@@ -671,21 +667,6 @@ describe('PlayersHandler', () => {
             expect(removed).toBe(1);
             expect(handler.getSize()).toBe(1);
             expect(handler.playersList[0].id).toBe(2);
-        });
-
-        // @verified 2026-04-18: enforceMaxSize removes oldest entries above the limit.
-        test('synthetic: enforceMaxSize trims oldest entries and returns removed count', () => {
-            handler.handleNewPlayerEvent(1, {1: 'Old', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.handleNewPlayerEvent(2, {1: 'Middle', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.handleNewPlayerEvent(3, {1: 'New', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.playersList[0].lastUpdateTime = Date.now() - 3000;
-            handler.playersList[1].lastUpdateTime = Date.now() - 2000;
-            handler.playersList[2].lastUpdateTime = Date.now() - 1000;
-
-            const removed = handler.enforceMaxSize(2);
-
-            expect(removed).toBe(1);
-            expect(handler.getSize()).toBe(2);
         });
 
         // @verified 2026-04-18: getSize returns the current player count.

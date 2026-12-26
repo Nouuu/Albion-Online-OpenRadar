@@ -1067,10 +1067,6 @@ describe('MobsHandler', () => {
             handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
         }
 
-        function addMist(id) {
-            handler.NewMobEvent(normalizeParams({'0': id, '1': 94, '2': 255, '7': [0, 0], '13': 1, '33': 'MISTS_SOLO_YELLOW', '34': 0}));
-        }
-
         // @verified 2026-04-18: updateEnchantEvent sets enchantmentLevel on the mob.
         test('synthetic: updateEnchantEvent sets enchantmentLevel on found mob', () => {
             // synthetic: enchant event path.
@@ -1085,21 +1081,6 @@ describe('MobsHandler', () => {
             // synthetic: guard path when entity not found.
             handler.updateEnchantEvent({'0': 9999, '1': 2});
             expect(handler.getMobList()).toHaveLength(0);
-        });
-
-        // @verified 2026-04-18: updateMistEnchantmentLevel sets mist.enchant.
-        test('synthetic: updateMistEnchantmentLevel sets enchant on mist', () => {
-            // synthetic: mist enchant update path.
-            addMist(6002);
-            handler.updateMistEnchantmentLevel(6002, 2);
-            expect(handler.mistList[0].enchant).toBe(2);
-        });
-
-        // @verified 2026-04-18: updateMistEnchantmentLevel with unknown id is a no-op.
-        test('synthetic: updateMistEnchantmentLevel with unknown id is a no-op', () => {
-            // synthetic: guard path when mist not found.
-            handler.updateMistEnchantmentLevel(9999, 1);
-            expect(handler.getSize().mists).toBe(0);
         });
     });
 
@@ -1222,46 +1203,6 @@ describe('MobsHandler', () => {
             addMob(8005);
             const removed = handler.cleanupStaleEntities(120000);
             expect(removed).toBe(0);
-        });
-    });
-
-    // -------------------------------------------------------------------------
-    // enforceMaxSize
-    // -------------------------------------------------------------------------
-
-    describe('enforceMaxSize', () => {
-        // @verified 2026-04-18: enforceMaxSize trims mobsList to maxMobs keeping newest entries.
-        test('synthetic: enforceMaxSize trims mobs to maxMobs, keeping newest', () => {
-            // synthetic: adds 5 mobs then trims to 3; typeIds 9100-9104 are out of range in real DB.
-            for (let i = 0; i < 5; i++) {
-                vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-                handler.NewMobEvent(normalizeParams({'0': 9100 + i, '1': 9100 + i, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
-                handler.mobsList[i].lastUpdateTime = Date.now() + i * 1000;
-            }
-            const removed = handler.enforceMaxSize(3, 50);
-            expect(removed).toBe(2);
-            expect(handler.getMobList()).toHaveLength(3);
-        });
-
-        // @verified 2026-04-18: enforceMaxSize trims mistList to maxMists keeping newest entries.
-        test('synthetic: enforceMaxSize trims mists to maxMists, keeping newest', () => {
-            // synthetic: adds 4 mists then trims to 2.
-            const names = ['MISTS_SOLO_YELLOW', 'MISTS_GROUP_RED', 'MISTS_SOLO_BLUE', 'MISTS_GROUP_GREEN'];
-            for (let i = 0; i < 4; i++) {
-                handler.NewMobEvent(normalizeParams({'0': 9200 + i, '1': 94, '2': 255, '7': [0, 0], '13': 1, '33': names[i], '34': 0}));
-                handler.mistList[i].lastUpdateTime = Date.now() + i * 1000;
-            }
-            const removed = handler.enforceMaxSize(500, 2);
-            expect(removed).toBe(2);
-            expect(handler.getSize().mists).toBe(2);
-        });
-
-        // @verified 2026-04-18: enforceMaxSize returns 0 when under limits.
-        test('synthetic: enforceMaxSize returns 0 when counts are under limits', () => {
-            // synthetic: happy path - nothing trimmed; typeId 9300 is out of range.
-            vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': 9300, '1': 9300, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
-            expect(handler.enforceMaxSize(500, 50)).toBe(0);
         });
     });
 

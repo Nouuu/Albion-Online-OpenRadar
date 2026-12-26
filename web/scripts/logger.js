@@ -25,13 +25,6 @@ class Logger {
         this.flushIntervalId = setInterval(() => this.flush(), this.flushIntervalMs);
     }
 
-    stopFlushInterval() {
-        if (this.flushIntervalId) {
-            clearInterval(this.flushIntervalId);
-            this.flushIntervalId = null;
-        }
-    }
-
     shouldLog(level, category) {
         const minLevelName = settingsSync.get('settingLogLevel');
         const minLevel = LOG_LEVELS[minLevelName] ?? LOG_LEVELS.WARN;
@@ -173,7 +166,5 @@ function scheduleLoggerReconnect() {
     const delay = Math.min(INITIAL_RECONNECT_DELAY * Math.pow(2, reconnectAttempts - 1), MAX_RECONNECT_DELAY);
     reconnectTimeoutId = setTimeout(connectLoggerWebSocket, delay);
 }
-
-export {globalLogger as logger};
 
 connectLoggerWebSocket();

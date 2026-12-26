@@ -3,17 +3,14 @@ import {COUNT_COLOR, DISTANCE_COLORS, RESOURCE_COLORS} from "../constants/RadarP
 import imageCache from "./ImageCache.js";
 import settingsSync from "./SettingsSync.js";
 
-const SCALE_FACTOR = 1.0;
 const BASE_ZOOM = 4;
 
 export const ICON_SIZES = {standard: 22, padded: 26, boss: 28};
 
 export class DrawingUtils {
     constructor() {
-        this.fontSize = "12px";
         this.fontFamily = "Arial";
         this.textColor = "white";
-        this.images = [];
     }
 
     getZoomLevel() {
@@ -194,8 +191,7 @@ export class DrawingUtils {
 
         const positions = {
             'bottom-right': { x: x + offset8, y: y + offset6 },
-            'top-right': { x: x + offset8, y: y - offset20 },
-            'bottom-left': { x: x - rectWidth - offset8, y: y + offset6 }
+            'top-right': { x: x + offset8, y: y - offset20 }
         };
         const pos = positions[position] || positions['bottom-right'];
         const rectX = pos.x; const rectY = pos.y;
@@ -233,7 +229,7 @@ export class DrawingUtils {
         if (!distance || distance <= 0) return;
         ctx.save();
 
-        const realDistanceFloat = (distance / 3) * SCALE_FACTOR;
+        const realDistanceFloat = distance / 3;
         if (realDistanceFloat <= 2) { ctx.restore(); return; }
 
         const realDistance = Math.round(realDistanceFloat);
@@ -321,11 +317,11 @@ export class DrawingUtils {
     }
 
     convertGameUnitsToMeters(gameUnits) {
-        return Math.round((gameUnits / 3) * SCALE_FACTOR);
+        return Math.round(gameUnits / 3);
     }
 
     metersToGameUnits(meters) {
         if (!meters || meters <= 0) return 0;
-        return Math.ceil((meters / SCALE_FACTOR) * 3);
+        return Math.ceil(meters * 3);
     }
 }

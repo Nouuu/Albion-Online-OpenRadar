@@ -73,14 +73,9 @@ class ToastManager {
         }, 200);
     }
 
-    dismissAll() {
-        [...this.toasts].forEach(t => this.dismiss(t.id));
-    }
-
     success(message, duration) { return this.show(message, 'success', duration); }
     error(message, duration) { return this.show(message, 'error', duration); }
     warning(message, duration) { return this.show(message, 'warning', duration); }
-    info(message, duration) { return this.show(message, 'info', duration); }
 
     escapeHtml(text) {
         const div = document.createElement('div');
@@ -89,6 +84,4 @@ class ToastManager {
     }
 }
 
-const toastManager = new ToastManager();
-window.toast = toastManager;
-export default toastManager;
+window.toast = new ToastManager();

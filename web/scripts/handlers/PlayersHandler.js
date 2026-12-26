@@ -9,8 +9,6 @@ class Player {
     constructor(posX, posY, id, nickname, guildName1, faction, allianceName, equipments, spells) {
         this.posX = posX;
         this.posY = posY;
-        this.oldPosX = posX;
-        this.oldPosY = posY;
         this.id = id;
         this.nickname = nickname;
         this.guildName = guildName1;
@@ -228,11 +226,6 @@ export class PlayersHandler {
         }
     }
 
-    updateLocalPlayerNextPosition(_posX, _posY) {
-        // TODO: Implement update local player next position
-        throw new Error('Not implemented');
-    }
-
     updatePlayerMounted(id, mounted) {
         const player = this.playersList.find(p => p.id === id);
         if (player) {
@@ -288,7 +281,6 @@ export class PlayersHandler {
 
     Clear() {
         this.playersList = [];
-        this.alreadyIgnoredPlayers = [];
     }
 
     updatePlayerFaction(id, newFaction) {
@@ -348,23 +340,6 @@ export class PlayersHandler {
         if (removed > 0) {
             window.logger?.debug(CATEGORIES.PLAYERS, 'cleanup', {removed, maxAgeMs});
         }
-        return removed;
-    }
-
-    /**
-     * Enforce maximum list size (already enforced in handleNewPlayerEvent, but this is explicit)
-     * @param {number} maxSize - Maximum players (default: 50)
-     * @returns {number} - Number of players removed
-     */
-    enforceMaxSize(maxSize = 50) {
-        if (this.playersList.length <= maxSize) return 0;
-
-        // Sort by lastUpdateTime (oldest first) and keep newest
-        this.playersList.sort((a, b) => b.lastUpdateTime - a.lastUpdateTime);
-        const removed = this.playersList.length - maxSize;
-        this.playersList = this.playersList.slice(0, maxSize);
-
-        window.logger?.debug(CATEGORIES.PLAYERS, 'max_size_enforced', {removed});
         return removed;
     }
 

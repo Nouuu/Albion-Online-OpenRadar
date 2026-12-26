@@ -53,30 +53,6 @@ export class SpellsDatabase {
     }
 
     /**
-     * Add a spell to the database
-     * @private
-     */
-    addSpell(index, spellData, type) {
-        const uniqueName = spellData['@uniquename'];
-
-        if (!uniqueName) {
-            window.logger?.warn(CATEGORIES.SYSTEM, 'SpellMissingUniquename', {index});
-            return;
-        }
-
-        const spell = {
-            index: index,
-            uniqueName: uniqueName,
-            uiSprite: spellData['@uisprite'] || '',
-            nameLocatag: spellData['@namelocatag'] || '',
-            descriptionLocatag: spellData['@descriptionlocatag'] || '',
-            type: type
-        };
-
-        this.spells.set(index, spell);
-    }
-
-    /**
      * Get spell by sequential index
      * @param {number} index - Sequential spell index from packet data
      * @returns {Object|null} Spell object or null if not found
@@ -88,65 +64,5 @@ export class SpellsDatabase {
         }
 
         return this.spells.get(index) || null;
-    }
-
-    /**
-     * Get spell by unique name (useful for debugging)
-     * @param {string} uniqueName - Spell unique name
-     * @returns {Object|null} Spell object or null if not found
-     */
-    getSpellByName(uniqueName) {
-        if (!this.isLoaded) {
-            window.logger?.warn(CATEGORIES.SYSTEM, 'SpellsDatabase_NotLoaded', {method: 'getSpellByName', uniqueName});
-            return null;
-        }
-
-        for (const spell of this.spells.values()) {
-            if (spell.uniqueName === uniqueName) {
-                return spell;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Get all unique uisprite names (useful for icon download script)
-     * @returns {Set<string>} Set of unique uisprite names
-     */
-    getAllUiSprites() {
-        const uiSprites = new Set();
-
-        for (const spell of this.spells.values()) {
-            if (spell.uiSprite) {
-                uiSprites.add(spell.uiSprite);
-            }
-        }
-
-        return uiSprites;
-    }
-
-    /**
-     * Get database stats
-     * @returns {Object} Stats object
-     */
-    getStats() {
-        const stats = {
-            total: this.spells.size,
-            passive: 0,
-            active: 0,
-            toggle: 0,
-            withIcons: 0
-        };
-
-        for (const spell of this.spells.values()) {
-            if (spell.type === 'passivespell') stats.passive++;
-            else if (spell.type === 'activespell') stats.active++;
-            else if (spell.type === 'togglespell') stats.toggle++;
-
-            if (spell.uiSprite) stats.withIcons++;
-        }
-
-        return stats;
     }
 }

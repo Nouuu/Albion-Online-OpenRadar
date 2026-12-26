@@ -140,8 +140,6 @@ export class SettingsSync {
         if (index > -1) listeners.splice(index, 1);
     }
 
-    removeAllListeners(key) { this.listeners.delete(key); }
-
     read(key) {
         this._reportMigrationError();
         this._reportStorageError();

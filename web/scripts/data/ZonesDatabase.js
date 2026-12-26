@@ -150,17 +150,8 @@ export class ZonesDatabase {
     return this.getPvpType(zoneId) === "red";
   }
 
-  isYellowZone(zoneId) {
-    return this.getPvpType(zoneId) === "yellow";
-  }
-
   isSafeZone(zoneId) {
     return this.getPvpType(zoneId) === "safe";
-  }
-
-  isDangerousZone(zoneId) {
-    const pvp = this.getPvpType(zoneId);
-    return pvp === "black" || pvp === "red";
   }
 
   getZoneName(zoneId) {
@@ -173,10 +164,6 @@ export class ZonesDatabase {
 
   getZoneFile(zoneId) {
     return this.getZone(zoneId)?.file || null;
-  }
-
-  getZoneType(zoneId) {
-    return this.getZone(zoneId)?.type || "";
   }
 
   // Images are saved under the file prefix (TNL-001 for road TNL-201). Null when no image is shipped:

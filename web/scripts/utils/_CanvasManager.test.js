@@ -1,6 +1,6 @@
 // synthetic: DOM-mocked canvases with a recording 2D context.
 import {beforeEach, describe, test, expect, vi} from 'vitest';
-import {createCanvasManager} from './CanvasManager.js';
+import {CanvasManager} from './CanvasManager.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
 beforeEach(() => {
@@ -18,7 +18,7 @@ describe('CanvasManager.setupOurPlayerCanvas', () => {
             fillStyle: ''
         };
 
-        const mgr = createCanvasManager();
+        const mgr = new CanvasManager();
         mgr.canvases.ourPlayerCanvas = op;
         mgr.contexts.ourPlayerCanvas = ctx;
 
@@ -33,14 +33,14 @@ describe('CanvasManager canvasSizeChanged listener', () => {
         const getContext = installRecordingContext();
         document.body.innerHTML = ['mapCanvas', 'drawCanvas', 'ourPlayerCanvas', 'uiCanvas']
             .map(id => `<canvas id="${id}" width="500" height="500"></canvas>`).join('');
-        const mgr = createCanvasManager();
+        const mgr = new CanvasManager();
         mgr.initialize();
-        const dot = mgr.getContext('ourPlayerCanvas');
+        const dot = mgr.contexts.ourPlayerCanvas;
         dot.calls.length = 0;
 
         window.dispatchEvent(new CustomEvent('canvasSizeChanged', {detail: {size: 300}}));
 
-        expect(Object.values(mgr.getAllCanvases()).map(canvas => [canvas.width, canvas.height]))
+        expect(Object.values(mgr.canvases).map(canvas => [canvas.width, canvas.height]))
             .toEqual(Array(4).fill([500, 500]));
         expect(dot.calls).toContainEqual(['arc', 250, 250, 5, 0, 2 * Math.PI]);
         mgr.destroy();

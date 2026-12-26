@@ -51,18 +51,11 @@ describe('FishingDrawing render-time filter', () => {
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fish', 'Resources', 22);
     });
 
-    // @verified 2026-04-24: lastVisibleCount reflects rendered pools; zero when settingResourcesFishing is off.
-    test('lastVisibleCount is zero when settingResourcesFishing is off', () => {
-        settingsSync.getBool.mockImplementation(() => false);
-        drawing.draw(ctx, [makePool({id: 1}), makePool({id: 2})]);
-        expect(drawing.lastVisibleCount).toBe(0);
-    });
-
-    // @verified 2026-04-24: lastVisibleCount equals rendered pool count when settingResourcesFishing is on.
-    test('lastVisibleCount equals rendered pool count when settingResourcesFishing is on', () => {
+    // @verified 2026-04-24: every pool in range is drawn when settingResourcesFishing is on.
+    test('settingResourcesFishing=true draws one picture per pool', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
         drawing.draw(ctx, [makePool({id: 1}), makePool({id: 2}), makePool({id: 3})]);
-        expect(drawing.lastVisibleCount).toBe(3);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(3);
     });
 });
 

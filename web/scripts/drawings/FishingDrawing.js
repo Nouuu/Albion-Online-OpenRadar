@@ -14,11 +14,6 @@ const BEST_RARE = {3: 'T3 20%', 4: 'T3 20%', 5: 'T5 5%', 6: 'T5 5%', 7: 'T7 1.5%
 
 export class FishingDrawing extends DrawingUtils
 {
-    constructor() {
-        super();
-        this.lastVisibleCount = 0;
-    }
-
     interpolate(fishes, lpX, lpY, t)
     {
         for (const fish of fishes)
@@ -29,7 +24,6 @@ export class FishingDrawing extends DrawingUtils
 
     draw(ctx, fishes)
     {
-        this.lastVisibleCount = 0;
         if (!settingsSync.getBool("settingResourcesFishing")) return;
         const showCount = settingsSync.getBool("settingRadarResourceCount");
         const tier = zonesDatabase.getZoneTier(window.currentMapId);
@@ -44,7 +38,6 @@ export class FishingDrawing extends DrawingUtils
                 this.drawResourceCountBadge(ctx, point.x, point.y, bestRare, 'top-right', RARE_FISH_COLOR);
             }
             if (showCount) this.drawResourceCountBadge(ctx, point.x, point.y, fish.sizeSpawned);
-            this.lastVisibleCount++;
         }
     }
 

@@ -43,34 +43,9 @@ class Harvestable
 
 export class HarvestablesHandler
 {
-    constructor(mobsHandler = null)
+    constructor()
     {
         this.harvestableList = [];
-        this.mobsHandler = mobsHandler;
-
-        // 📊 Statistics tracking
-        this.stats = {
-            totalDetected: 0,
-            totalHarvested: 0,
-            byType: {
-                Fiber: { detected: 0, harvested: 0 },
-                Hide: { detected: 0, harvested: 0 },
-                Log: { detected: 0, harvested: 0 },
-                Ore: { detected: 0, harvested: 0 },
-                Rock: { detected: 0, harvested: 0 }
-            },
-            byTier: {},
-            byEnchantment: {
-                detected: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 },
-                harvested: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 }
-            },
-            sessionStart: new Date()
-        };
-
-        // Initialize tier stats
-        for (let i = 1; i <= 8; i++) {
-            this.stats.byTier[i] = { detected: 0, harvested: 0 };
-        }
     }
 
     upsertHarvestable(id, position, tier, posX, posY, rareState, chargeLevel, mobileTypeId = null)

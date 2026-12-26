@@ -9,7 +9,6 @@ class PictureInPictureManager {
         this.isActive = false;
         this.canvasManager = null;
         this.size = 500;
-        this._onCanvasSizeChanged = null;
         this._onLeavePip = null;
     }
 
@@ -21,13 +20,12 @@ class PictureInPictureManager {
 
         this.canvasManager = canvasManager;
 
-        const canvases = canvasManager.canvases || canvasManager.getAllCanvases();
+        const canvases = canvasManager.canvases;
         const firstCanvas = canvases.mapCanvas || canvases.drawCanvas;
         this.size = firstCanvas?.width || 500;
 
         this.createPipCanvas();
         this.createVideoElement();
-        this.setupEventListeners();
 
         return true;
     }
@@ -50,18 +48,6 @@ class PictureInPictureManager {
 
         this._onLeavePip = () => this.onPipClosed();
         this.videoElement.addEventListener('leavepictureinpicture', this._onLeavePip);
-    }
-
-    setupEventListeners() {
-        this._onCanvasSizeChanged = (e) => {
-            const newSize = e.detail?.size || 500;
-            this.size = newSize;
-            if (this.pipCanvas) {
-                this.pipCanvas.width = newSize;
-                this.pipCanvas.height = newSize;
-            }
-        };
-        document.addEventListener('canvasSizeChanged', this._onCanvasSizeChanged);
     }
 
     async toggle() {
@@ -158,7 +144,7 @@ class PictureInPictureManager {
     compositeFrame() {
         if (!this.pipCtx || !this.canvasManager) return;
 
-        const canvases = this.canvasManager.canvases || this.canvasManager.getAllCanvases();
+        const canvases = this.canvasManager.canvases;
         const {mapCanvas, drawCanvas, ourPlayerCanvas, uiCanvas} = canvases;
 
         const sourceSize = mapCanvas?.width || this.size;
@@ -190,11 +176,6 @@ class PictureInPictureManager {
         }
 
         this.onPipClosed();
-
-        if (this._onCanvasSizeChanged) {
-            document.removeEventListener('canvasSizeChanged', this._onCanvasSizeChanged);
-            this._onCanvasSizeChanged = null;
-        }
 
         if (this.videoElement) {
             if (this._onLeavePip) {

@@ -135,7 +135,6 @@ export class MobsDatabase {
             const uniqueName = mob.u || '';
             const tier = mob.t || 0;
             const category = mob.c || '';
-            const namelocatag = mob.n || '';
 
             let resourceType = null;
             let resourceTier = tier;
@@ -157,7 +156,6 @@ export class MobsDatabase {
                 lootType: mob.l || null,
                 uniqueName,
                 category,
-                namelocatag,
                 worldBossFamily: mob.wb || null,
                 avatar: mob.avatar || null,
                 isHarvestable: !!resourceType,

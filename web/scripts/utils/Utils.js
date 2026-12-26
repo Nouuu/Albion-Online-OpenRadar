@@ -36,12 +36,10 @@ import * as EventRouter from '../core/EventRouter.js';
 import * as PlayerListRenderer from '../core/PlayerListRenderer.js';
 
 let isInitialized = false;
-let isDestroying = false;
 let radarRenderer = null;
 let eventQueue = null;
 let playerListIntervalId = null;
 let cleanupIntervalId = null;
-let buttonClickHandler = null;
 
 let handlers = {
     harvestables: null, mobs: null, players: null, chests: null,
@@ -136,7 +134,7 @@ function initializeRadarRenderer() {
     return true;
 }
 
-export function clearHandlers(preserveSession = false) {
+export function clearHandlers() {
     handlers.chests.chestsList = [];
     handlers.dungeons.dungeonList = [];
     handlers.fishing.Clear();
@@ -146,24 +144,12 @@ export function clearHandlers(preserveSession = false) {
     handlers.wispCage.Clear();
     handlers.mistsDungeon.Clear();
     handlers.treasures.Clear();
-
-    if (!preserveSession) {
-        try {
-            sessionStorage.removeItem('lastMapDisplayed');
-        } catch (e) {
-            window.logger?.warn(CATEGORIES.MAP, 'SessionStorageClearFailed', {error: e?.message});
-        }
-    }
 }
 
 export async function initRadar() {
     if (isInitialized) {
         window.logger?.warn(CATEGORIES.SYSTEM, 'RadarAlreadyInitialized', {});
         return;
-    }
-
-    while (isDestroying) {
-        await new Promise(resolve => setTimeout(resolve, 10));
     }
 
     window.logger?.info(CATEGORIES.SYSTEM, 'RadarInitializing', {});
@@ -177,7 +163,7 @@ export async function initRadar() {
         handlers.dungeons = new DungeonsHandler();
         handlers.chests = new ChestsHandler();
         handlers.mobs = new MobsHandler();
-        handlers.harvestables = new HarvestablesHandler(handlers.mobs);
+        handlers.harvestables = new HarvestablesHandler();
         handlers.players = new PlayersHandler();
         handlers.wispCage = new WispCageHandler();
         handlers.fishing = new FishingHandler();
@@ -235,7 +221,7 @@ export async function initRadar() {
                     EventRouter.onEvent(params);
                     break;
                 case 'response':
-                    EventRouter.onResponse(params, () => clearHandlers(true));
+                    EventRouter.onResponse(params, clearHandlers);
                     break;
             }
         });
@@ -247,12 +233,6 @@ export async function initRadar() {
             PlayerListRenderer.update(handlers.players);
         }, 1500);
         cleanupIntervalId = setInterval(cleanupStaleEntities, 60000);
-
-        const buttonElement = document.getElementById('button');
-        if (buttonElement) {
-            buttonClickHandler = () => clearHandlers();
-            buttonElement.addEventListener('click', buttonClickHandler);
-        }
 
         isInitialized = true;
         window.logger?.info(CATEGORIES.SYSTEM, 'RadarInitialized', {});
@@ -277,14 +257,7 @@ export function destroyRadar() {
         return;
     }
 
-    isDestroying = true;
     window.logger?.info(CATEGORIES.SYSTEM, 'RadarDestroying', {});
-
-    const buttonElement = document.getElementById('button');
-    if (buttonElement && buttonClickHandler) {
-        buttonElement.removeEventListener('click', buttonClickHandler);
-        buttonClickHandler = null;
-    }
 
     if (playerListIntervalId) {
         clearInterval(playerListIntervalId);
@@ -309,7 +282,7 @@ export function destroyRadar() {
     eventQueue = null;
 
     WebSocketManager.disconnect();
-    clearHandlers(true);
+    clearHandlers();
 
     Object.keys(handlers).forEach(k => handlers[k] = null);
     Object.keys(drawings).forEach(k => drawings[k] = null);
@@ -326,7 +299,6 @@ export function destroyRadar() {
     EventRouter.reset();
 
     isInitialized = false;
-    isDestroying = false;
     window.logger?.info(CATEGORIES.SYSTEM, 'RadarDestroyed', {});
 }
 

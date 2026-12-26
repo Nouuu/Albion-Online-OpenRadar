@@ -1,7 +1,6 @@
 /* OpenRadar - Design System */
 
 :root {
-    --transition-fast: 100ms ease-out;
     --transition-normal: 150ms ease-out;
     --transition-slow: 200ms ease-out;
 }

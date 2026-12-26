@@ -120,7 +120,3 @@ export function disconnect() {
 export function setMessageCallback(callback) {
     messageCallback = callback;
 }
-
-export function getStatus() {
-    return window.wsConnectionStatus;
-}

@@ -23,7 +23,7 @@ import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
 vi.mock('../core/DatabaseLoader.js', () => ({load: vi.fn()}));
 vi.mock('../core/WebSocketManager.js', () => ({
-    connect: vi.fn(), disconnect: vi.fn(), setMessageCallback: vi.fn(), getStatus: vi.fn(),
+    connect: vi.fn(), disconnect: vi.fn(), setMessageCallback: vi.fn(),
 }));
 vi.mock('../core/PlayerListRenderer.js', async importOriginal => {
     const actual = await importOriginal();
@@ -456,7 +456,7 @@ describe('static entity cleanup', () => {
 
         const clusterFix = await loadFixture('router', 'change-cluster');
         const p = normalizeParams(clusterFix.messages[1].parameters);
-        EventRouter.onResponse(p, () => clearHandlers(true));
+        EventRouter.onResponse(p, clearHandlers);
 
         expect(window.handlers.dungeons.dungeonList).toHaveLength(0);
         expect(window.handlers.mistsDungeon.portalList).toHaveLength(0);
