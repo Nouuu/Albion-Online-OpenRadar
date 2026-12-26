@@ -20,7 +20,7 @@ const {FishingDrawing} = await import('./FishingDrawing.js');
 const {FishingHandler} = await import('../handlers/FishingHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
-function makePool({id = 1} = {}) {
+function makePool({id}) {
     return {id, hX: 10, hY: 20, sizeSpawned: 1, kind: 'Fish', ocean: false};
 }
 
@@ -33,7 +33,6 @@ describe('FishingDrawing render-time filter', () => {
         drawing = new FishingDrawing();
         drawing.DrawCustomImage = vi.fn();
         drawing.transformPoint = vi.fn((x, y) => ({x, y}));
-        drawing.drawResourceCountBadge = vi.fn();
         drawing.getScaledSize = vi.fn(s => s);
         ctx = {};
     });
@@ -50,12 +49,6 @@ describe('FishingDrawing render-time filter', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
         drawing.draw(ctx, [makePool({id: 1})]);
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fish', 'Resources', 22);
-    });
-
-    test('@verified 2026-12-26: settingRadarResourceCount=false draws no count', () => {
-        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
-        drawing.draw(ctx, [makePool()]);
-        expect(drawing.drawResourceCountBadge).not.toHaveBeenCalled();
     });
 
     // @verified 2026-04-24: lastVisibleCount reflects rendered pools; zero when settingResourcesFishing is off.
@@ -75,6 +68,7 @@ describe('FishingDrawing render-time filter', () => {
 
 describe('what a fishing spot shows', () => {
     const RARE = '#D8A0FF';
+    const ZONES_T1_TO_T8 = ['1000', '1006', '1201', '1207', '1007', '1203', '1210', '1353'];
     let pictures;
     let badges;
 
@@ -178,9 +172,9 @@ describe('what a fishing spot shows', () => {
     });
 
     test('@verified 2026-12-26: the badge gives the best rare fish of the zone tier and its odds', () => {
-        const shown = [1, 2, 3, 4, 5, 6, 7, 8].map(tier => {
-            zonesDatabase.zones = {1: {tier, type: 'OPENPVP_RED'}};
-            show('1', spot('Fish'));
+        expect(ZONES_T1_TO_T8.map(zone => zonesDatabase.getZoneTier(zone))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+        const shown = ZONES_T1_TO_T8.map(zone => {
+            show(zone, spot('Fish'));
             return badges[0]?.[0];
         });
         expect(shown).toEqual([undefined, undefined, 'T3 20%', 'T3 20%', 'T5 5%', 'T5 5%', 'T7 1.5%', 'T7 2.5%']);
@@ -194,9 +188,8 @@ describe('what a fishing spot shows', () => {
     });
 
     test('@verified 2026-12-26: every picture exists, for each tier and water', () => {
-        const names = [1, 2, 3, 4, 5, 6, 7, 8].flatMap(tier => {
-            zonesDatabase.zones = {1: {tier, type: 'OPENPVP_RED'}};
-            show('1', spot('Fish', 1), spot('OceanSwarm', 2), spot('Chest', 3), spot('OceanShark', 4));
+        const names = ZONES_T1_TO_T8.flatMap(zone => {
+            show(zone, spot('Fish', 1), spot('OceanSwarm', 2), spot('Chest', 3), spot('OceanShark', 4));
             return pictures;
         });
         expect(names).toContain('fish_2');

@@ -50,9 +50,10 @@ function nodes(...specs) {
 }
 
 function inT7Zone(draw) {
-    const zone = vi.spyOn(zonesDatabase, 'getZone').mockReturnValue(readJSON('zones.json')['2342']);
+    zonesDatabase.zones = loadRealZonesDatabase().zones;
+    window.currentMapId = '2342';
     draw();
-    zone.mockRestore();
+    window.currentMapId = undefined;
 }
 
 const LABELLED = {
