@@ -657,7 +657,7 @@ describe('EventRouter', () => {
             return p[0];
         }
 
-        test('the zone named beside the instance id gives its name and bounds', async () => {
+        test('the zone named beside the instance id gives its name and map image', async () => {
             const id = await enterIsland();
 
             expect(map.id).toBe(id);

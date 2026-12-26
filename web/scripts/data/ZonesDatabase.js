@@ -125,8 +125,6 @@ export class ZonesDatabase {
       type: "MISTS",
       pvpType: forcedPvpType || inheritedPvpType,
       tier: 0,
-      file: origin.file,
-      bounds: origin.bounds,
       originZoneId: String(originZoneId),
     });
     return true;
@@ -184,9 +182,7 @@ export class ZonesDatabase {
   // Images are saved under the file prefix (TNL-001 for road TNL-201). Null when no image is shipped:
   // Mists, random dungeons, an instance whose zone the server did not name.
   getMapImageName(zoneId) {
-    const id = String(this._mapZoneId(zoneId));
-    if (this.overrides.has(id)) return null;
-    return this.getZone(id)?.file.split("_")[0] ?? null;
+    return this.getZoneFile(this._mapZoneId(zoneId))?.split("_")[0] ?? null;
   }
 
   getMapAssetExtent(zoneId) {

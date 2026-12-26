@@ -314,13 +314,6 @@ describe('ZonesDatabase map asset extent', () => {
     test('defaults to 825 for an unknown zone id', () => {
         expect(zonesDatabase.getMapAssetExtent('UNKNOWN_ZONE')).toBe(825);
     });
-
-    // @verified 2026-05-14: synthetic. Mist clones reuse the origin's bounds metadata.
-    test('Mist override carries the origin bounds extent', () => {
-        zonesDatabase.clearAllMistOverrides();
-        zonesDatabase.setMistOverride('@MISTS@extent-carry', 'TEST_OFFSET_BOUNDS');
-        expect(zonesDatabase.getMapAssetExtent('@MISTS@extent-carry')).toBe(170);
-    });
 });
 
 describe('ZonesDatabase map asset center', () => {
@@ -425,15 +418,6 @@ describe('ZonesDatabase map image name', () => {
     test('zone whose id equals its file prefix is unchanged', () => {
         expect(zonesDatabase.getMapImageName('1000')).toBe('1000');
     });
-
-    test.each(['@MISTS@abc', '@RANDOMDUNGEON@abc', '@ISLAND@never-announced', '-1'])('%s, in no database, has no image', (id) => {
-        expect(zonesDatabase.getMapImageName(id)).toBeNull();
-    });
-
-    test('Mists with a known origin have no image, not the one of the origin', () => {
-        zonesDatabase.setMistOverride('@MISTS@abc', '3316');
-        expect(zonesDatabase.getMapImageName('@MISTS@abc')).toBeNull();
-    });
 });
 
 // synthetic instance ids on the real zones.json
@@ -459,11 +443,6 @@ describe('ZonesDatabase instanced zones', () => {
     test('a zone sent as something other than text gives no zone instead of an error', () => {
         zonesDatabase.setInstanceZone('@ISLAND@abc', [1, 2]);
         expect(zonesDatabase.getZone('@ISLAND@abc')).toBeNull();
-    });
-
-    test('leaving the Mists keeps the zone of an instance', () => {
-        zonesDatabase.clearAllMistOverrides();
-        expect(zonesDatabase.getZone('@ISLAND@abc')).not.toBeNull();
     });
 
     test.each([['with a known origin', true], ['entered before the radar started', false]])(

@@ -34,7 +34,6 @@
 
 ### Maps
 
-- [ ] **Maps of the Mists and of random dungeons**. Their layout changes with each instance, so no image is shipped.
 - [ ] **Background fill behind the map draws nothing**. `DrawImageMap` in `MapsDrawing.js` reads `ctx.width`, which a 2D
   context does not have, so the area outside the map stays transparent.
 - [ ] **Knightfall Abbey entered before the radar started answers safe**. Its PvP type comes from the zone the Mists were
@@ -186,4 +185,4 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **Event 46 timing**. `HarvestableChangeState` can skip sizes or arrive late depending on server batching. The radar
   shows what the wire delivers. See [HARVEST_EVENTS.md](../technical/HARVEST_EVENTS.md).
 - **No map in the Mists and in random dungeons**. Their layout changes with each instance. Turn the map background off
-  in the radar settings panel. Backlog above.
+  in the radar settings panel.

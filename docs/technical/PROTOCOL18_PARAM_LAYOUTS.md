@@ -117,6 +117,10 @@ the counts observed across the fixture:
 | response | 2         | JoinFinished    | 2     | `[8]` string mapId, `[9]` `[]float32` local player pos |
 | response | 41        | ChangeCluster   | 1     | `[0]` string new mapId                       |
 
+`router/enter-island.pcap` holds the ChangeCluster response into an instance:
+`[0]` is the instance id (`@ISLAND@<guid>`) and `[1]` the zone it is made from
+(`ISLAND-PLAYER-SWAMP-0001f`). The Join that follows carries the instance id alone.
+
 `TestLivePcap_RouterContract` in `internal/photon/live_pcap_test.go` pins
 these as minimum expectations. Drop new router-visible codes into the
 `cases` table there; add new fixtures with `tools/anonymize-pcap` before
