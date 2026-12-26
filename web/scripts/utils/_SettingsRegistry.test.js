@@ -58,7 +58,8 @@ const TABLE = [
     [null, 'settingEnemiesWorldBossMorgana', 'new'],
     [null, 'settingEnemiesWorldBossUndead', 'new'],
     ['settingAvaloneDrones', 'settingEnemiesAvalonianDrones', 'rename'],
-    ['settingShowEventEnemies', 'settingEnemiesEvent', 'rename'],
+    ['settingShowEventEnemies', null, 'remove'],
+    ['settingEnemiesEvent', null, 'remove'],
     ['settingEnemiesHealthBar', 'settingEnemiesShowHealthBars', 'rename'],
     ['settingShowUnmanagedEnemies', 'settingDebugEnemiesUnidentified', 'rename'],
     ['settingEnemiesID', 'settingDebugEnemiesTypeId', 'rename'],
@@ -169,13 +170,13 @@ describe('SettingsRegistry', () => {
         expect(SETTINGS.some(e => e.key === 'settingSchemaVersion')).toBe(false);
     });
 
-    test('@verified 2026-12-26: MIGRATION_ROWS maps the 149 rows of the registry table with their class', () => {
+    test('@verified 2026-12-26: MIGRATION_ROWS maps the 150 rows of the registry table with their class', () => {
         expect(MIGRATION_ROWS).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
     });
 
     test('removed rows have no registry entry', () => {
         for (const key of ['settingAllEnemies', 'livingResourcesID', 'categoryRendering', 'settingWsThrottling', 'collapse-debug',
-            'settingRadarResourceClusters', 'settingRadarClusterRadius', 'settingRadarClusterMinSize']) {
+            'settingRadarResourceClusters', 'settingRadarClusterRadius', 'settingRadarClusterMinSize', 'settingEnemiesEvent']) {
             expect(registryEntry(key), key).toBeUndefined();
         }
     });
@@ -208,7 +209,7 @@ describe('SettingsRegistry', () => {
             settingEnemiesMistsFairyDragon: true, settingEnemiesMistsVeilWeaver: true, settingEnemiesMistsGriffin: true,
             settingEnemiesWorldBossCrystal: true, settingEnemiesWorldBossKeeper: true, settingEnemiesWorldBossMorgana: true,
             settingEnemiesWorldBossUndead: true,
-            settingEnemiesAvalonianDrones: false, settingEnemiesEvent: false, settingEnemiesShowHealthBars: false,
+            settingEnemiesAvalonianDrones: false, settingEnemiesShowHealthBars: false,
             settingDebugEnemiesUnidentified: false, settingDebugEnemiesTypeId: false, settingDebugEnemiesTier: false,
             settingDebugEnemiesName: false, settingDebugEnemiesCategoryBadge: false,
             settingResourcesFishing: true, settingResourcesShowHealthBars: false,
@@ -351,7 +352,7 @@ describe('SettingsRegistry control location', () => {
         ['settingEnemiesWorldBossCrystal', 'Enemies', 'World bosses'],
         ['settingEnemiesWorldBossUndead', 'Enemies', 'World bosses'],
         ['settingUiEnemiesWorldBossesOpen', 'Enemies', 'World bosses'],
-        ['settingEnemiesEvent', 'Enemies', 'Other'],
+        ['settingEnemiesAvalonianDrones', 'Enemies', 'Other'],
         ['settingUiEnemiesClassicOpen', 'Enemies', 'Classic'],
         ['settingUiEnemiesDisplayOpen', 'Enemies', 'Display'],
         ['settingResourcesLivingRock', 'Resources', 'Rock > Living'],
@@ -381,7 +382,7 @@ describe('SettingsRegistry control location', () => {
         expect(registryEntry(key)).toMatchObject({page, section});
     });
 
-    test('@verified 2026-12-13: enemy filter keys are the 13 bools of Enemies Classic, Mists bosses, World bosses and Other', () => {
+    test('@verified 2026-12-26: enemy filter keys are the 12 bools of Enemies Classic, Mists bosses, World bosses and Other', () => {
         const keys = SETTINGS
             .filter(entry => entry.page === 'Enemies' && ['Classic', 'Mists bosses', 'World bosses', 'Other'].includes(entry.section))
             .filter(entry => entry.type === 'bool' && entry.scope === 'setting' && entry.key !== 'settingEnemiesMinHealthFilter')
@@ -392,7 +393,6 @@ describe('SettingsRegistry control location', () => {
             'settingEnemiesAvalonianDrones',
             'settingEnemiesBoss',
             'settingEnemiesChampion',
-            'settingEnemiesEvent',
             'settingEnemiesMiniBoss',
             'settingEnemiesMistsFairyDragon',
             'settingEnemiesMistsGriffin',

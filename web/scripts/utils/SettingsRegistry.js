@@ -63,7 +63,8 @@ const ROWS = [
     ['settingEnemiesWorldBossMorgana', 'bool', true, null, 'new'],
     ['settingEnemiesWorldBossUndead', 'bool', true, null, 'new'],
     ['settingEnemiesAvalonianDrones', 'bool', false, 'settingAvaloneDrones', 'rename'],
-    ['settingEnemiesEvent', 'bool', false, 'settingShowEventEnemies', 'rename'],
+    ['settingShowEventEnemies', 'bool', false, 'settingShowEventEnemies', 'remove'],
+    ['settingEnemiesEvent', 'bool', false, 'settingEnemiesEvent', 'remove'],
     ['settingEnemiesShowHealthBars', 'bool', false, 'settingEnemiesHealthBar', 'rename'],
     ['settingDebugEnemiesUnidentified', 'bool', false, 'settingShowUnmanagedEnemies', 'rename'],
     ['settingDebugEnemiesTypeId', 'bool', false, 'settingEnemiesID', 'rename'],
@@ -153,7 +154,6 @@ const ROWS = [
     ['settingUiSidebarCollapsed', 'bool', false, 'sidebarCollapsed', 'rename'],
 ];
 
-const NOT_DETECTED = 'Not detected yet: no mob is classified as this type today.';
 const CATEGORY_TIP = 'Keep DEBUG and INFO entries of this area. WARN and above ignore this filter.';
 
 const TEXTS = {
@@ -203,7 +203,7 @@ const TEXTS = {
     settingEnemiesChampion: ['Champion', 'Champion mobs, and solo mobs in random dungeons.'],
     settingEnemiesMiniBoss: ['Mini-Boss'],
     settingEnemiesBoss: ['Boss'],
-    settingEnemiesMinHealthFilter: ['Show enemies with minimum HP', 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses, events and living resources are exempt.'],
+    settingEnemiesMinHealthFilter: ['Show enemies with minimum HP', 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses and living resources are exempt.'],
     settingEnemiesMinHealth: ['Minimum HP'],
     settingEnemiesMistsFairyDragon: ['Fairy Dragon'],
     settingEnemiesMistsVeilWeaver: ['Veil Weaver'],
@@ -213,7 +213,6 @@ const TEXTS = {
     settingEnemiesWorldBossMorgana: ['Morgana', 'Demon Prince and Knight.'],
     settingEnemiesWorldBossUndead: ['Undead', 'General and Harvester.'],
     settingEnemiesAvalonianDrones: ['Avalonian Drones'],
-    settingEnemiesEvent: ['Event Enemies', NOT_DETECTED],
     settingEnemiesShowHealthBars: ['Show Health Bars'],
     settingDebugEnemiesUnidentified: ['Show unidentified enemies', 'Shows enemies missing from mob data, usually new post-update mobs. Type filters skip them.'],
     settingDebugEnemiesTypeId: ['Show ID'],
@@ -294,7 +293,7 @@ const LOCATIONS = {
         'settingUiEnemiesMistsOpen'],
     'Enemies > World bosses': ['settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper',
         'settingEnemiesWorldBossMorgana', 'settingEnemiesWorldBossUndead', 'settingUiEnemiesWorldBossesOpen'],
-    'Enemies > Other': ['settingEnemiesAvalonianDrones', 'settingEnemiesEvent', 'settingUiEnemiesOtherOpen'],
+    'Enemies > Other': ['settingEnemiesAvalonianDrones', 'settingUiEnemiesOtherOpen'],
     'Enemies > Display': ['settingEnemiesShowHealthBars', 'settingUiEnemiesDisplayOpen'],
     'Settings > Debug > Enemies': ['settingDebugEnemiesUnidentified', 'settingDebugEnemiesTypeId', 'settingDebugEnemiesTier',
         'settingDebugEnemiesName', 'settingDebugEnemiesCategoryBadge'],

@@ -101,19 +101,6 @@ export class MobsDrawing extends DrawingUtils
                     drawHealthBar = false;
                 }
             }
-            else if (mobOne.type == EnemyType.Events)
-            {
-                if (!settingsSync.getBool("settingEnemiesEvent")) continue;
-
-                // Only set imageName if mob has been identified (has name from mobinfo)
-                // Otherwise leave undefined and fallback blue circle will be drawn
-                if (mobOne.name) {
-                    imageName = mobOne.name;
-                    imageFolder = "Resources";
-                }
-
-                drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
-            }
 
             this.lastVisibleCount++;
 
@@ -259,8 +246,7 @@ export class MobsDrawing extends DrawingUtils
             MiniBoss: 5,        // MiniBoss - Orange
             Boss: 6,            // Boss - Red
             Drone: 7,           // Drone - Cyan
-            MistBoss: 8,        // MistBoss - Pink
-            Events: 9           // Events - White
+            MistBoss: 8         // MistBoss - Pink
         };
 
         switch (enemyType) {
@@ -276,8 +262,6 @@ export class MobsDrawing extends DrawingUtils
                 return "#00FFFF"; // Cyan 🔵
             case EnemyType.MistBoss:        // Mist Boss
                 return "#FF1493"; // Pink 🩷
-            case EnemyType.Events:          // Event enemies
-                return "#FFFFFF"; // White ⚪
             case EnemyType.LivingHarvestable:
             case EnemyType.LivingSkinnable:
                 return "#FFD700"; // Gold (living resources)
