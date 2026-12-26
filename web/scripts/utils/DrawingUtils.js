@@ -176,6 +176,25 @@ export class DrawingUtils {
         ctx.fillText(text, xTemp, yTemp);
     }
 
+    drawCenteredText(ctx, x, y, text, size, color) {
+        ctx.font = `${size} ${this.fontFamily}`;
+        this.drawTextItems(x - ctx.measureText(text).width / 2, y, text, ctx, size, color);
+    }
+
+    roundedRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+    }
+
     drawResourceCountBadge(ctx, x, y, count, position = 'bottom-right', color = '#FFFFFF') {
         const text = count.toString();
         ctx.save();
@@ -205,17 +224,7 @@ export class DrawingUtils {
         gradient.addColorStop(1, "rgba(0,0,0,0.75)");
         ctx.fillStyle = gradient;
 
-        ctx.beginPath();
-        ctx.moveTo(rectX + radius, rectY);
-        ctx.lineTo(rectX + rectWidth - radius, rectY);
-        ctx.quadraticCurveTo(rectX + rectWidth, rectY, rectX + rectWidth, rectY + radius);
-        ctx.lineTo(rectX + rectWidth, rectY + rectHeight - radius);
-        ctx.quadraticCurveTo(rectX + rectWidth, rectY + rectHeight, rectX + rectWidth - radius, rectY + rectHeight);
-        ctx.lineTo(rectX + radius, rectY + rectHeight);
-        ctx.quadraticCurveTo(rectX, rectY + rectHeight, rectX, rectY + rectHeight - radius);
-        ctx.lineTo(rectX, rectY + radius);
-        ctx.quadraticCurveTo(rectX, rectY, rectX + radius, rectY);
-        ctx.closePath();
+        this.roundedRect(ctx, rectX, rectY, rectWidth, rectHeight, radius);
         ctx.fill();
 
         ctx.strokeStyle = "rgba(255,255,255,0.3)";
@@ -250,17 +259,7 @@ export class DrawingUtils {
         const rectY = y - this.getScaledSize(20);
 
         [, ctx.fillStyle] = DISTANCE_COLORS.find(([under]) => realDistance < under);
-        ctx.beginPath();
-        ctx.moveTo(rectX + radius, rectY);
-        ctx.lineTo(rectX + rectWidth - radius, rectY);
-        ctx.quadraticCurveTo(rectX + rectWidth, rectY, rectX + rectWidth, rectY + radius);
-        ctx.lineTo(rectX + rectWidth, rectY + rectHeight - radius);
-        ctx.quadraticCurveTo(rectX + rectWidth, rectY + rectHeight, rectX + rectWidth - radius, rectY + rectHeight);
-        ctx.lineTo(rectX + radius, rectY + rectHeight);
-        ctx.quadraticCurveTo(rectX, rectY + rectHeight, rectX, rectY + rectHeight - radius);
-        ctx.lineTo(rectX, rectY + radius);
-        ctx.quadraticCurveTo(rectX, rectY, rectX + radius, rectY);
-        ctx.closePath();
+        this.roundedRect(ctx, rectX, rectY, rectWidth, rectHeight, radius);
         ctx.fill();
 
         ctx.strokeStyle = "rgba(255,255,255,0.4)";

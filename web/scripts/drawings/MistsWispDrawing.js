@@ -20,10 +20,7 @@ export class MistsWispDrawing extends DrawingUtils {
             this.DrawCustomImage(ctx, p.x, p.y, 'mist_' + m.enchant, 'Resources', ICON_SIZES.standard);
 
             if (showId && m.id !== undefined) {
-                const idText = m.id.toString();
-                ctx.font = `${fontSize} ${this.fontFamily}`;
-                const idWidth = ctx.measureText(idText).width;
-                this.drawTextItems(p.x - idWidth / 2, p.y + yOffset, idText, ctx, fontSize, '#CCCCCC');
+                this.drawCenteredText(ctx, p.x, p.y + yOffset, m.id.toString(), fontSize, '#CCCCCC');
             }
         }
     }

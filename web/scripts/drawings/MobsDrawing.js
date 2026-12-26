@@ -129,29 +129,19 @@ export class MobsDrawing extends DrawingUtils
 
             if (drawId)
             {
-                // Display TypeID
-                const idText = `${mobOne.typeId}`;
-                ctx.font = `${fontSize10} ${this.fontFamily}`;
-                const idWidth = ctx.measureText(idText).width;
-                this.drawTextItems(point.x - idWidth / 2, point.y + currentYOffset, idText, ctx, fontSize10, "#CCCCCC");
+                this.drawCenteredText(ctx, point.x, point.y + currentYOffset, `${mobOne.typeId}`, fontSize10, "#CCCCCC");
                 currentYOffset += offset12; // Move down for next element
             }
 
             // Display DB uniqueName for living resources (diagnostic overlay)
             if (isLivingResource && settingsSync.getBool("settingDebugResourcesDbName") && mobOne.uniqueName) {
-                const nameText = mobOne.uniqueName;
-                ctx.font = `${fontSize9} ${this.fontFamily}`;
-                const nameWidth = ctx.measureText(nameText).width;
-                this.drawTextItems(point.x - nameWidth / 2, point.y + currentYOffset, nameText, ctx, fontSize9, "#FFD700");
+                this.drawCenteredText(ctx, point.x, point.y + currentYOffset, mobOne.uniqueName, fontSize9, "#FFD700");
                 currentYOffset += offset12;
             }
 
             // Display Tier (for hostile mobs only, not living resources)
             if (settingsSync.getBool("settingDebugEnemiesTier") && mobOne.tier > 0 && !isLivingResource) {
-                const tierText = `T${mobOne.tier}`;
-                ctx.font = `${fontSize10} ${this.fontFamily}`;
-                const tierWidth = ctx.measureText(tierText).width;
-                this.drawTextItems(point.x - tierWidth / 2, point.y + currentYOffset, tierText, ctx, fontSize10, "#FFD700");
+                this.drawCenteredText(ctx, point.x, point.y + currentYOffset, `T${mobOne.tier}`, fontSize10, "#FFD700");
                 currentYOffset += offset12; // Move down for next element
             }
 
@@ -164,9 +154,7 @@ export class MobsDrawing extends DrawingUtils
                 if (displayName.length > 20) {
                     displayName = displayName.substring(0, 17) + '...';
                 }
-                ctx.font = `${fontSize9} ${this.fontFamily}`;
-                const nameWidth = ctx.measureText(displayName).width;
-                this.drawTextItems(point.x - nameWidth / 2, point.y + currentYOffset, displayName, ctx, fontSize9, "#FFFFFF");
+                this.drawCenteredText(ctx, point.x, point.y + currentYOffset, displayName, fontSize9, "#FFFFFF");
                 currentYOffset += offset12; // Move down for next element
             }
 
@@ -186,10 +174,7 @@ export class MobsDrawing extends DrawingUtils
                 };
                 badgeText = categoryAbbreviations[badgeText] || badgeText.substring(0, 3);
 
-                ctx.font = `${fontSize10} ${this.fontFamily}`;
-                const badgeWidth = ctx.measureText(badgeText).width;
-                // Use a distinct color for the badge
-                this.drawTextItems(point.x - badgeWidth / 2, point.y + currentYOffset, badgeText, ctx, fontSize10, "#FF69B4");
+                this.drawCenteredText(ctx, point.x, point.y + currentYOffset, badgeText, fontSize10, "#FF69B4");
             }
         }
     }
