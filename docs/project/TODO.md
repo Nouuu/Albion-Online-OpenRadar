@@ -146,7 +146,7 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   39 path, where the log is also named `Event38_BatchSpawn`. The `HarvestablesDatabase.js` header still says it
   validates resource types.
 - **`HarvestablesHandler` keeps `mobsHandler` and `stats`**. Nothing reads either. Remove both.
-- **Resource debug tooltips describe the old model**. Show ID says "internal type ID" and Show DB Name "mapped from the
+- **Resource debug tooltips describe the old model**. ID says "internal type ID" and DB name "mapped from the
   wire type ID". They draw the node's position and its `harvestables.xml` entry name. Needs the settings change loop.
 - **Function above CRAP 10**. `cleanupStaleEntities` (34) in `Utils.js`.
 - **Radar canvases ignore `devicePixelRatio`**. `RadarSettingsPanel.js` sets each canvas backing store to its CSS size,
@@ -154,12 +154,10 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **`MapsDrawing` background fill reads `ctx.width`**. A 2D context has no `width`, so the dark fill behind the map
   image never paints. It should read `ctx.canvas.width`.
 - **`lucide.createIcons({nodes})` re-renders every icon**. The vendored lucide takes `root`, not `nodes`, so the
-  `htmx:afterSwap` hook in `base.gohtml`, `Modal.js` and `Toast.js` fall back to `document` and rescan the whole page.
+  `htmx:afterSwap` hook in `base.gohtml` and `Toast.js` fall back to `document` and rescan the whole page.
 - **Header PiP icon is a detached node**. `header.gohtml` keeps a reference to `<i id="pipIcon">`, which lucide
   replaces with an `<svg>` on first render. `updatePipButton` then sets `data-lucide` on the detached element, so the
   icon never switches.
-- **Rock E4 controls with no matching item**. The resource grids show E4 for every family, but the item catalog has
-  no rock above enchant 3.
 - **Unidentified mobs never reach their colour branch**. A mob with no database entry keeps `EnemyType.Enemy`, so
   `getEnemyColor` paints it green like a Normal enemy. The royal blue "unknown" default is never used for them.
 - **Knightfall handler test covers a path the router never takes**. `_DungeonsHandler.test.js` feeds the abbey
@@ -167,11 +165,12 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   `MISTS_DUNGEON` tag to `mistsDungeonHandler.addPortal`.
 - **A missing saved adapter is not listed**. `GET /api/network/interfaces` builds its rows from the interfaces present
   now, so an adapter saved in `network.json` that is gone disappears instead of showing as unavailable.
-- **Page container wrapper is duplicated**. `base.gohtml` and `content.gohtml` each carry the same
-  `container mx-auto animate-in` div and page switch, so a change has to land in both.
-- **DaisyUI version differs between release and local builds**. `package-lock.json` pins 5.7.16, which `npm ci` and
-  the release CSS use. A local `node_modules` can hold a later 5.7.x (5.7.43 on the dev machine), so local CSS can
-  differ from the shipped one.
+- **Crystal creatures come back on after a direct upgrade from 2.2.4-beta1 or older**. The registry only knows the 2.3.0
+  name of the old Crystal Spider choice, not `settingBossCrystalSpider`. Make that name the legacy name of
+  `settingEnemiesWorldBossCrystal`, kind `product`, and keep one extra rename row for the 2.3.0 name.
+- **The page title in the phone header does not follow the menu**. `header.gohtml` sits outside the swapped content, so
+  it keeps the title of the first page loaded until a reload.
+- **`_map-download-server.test.ts` "re-arms on every request" fails now and then under load**. Its margin is 50 ms.
 
 ## Permanent limitations
 

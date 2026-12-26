@@ -108,8 +108,8 @@ A node left by a mob arrives through event 40 and takes its tier from `Parameter
 
 Both are drawn under the node, one setting each.
 
-- Show ID (`settingDebugResourcesTypeId`) draws the position, `Parameters[5]`.
-- Show DB Name (`settingDebugResourcesDbName`) draws `T<tier>_<entry name>`, with `@<rare state>` added when the rare state is above 0. Example: `T5_WOOD@2`.
+- ID (`settingDebugResourcesTypeId`) draws the position, `Parameters[5]`.
+- DB name (`settingDebugResourcesDbName`) draws `T<tier>_<entry name>`, with `@<rare state>` added when the rare state is above 0. Example: `T5_WOOD@2`.
 
 ## Data refresh
 

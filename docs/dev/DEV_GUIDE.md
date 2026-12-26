@@ -187,7 +187,7 @@ Single server on port 5001 handling both HTTP and WebSocket:
 
 | Route | Purpose |
 |---|---|
-| `/`, `/home`, `/players`, `/resources`, `/enemies`, `/chests`, `/ignorelist`, `/settings` | SPA pages (Go templates) |
+| `/`, `/home`, `/players`, `/resources`, `/enemies`, `/chests`, `/dungeons`, `/ignorelist`, `/settings` | SPA pages (Go templates) |
 | `/ws` | WebSocket upgrade |
 | `/images/` | static assets |
 | `/scripts/`, `/styles/`, `/ao-bin-dumps/` | static assets with gzip variants |
@@ -263,6 +263,14 @@ class XHandler {
 Drawing skeleton: extends `DrawingUtils`. `interpolate(entities, lpX, lpY, t)` calls `interpolateEntity` per entry. `invalidate(ctx, entities)` reads settings via `settingsSync.getBool(...)` and draws via inherited `DrawCustomImage`, `drawFilledCircle`, `transformPoint`.
 
 Page registration: in the page gohtml `<script>`, dynamic-import `registerBoundPage` from `SettingControls.js` and call `registerBoundPage('<name>', {init, destroy})`. It registers once per page name, so SPA navigation does not double-register.
+
+Adding a setting:
+
+1. Add its row to `ROWS` and its name and tooltip to `TEXTS` in `web/scripts/utils/SettingsRegistry.js`.
+2. Write `<div data-row="<key>"></div>` in the page template. `SettingRows.js` builds the control, the name and the info icon, `SettingControls.js` binds them.
+3. If the radar draws something for it, add its picture or color to `LEGENDS` in `SettingLegends.js`. Pictures shared with the drawings live in `web/scripts/constants/RadarPictures.js`.
+
+Spacing and text sizes use the named steps of `web/styles/input.css` only (`s3` to `s55`, `text-note`, `text-body`, `text-section`, `text-page`). A test refuses any other.
 
 Imports:
 
