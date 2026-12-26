@@ -47,7 +47,7 @@ export function resourceCard({key, label, tooltip}) {
             + `<img src="/images/Resources/${imageName(family)}_${tier}_${enchant}.webp" alt="" loading="lazy"></label>`).join(''));
     const notes = notesOf(kind, family);
     return `<h2><label><input type="checkbox" aria-label="All ${kind} ${family}" class="checkbox checkbox-primary checkbox-sm">`
-        + `<span id="label-${key}" data-setting-label="${key}">${label}</span></label><span data-info="${tooltip}" data-setting-tip="${key}"></span><span data-count></span></h2>`
+        + `<span id="label-${key}" data-setting-label="${key}">${label}</span></label><span data-info="${tooltip}"></span><span data-count></span></h2>`
         + `<div class="setting-cells">${tiers.map(tier => lineBox('tier', tier, column(tier))).join('')}${rows.join('')}</div>`
         + (notes && `<p class="setting-note">${notes}</p>`);
 }

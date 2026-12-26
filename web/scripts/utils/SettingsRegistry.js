@@ -26,12 +26,6 @@ const ROWS = [
     ['settingRadarResourceCount', 'bool', false, 'settingResourceCount', 'rename'],
     ['settingRadarResourceDistance', 'bool', false, 'settingResourceDistance', 'rename'],
     ['settingRadarResourceTierBadges', 'bool', false, 'settingResourceColorBadges', 'rename'],
-    ['settingResourceClusters', 'bool', false, 'settingResourceClusters', 'remove'],
-    ['settingRadarResourceClusters', 'bool', false, 'settingRadarResourceClusters', 'remove'],
-    ['settingClusterRadius', 'int', 30, 'settingClusterRadius', 'remove'],
-    ['settingRadarClusterRadius', 'int', 30, 'settingRadarClusterRadius', 'remove'],
-    ['settingClusterMinSize', 'int', 2, 'settingClusterMinSize', 'remove'],
-    ['settingRadarClusterMinSize', 'int', 2, 'settingRadarClusterMinSize', 'remove'],
     ['settingPlayersDetect', 'bool', true, 'settingShowPlayers', 'product'],
     ['settingPlayersShowEquipment', 'bool', true, 'settingItems', 'product'],
     ['settingPlayersShowSpells', 'bool', false, 'settingShowSpells', 'rename'],
@@ -52,7 +46,6 @@ const ROWS = [
     ['settingAlertSoundCooldown', 'int', 500, 'settingSoundCooldown', 'rename', {min: 0, max: 3000, step: 100, unit: ' ms'}],
     ['settingDebugPlayersIds', 'bool', false, null, 'new'],
     ['settingIgnoreList', 'json', [], 'ignoreList', 'rename', {shape: 'stringList'}],
-    ['settingAllEnemies', 'bool', false, 'settingAllEnemies', 'remove'],
     ['settingEnemiesNormal', 'bool', false, 'settingNormalEnemy', 'rename'],
     ['settingEnemiesChampion', 'bool', true, 'settingEnchantedEnemy', 'product'],
     ['settingEnemiesMiniBoss', 'bool', true, 'settingMiniBossEnemy', 'product'],
@@ -67,8 +60,6 @@ const ROWS = [
     ['settingEnemiesWorldBossMorgana', 'bool', true, null, 'new'],
     ['settingEnemiesWorldBossUndead', 'bool', true, null, 'new'],
     ['settingEnemiesAvalonianDrones', 'bool', false, 'settingAvaloneDrones', 'rename'],
-    ['settingShowEventEnemies', 'bool', false, 'settingShowEventEnemies', 'remove'],
-    ['settingEnemiesEvent', 'bool', false, 'settingEnemiesEvent', 'remove'],
     ['settingEnemiesShowHealthBars', 'bool', false, 'settingEnemiesHealthBar', 'rename'],
     ['settingDebugEnemiesUnidentified', 'bool', false, 'settingShowUnmanagedEnemies', 'rename'],
     ['settingDebugEnemiesTypeId', 'bool', false, 'settingEnemiesID', 'rename'],
@@ -79,7 +70,6 @@ const ROWS = [
     ['settingResourcesFishing', 'bool', true, 'settingFishing', 'product'],
     ['settingResourcesShowHealthBars', 'bool', false, 'settingLivingResourcesHealthBar', 'rename'],
     ['settingDebugResourcesTypeId', 'bool', false, 'settingLivingResourcesID', 'rename'],
-    ['livingResourcesID', 'bool', false, 'livingResourcesID', 'remove'],
     ['settingDebugResourcesDbName', 'bool', false, 'settingLivingResourcesName', 'rename'],
     ['settingChestsGreen', 'bool', true, 'settingChestGreen', 'product'],
     ['settingChestsBlue', 'bool', true, 'settingChestBlue', 'product'],
@@ -121,41 +111,39 @@ const ROWS = [
     ['settingLogCategoryResources', 'bool', false, 'categoryHarvestables', 'rename'],
     ['settingLogCategoryDungeons', 'bool', false, 'categoryDungeons', 'rename'],
     ['settingLogCategoryFishing', 'bool', false, 'categoryFishing', 'rename'],
-    ['categoryRendering', 'bool', false, 'categoryRendering', 'remove'],
     ['settingLogToConsole', 'bool', false, 'settingLogToConsole', 'keep'],
     ['settingLogToServer', 'bool', false, 'settingLogToServer', 'keep'],
     ['settingDebugBackendLogs', 'bool', false, 'settingServerLogsEnabled', 'backend'],
     ['settingDebugPcapRecording', 'bool', false, 'settingPcapRecording', 'backend'],
     ['settingDebugWsCoalescing', 'bool', true, 'settingWsCoalescing', 'rename'],
-    ['settingWsThrottling', 'bool', true, 'settingWsThrottling', 'remove'],
     ['settingUiRadarSettingsOpen', 'bool', false, null, 'new'],
     ['settingUiPlayersDisplayOpen', 'bool', true, null, 'new'],
     ['settingUiPlayersAlertsOpen', 'bool', true, null, 'new'],
     ['settingUiPlayersTypesOpen', 'bool', true, null, 'new'],
-    ['settingUiPlayersLimitsOpen', 'bool', true, 'settingUiPlayersLimitsOpen', 'remove'],
     ['settingUiChestsRaritiesOpen', 'bool', true, null, 'new'],
     ['settingUiChestsTreasuresOpen', 'bool', true, null, 'new'],
     ['settingUiChestsMistsOpen', 'bool', true, null, 'new'],
     ['settingUiChestsDungeonsOpen', 'bool', true, null, 'new'],
-    ['settingUiIgnoreListAddNameOpen', 'bool', true, 'settingUiIgnoreListAddNameOpen', 'remove'],
-    ['settingUiIgnoreListIgnoredNamesOpen', 'bool', true, 'settingUiIgnoreListIgnoredNamesOpen', 'remove'],
     ['settingUiEnemiesClassicOpen', 'bool', true, 'collapse-classic', 'rename'],
-    ['collapse-mists', 'bool', true, 'collapse-mists', 'remove'],
-    ['settingUiEnemiesMistsOpen', 'bool', true, 'settingUiEnemiesMistsOpen', 'remove'],
     ['settingUiEnemiesWorldBossesOpen', 'bool', true, null, 'new'],
-    ['collapse-other', 'bool', false, 'collapse-other', 'remove'],
-    ['settingUiEnemiesOtherOpen', 'bool', false, 'settingUiEnemiesOtherOpen', 'remove'],
     ['settingUiEnemiesDisplayOpen', 'bool', true, null, 'new'],
-    ['collapse-debug', 'bool', false, 'collapse-debug', 'remove'],
-    ...FAMILIES.flatMap(family => [`collapse-${family.toLowerCase()}`, `settingUiResources${family}Open`].map(key => [key, 'bool', true, key, 'remove'])),
     ['settingUiResourcesTab', 'enum', 'Fiber', null, 'new', {values: FAMILIES}],
     ['settingUiResourcesOtherOpen', 'bool', true, null, 'new'],
-    ['settingUiResourcesDisplayOpen', 'bool', true, 'settingUiResourcesDisplayOpen', 'remove'],
     ['settingUiSettingsLoggingOpen', 'bool', false, 'collapse-settings-logging', 'rename'],
     ['settingUiSettingsDebugOpen', 'bool', false, 'collapse-settings-debug', 'rename'],
     ['settingUiSettingsNetworkOpen', 'bool', false, 'collapse-settings-network', 'rename'],
     ['settingUiSettingsDangerZoneOpen', 'bool', true, null, 'new'],
     ['settingUiSidebarCollapsed', 'bool', false, 'sidebarCollapsed', 'rename'],
+];
+
+// Former settings, erased from saved profiles
+const REMOVED_KEYS = [
+    'settingResourceClusters', 'settingRadarResourceClusters', 'settingClusterRadius', 'settingRadarClusterRadius', 'settingClusterMinSize',
+    'settingRadarClusterMinSize', 'settingAllEnemies', 'settingShowEventEnemies', 'settingEnemiesEvent', 'livingResourcesID',
+    'categoryRendering', 'settingWsThrottling', 'settingUiPlayersLimitsOpen', 'settingUiIgnoreListAddNameOpen',
+    'settingUiIgnoreListIgnoredNamesOpen', 'collapse-mists', 'settingUiEnemiesMistsOpen', 'collapse-other', 'settingUiEnemiesOtherOpen',
+    'collapse-debug', 'settingUiResourcesDisplayOpen',
+    ...FAMILIES.flatMap(family => [`collapse-${family.toLowerCase()}`, `settingUiResources${family}Open`]),
 ];
 
 const TEXTS = {
@@ -262,10 +250,9 @@ const TEXTS = {
     settingUiSettingsDangerZoneOpen: ['Danger zone'],
 };
 
-function scopeOf(key, legacyKey, migration) {
+function scopeOf(key, migration) {
     if (migration === 'backend') return 'backend';
-    if (key.startsWith('settingUi') || legacyKey?.startsWith('collapse-')) return 'ui';
-    return 'setting';
+    return key.startsWith('settingUi') ? 'ui' : 'setting';
 }
 
 export function deepFreeze(value) {
@@ -276,20 +263,17 @@ export function deepFreeze(value) {
     return value;
 }
 
-const REMOVED = new Set(['remove', 'backend']);
 const FILTER = /^setting(Chests|Dungeons|Mists|LogCategory|Players(Hostile|Faction|Passive)$|Enemies(?!MinHealth|ShowHealthBars))/;
 
-export const SETTINGS = deepFreeze(ROWS.filter(row => row[4] !== 'remove').map(([key, type, def, legacyKey, migration, extra = {}]) => ({
+export const SETTINGS = deepFreeze(ROWS.map(([key, type, def, , migration, extra = {}]) => ({
     key,
     type,
     default: structuredClone(def),
     label: TEXTS[key]?.[0] ?? '',
     tooltip: TEXTS[key]?.[1] ?? '',
     ...structuredClone(extra),
-    scope: scopeOf(key, legacyKey, migration),
+    scope: scopeOf(key, migration),
     filter: FILTER.test(key),
-    migration,
-    legacyKey,
 })));
 
 const BY_KEY = new Map(SETTINGS.map(entry => [entry.key, entry]));
@@ -304,5 +288,7 @@ export function registryDefault(key) {
     return entry.default;
 }
 
-export const MIGRATION_ROWS = deepFreeze(ROWS.map(([key, , , legacyKey, migration]) =>
-    ({legacyKey, key: REMOVED.has(migration) ? null : key, migration})));
+export const MIGRATION_ROWS = deepFreeze([
+    ...ROWS.map(([key, , , legacyKey, migration]) => ({legacyKey, key: migration === 'backend' ? null : key, migration})),
+    ...REMOVED_KEYS.map(legacyKey => ({legacyKey, key: null, migration: 'remove'})),
+]);

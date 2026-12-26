@@ -18,12 +18,6 @@ const TABLE = [
     ['settingResourceCount', 'settingRadarResourceCount', 'rename'],
     ['settingResourceDistance', 'settingRadarResourceDistance', 'rename'],
     ['settingResourceColorBadges', 'settingRadarResourceTierBadges', 'rename'],
-    ['settingResourceClusters', null, 'remove'],
-    ['settingRadarResourceClusters', null, 'remove'],
-    ['settingClusterRadius', null, 'remove'],
-    ['settingRadarClusterRadius', null, 'remove'],
-    ['settingClusterMinSize', null, 'remove'],
-    ['settingRadarClusterMinSize', null, 'remove'],
     ['settingShowPlayers', 'settingPlayersDetect', 'product'],
     ['settingItems', 'settingPlayersShowEquipment', 'product'],
     ['settingShowSpells', 'settingPlayersShowSpells', 'rename'],
@@ -43,7 +37,6 @@ const TABLE = [
     ['settingSoundCooldown', 'settingAlertSoundCooldown', 'rename'],
     [null, 'settingDebugPlayersIds', 'new'],
     ['ignoreList', 'settingIgnoreList', 'rename'],
-    ['settingAllEnemies', null, 'remove'],
     ['settingNormalEnemy', 'settingEnemiesNormal', 'rename'],
     ['settingEnchantedEnemy', 'settingEnemiesChampion', 'product'],
     ['settingMiniBossEnemy', 'settingEnemiesMiniBoss', 'product'],
@@ -58,8 +51,6 @@ const TABLE = [
     [null, 'settingEnemiesWorldBossMorgana', 'new'],
     [null, 'settingEnemiesWorldBossUndead', 'new'],
     ['settingAvaloneDrones', 'settingEnemiesAvalonianDrones', 'rename'],
-    ['settingShowEventEnemies', null, 'remove'],
-    ['settingEnemiesEvent', null, 'remove'],
     ['settingEnemiesHealthBar', 'settingEnemiesShowHealthBars', 'rename'],
     ['settingShowUnmanagedEnemies', 'settingDebugEnemiesUnidentified', 'rename'],
     ['settingEnemiesID', 'settingDebugEnemiesTypeId', 'rename'],
@@ -79,7 +70,6 @@ const TABLE = [
     ['settingFishing', 'settingResourcesFishing', 'product'],
     ['settingLivingResourcesHealthBar', 'settingResourcesShowHealthBars', 'rename'],
     ['settingLivingResourcesID', 'settingDebugResourcesTypeId', 'rename'],
-    ['livingResourcesID', null, 'remove'],
     ['settingLivingResourcesName', 'settingDebugResourcesDbName', 'rename'],
     ['settingChestGreen', 'settingChestsGreen', 'product'],
     ['settingChestBlue', 'settingChestsBlue', 'product'],
@@ -120,32 +110,50 @@ const TABLE = [
     ['categoryHarvestables', 'settingLogCategoryResources', 'rename'],
     ['categoryDungeons', 'settingLogCategoryDungeons', 'rename'],
     ['categoryFishing', 'settingLogCategoryFishing', 'rename'],
-    ['categoryRendering', null, 'remove'],
     ['settingLogToConsole', 'settingLogToConsole', 'keep'],
     ['settingLogToServer', 'settingLogToServer', 'keep'],
     ['settingServerLogsEnabled', null, 'backend'],
     ['settingPcapRecording', null, 'backend'],
     ['settingWsCoalescing', 'settingDebugWsCoalescing', 'rename'],
-    ['settingWsThrottling', null, 'remove'],
     [null, 'settingUiRadarSettingsOpen', 'new'],
     [null, 'settingUiPlayersDisplayOpen', 'new'],
     [null, 'settingUiPlayersAlertsOpen', 'new'],
     [null, 'settingUiPlayersTypesOpen', 'new'],
-    ['settingUiPlayersLimitsOpen', null, 'remove'],
     [null, 'settingUiChestsRaritiesOpen', 'new'],
     [null, 'settingUiChestsTreasuresOpen', 'new'],
     [null, 'settingUiChestsMistsOpen', 'new'],
     [null, 'settingUiChestsDungeonsOpen', 'new'],
+    ['collapse-classic', 'settingUiEnemiesClassicOpen', 'rename'],
+    [null, 'settingUiEnemiesWorldBossesOpen', 'new'],
+    [null, 'settingUiEnemiesDisplayOpen', 'new'],
+    [null, 'settingUiResourcesTab', 'new'],
+    [null, 'settingUiResourcesOtherOpen', 'new'],
+    ['collapse-settings-logging', 'settingUiSettingsLoggingOpen', 'rename'],
+    ['collapse-settings-debug', 'settingUiSettingsDebugOpen', 'rename'],
+    ['collapse-settings-network', 'settingUiSettingsNetworkOpen', 'rename'],
+    [null, 'settingUiSettingsDangerZoneOpen', 'new'],
+    ['sidebarCollapsed', 'settingUiSidebarCollapsed', 'rename'],
+    ['settingResourceClusters', null, 'remove'],
+    ['settingRadarResourceClusters', null, 'remove'],
+    ['settingClusterRadius', null, 'remove'],
+    ['settingRadarClusterRadius', null, 'remove'],
+    ['settingClusterMinSize', null, 'remove'],
+    ['settingRadarClusterMinSize', null, 'remove'],
+    ['settingAllEnemies', null, 'remove'],
+    ['settingShowEventEnemies', null, 'remove'],
+    ['settingEnemiesEvent', null, 'remove'],
+    ['livingResourcesID', null, 'remove'],
+    ['categoryRendering', null, 'remove'],
+    ['settingWsThrottling', null, 'remove'],
+    ['settingUiPlayersLimitsOpen', null, 'remove'],
     ['settingUiIgnoreListAddNameOpen', null, 'remove'],
     ['settingUiIgnoreListIgnoredNamesOpen', null, 'remove'],
-    ['collapse-classic', 'settingUiEnemiesClassicOpen', 'rename'],
     ['collapse-mists', null, 'remove'],
     ['settingUiEnemiesMistsOpen', null, 'remove'],
-    [null, 'settingUiEnemiesWorldBossesOpen', 'new'],
     ['collapse-other', null, 'remove'],
     ['settingUiEnemiesOtherOpen', null, 'remove'],
-    [null, 'settingUiEnemiesDisplayOpen', 'new'],
     ['collapse-debug', null, 'remove'],
+    ['settingUiResourcesDisplayOpen', null, 'remove'],
     ['collapse-fiber', null, 'remove'],
     ['settingUiResourcesFiberOpen', null, 'remove'],
     ['collapse-hide', null, 'remove'],
@@ -156,14 +164,6 @@ const TABLE = [
     ['settingUiResourcesOreOpen', null, 'remove'],
     ['collapse-rock', null, 'remove'],
     ['settingUiResourcesRockOpen', null, 'remove'],
-    [null, 'settingUiResourcesTab', 'new'],
-    [null, 'settingUiResourcesOtherOpen', 'new'],
-    ['settingUiResourcesDisplayOpen', null, 'remove'],
-    ['collapse-settings-logging', 'settingUiSettingsLoggingOpen', 'rename'],
-    ['collapse-settings-debug', 'settingUiSettingsDebugOpen', 'rename'],
-    ['collapse-settings-network', 'settingUiSettingsNetworkOpen', 'rename'],
-    [null, 'settingUiSettingsDangerZoneOpen', 'new'],
-    ['sidebarCollapsed', 'settingUiSidebarCollapsed', 'rename'],
 ];
 
 describe('SettingsRegistry', () => {
@@ -178,7 +178,7 @@ describe('SettingsRegistry', () => {
         expect(SETTINGS.some(e => e.key === 'settingSchemaVersion')).toBe(false);
     });
 
-    test('@verified 2026-12-26: MIGRATION_ROWS maps the 152 rows of the registry table with their class', () => {
+    test('@verified 2026-12-26: MIGRATION_ROWS maps every setting with its class, then the names of the removed ones', () => {
         expect(MIGRATION_ROWS).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
     });
 
@@ -189,8 +189,8 @@ describe('SettingsRegistry', () => {
         }
     });
 
-    test('registryEntry exposes the legacy name', () => {
-        expect(registryEntry('settingPlayersHostile').legacyKey).toBe('settingDangerousPlayers');
+    test('@verified 2026-12-26: a registry entry says nothing of its former name, which only the migration needs', () => {
+        expect(Object.keys(registryEntry('settingPlayersHostile'))).toEqual(['key', 'type', 'default', 'label', 'tooltip', 'scope', 'filter']);
         expect(registryEntry('settingUnknownKey')).toBeUndefined();
     });
 

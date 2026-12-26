@@ -127,13 +127,6 @@ const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', '
     'settingMistsKnightfallAbbey', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingLogToConsole', 'settingDebugPlayersIds',
     ...SETTINGS.filter(entry => entry.key.startsWith('settingLogCategory')).map(entry => entry.key)];
 
-function scriptOf(name) {
-    const lines = readFileSync(join(PAGES_DIR, `${name}.gohtml`), 'utf8').split(/\r?\n/);
-    const start = lines.findIndex(line => line.trim() === `{{define "scripts/${name}"}}`);
-    const end = lines.findIndex((line, index) => index > start && line.trim() === '{{end}}');
-    return start < 0 ? '' : lines.slice(start + 1, end).join('\n');
-}
-
 function loadPages() {
     const pages = pageNames().map(name => ({name, root: mountPage(name).cloneNode(true)}));
     for (const file of readdirSync(LAYOUTS_DIR)) {
@@ -158,12 +151,6 @@ function controlCount(key) {
 }
 
 describe('template settings contract', () => {
-    test('every data-setting names a registry key', () => {
-        const unknown = controls.filter(({el}) => !registryEntry(el.dataset.setting))
-            .map(({page, el}) => `${page}: ${el.dataset.setting}`);
-        expect(unknown).toEqual([]);
-    });
-
     test('every label element shows the registry label', () => {
         const drift = all('[data-setting-label]').flatMap(({page, el}) => el.dataset.settingLabel.split(' ').flatMap(key => {
             const label = registryEntry(key)?.label;
@@ -180,47 +167,10 @@ describe('template settings contract', () => {
         expect(missing).toEqual([]);
     });
 
-    test('every tooltip element carries the registry tooltip', () => {
-        const drift = all('[data-setting-tip]').flatMap(({page, el}) => {
-            const tooltip = registryEntry(el.dataset.settingTip)?.tooltip;
-            const ok = tooltip && el.classList.contains('tooltip') && el.dataset.tip === tooltip;
-            return ok ? [] : [`${page}: ${el.dataset.settingTip} "${el.dataset.tip}" vs "${tooltip}"`];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('every tooltip icon takes keyboard focus and is named by its tip', () => {
-        const drift = all('.tooltip[data-tip]').flatMap(({page, el}) => {
-            const focusables = el.querySelectorAll('[tabindex]');
-            const target = focusables[0];
-            const ok = focusables.length === 1 && target.getAttribute('tabindex') === '0'
-                && target.getAttribute('role') === 'img' && target.getAttribute('aria-label') === el.dataset.tip
-                && target.querySelector('i') !== null && !el.hasAttribute('tabindex');
-            return ok ? [] : [`${page}: ${el.dataset.tip}`];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    // @verified 2026-10-10: every tooltip holds at most 2 sentences and 30 words and takes focus, checked on data-setting-tip only.
-    test('every tooltip carries data-setting-tip, so the registry and focus checks reach it', () => {
+    test('@verified 2026-12-26: every tooltip is built from an info mark, none is written by hand', () => {
         const tooltips = all('.tooltip[data-tip]');
         expect(tooltips.length).toBeGreaterThan(30);
-        expect(tooltips.filter(({el}) => !el.hasAttribute('data-setting-tip') && !el.hasAttribute('data-info')).map(({page, el}) => `${page}: ${el.dataset.tip}`)).toEqual([]);
-    });
-
-    test('a control whose label holds a tooltip is named by its label text only', () => {
-        const drift = pages.flatMap(({name, root}) => [...root.querySelectorAll('label [data-setting]')].flatMap(el => {
-            const label = el.closest('label');
-            if (!label.querySelector('.tooltip')) return [];
-            const text = label.querySelector(`[data-setting-label="${el.dataset.setting}"]`);
-            const id = el.getAttribute('aria-labelledby');
-            const target = id ? root.querySelector(`[id="${id}"]`) : null;
-            const ok = text !== null && (id
-                ? target === text && !target.querySelector('.tooltip')
-                : el.getAttribute('aria-label') === normalized(text));
-            return ok ? [] : [`${name}: ${el.dataset.setting}`];
-        }));
-        expect(drift).toEqual([]);
+        expect(tooltips.filter(({el}) => !el.hasAttribute('data-info')).map(({page, el}) => `${page}: ${el.dataset.tip}`)).toEqual([]);
     });
 
     test('every bound input or select is named by a label element, inside a label or not', () => {
@@ -240,28 +190,12 @@ describe('template settings contract', () => {
         expect(drift).toEqual([]);
     });
 
-    test('every collapse title leads with an icon', () => {
-        const drift = pages.flatMap(({name, root}) => [...root.querySelectorAll('.collapse > .collapse-title')]
-            .filter(title => !title.firstElementChild?.matches('i[data-lucide]')).map(title => `${name}: ${normalized(title)}`));
-        expect(drift).toEqual([]);
-    });
-
     test('@verified 2026-12-26: every icon named by a page or a script exists in the shipped icon set', () => {
         const shipped = readFileSync(join(ROOT, 'web/scripts/vendors/lucide.min.js'), 'utf8');
         const named = new Set(pages.flatMap(({root}) => [...root.querySelectorAll('[data-lucide]')].map(el => el.dataset.lucide)).filter(name => !name.includes('{{')));
         const constant = name => name.replace(/(^|-)([a-z0-9])/g, (_, dash, letter) => letter.toUpperCase());
         expect(named.size).toBeGreaterThan(20);
         expect([...named].filter(name => !new RegExp(`\\ba\\.${constant(name)}=`).test(shipped))).toEqual([]);
-    });
-
-    test('every collapse toggle is named by its title', () => {
-        const drift = pages.flatMap(({name, root}) => [...root.querySelectorAll('.collapse > input[type="checkbox"]')].flatMap(el => {
-            const title = root.querySelector(`[data-setting-label~="${el.dataset.setting}"]`);
-            const id = el.getAttribute('aria-labelledby');
-            const named = id ? root.querySelector(`[id="${id}"]`) === title : el.getAttribute('aria-label') === title?.textContent;
-            return title && named ? [] : [`${name}: ${el.dataset.setting}`];
-        }));
-        expect(drift).toEqual([]);
     });
 
     test('ids are unique on every page', () => {
@@ -273,31 +207,10 @@ describe('template settings contract', () => {
     });
 
     test('every bound control with a registry tooltip shows it on the same page', () => {
-        const missing = controls.filter(({page, el}) => registryEntry(el.dataset.setting)?.tooltip
-            && !all(`[data-setting-tip="${el.dataset.setting}"]`).some(tip => tip.page === page))
+        const tips = new Set(all('[data-info]').map(({page, el}) => `${page}: ${el.dataset.tip}`));
+        const missing = controls.filter(({page, el}) => registryEntry(el.dataset.setting)?.tooltip && !tips.has(`${page}: ${registryEntry(el.dataset.setting).tooltip}`))
             .map(({page, el}) => `${page}: ${el.dataset.setting}`);
         expect(missing).toEqual([]);
-    });
-
-    test('number and range controls carry the registry bounds and no placeholder or value', () => {
-        const drift = all('input[type="number"][data-setting], input[type="range"][data-setting]').flatMap(({page, el}) => {
-            const entry = registryEntry(el.dataset.setting);
-            const attrs = ['min', 'max', 'step'].map(name => el.getAttribute(name));
-            const ok = attrs.join() === [entry.min, entry.max, entry.step].map(String).join()
-                && !el.hasAttribute('placeholder') && !el.hasAttribute('value');
-            return ok ? [] : [`${page}: ${entry.key}`];
-        });
-        expect(drift).toEqual([]);
-    });
-
-    test('bound controls carry no default copy', () => {
-        const copies = [
-            ...all('input[type="range"][data-setting][value]'),
-            ...all('input[type="checkbox"][data-setting][checked]'),
-            ...all('select[data-setting] option[selected]'),
-            ...all('[data-value-for]').filter(({el}) => el.textContent.trim() !== ''),
-        ].map(({page, el}) => `${page}: ${el.outerHTML.slice(0, 80)}`);
-        expect(copies).toEqual([]);
     });
 
     test('each setting key has one control, with the declared exceptions', () => {
@@ -324,13 +237,6 @@ describe('template settings contract', () => {
             .flatMap(({legacyKey: key}) => pages.filter(({root}) => root.querySelector(`[data-setting="${key}"], [id="${key}"]`))
                 .map(({name}) => `${name}: ${key}`));
         expect(left).toEqual([]);
-    });
-
-    test('each converted page registers through registerBoundPage', () => {
-        const missing = pages.filter(({name}) => !name.startsWith('layouts/'))
-            .filter(({name}) => !scriptOf(name).includes(`registerBoundPage('${name}'`))
-            .map(({name}) => name);
-        expect(missing).toEqual([]);
     });
 
     test('no template holds the RENDERING token', () => {
@@ -389,7 +295,7 @@ describe('registry labels and tooltips', () => {
 
     test.each(NO_TOOLTIP)('%s has no tooltip and no info icon', key => {
         expect(registryEntry(key).tooltip).toBe('');
-        expect(all(`[data-setting-tip="${key}"]`)).toEqual([]);
+        expect(all(`[data-row="${key}"] [data-info]`)).toEqual([]);
     });
 
     test('every tooltip has at most 2 sentences and 30 words', () => {

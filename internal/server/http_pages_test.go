@@ -34,6 +34,9 @@ func TestEveryMenuPathServesItsOwnPage(t *testing.T) {
 		if !strings.Contains(partial, "pc.dataset.page = '"+page+"'") || strings.Contains(partial, "<html") {
 			t.Errorf("%s: the HTMX part is not the page %q alone", item.Path, page)
 		}
+		if n := strings.Count(partial, "registerBoundPage('"+page+"'"); n != 1 || strings.Count(partial, "registerBoundPage('") != 1 {
+			t.Errorf("%s registers the page %q %d times", item.Path, page, n)
+		}
 		if page != "radar" && strings.Contains(partial, `id="radarLayout"`) {
 			t.Errorf("%s falls back to the radar content", item.Path)
 		}

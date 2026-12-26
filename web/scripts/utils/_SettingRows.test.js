@@ -32,7 +32,7 @@ describe('setting rows', () => {
         expect(label.tagName).toBe('LABEL');
         const [control, legend, name] = label.children;
         expect(label.children).toHaveLength(3);
-        [[control, 'input'], [legend, '[data-legend]'], [name.children[0], '[data-setting-label]'], [name.children[1], '[data-setting-tip]']]
+        [[control, 'input'], [legend, '[data-legend]'], [name.children[0], '[data-setting-label]'], [name.children[1], '[data-info]']]
             .forEach(([el, selector]) => expect(el.matches(selector), selector).toBe(true));
     });
 

@@ -126,7 +126,7 @@ describe.each(Object.keys(PAGES))('%s page', name => {
 
     test('@verified 2026-12-26: the template names settings by key and copies nothing from the registry', () => {
         const template = templateOf(name).replace(/<h3>.*<\/h3>/g, '');
-        expect(template).not.toMatch(/data-setting="|data-setting-label=|data-setting-tip=|data-tip=|\bmin="|\bmax="/);
+        expect(template).not.toMatch(/data-setting="|data-setting-label=|data-tip=|\bmin="|\bmax="/);
         const labels = [...root.querySelectorAll('[data-setting-label]')].map(el => registryEntry(el.dataset.settingLabel).label).filter(label => label.length > 6);
         expect(labels.filter(label => template.includes(`>${label}<`))).toEqual([]);
     });
