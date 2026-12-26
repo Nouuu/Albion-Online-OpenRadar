@@ -58,6 +58,8 @@ var scenarios = []Scenario{
 	{Name: "dungeons/spawn", Handler: "dungeons", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewRandomDungeonExit}, Limit: 10},
 	{Name: "dungeons/lair", Handler: "dungeons", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewRandomDungeonExit, Where: map[byte]func(any) bool{3: strContains("_BOSSROOM_")}}, Limit: 4},
 	{Name: "wispcage/spawn", Handler: "wispcage", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewCagedObject}, Limit: 3},
+	{Name: "wispcage/undead", Handler: "wispcage", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewCagedObject, Where: map[byte]func(any) bool{4: strContains("CAGE_WISP_UNDEAD"), 5: intEq(1)}}, Limit: 1},
+	{Name: "wispcage/heretics", Handler: "wispcage", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewCagedObject, Where: map[byte]func(any) bool{4: strContains("CAGE_WISP_HERETICS"), 5: intEq(1)}}, Limit: 1},
 	{Name: "wispcage/opened", Handler: "wispcage", Match: MatchCriteria{Kind: "event", Code: eventcodes.CagedObjectStateUpdated}, Limit: 2},
 
 	{Name: "treasures/zone-list", Handler: "treasures", Match: MatchCriteria{Kind: "event", Code: eventcodes.LocalTreasuresUpdate}, Limit: 20},
