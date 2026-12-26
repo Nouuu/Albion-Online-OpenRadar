@@ -6,16 +6,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestEncodeVarint_SingleByteUnder128(t *testing.T) {
-	require.Equal(t, []byte{0x03}, encodeVarint(3))
-	require.Equal(t, []byte{0x7f}, encodeVarint(127))
-}
-
-func TestEncodeVarint_TwoBytesFrom128(t *testing.T) {
-	require.Equal(t, []byte{0x80, 0x01}, encodeVarint(128))
-	require.Equal(t, []byte{0xac, 0x02}, encodeVarint(300))
-}
-
 func TestScrubPrefixedValues_ReplacesTheLengthPrefixedOccurrenceOnly(t *testing.T) {
 	// "sak" appears twice: once as a Photon string (0x03 prefix) and once as
 	// three bytes that happen to spell it inside binary noise.

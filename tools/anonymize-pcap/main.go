@@ -74,21 +74,10 @@ func main() {
 		}
 	}
 
-	if err := run(opts, identity); err != nil {
+	if err := runWithOptions(opts.in, opts.out, opts.scrubs, identity); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
-}
-
-var (
-	fakeClientMAC = net.HardwareAddr{0x02, 0x00, 0x00, 0x00, 0x00, 0x01}
-	fakeServerMAC = net.HardwareAddr{0x02, 0x00, 0x00, 0x00, 0x00, 0x02}
-	fakeClientIP  = net.IPv4(10, 0, 0, 1)
-	fakeServerIP  = net.IPv4(10, 0, 0, 2)
-)
-
-func run(opts options, identity []string) error {
-	return runWithOptions(opts.in, opts.out, opts.scrubs, identity)
 }
 
 func runWithOptions(in, out string, scrubs, identity []string) error {
@@ -139,11 +128,6 @@ func runWithOptions(in, out string, scrubs, identity []string) error {
 		ipMap[key] = fake
 		return fake
 	}
-
-	macMap["seed-client"] = fakeClientMAC
-	macMap["seed-server"] = fakeServerMAC
-	ipMap["seed-client"] = fakeClientIP
-	ipMap["seed-server"] = fakeServerIP
 
 	counts := make(map[string]int, len(scrubs)+len(identity))
 	for _, n := range scrubs {

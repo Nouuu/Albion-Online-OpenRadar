@@ -2,6 +2,9 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
+	"maps"
+	"slices"
 
 	"github.com/nospy/albion-openradar/internal/photonscan"
 )
@@ -64,11 +67,7 @@ func collectIdentityValues(path string) ([]string, error) {
 		return nil, err
 	}
 
-	out := make([]string, 0, len(seen))
-	for v := range seen {
-		out = append(out, v)
-	}
-	return out, nil
+	return slices.Collect(maps.Keys(seen)), nil
 }
 
 // scrubSplitValues handles a value the Photon layer cut between two packets.
@@ -95,21 +94,6 @@ func scrubSplitValues(payloads [][]byte, values []string, counts map[string]int)
 	}
 }
 
-func encodeVarint(n int) []byte {
-	var out []byte
-	v := uint32(n)
-	for {
-		b := byte(v & 0x7f)
-		v >>= 7
-		if v != 0 {
-			out = append(out, b|0x80)
-			continue
-		}
-		out = append(out, b)
-		return out
-	}
-}
-
 // scrubPrefixedValues replaces each value where it appears as a Photon string,
 // that is preceded by its own varint length. The bare byte sequence elsewhere in
 // the payload is left alone, which is what makes short names safe to remove.
@@ -122,13 +106,13 @@ func scrubPrefixedValues(payload []byte, values []string, counts map[string]int)
 		if v == "" {
 			continue
 		}
-		needle := append(encodeVarint(len(v)), v...)
+		needle := append(binary.AppendUvarint(nil, uint64(len(v))), v...)
 		hits := bytes.Count(out, needle)
 		if hits == 0 {
 			continue
 		}
 		counts[v] += hits
-		replacement := append(encodeVarint(len(v)), bytes.Repeat([]byte{scrubByte}, len(v))...)
+		replacement := append(binary.AppendUvarint(nil, uint64(len(v))), bytes.Repeat([]byte{scrubByte}, len(v))...)
 		out = bytes.ReplaceAll(out, needle, replacement)
 	}
 	return out
