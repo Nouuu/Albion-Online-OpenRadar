@@ -27,7 +27,6 @@ function buildDrawing() {
     drawing.DrawCustomImage = vi.fn();
     drawing.drawResourceBadge = vi.fn();
     drawing.transformPoint = vi.fn((x, y) => ({x, y}));
-    drawing.drawText = vi.fn();
     drawing.drawDistanceIndicator = vi.fn();
     drawing.drawResourceCountBadge = vi.fn();
     drawing.drawHalo = vi.fn();

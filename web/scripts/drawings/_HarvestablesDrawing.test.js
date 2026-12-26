@@ -23,7 +23,6 @@ function buildDrawing() {
     drawing.drawResourceBadge = vi.fn();
     drawing.transformPoint = vi.fn((x, y) => ({x, y}));
     drawing.interpolateEntity = vi.fn();
-    drawing.drawText = vi.fn();
     drawing.drawTextItems = vi.fn();
     drawing.drawDistanceIndicator = vi.fn();
     drawing.drawResourceCountBadge = vi.fn();
@@ -476,7 +475,6 @@ describe('HarvestablesDrawing static family from the position', () => {
         drawing.invalidate(ctx, [node]);
 
         const text = 'T5_ORE_DYNAMIC@1';
-        expect(drawing.drawText).not.toHaveBeenCalled();
         expect(drawing.drawTextItems.mock.calls).toEqual([[node.hX - text.length * 2, node.hY + 32, text, ctx, '9px', '#FFD700']]);
     });
 
@@ -490,7 +488,6 @@ describe('HarvestablesDrawing static family from the position', () => {
         const [node] = handler.getHarvestableList();
         drawing.invalidate(ctx, [node]);
 
-        expect(drawing.drawText).not.toHaveBeenCalled();
         expect(drawing.drawTextItems.mock.calls).toEqual([[node.hX - 4, node.hY + 20, '28', ctx, '10px', '#CCCCCC']]);
     });
 

@@ -160,14 +160,6 @@ export class DrawingUtils {
         return {x: center + (y - x) * scale, y: center - (x + y) * scale};
     }
 
-    drawText(xTemp, yTemp, text, ctx) {
-        const scaledFontSize = `${this.getScaledSize(12)}px`;
-        ctx.font = scaledFontSize + " " + this.fontFamily;
-        ctx.fillStyle = this.textColor;
-        const textWidth = ctx.measureText(text).width;
-        ctx.fillText(text, xTemp - textWidth / 2, yTemp);
-    }
-
     drawTextItems(xTemp, yTemp, text, ctx, size, color) {
         ctx.font = size + " " + this.fontFamily;
         ctx.fillStyle = color;

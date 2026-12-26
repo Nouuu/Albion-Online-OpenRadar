@@ -194,10 +194,8 @@ describe('the labels', () => {
     test.each(Object.entries(LABELLED))('@verified 2026-12-25: %s has the lines under it off the picture and the bar, and apart from each other', (_, draw) => {
         const lines = [];
         const items = vi.spyOn(DrawingUtils.prototype, 'drawTextItems').mockImplementation((x, y, text, ctx, size) => lines.push([y, parseFloat(size)]));
-        const text = vi.spyOn(DrawingUtils.prototype, 'drawText').mockImplementation(function (x, y) { lines.push([y, this.getScaledSize(12)]); });
         const bars = around(record(draw)).filter(([name]) => name === 'strokeRect').map(([, , top, , height]) => top + height);
         items.mockRestore();
-        text.mockRestore();
 
         let floor = 250 - (at.hX + at.hY) * Math.SQRT1_2 * 4 + Math.max(11, ...bars);
         expect(lines.length).toBeGreaterThan(0);
