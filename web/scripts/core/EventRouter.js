@@ -27,6 +27,10 @@ function isPlainMistId(mapId) {
     return typeof mapId === 'string' && mapId.startsWith('@MISTS@');
 }
 
+function isRandomDungeonId(mapId) {
+    return typeof mapId === 'string' && mapId.startsWith('@RANDOMDUNGEON@');
+}
+
 // Local player position (relative coords)
 let lpX = 0.0;
 let lpY = 0.0;
@@ -101,8 +105,9 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     map.mistClosesAt = null;
     window.currentMapId = map.id;
 
-    if (isPlainMistId(newMapId)) {
-        const choice = consumePendingMistChoice();
+    // A random dungeon takes the PvP type of the place it was entered from, like a Mist
+    if (isPlainMistId(newMapId) || isRandomDungeonId(newMapId)) {
+        const choice = isPlainMistId(newMapId) ? consumePendingMistChoice() : null;
         let forcedPvpType = choice ? (choice.lethal ? 'black' : 'yellow') : undefined;
         let originId;
 
@@ -114,7 +119,7 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
                     forcedPvpType = lastActiveMistOverride.pvpType;
                 }
             }
-        } else if (isPlainMistId(previousMapId)) {
+        } else if (isPlainMistId(previousMapId) || isRandomDungeonId(previousMapId)) {
             const prevOverride = zonesDatabase.getZone(previousMapId);
             if (prevOverride && typeof prevOverride.originZoneId === 'string') {
                 originId = prevOverride.originZoneId;
