@@ -1,4 +1,6 @@
 import {CAGE_PICTURES, CHEST_PICTURES, ENEMY_LOOKS, ENTRANCES, MIST_BOSSES} from '../constants/RadarPictures.js';
+import {imageName} from './ResourcesHelper.js';
+import {FAMILIES} from './SettingsRegistry.js';
 
 const ENCHANTS = [0, 1, 2, 3, 4];
 const pictures = (...names) => names.map(image => ({image}));
@@ -44,12 +46,16 @@ export const LEGENDS = {
     settingResourcesFishingShoal: pictures('fish_6', 'fish_sea_6'),
     settingResourcesFishingChest: pictures('green', 'fish'),
     settingResourcesFishingShark: pictures('fish_shark'),
+    ...Object.fromEntries(FAMILIES.flatMap(family => [[`rich${family}`, [{image: `${imageName(family)}_6_1`, sample: 'halo'}]],
+        [`area${family}`, pictures(`area_${imageName(family)}`)]])),
     settingEnemiesShowHealthBars: [{sample: 'health'}],
+    settingResourcesShowHealthBars: [{sample: 'health'}],
 };
 
 export function legendHtml(marks) {
     return marks.map(({image, color, sample}) => {
-        if (image) return `<img src="/images/Resources/${image}.webp" alt="">`;
-        return color ? `<i class="setting-dot" style="background: ${color}"></i>` : `<i class="sample-${sample}"></i>`;
+        const picture = image ? `<img src="/images/Resources/${image}.webp" alt="">` : '';
+        if (sample) return `<i class="sample-${sample}">${picture}</i>`;
+        return picture || `<i class="setting-dot" style="background: ${color}"></i>`;
     }).join('');
 }

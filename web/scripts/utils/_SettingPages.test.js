@@ -6,7 +6,7 @@ import {describe, expect, test} from 'vitest';
 import {CONVERTED} from '../__fixtures__/convertedPages.js';
 import {mountPage, templateOf, textOf} from '../__fixtures__/pageMarkup.js';
 import {applyPreset} from './SettingControls.js';
-import {registryEntry} from './SettingsRegistry.js';
+import {FAMILIES, registryEntry} from './SettingsRegistry.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
 
@@ -23,6 +23,15 @@ const PAGES = {
                 ['Open world', 'settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper', 'settingEnemiesWorldBossMorgana', 'settingEnemiesWorldBossUndead'],
                 ['Mists Experimental', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver', 'settingEnemiesMistsGriffin']],
             ['Health', ['settingEnemiesShowHealthBars', 'settingEnemiesMinHealthFilter']],
+        ],
+    },
+    resources: {
+        title: 'Resources',
+        sections: [
+            ['Fishing and health bars',
+                ['Fishing', 'settingResourcesFishing', 'settingResourcesFishingRareChance'],
+                ['Kinds of fishing pools', 'settingResourcesFishingSingle', 'settingResourcesFishingShoal', 'settingResourcesFishingChest', 'settingResourcesFishingShark'],
+                ['Living creatures', 'settingResourcesShowHealthBars']],
         ],
     },
     chests: {
@@ -89,8 +98,9 @@ describe.each(CONVERTED)('%s page', name => {
     test('@verified 2026-12-26: folds its sections only when it has several, each bound to its open key', () => {
         for (const section of sections) {
             const toggle = section.querySelector(':scope > input[type="checkbox"]');
-            expect(section.classList.contains('collapse')).toBe(sections.length > 1);
-            if (sections.length < 2) expect(toggle).toBeNull();
+            const several = root.querySelectorAll('section').length > 1;
+            expect(section.classList.contains('collapse')).toBe(several);
+            if (!several) expect(toggle).toBeNull();
             else expect(toggle.dataset.setting).toMatch(/^settingUi[A-Z]\w*Open$/);
         }
     });
@@ -126,6 +136,17 @@ describe('spacing and text scale', () => {
         expect(steps).toEqual([3, 5, 8, 13, 21, 34, 55].map(px => [px, px]));
         const sizes = [...css.matchAll(/--text-(\w+): ([\d.]+)rem;/g)].map(([, name, rem]) => [name, rem * 16]);
         expect(sizes).toEqual([['note', 13], ['body', 16], ['section', 21], ['page', 34]]);
+    });
+});
+
+describe('resources page details', () => {
+    const root = mountPage('resources').cloneNode(true);
+
+    test('@verified 2026-12-26: each family tab opens its static and its living card, which do not fold', () => {
+        const panels = [...root.querySelectorAll('[data-panel]')].map(panel => [panel.dataset.panel, ...[...panel.children].map(card => card.dataset.matrix)]);
+        expect(panels).toEqual(FAMILIES.map(family => [family, `settingResourcesStatic${family}`, `settingResourcesLiving${family}`]));
+        expect([...root.querySelectorAll('[data-tab]')].map(tab => tab.dataset.tab)).toEqual(panels.map(([family]) => family));
+        expect(root.querySelectorAll('[data-panel] .collapse')).toHaveLength(0);
     });
 });
 

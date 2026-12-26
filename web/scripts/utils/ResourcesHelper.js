@@ -13,56 +13,41 @@ export function lineState(matrix, cells) {
     return on === 0 ? 'none' : on === cells.length ? 'all' : 'some';
 }
 
-const ENCHANTS = ['e0', 'e1', 'e2', 'e3', 'e4'];
-
-export function renderedEnchants(tier) {
-    return tier < 3 ? ['e0'] : ENCHANTS;
+// The cells of a box: one with its tier and enchantment, a line with one of them, the whole card with none
+export function lineCells(key, {tier, enchant}) {
+    return RESOURCE_CELLS[key].filter(cell => (!tier || cell.tier === Number(tier)) && (!enchant || cell.enchant === Number(enchant)));
 }
 
-export function generateResourceGrid(entry) {
-    const tierButtons = Array.from({length: 8}, (_, tier) =>
-        `<button type="button" data-tier-toggle="${tier}" class="btn btn-primary btn-xs text-[10px] w-full"></button>`
-    ).join('');
+export const imageName = family => (family === 'Wood' ? 'log' : family.toLowerCase());
 
-    const tierHeaders = Array.from({length: 8}, (_, tier) =>
-        `<span class="text-base-content/60 text-[10px] text-center block">T${tier + 1}</span>`
-    ).join('');
-
-    const enchantRows = ENCHANTS.map(enchant => {
-        const cells = Array.from({length: 8}, (_, tier) => {
-            if (enchant !== 'e0' && tier < 3) return '<span class="w-4 h-4"></span>';
-            return `<input type="checkbox" class="checkbox checkbox-primary checkbox-xs" data-enchant="${enchant}" data-tier="${tier}" aria-label="T${tier + 1} ${enchant.toUpperCase()}">`;
-        }).join('');
-        return `<div class="grid grid-cols-8 gap-1 justify-items-center">${cells}</div>`;
-    }).join('');
-
-    return `<div class="bg-base-300 rounded-lg p-3">
-        <h4 class="text-sm mb-2 font-medium text-base-content flex items-center gap-2">
-            <span class="text-xs">${entry.label === 'Living' ? '🌿' : '⛏️'}</span>
-            ${entry.label}
-        </h4>
-        <div class="grid" style="grid-template-columns: 24px 1fr; gap: 4px;">
-            <div class="grid gap-1 items-center">
-                <span class="text-[10px] text-base-content/50 h-5"></span>
-                <span class="text-[10px] text-base-content/50 h-4"></span>
-                <span class="text-[10px] text-base-content/60 h-4 flex items-center">E0</span>
-                <span class="text-[10px] text-base-content/60 h-4 flex items-center">E1</span>
-                <span class="text-[10px] text-base-content/60 h-4 flex items-center">E2</span>
-                <span class="text-[10px] text-base-content/60 h-4 flex items-center">E3</span>
-                <span class="text-[10px] text-base-content/60 h-4 flex items-center">E4</span>
-            </div>
-            <div class="grid gap-1">
-                <div class="grid grid-cols-8 gap-1 justify-items-center">${tierButtons}</div>
-                <div class="grid grid-cols-8 gap-1 justify-items-center">${tierHeaders}</div>
-                ${enchantRows}
-            </div>
-        </div>
-    </div>`;
+function lineBox(axis, value, column) {
+    const name = `${axis === 'tier' ? 'T' : 'E'}${value}`;
+    return `<label class="setting-line${axis === 'tier' ? ' flex-col' : ''}" style="grid-column: ${column}"><span>${name}</span>`
+        + `<input type="checkbox" data-${axis}="${value}" aria-label="All ${name}" class="checkbox checkbox-primary checkbox-xs"></label>`;
 }
 
-export function tierState(matrix, tier) {
-    const values = renderedEnchants(tier).map(enchant => matrix[enchant][tier]);
-    if (values.every(Boolean)) return 'all';
-    if (values.some(Boolean)) return 'some';
-    return 'none';
+function note(legend, name, info) {
+    return `<span class="setting-name"><span data-legend="${legend}"></span>${name}<span data-info="${info}"></span></span>`;
+}
+
+function notesOf(kind, family) {
+    const rich = name => note(`rich${family}`, name, 'Golden halo. Drawn when the icon of its tier and enchantment is on in this card.');
+    if (kind === 'Static') return rich('Rich deposit') + note(`area${family}`, 'Resource area', 'Fixed resource area of the zone. Drawn as soon as one icon of this card is on.');
+    return family === 'Hide' ? rich('Rich animal') : '';
+}
+
+export function resourceCard({key, label, tooltip}) {
+    const [, kind, family] = key.match(/(Static|Living)(\w+)$/);
+    const cells = RESOURCE_CELLS[key];
+    const tiers = [...new Set(cells.map(({tier}) => tier))];
+    const column = tier => tiers.indexOf(tier) + 2;
+    const rows = [0, 1, 2, 3, 4].filter(enchant => cells.some(cell => cell.enchant === enchant)).map(enchant =>
+        lineBox('enchant', enchant, 1) + lineCells(key, {enchant: String(enchant)}).map(({tier}) =>
+            `<label class="setting-cell" title="T${tier} E${enchant}" style="grid-column: ${column(tier)}"><input type="checkbox" data-tier="${tier}" data-enchant="${enchant}" aria-label="T${tier} E${enchant}">`
+            + `<img src="/images/Resources/${imageName(family)}_${tier}_${enchant}.webp" alt="" loading="lazy"></label>`).join(''));
+    const notes = notesOf(kind, family);
+    return `<h2><label><input type="checkbox" aria-label="All ${kind} ${family}" class="checkbox checkbox-primary checkbox-sm">`
+        + `<span id="label-${key}" data-setting-label="${key}">${label}</span></label><span data-info="${tooltip}" data-setting-tip="${key}"></span><span data-count></span></h2>`
+        + `<div class="setting-cells">${tiers.map(tier => lineBox('tier', tier, column(tier))).join('')}${rows.join('')}</div>`
+        + (notes && `<p class="setting-note">${notes}</p>`);
 }

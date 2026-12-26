@@ -26,8 +26,6 @@
     "settingRadarSize": "700",
     "settingRadarZoom": "1.5",
     "settingRadarIconSize": "1.2",
-    "settingUiResourcesFiberOpen": "false",
-    "settingUiResourcesHideOpen": "true",
     "settingDebugWsCoalescing": "true",
     "settingUiSidebarCollapsed": "true",
     "settingLogLevel": "WARN",

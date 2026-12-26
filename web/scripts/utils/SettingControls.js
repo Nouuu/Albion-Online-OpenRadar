@@ -2,9 +2,7 @@ import settingsSync from './SettingsSync.js';
 import {registerPage, reinitCurrentPage} from '../core/PageController.js';
 import {SETTINGS, registryEntry} from './SettingsRegistry.js';
 import {buildSettingRows} from './SettingRows.js';
-import {generateResourceGrid, renderedEnchants, tierState} from './ResourcesHelper.js';
-
-const GLYPHS = {all: '✓', some: '◐', none: '☐'};
+import {lineCells, lineState} from './ResourcesHelper.js';
 
 function formatReadout(entry, value) {
     if (entry.unit === '%') return `${Math.round(value * 100)}%`;
@@ -75,34 +73,48 @@ const KINDS = {
         },
     },
     matrix: {
-        show(el, entry, value) {
-            if (!el.querySelector('[data-enchant]')) el.innerHTML = generateResourceGrid(entry);
-            for (const cell of el.querySelectorAll('[data-enchant]')) {
-                cell.checked = value[cell.dataset.enchant][Number(cell.dataset.tier)];
+        show(card, entry, value) {
+            for (const box of card.querySelectorAll('input')) {
+                const state = lineState(value, lineCells(entry.key, box.dataset));
+                box.checked = state === 'all';
+                box.indeterminate = state === 'some';
             }
-            for (const button of el.querySelectorAll('[data-tier-toggle]')) {
-                const tier = Number(button.dataset.tierToggle);
-                const state = tierState(value, tier);
-                button.textContent = `${GLYPHS[state]}T${tier + 1}`;
-                button.classList.toggle('opacity-50', state === 'none');
+            card.querySelector('[data-count]').textContent = `${card.querySelectorAll('.setting-cell :checked').length}/${lineCells(entry.key, {}).length}`;
+            const panel = card.closest('[data-panel]');
+            panel?.parentElement.querySelector(`[data-tab="${panel.dataset.panel}"]`)?.toggleAttribute('data-off', !panel.querySelector('.setting-cell :checked'));
+        },
+        listen(card, entry, sync, signal) {
+            card.addEventListener('change', ({target}) => {
+                const matrix = structuredClone(sync.getJSON(entry.key));
+                for (const {tier, enchant} of lineCells(entry.key, target.dataset)) matrix[`e${enchant}`][tier - 1] = target.checked;
+                sync.setJSON(entry.key, matrix);
+            }, {signal});
+        },
+    },
+    tabs: {
+        show(list, entry, value) {
+            for (const tab of list.children) {
+                const on = tab.dataset.tab === value;
+                tab.setAttribute('aria-selected', String(on));
+                tab.tabIndex = on ? 0 : -1;
+                document.getElementById(tab.getAttribute('aria-controls')).hidden = !on;
             }
         },
-        listen(el, entry, sync, signal) {
-            el.addEventListener('change', event => {
-                const cell = event.target.closest('[data-enchant]');
-                if (!cell) return;
-                const next = structuredClone(sync.getJSON(entry.key));
-                next[cell.dataset.enchant][Number(cell.dataset.tier)] = cell.checked;
-                sync.setJSON(entry.key, next);
+        listen(list, entry, sync, signal) {
+            list.addEventListener('click', event => {
+                const tab = event.target.closest('[data-tab]');
+                if (tab) sync.set(entry.key, tab.dataset.tab);
             }, {signal});
-            el.addEventListener('click', event => {
-                const button = event.target.closest('[data-tier-toggle]');
-                if (!button) return;
-                const tier = Number(button.dataset.tierToggle);
-                const matrix = structuredClone(sync.getJSON(entry.key));
-                const turnOn = tierState(matrix, tier) !== 'all';
-                for (const enchant of renderedEnchants(tier)) matrix[enchant][tier] = turnOn;
-                sync.setJSON(entry.key, matrix);
+            list.addEventListener('keydown', event => {
+                if (event.altKey || event.ctrlKey || event.metaKey) return;
+                const {values} = entry;
+                const index = values.indexOf(sync.get(entry.key));
+                const next = {ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: -1}[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                const value = values.at(next % values.length);
+                sync.set(entry.key, value);
+                list.querySelector(`[data-tab="${value}"]`).focus();
             }, {signal});
         },
     },
@@ -159,6 +171,7 @@ const KINDS = {
 function kindOf(el, entry) {
     if (entry?.shape === 'matrix') return 'matrix';
     if (entry?.shape === 'stringList') return 'list';
+    if (el.getAttribute?.('role') === 'tablist') return 'tabs';
     if (el.tagName === 'SELECT') return 'select';
     if (el.tagName === 'INPUT') return el.type;
     return null;
@@ -184,6 +197,12 @@ function render(root, sync, key) {
     for (const dependent of root.querySelectorAll(`[data-enabled-by="${key}"]`)) {
         dependent.disabled = value !== true;
     }
+}
+
+function renderAll(root, sync) {
+    const keys = [...root.querySelectorAll('[data-setting], [data-value-for], [data-enabled-by]')]
+        .flatMap(({dataset}) => [dataset.setting, dataset.valueFor, dataset.enabledBy]);
+    new Set(keys).forEach(key => render(root, sync, key));
 }
 
 function showStored(el, sync) {
@@ -221,17 +240,11 @@ export function bindSettingControls(root, signal, sync = settingsSync) {
     signal.addEventListener('abort', () => binding.abort(), {once: true});
     const bound = binding.signal;
 
-    const keys = new Set();
     for (const el of root.querySelectorAll('[data-setting]')) {
         const entry = localEntry(el.dataset.setting);
-        const kind = KINDS[kindOf(el, entry)];
-        if (!entry || !kind) continue;
-        kind.listen(el, entry, sync, bound);
-        keys.add(entry.key);
+        if (entry) KINDS[kindOf(el, entry)]?.listen(el, entry, sync, bound);
     }
-    for (const readout of root.querySelectorAll('[data-value-for]')) keys.add(readout.dataset.valueFor);
-    for (const dependent of root.querySelectorAll('[data-enabled-by]')) keys.add(dependent.dataset.enabledBy);
-    keys.forEach(key => render(root, sync, key));
+    renderAll(root, sync);
 
     root.addEventListener('click', event => {
         if (event.target.closest('.tooltip')) event.preventDefault();
@@ -256,7 +269,10 @@ const registeredPages = new Set();
 
 export function registerBoundPage(name, {init, destroy} = {}) {
     const page = document.getElementById('page-content');
-    if (page) buildSettingRows(page);
+    if (page) {
+        buildSettingRows(page);
+        renderAll(page, settingsSync);
+    }
     if (!registeredPages.has(name)) {
         registeredPages.add(name);
         let activation = null;

@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import settingsSync, {SettingsSync} from './SettingsSync.js';
 import {applyPreset, bindSettingControls, registerBoundPage} from './SettingControls.js';
 import {buildSettingRows} from './SettingRows.js';
+import {FAMILIES} from './SettingsRegistry.js';
 import {registerPage, reinitCurrentPage} from '../core/PageController.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 
@@ -340,72 +341,150 @@ describe('bindSettingControls select', () => {
 });
 
 describe('bindSettingControls matrix', () => {
-    const KEY = 'settingResourcesStaticFiber';
-    const ALL_ENCHANTS = ['e0', 'e1', 'e2', 'e3', 'e4'];
+    const KEY = 'settingResourcesStaticRock';
+    const EVERY = value => Object.fromEntries(['e0', 'e1', 'e2', 'e3', 'e4'].map(enchant => [enchant, Array(8).fill(value)]));
 
-    function mountMatrix() {
+    function mountMatrix(stored) {
+        if (stored) localStorage.setItem(KEY, typeof stored === 'string' ? stored : JSON.stringify(stored));
         const sync = newSync();
-        const root = mount(`<div data-setting="${KEY}"></div>`);
+        const root = mount(`<section data-matrix="${KEY}"></section>`);
+        buildSettingRows(root);
         bind(root, sync);
-        return {sync, root, container: root.querySelector(`[data-setting="${KEY}"]`)};
+        const cell = (tier, enchant) => root.querySelector(`.setting-cell [data-tier="${tier}"][data-enchant="${enchant}"]`);
+        const line = name => root.querySelector(name === 'all' ? 'h2 input' : `.setting-line [data-${name.replace(':', '="')}"]`);
+        const state = name => (line(name).indeterminate ? 'some' : line(name).checked ? 'all' : 'none');
+        return {sync, root, cell, line, state, count: () => root.querySelector('[data-count]').textContent};
     }
 
-    test('generates the grid once and shows the default matrix', () => {
-        const {container} = mountMatrix();
-
-        expect(container.querySelector('[data-enchant="e0"][data-tier="0"]').checked).toBe(false);
-        expect(container.querySelector('[data-enchant="e0"][data-tier="3"]').checked).toBe(true);
-        expect(container.querySelector('[data-enchant="e4"][data-tier="3"]').checked).toBe(true);
+    test('@verified 2026-12-26: shows the default matrix: T4 and up on, every line in its state, the count of the cells that exist', () => {
+        const {cell, state, count} = mountMatrix();
+        expect([cell(1, 0).checked, cell(4, 0).checked, cell(4, 3).checked]).toEqual([false, true, true]);
+        expect(['all', 'tier:1', 'tier:4', 'enchant:0', 'enchant:3'].map(state)).toEqual(['some', 'none', 'all', 'some', 'all']);
+        expect(count()).toBe('20/23');
     });
 
-    test('a cell change re-reads the key before writing', () => {
-        const {sync, container} = mountMatrix();
+    test('@verified 2026-12-26: a damaged stored matrix shows the defaults', () => {
+        for (const damaged of ['{"e0":[true]}', 'not json', '[]']) expect(mountMatrix(damaged).count(), damaged).toBe('20/23');
+    });
+
+    test('@verified 2026-12-26: a cell change re-reads the key before writing', () => {
+        const {sync, cell} = mountMatrix();
         const external = structuredClone(sync.getJSON(KEY));
         external.e0[0] = true;
         sync.setJSON(KEY, external);
 
-        const cell = container.querySelector('[data-enchant="e0"][data-tier="4"]');
-        cell.checked = false;
-        fire(cell, 'change');
+        cell(5, 0).click();
 
         const stored = sync.getJSON(KEY);
-        expect(stored.e0[0]).toBe(true);
-        expect(stored.e0[4]).toBe(false);
+        expect([stored.e0[0], stored.e0[4]]).toEqual([true, false]);
     });
 
-    test('tier toggle only affects rendered cells for T1 to T3', () => {
-        const {sync, container} = mountMatrix();
-        const preset = structuredClone(sync.getJSON(KEY));
-        preset.e1[0] = true;
-        sync.setJSON(KEY, preset);
-
-        container.querySelector('[data-tier-toggle="0"]').click();
-
-        const stored = sync.getJSON(KEY);
-        expect(stored.e0[0]).toBe(true);
-        expect(stored.e1[0]).toBe(true);
+    test.each([
+        ['an empty line turns on', 'tier:4', EVERY(false), 'all'],
+        ['a partial line turns on', 'enchant:0', {...EVERY(false), e0: [true, ...Array(7).fill(false)]}, 'all'],
+        ['a full line turns off', 'enchant:2', EVERY(true), 'none'],
+        ['the whole card turns on', 'all', EVERY(false), 'all'],
+        ['the whole card turns off', 'all', EVERY(true), 'none'],
+    ])('@verified 2026-12-26: %s', (_, name, stored, after) => {
+        const {line, state} = mountMatrix(stored);
+        line(name).click();
+        expect(state(name)).toBe(after);
+        line(name).click();
+        expect(state(name)).toBe(after === 'all' ? 'none' : 'all');
     });
 
-    test('tier toggle flips all rendered cells off then on for T4 to T8', () => {
-        const {sync, container} = mountMatrix();
-
-        container.querySelector('[data-tier-toggle="3"]').click();
-        let stored = sync.getJSON(KEY);
-        expect(ALL_ENCHANTS.every(e => stored[e][3] === false)).toBe(true);
-
-        container.querySelector('[data-tier-toggle="3"]').click();
-        stored = sync.getJSON(KEY);
-        expect(ALL_ENCHANTS.every(e => stored[e][3] === true)).toBe(true);
+    test('@verified 2026-12-26: a line writes its own cells and leaves the cells the game never fills as they are', () => {
+        const stored = {...EVERY(false), e1: [true, false, false, false, false, false, false, false], e4: Array(8).fill(true)};
+        const {sync, line} = mountMatrix(stored);
+        line('all').click();
+        const on = sync.getJSON(KEY);
+        expect([on.e0, on.e1, on.e4]).toEqual([Array(8).fill(true), [true, false, false, true, true, true, true, true], Array(8).fill(true)]);
+        line('tier:4').click();
+        expect(sync.getJSON(KEY).e4[3]).toBe(true);
+        expect(sync.getJSON(KEY).e0[3]).toBe(false);
     });
 
-    test('reflects a remote write into the cells and the tier glyph', () => {
-        const {sync, container} = mountMatrix();
-        const next = structuredClone(sync.getJSON(KEY));
-        next.e0[0] = true;
-        sync.setJSON(KEY, next);
+    test('@verified 2026-12-26: a change from elsewhere shows on the cells, the lines and the count', () => {
+        const {sync, cell, state, count} = mountMatrix();
+        sync.setJSON(KEY, {...EVERY(false), e0: [false, false, false, true, false, false, false, false]});
+        expect([cell(4, 0).checked, cell(5, 0).checked]).toEqual([true, false]);
+        expect(['all', 'tier:4', 'enchant:0', 'tier:5'].map(state)).toEqual(['some', 'some', 'some', 'none']);
+        expect(count()).toBe('1/23');
+    });
 
-        expect(container.querySelector('[data-enchant="e0"][data-tier="0"]').checked).toBe(true);
-        expect(container.querySelector('[data-tier-toggle="0"]').textContent).toContain('T1');
+    test('@verified 2026-12-26: a click on the info icon of the card changes nothing', () => {
+        const {root} = mountMatrix();
+        root.querySelector('h2 .tooltip [tabindex]').click();
+        expect(localStorage.getItem(KEY)).toBeNull();
+    });
+
+    test('@verified 2026-12-26: leaving and coming back leaves one listener per box', () => {
+        const {sync, root, line, state} = mountMatrix(EVERY(false));
+        buildSettingRows(root);
+        bind(root, sync);
+        expect(root.querySelectorAll('.setting-line [data-tier="4"]')).toHaveLength(1);
+        line('tier:4').click();
+        expect(state('tier:4')).toBe('all');
+    });
+});
+
+describe('bindSettingControls tabs', () => {
+    const KEY = 'settingUiResourcesTab';
+
+    function mountTabs() {
+        const sync = newSync();
+        const root = mountPage('resources');
+        bind(root, sync);
+        const tab = family => root.querySelector(`[data-tab="${family}"]`);
+        const shown = () => [...root.querySelectorAll('[data-panel]')].filter(panel => !panel.hidden).map(panel => panel.dataset.panel);
+        const press = key => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+        return {sync, root, tab, shown, press};
+    }
+
+    test('@verified 2026-12-26: one tab is selected and is the only tab stop, its panel the only one shown', () => {
+        const {tab, shown} = mountTabs();
+        expect(shown()).toEqual(['Fiber']);
+        tab('Ore').click();
+        expect(shown()).toEqual(['Ore']);
+        expect(FAMILIES.map(family => [tab(family).getAttribute('aria-selected'), tab(family).tabIndex]))
+            .toEqual([['false', -1], ['false', -1], ['false', -1], ['true', 0], ['false', -1]]);
+        expect(localStorage.getItem(KEY)).toBe('Ore');
+    });
+
+    test('@verified 2026-12-26: arrows, Home and End move the selection and the focus, around the ends', () => {
+        const {tab, shown, press} = mountTabs();
+        tab('Fiber').focus();
+        for (const [key, family] of [['ArrowRight', 'Hide'], ['ArrowLeft', 'Fiber'], ['ArrowLeft', 'Rock'], ['ArrowRight', 'Fiber'], ['End', 'Rock'], ['Home', 'Fiber']]) {
+            press(key);
+            expect([shown(), document.activeElement.dataset.tab], key).toEqual([[family], family]);
+        }
+        press('a');
+        expect(shown()).toEqual(['Fiber']);
+    });
+
+    test.each(['altKey', 'ctrlKey', 'metaKey'])('@verified 2026-12-26: an arrow with %s stays a browser shortcut', modifier => {
+        const {tab, shown} = mountTabs();
+        tab('Hide').click();
+        const event = new KeyboardEvent('keydown', {key: 'ArrowLeft', [modifier]: true, bubbles: true, cancelable: true});
+        tab('Hide').dispatchEvent(event);
+        expect([shown(), event.defaultPrevented]).toEqual([['Hide'], false]);
+    });
+
+    test('@verified 2026-12-26: the tab in use survives a reload, a value that is no family falls back to the first', () => {
+        localStorage.setItem(KEY, 'Wood');
+        expect(mountTabs().shown()).toEqual(['Wood']);
+        localStorage.setItem(KEY, 'Gold');
+        expect(mountTabs().shown()).toEqual(['Fiber']);
+    });
+
+    test('@verified 2026-12-26: the picture of a family with nothing on is off', () => {
+        const {root, tab} = mountTabs();
+        expect(tab('Hide').hasAttribute('data-off')).toBe(false);
+        const lineOf = kind => root.querySelector(`[data-matrix="settingResources${kind}Hide"] h2 input`);
+        for (const kind of ['Static', 'Living']) while (lineOf(kind).checked || lineOf(kind).indeterminate) lineOf(kind).click();
+        expect(FAMILIES.filter(family => tab(family).hasAttribute('data-off'))).toEqual(['Hide']);
+        lineOf('Living').click();
+        expect(tab('Hide').hasAttribute('data-off')).toBe(false);
     });
 });
 
@@ -532,6 +611,23 @@ describe('registerBoundPage', () => {
         expect(reinitCurrentPage).toHaveBeenCalledTimes(2);
     });
 
+    test('@verified 2026-12-26: rows show the stored values as soon as they are built, before the binding', () => {
+        window.onGlobalsReady = vi.fn();
+        settingsSync.setBool('settingEnemiesNormal', true);
+        settingsSync.setNumber('settingEnemiesMinHealth', 3000);
+        settingsSync.set('settingUiResourcesTab', 'Ore');
+        const root = mount('<div data-row="settingEnemiesNormal"></div><div data-row="settingEnemiesMinHealthFilter" data-with="settingEnemiesMinHealth"></div>'
+            + '<div data-tabs="settingUiResourcesTab"></div>' + FAMILIES.map(family => `<div data-panel="${family}"></div>`).join(''));
+
+        registerBoundPage('stored');
+
+        expect(root.querySelector('[data-setting="settingEnemiesNormal"]').checked).toBe(true);
+        const field = root.querySelector('[data-setting="settingEnemiesMinHealth"]');
+        expect([field.value, field.disabled]).toEqual(['3000', true]);
+        expect([...root.querySelectorAll('[data-panel]')].filter(panel => !panel.hidden).map(panel => panel.dataset.panel)).toEqual(['Ore']);
+        for (const key of ['settingEnemiesNormal', 'settingEnemiesMinHealth', 'settingUiResourcesTab']) settingsSync.remove(key);
+    });
+
     test('@verified 2026-12-26: rows are built at once, before the globals are ready, and show the value stored since', async () => {
         window.onGlobalsReady = vi.fn();
         const root = mount('<div data-row="settingEnemiesBoss"></div>');
@@ -628,18 +724,6 @@ describe('applyPreset', () => {
         applyPreset('Enemies', name, sync);
 
         expect(storedKeys()).toEqual([]);
-    });
-});
-
-describe('resources page', () => {
-    test('binds ten resource grids headed Static and Living, T4 on by default', () => {
-        const root = mountPage('resources');
-        bind(root, newSync());
-
-        expect(root.querySelectorAll('[data-enchant="e0"][data-tier="3"]')).toHaveLength(10);
-        expect([...root.querySelectorAll('h4')].map(h => h.textContent.trim().split(/\s+/).pop())).toEqual(
-            ['Static', 'Living', 'Static', 'Living', 'Static', 'Living', 'Static', 'Living', 'Static', 'Living']);
-        expect([...root.querySelectorAll('[data-enchant="e0"][data-tier="3"]')].every(cell => cell.checked)).toBe(true);
     });
 });
 

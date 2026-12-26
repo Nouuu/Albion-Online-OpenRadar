@@ -1,25 +1,25 @@
-// synthetic: grid markup and line states checked against fabricated matrices, cells against the shipped game data.
+// synthetic: grid markup and line states checked against fabricated matrices, cells and pictures against the shipped game data.
 
+import {existsSync} from 'node:fs';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
+import {textOf} from '../__fixtures__/pageMarkup.js';
 import {readJSON} from '../__fixtures__/realDatabases.js';
-import {RESOURCE_CELLS, generateResourceGrid, lineState, tierState} from './ResourcesHelper.js';
+import {RESOURCE_CELLS, lineCells, lineState, resourceCard} from './ResourcesHelper.js';
+import {FAMILIES, registryEntry} from './SettingsRegistry.js';
 
-function parse(html) {
-    const div = document.createElement('div');
-    div.innerHTML = html;
-    return div;
+const IMAGES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', 'Resources');
+
+function cardOf(key) {
+    const card = document.createElement('section');
+    card.innerHTML = resourceCard(registryEntry(key));
+    return card;
 }
 
 describe('cells the game can match', () => {
-    const FAMILIES = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'];
     const named = key => RESOURCE_CELLS[key].map(({tier, enchant}) => `T${tier} E${enchant}`).sort();
     const items = new Set(JSON.stringify(readJSON('items.min.json')).match(/T\d_(?:FIBER|HIDE|WOOD|ORE|ROCK)(?:_LEVEL\d@\d)?(?=")/g));
-
-    test('@verified 2026-12-26: the ten matrices have 133 static and 127 living cells', () => {
-        const counts = kind => FAMILIES.map(family => RESOURCE_CELLS[`settingResources${kind}${family}`].length);
-        expect(counts('Static')).toEqual([27, 28, 28, 27, 23]);
-        expect(counts('Living')).toEqual([26, 28, 26, 26, 21]);
-    });
 
     test.each(FAMILIES)('@verified 2026-12-26: a static cell of %s exists exactly when the game has the item', family => {
         const shipped = [...items].filter(name => name.includes(`_${family.toUpperCase()}`)).map(name => `T${name[1]} E${name.split('@')[1] ?? 0}`);
@@ -45,99 +45,52 @@ describe('lineState', () => {
     });
 });
 
-describe('generateResourceGrid', () => {
-    test('renders the registry label as heading', () => {
-        const grid = parse(generateResourceGrid({key: 'settingResourcesStaticFiber', label: 'Static'}));
-
-        expect(grid.querySelector('h4').textContent).toContain('Static');
-    });
-
-    test('leads the Static heading with a pick and the Living heading with a leaf', () => {
-        const heading = label => parse(generateResourceGrid({key: `settingResources${label}Fiber`, label})).querySelector('h4');
-
-        expect(heading('Static').firstElementChild.textContent).toBe('⛏️');
-        expect(heading('Living').firstElementChild.textContent).toBe('🌿');
-    });
-
-    test('renders e0 for every tier, e1 to e4 only for T4 to T8', () => {
-        const grid = parse(generateResourceGrid({key: 'settingResourcesStaticFiber', label: 'Static'}));
-
-        for (let tier = 0; tier < 8; tier++) {
-            expect(grid.querySelector(`[data-enchant="e0"][data-tier="${tier}"]`)).not.toBeNull();
-        }
-        for (const enchant of ['e1', 'e2', 'e3', 'e4']) {
-            for (let tier = 0; tier < 3; tier++) {
-                expect(grid.querySelector(`[data-enchant="${enchant}"][data-tier="${tier}"]`)).toBeNull();
-            }
-            for (let tier = 3; tier < 8; tier++) {
-                expect(grid.querySelector(`[data-enchant="${enchant}"][data-tier="${tier}"]`)).not.toBeNull();
-            }
-        }
-    });
-
-    // @verified 2026-10-10: a control is named by its label alone; a cell reads as its tier header and enchant row label.
-    test('names every cell by its tier and enchant, as the headers show them', () => {
-        const grid = parse(generateResourceGrid({key: 'settingResourcesStaticFiber', label: 'Static'}));
-        const headers = [...grid.querySelectorAll('span')].map(span => span.textContent.trim());
-        const cells = [...grid.querySelectorAll('[data-enchant]')];
-
-        expect(cells).toHaveLength(28);
-        for (const cell of cells) {
-            const [tier, enchant] = [`T${Number(cell.dataset.tier) + 1}`, cell.dataset.enchant.toUpperCase()];
-            expect(headers).toContain(tier);
-            expect(headers).toContain(enchant);
-            expect(cell.getAttribute('aria-label')).toBe(`${tier} ${enchant}`);
-        }
-    });
-
-    test('cells and tier buttons carry no ids', () => {
-        const grid = parse(generateResourceGrid({key: 'settingResourcesStaticFiber', label: 'Static'}));
-
-        expect(grid.querySelectorAll('[id]')).toHaveLength(0);
-    });
-
-    test('tier buttons carry data-tier-toggle 0 to 7 and no onclick', () => {
-        const grid = parse(generateResourceGrid({key: 'settingResourcesStaticFiber', label: 'Static'}));
-        const toggles = [...grid.querySelectorAll('[data-tier-toggle]')].map(b => b.dataset.tierToggle);
-
-        expect(toggles).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
-        expect(grid.querySelector('[onclick]')).toBeNull();
+describe('lineCells', () => {
+    test('@verified 2026-12-26: a box stands for the whole card, one tier, one enchantment or one cell', () => {
+        const key = 'settingResourcesStaticRock';
+        expect(lineCells(key, {})).toEqual(RESOURCE_CELLS[key]);
+        expect(lineCells(key, {tier: '2'})).toEqual([{tier: 2, enchant: 0}]);
+        expect(lineCells(key, {enchant: '3'}).map(({tier}) => tier)).toEqual([4, 5, 6, 7, 8]);
+        expect(lineCells(key, {enchant: '0'})).toHaveLength(8);
+        expect(lineCells(key, {tier: '4', enchant: '1'})).toEqual([{tier: 4, enchant: 1}]);
+        expect(lineCells(key, {enchant: '4'})).toEqual([]);
     });
 });
 
-describe('tierState', () => {
-    function matrixOf(overrides) {
-        const base = Object.fromEntries(['e0', 'e1', 'e2', 'e3', 'e4'].map(e => [e, Array(8).fill(false)]));
-        return {...base, ...overrides};
-    }
-
-    test('T1 to T3 read e0 only, hidden e1 to e4 cells do not change the glyph', () => {
-        const matrix = matrixOf({
-            e0: [true, false, false, false, false, false, false, false],
-            e1: [true, true, true, false, false, false, false, false],
+describe('resourceCard', () => {
+    test.each(Object.keys(RESOURCE_CELLS))('@verified 2026-12-26: %s draws its cells, each a checkbox named by tier and enchantment that holds its picture', key => {
+        const cells = [...cardOf(key).querySelectorAll('.setting-cell input')];
+        const drawn = cells.map(cell => ({tier: Number(cell.dataset.tier), enchant: Number(cell.dataset.enchant)}));
+        const byName = ({tier, enchant}) => `T${tier} E${enchant}`;
+        expect(drawn.map(byName).sort()).toEqual(RESOURCE_CELLS[key].map(byName).sort());
+        cells.forEach((cell, i) => {
+            expect([cell.type, cell.getAttribute('aria-label')]).toEqual(['checkbox', byName(drawn[i])]);
+            const picture = cell.closest('label').querySelector('img');
+            expect(picture.getAttribute('alt')).toBe('');
+            expect(existsSync(join(IMAGES, picture.getAttribute('src').replace('/images/Resources/', ''))), picture.getAttribute('src')).toBe(true);
         });
-
-        expect(tierState(matrix, 0)).toBe('all');
-        expect(tierState(matrix, 1)).toBe('none');
     });
 
-    test('T4 to T8 read every rendered enchant', () => {
-        const matrix = matrixOf({
-            e0: [false, false, false, true, true, true, true, true],
-            e1: [false, false, false, true, true, true, true, true],
-            e2: [false, false, false, true, true, true, true, true],
-            e3: [false, false, false, true, true, true, true, true],
-            e4: [false, false, false, true, false, true, true, true],
-        });
-
-        expect(tierState(matrix, 3)).toBe('all');
-        expect(tierState(matrix, 4)).toBe('some');
+    test.each(Object.keys(RESOURCE_CELLS))('@verified 2026-12-26: %s has one box for all, one per tier and one per enchantment, none without a cell', key => {
+        const names = selector => [...cardOf(key).querySelectorAll(selector)].map(box => box.getAttribute('aria-label'));
+        const axis = (name, letter) => [...new Set(RESOURCE_CELLS[key].map(cell => cell[name]))].sort().map(value => `All ${letter}${value}`);
+        expect(names('.setting-line [data-tier]')).toEqual(axis('tier', 'T'));
+        expect(names('.setting-line [data-enchant]')).toEqual(axis('enchant', 'E'));
+        expect(names('h2 input')).toEqual([key.replace(/^settingResources(Static|Living)(\w+)$/, 'All $1 $2')]);
     });
 
-    test('a tier with every rendered cell off is none', () => {
-        const matrix = matrixOf({});
+    test('@verified 2026-12-26: the title holds the box for all, the name, what the card is about and the count', () => {
+        const title = cardOf('settingResourcesLivingOre').querySelector('h2');
+        expect(title.querySelector('label > input[type="checkbox"]')).not.toBeNull();
+        expect(textOf(title.querySelector('label > #label-settingResourcesLivingOre'))).toBe('Living');
+        expect(title.querySelector('[data-info]').dataset.info).toBe('Creatures to kill and harvest.');
+        expect(title.lastElementChild.hasAttribute('data-count')).toBe(true);
+    });
 
-        expect(tierState(matrix, 0)).toBe('none');
-        expect(tierState(matrix, 3)).toBe('none');
+    test('@verified 2026-12-26: rich deposits and areas are explained on static cards, rich animals on living hide', () => {
+        const notes = key => [...cardOf(key).querySelectorAll('.setting-note [data-legend]')].map(legend => [legend.dataset.legend, textOf(legend.parentElement)]);
+        expect(notes('settingResourcesStaticWood')).toEqual([['richWood', 'Rich deposit'], ['areaWood', 'Resource area']]);
+        expect(notes('settingResourcesLivingHide')).toEqual([['richHide', 'Rich animal']]);
+        expect(notes('settingResourcesLivingWood')).toEqual([]);
     });
 });

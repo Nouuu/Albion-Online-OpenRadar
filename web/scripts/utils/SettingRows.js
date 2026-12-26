@@ -1,4 +1,5 @@
 import {CATEGORIES} from '../constants/LoggerConstants.js';
+import {imageName, resourceCard} from './ResourcesHelper.js';
 import {LEGENDS, legendHtml} from './SettingLegends.js';
 import {registryEntry} from './SettingsRegistry.js';
 
@@ -62,6 +63,29 @@ function buildSection(section) {
     section.append(content);
 }
 
+function buildMatrix(card) {
+    const entry = knownEntry(card.dataset.matrix);
+    if (!entry) return;
+    card.dataset.setting = entry.key;
+    card.classList.add('setting-section');
+    card.innerHTML = resourceCard(entry);
+}
+
+function buildTabs(list) {
+    const entry = knownEntry(list.dataset.tabs);
+    if (!entry) return;
+    list.dataset.setting = entry.key;
+    list.setAttribute('role', 'tablist');
+    list.setAttribute('aria-label', entry.label);
+    list.innerHTML = entry.values.map(value => `<button type="button" role="tab" id="tab-${value}" data-tab="${value}" aria-controls="panel-${value}">`
+        + `<img src="/images/Resources/${imageName(value)}_4_0.webp" alt="">${value}</button>`).join('');
+    for (const panel of list.parentElement.querySelectorAll('[data-panel]')) {
+        panel.id = `panel-${panel.dataset.panel}`;
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', `tab-${panel.dataset.panel}`);
+    }
+}
+
 function buildPresets(presets) {
     presets.setAttribute('role', 'group');
     presets.setAttribute('aria-label', 'All filters');
@@ -81,8 +105,8 @@ function buildLegend(legend) {
     legend.innerHTML = legendHtml(LEGENDS[legend.dataset.legend]);
 }
 
-// Rows come before the info icons and the legends, which they hold
-const BUILDERS = {section: buildSection, row: buildRow, presets: buildPresets, info: buildInfo, legend: buildLegend};
+// Rows and cards come before the info icons and the legends, which they hold
+const BUILDERS = {section: buildSection, row: buildRow, matrix: buildMatrix, tabs: buildTabs, presets: buildPresets, info: buildInfo, legend: buildLegend};
 
 export function buildSettingRows(root) {
     let built = false;
