@@ -37,7 +37,7 @@ function buildRow(row) {
     const entry = knownEntry(row.dataset.row);
     if (!entry) return;
     const {key, tooltip} = entry;
-    const info = tooltip && `<span data-info="${tooltip}" data-setting-tip="${key}"></span>`;
+    const info = tooltip && `<span data-info="${tooltip}"></span>`;
     const lead = `${LEGENDS[key] ? `<span data-legend="${key}"></span>` : ''}<span class="setting-name">${nameHtml(entry)}${info}</span>`;
     const gated = registryEntry(row.dataset.with);
     const locked = entry.scope === 'backend' && row.closest('[data-is-host="false"]');

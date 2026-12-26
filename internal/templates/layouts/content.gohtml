@@ -38,11 +38,8 @@
 <!-- Page-specific scripts (inline for HTMX support) -->
 {{if eq .Page "radar"}}{{template "scripts/radar" .}}
 {{else if eq .Page "players"}}{{template "scripts/players" .}}
-{{else if eq .Page "resources"}}{{template "scripts/resources" .}}
-{{else if eq .Page "enemies"}}{{template "scripts/enemies" .}}
-{{else if eq .Page "chests"}}{{template "scripts/chests" .}}
-{{else if eq .Page "dungeons"}}{{template "scripts/dungeons" .}}
-{{else if eq .Page "ignorelist"}}{{template "scripts/ignorelist" .}}
 {{else if eq .Page "settings"}}{{template "scripts/settings" .}}
-{{end}}
+{{else}}<script>
+    import('/scripts/utils/SettingControls.js').then(({registerBoundPage}) => registerBoundPage('{{.Page}}'));
+</script>{{end}}
 {{end}}
