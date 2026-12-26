@@ -80,13 +80,19 @@ describe('MapsDrawing requests the image shipped on disk', () => {
         expect(existsSync(join(webRoot, src))).toBe(true);
     });
 
-    test('Mist instance keeps its own id: no map image is shipped for it', () => {
-        zonesDatabase.setMistOverride('@MISTS@abc', '3316');
+    test.each([
+        ['Mists with a known origin', '@MISTS@abc', '3316'],
+        ['Mists entered before the radar started', '@MISTS@def', null],
+        ['random dungeon', '@RANDOMDUNGEON@abc', null],
+        ['island entered before the radar started', '@ISLAND@abc', null],
+    ])('%s: no map, so no image is requested', (_label, id, origin) => {
+        if (origin) zonesDatabase.setMistOverride(id, origin);
 
-        const src = requestedSrc('@MISTS@abc');
+        const ctx = drawAt(id, 0, 0);
 
-        expect(src).toBe('/images/Maps/@MISTS@abc.webp');
-        expect(existsSync(join(webRoot, src))).toBe(false);
+        expect(imageCache.GetPreloadedImage).not.toHaveBeenCalled();
+        expect(imageCache.preloadImageAndAddToList).not.toHaveBeenCalled();
+        expect(ctx.drawImage).not.toHaveBeenCalled();
     });
 
     test('every zone but one test zone has its image, and every image has its zone', () => {

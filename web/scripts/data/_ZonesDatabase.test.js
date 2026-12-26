@@ -426,13 +426,13 @@ describe('ZonesDatabase map image name', () => {
         expect(zonesDatabase.getMapImageName('1000')).toBe('1000');
     });
 
-    test('unknown zone falls back to the id', () => {
-        expect(zonesDatabase.getMapImageName('@UNKNOWN@x')).toBe('@UNKNOWN@x');
+    test.each(['@MISTS@abc', '@RANDOMDUNGEON@abc', '@ISLAND@never-announced', '-1'])('%s, in no database, has no image', (id) => {
+        expect(zonesDatabase.getMapImageName(id)).toBeNull();
     });
 
-    test('mist override keeps its own id', () => {
+    test('Mists with a known origin have no image, not the one of the origin', () => {
         zonesDatabase.setMistOverride('@MISTS@abc', '3316');
-        expect(zonesDatabase.getMapImageName('@MISTS@abc')).toBe('@MISTS@abc');
+        expect(zonesDatabase.getMapImageName('@MISTS@abc')).toBeNull();
     });
 });
 

@@ -37,8 +37,7 @@ export class MapDrawing extends DrawingUtils
 
         if (!settingsSync.getBool("settingRadarMapBackground")) return;
 
-        if (imageName === undefined || imageName == "undefined")
-            return;
+        if (!imageName) return;
 
         const src = "/images/Maps/" + imageName + ".webp";
 

@@ -181,12 +181,12 @@ export class ZonesDatabase {
     return this.getZone(zoneId)?.type || "";
   }
 
-  // Images are saved under the file prefix (TNL-001 for road TNL-201); Mist instances have no image.
+  // Images are saved under the file prefix (TNL-001 for road TNL-201). Null when no image is shipped:
+  // Mists, random dungeons, an instance whose zone the server did not name.
   getMapImageName(zoneId) {
     const id = String(this._mapZoneId(zoneId));
-    if (this.overrides.has(id)) return id;
-    const file = this.getZone(id)?.file;
-    return file ? file.split("_")[0] : id;
+    if (this.overrides.has(id)) return null;
+    return this.getZone(id)?.file.split("_")[0] ?? null;
   }
 
   getMapAssetExtent(zoneId) {
