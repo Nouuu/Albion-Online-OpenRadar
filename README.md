@@ -153,7 +153,7 @@ call and your risk.
 | **Mobs**      | 5,479 catalogued, colour-coded from green (normal) to red (boss). Mists bosses and world bosses (crystal creatures, Keeper, Morgana, Undead) show their portrait |
 | **Players**   | Faction flag, guild, alliance, equipment, item power, zone-aware threat alerts                  |
 | **Zones**     | 1,423 zones. Safe / Yellow / Red / Black drives the alert gate                                  |
-| **Mists**     | Solo and Duo portals with rarity, feu follets (wisp signs), wisp cages, Knightfall Abbey        |
+| **Mists**     | Solo and Duo portals with rarity, feu follets (wisp signs), wisp cages, Knightfall Abbey, closing countdown |
 | **Dungeons**  | Solo and Group with per-enchant filters E0-E4, Corrupted, Hellgate, solo and group boss lairs   |
 | **Fishing**   | Single fish, shoals, chests and sharks, one checkbox each. Fish tile of the zone tier, catches left, best rare fish and its odds. An empty spot is not drawn |
 | **Chests**    | Colour-coded by rarity. A chest whose rarity is not revealed yet shows a "?" icon, an empty chest is not drawn |

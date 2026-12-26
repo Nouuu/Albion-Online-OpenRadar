@@ -211,6 +211,63 @@ describe('EventRouter', () => {
         });
     });
 
+    describe('Mist closing time', () => {
+        const CLOSES_AT = 1792847100968;
+        const saved = () => JSON.parse(sessionStorage.getItem('lastMapDisplayed'));
+
+        async function joinMist() {
+            const fix = await loadFixture('router', 'patch-2026-10-12');
+            EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@x', 9: [0, 0]}, clearHandlers);
+            EventRouter.onEvent(normalizeParams(fix.messages.find(m => m.parameters['252'] === 521).parameters));
+        }
+
+        beforeEach(() => sessionStorage.clear());
+
+        // pcap-derived
+        test('event 521 keeps the closing time on the map and in the session', async () => {
+            await joinMist();
+
+            expect(map.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+            expect(saved().mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+        });
+
+        // pcap-derived
+        test('the closing time survives the map switch done by event 521 itself', async () => {
+            map.id = '0212';
+            const fix = await loadFixture('mists', 'player-joined-info');
+            const p = normalizeParams(fix.messages[1].parameters);
+            p[252] = EventCodes.MistsPlayerJoinedInfo;
+
+            EventRouter.onEvent(p);
+
+            expect(map.id).toBe('@MISTS@a40183ea-3d07-4d85-b7a2-4db690f4e434');
+            expect(map.mistClosesAt).toBeCloseTo(1776977367941, -1);
+        });
+
+        // synthetic
+        test('a map change drops the closing time', async () => {
+            await joinMist();
+
+            EventRouter.onResponse({253: OperationCodes.ChangeCluster, 0: '0317'}, clearHandlers);
+
+            expect(map.mistClosesAt).toBeNull();
+            expect(saved().mistClosesAt).toBeNull();
+        });
+
+        // pcap-derived
+        test('the closing time comes back when the radar page is opened again', async () => {
+            await joinMist();
+            EventRouter.reset();
+            const reopened = {id: -1, hX: 0, hY: 0, isBZ: false};
+            EventRouter.init({handlers, map: reopened, radarRenderer});
+
+            EventRouter.restoreMapFromSession();
+
+            expect(reopened.id).toBe('@MISTS@x');
+            expect(reopened.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+        });
+    });
+
     // -------------------------------------------------------------------------
     // Mist override lifecycle (#90)
     // -------------------------------------------------------------------------
@@ -309,29 +366,27 @@ describe('EventRouter', () => {
             expect(map.id).toBe('0317');
         });
 
-        // @verified 2026-04-29: synthetic. Mist-to-Mist transition observed in session log
-        // 2026-04-26T18-04-27.jsonl (consecutive @MISTS@ entries with the same BZ origin).
-        test('MIST-90: Mist-to-Mist transition keeps the BZ origin via override chaining', () => {
-            map.id = '3316';
-            EventRouter.onEvent({
-                0: 1,
-                252: 521,
-                2: '@MISTS@first',
-                3: true,
-                4: '3316'
-            });
-            EventRouter.onEvent({
-                0: 2,
-                252: 521,
-                2: '@MISTS@second',
-                3: true,
-                4: '3316'
-            });
+        // pcap-derived
+        test('event 521 received in a Mist keeps the map on that Mist', async () => {
+            map.id = '@MISTS@86c283f6-6d08-4000-a9e1-4a132df75fcd';
+            const fix = await loadFixture('mists', 'player-joined-info');
+            const p = normalizeParams(fix.messages[1].parameters);
+            p[252] = EventCodes.MistsPlayerJoinedInfo;
 
-            expect(zonesDatabase.getPvpType('@MISTS@second')).toBe('black');
-            const persisted = JSON.parse(sessionStorage.getItem('activeMistOverride'));
-            expect(persisted.mistMapId).toBe('@MISTS@second');
-            expect(persisted.originZoneId).toBe('3316');
+            EventRouter.onEvent(p);
+
+            expect(map.id).toBe('@MISTS@86c283f6-6d08-4000-a9e1-4a132df75fcd');
+            expect(radarRenderer.setMap).not.toHaveBeenCalled();
+        });
+
+        // synthetic
+        test('event 521 received in a Mists dungeon keeps the map on that dungeon', () => {
+            map.id = '@MISTSDUNGEON@here';
+
+            EventRouter.onEvent({0: 1, 252: EventCodes.MistsPlayerJoinedInfo, 2: '@MISTS@back', 3: true, 4: '3316'});
+
+            expect(map.id).toBe('@MISTSDUNGEON@here');
+            expect(radarRenderer.setMap).not.toHaveBeenCalled();
         });
 
         // @verified 2026-04-29: synthetic. Mirrors the F5 sequence (sessionStorage seeded by a

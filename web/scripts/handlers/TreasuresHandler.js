@@ -1,6 +1,7 @@
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 
 const YEAR_ONE_MS = -62135596800000;
+export const ticksToMs = ticks => ticks / 1e4 + YEAR_ONE_MS;
 const GUID_BYTES = [3, 2, 1, 0, '-', 5, 4, '-', 7, 6, '-', 8, 9, '-', 10, 11, 12, 13, 14, 15];
 
 export class TreasuresHandler {
@@ -17,7 +18,7 @@ export class TreasuresHandler {
             if (treasure === undefined) window.logger?.warn(CATEGORIES.MAP, 'unknown_treasure_type', {type: types[i]});
             const [posX, posY] = [positions[i * 2], positions[i * 2 + 1]];
             if (!treasure || posY === undefined) return [];
-            const opensAt = starts[i] / 1e4 + YEAR_ONE_MS + treasure.l * 1000;
+            const opensAt = ticksToMs(starts[i]) + treasure.l * 1000;
             const guid = GUID_BYTES.map(k => k === '-' ? k : guids[i * 16 + k]?.toString(16).padStart(2, '0')).join('');
             return [{
                 ...treasure, id, posX, posY, hX: 0, hY: 0, enchant: enchants[i],

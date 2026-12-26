@@ -5,6 +5,7 @@ import {EventCodes} from '../utils/EventCodes.js';
 import {OperationCodes} from '../utils/OperationCodes.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
+import {ticksToMs} from '../handlers/TreasuresHandler.js';
 
 function syncMapIsBZ() {
     if (!map) return;
@@ -59,6 +60,7 @@ function persistMapToSession() {
             hX: map.hX,
             hY: map.hY,
             isBZ: map.isBZ,
+            mistClosesAt: map.mistClosesAt,
             timestamp: Date.now()
         }));
     } catch (e) {
@@ -107,6 +109,7 @@ function consumePendingMistChoice() {
 function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     const previousMapId = map.id;
     map.id = newMapId;
+    map.mistClosesAt = null;
     window.currentMapId = map.id;
     lastMapChangeTime = Date.now();
 
@@ -288,6 +291,7 @@ export function restoreMapFromSession() {
                 map.id = data.mapId;
                 map.hX = data.hX || 0;
                 map.hY = data.hY || 0;
+                map.mistClosesAt = data.mistClosesAt;
                 syncMapIsBZ();
                 window.currentMapId = map.id;
 
@@ -490,9 +494,14 @@ export function onEvent(Parameters) {
 
         case EventCodes.MistsPlayerJoinedInfo: {
             const newMapId = Parameters[2];
-            if (Parameters[3] === true && typeof newMapId === 'string' && newMapId.length > 0 && newMapId !== map.id) {
+            // Event 521 [2]: where the immediate return exit leads, never the current instance.
+            const inMists = isPlainMistId(map.id) || isSanctuaryId(map.id);
+            if (Parameters[3] === true && typeof newMapId === 'string' && newMapId.length > 0 && !inMists) {
                 applyMapChange(newMapId, 'MistsPlayerJoinedInfo', {originCluster: Parameters[4]});
             }
+            // Event 521 [5]: closing time of the Mist, ticks of 100 ns.
+            map.mistClosesAt = ticksToMs(Parameters[5]);
+            persistMapToSession();
             break;
         }
 

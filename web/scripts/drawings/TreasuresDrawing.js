@@ -49,7 +49,7 @@ function countdownOf({opensAt, closesAt}) {
     return now < closesAt ? [formatTime(closesAt - now), '#7CFC00'] : null;
 }
 
-function formatTime(ms) {
+export function formatTime(ms) {
     const seconds = Math.ceil(ms / 1000);
     const minutes = Math.floor(seconds / 60);
     const two = n => String(n).padStart(2, '0');

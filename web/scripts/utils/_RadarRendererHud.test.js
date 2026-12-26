@@ -9,6 +9,7 @@ import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import * as EventRouter from '../core/EventRouter.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
+import {OperationCodes} from './OperationCodes.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const zonesJsonPath = join(here, '..', '..', 'ao-bin-dumps', 'zones.json');
@@ -212,6 +213,41 @@ describe('RadarRenderer HUD gates and zone guard', () => {
         renderer.renderZoneInfo(ctx);
 
         expect(ctx.calls.some(c => c[0] === 'strokeRect' && c[1] === 10 && c[2] === 10)).toBe(true);
+    });
+
+    const zoneTexts = () => ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1]));
+
+    // pcap-derived
+    test('event 521 puts the time left on the zone name line', async () => {
+        mockSettings();
+        EventRouter.onResponse({253: OperationCodes.Join, 8: '0344', 9: [0, 0]}, vi.fn());
+        EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@x', 9: [0, 0]}, vi.fn());
+        const fix = await loadFixture('router', 'patch-2026-10-12');
+        EventRouter.onEvent(normalizeParams(fix.messages.find(m => m.parameters['252'] === 521).parameters));
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(map.mistClosesAt - 754000);
+
+        renderer.renderZoneInfo(ctx);
+
+        expect(zoneTexts()).toEqual([expect.stringMatching(/^Mist of .+ ⏳ 12:34$/)]);
+        clock.mockRestore();
+    });
+
+    // synthetic
+    test.each([
+        ['no closing time', undefined],
+        ['an unreadable closing time', NaN],
+        ['a closing time dropped by a map change', null],
+        ['a closing time that is reached', 1_000_000],
+    ])('%s draws the zone name alone', (_, mistClosesAt) => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+        mockSettings();
+        map.id = '0317';
+        map.mistClosesAt = mistClosesAt;
+
+        renderer.renderZoneInfo(ctx);
+
+        expect(zoneTexts()[0]).not.toContain('⏳');
+        clock.mockRestore();
     });
 });
 
