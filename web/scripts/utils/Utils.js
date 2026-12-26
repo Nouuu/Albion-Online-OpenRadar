@@ -105,7 +105,7 @@ export function clearHandlers() {
     for (const handler of Object.values(handlers)) handler.Clear();
 }
 
-export async function initRadar() {
+async function initRadar(signal) {
     if (isInitialized) {
         window.logger?.warn(CATEGORIES.SYSTEM, 'RadarAlreadyInitialized', {});
         return;
@@ -115,6 +115,7 @@ export async function initRadar() {
 
     try {
         await DatabaseLoader.load();
+        if (signal.aborted) return;
 
         drawingUtils = new DrawingUtils();
         map = new MapH(-1);
@@ -291,7 +292,7 @@ export async function initRadarPage({root, signal}) {
         pageRoot = null;
     }, {once: true});
 
-    await initRadar();
+    await initRadar(signal);
 }
 
 export async function destroyRadarPage() {

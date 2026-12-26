@@ -250,6 +250,38 @@ describe('radar page entry', () => {
     });
 });
 
+describe('leaving the radar page while its data loads', () => {
+    let loaded;
+
+    beforeEach(() => {
+        WebSocketManager.connect.mockClear();
+        DatabaseLoader.load.mockImplementation(() => new Promise(resolve => { loaded = resolve; }));
+    });
+
+    test('@verified 2026-12-26: nothing starts behind the next page', async () => {
+        const starting = page.init();
+        await page.destroy();
+        loaded();
+        await starting;
+        expect(WebSocketManager.connect).not.toHaveBeenCalled();
+        expect(window.radarRenderer).toBeFalsy();
+    });
+
+    test('@verified 2026-12-26: the radar starts once when the player comes back', async () => {
+        const contexts = installRecordingContext();
+        const first = page.init();
+        await page.destroy();
+        const firstLoaded = loaded;
+        const second = page.init();
+        firstLoaded();
+        loaded();
+        await Promise.all([first, second]);
+        expect(WebSocketManager.connect).toHaveBeenCalledTimes(1);
+        expect(window.radarRenderer).toBeTruthy();
+        contexts.mockRestore();
+    });
+});
+
 describe('player detection listener', () => {
     test('@verified 2026-09-24: init hides the players list and stats when detection is off', async () => {
         settingsSync.setBool('settingPlayersDetect', false);
