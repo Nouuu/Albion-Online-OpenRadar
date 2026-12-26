@@ -720,6 +720,26 @@ describe('PlayersHandler', () => {
     // getPlayersByType
     // ---------------------------------------------------------------------------
     describe('getPlayersByType', () => {
+        // synthetic: five passive players arrive first, then one of a faction, then one hostile
+        describe('more players around than the list may show', () => {
+            const listed = max => {
+                settingsSync.getNumber.mockImplementation(k => k === 'settingPlayersMaxDisplayed' ? max : registryDefault(k));
+                [0, 0, 0, 0, 0, 3, 255].forEach((faction, i) => handler.handleNewPlayerEvent(i + 1, {1: `P${i + 1}`, 8: '', 53: faction, 51: null, 40: [], 43: []}));
+                const {hostile, faction, passive} = handler.getPlayersByType();
+                return [hostile, faction, passive].map(players => players.map(p => p.id));
+            };
+
+            test.each([[5, [[7], [6], [1, 2, 3]]], [2, [[7], [6], []]], [1, [[7], [], []]], [50, [[7], [6], [1, 2, 3, 4, 5]]]])('@verified 2026-12-26: a list of %i keeps hostile players first, then factions, then passive ones as they came', (max, expected) => {
+                zonesDatabase.getPvpType.mockReturnValue('yellow');
+                expect(listed(max)).toEqual(expected);
+            });
+
+            test('@verified 2026-12-26: in a black zone everyone is hostile and the first ones that came stay', () => {
+                zonesDatabase.getPvpType.mockReturnValue('black');
+                expect(listed(3)).toEqual([[1, 2, 3], [], []]);
+            });
+        });
+
         // @verified 2026-04-18: in black zone, all players land in hostile bucket, faction and passive buckets are empty.
         test('synthetic: black zone places all players in hostile bucket', () => {
             zonesDatabase.getPvpType.mockReturnValue('black');

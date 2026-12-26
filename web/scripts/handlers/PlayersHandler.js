@@ -352,23 +352,21 @@ export class PlayersHandler {
     }
 
     getPlayersByType() {
-        const filtered = this.getFilteredPlayers().slice(0, settingsSync.getNumber('settingPlayersMaxDisplayed'));
-        const pvpType = zonesDatabase.getPvpType(window.currentMapId);
-
-        // In blackzone, ALL players are threats
-        if (pvpType === 'black') {
-            return {
-                hostile: filtered,
-                faction: [],
-                passive: []
-            };
-        }
-
-        return {
-            hostile: filtered.filter(p => p.isHostile()),
-            faction: filtered.filter(p => p.isFactionPlayer()),
-            passive: filtered.filter(p => p.isPassive())
+        const players = this.getFilteredPlayers();
+        const inBlackZone = zonesDatabase.getPvpType(window.currentMapId) === 'black';
+        const groups = {
+            hostile: inBlackZone ? players : players.filter(p => p.isHostile()),
+            faction: inBlackZone ? [] : players.filter(p => p.isFactionPlayer()),
+            passive: inBlackZone ? [] : players.filter(p => p.isPassive())
         };
+
+        // A full list leaves out passive players first, then factions
+        let room = settingsSync.getNumber('settingPlayersMaxDisplayed');
+        for (const type of ['hostile', 'faction', 'passive']) {
+            groups[type] = groups[type].slice(0, room);
+            room -= groups[type].length;
+        }
+        return groups;
     }
 
     getThreatPlayers() {
