@@ -155,7 +155,7 @@ call and your risk.
 | **Zones**     | 1,423 zones. Safe / Yellow / Red / Black drives the alert gate                                  |
 | **Mists**     | Solo and Duo portals with rarity, feu follets (wisp signs), wisp cages, Knightfall Abbey        |
 | **Dungeons**  | Solo and Group with per-enchant filters E0-E4, Corrupted, Hellgate, solo and group boss lairs   |
-| **Fishing**   | Spawns detected and drawn                                                                       |
+| **Fishing**   | Single fish, shoals, chests and sharks, one checkbox each. Fish tile of the zone tier, catches left, odds of a rare fish. An empty spot is not drawn |
 | **Chests**    | Colour-coded by rarity. A chest whose rarity is not revealed yet shows a "?" icon, an empty chest is not drawn |
 | **Treasures** | Hidden Treasures and other breakable chests with their portrait, rich resource deposits with a golden halo. Treasures the zone announces (deposits, chests, smuggler crates, dragon portals, Fire Dragon, power cores) show on the edge of the radar with an arrow, a distance and the time left before they open. Resource areas of the zone show the same way |
 
