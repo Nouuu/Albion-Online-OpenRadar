@@ -41,6 +41,7 @@ export const ENTRANCES = {
     hellgate: {setting: "settingDungeonsHellgate", picture: "hellgate"},
     lairSolo: {setting: "settingDungeonsLairSolo", picture: "lair_solo"},
     lairGroup: {setting: "settingDungeonsLairGroup", picture: "lair_group"},
+    abbey: {setting: "settingMistsKnightfallAbbey", picture: "mists_abbey"},
     mistsSolo: {setting: "settingMistsSolo", enchants: "settingMistsEnchant", picture: "mistportal_solo_"},
     mistsDuo: {setting: "settingMistsDuo", enchants: "settingMistsEnchant", picture: "mistportal_duo_"},
 };

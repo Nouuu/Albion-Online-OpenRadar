@@ -116,7 +116,6 @@ export class RadarRenderer {
             [drawings.playersDrawing, handlers.playersHandler.getFilteredPlayers()],
             [drawings.chestsDrawing, handlers.chestsHandler.chestsList],
             [drawings.wispCageDrawing, handlers.wispCageHandler.cages],
-            [drawings.mistsDungeonDrawing, handlers.mistsDungeonHandler.portalList],
             [drawings.mistsWispDrawing, handlers.mobsHandler.mistList],
             [drawings.fishingDrawing, handlers.fishingHandler.fishes],
             [drawings.dungeonsDrawing, handlers.dungeonsHandler.dungeonList],
@@ -142,7 +141,6 @@ export class RadarRenderer {
         drawings.chestsDrawing.invalidate(context, handlers.chestsHandler.chestsList);
         drawings.playersDrawing.invalidate(context, handlers.playersHandler.getFilteredPlayers());
         drawings.wispCageDrawing.draw(context, handlers.wispCageHandler.cages);
-        drawings.mistsDungeonDrawing.draw(context, handlers.mistsDungeonHandler.portalList);
         drawings.mistsWispDrawing.invalidate(context, handlers.mobsHandler.mistList);
         drawings.fishingDrawing.draw(context, handlers.fishingHandler.fishes);
         drawings.dungeonsDrawing.draw(context, handlers.dungeonsHandler.dungeonList);

@@ -40,7 +40,6 @@ export const LEGENDS = {
     unknownChest: pictures('unknown'),
     ...entranceLegends(),
     settingMistsWispCages: pictures(...Object.values(CAGE_PICTURES)),
-    settingMistsKnightfallAbbey: pictures('mists_abbey'),
     settingResourcesFishing: pictures('fish'),
     settingResourcesFishingSingle: pictures('fish_6', 'fish_sea_6'),
     settingResourcesFishingShoal: pictures('fish_6', 'fish_sea_6').map(mark => ({...mark, sample: 'shoal', copies: 2})),

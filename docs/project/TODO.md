@@ -150,9 +150,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   `htmx:afterSwap` hook in `base.gohtml` and `Toast.js` fall back to `document` and rescan the whole page.
 - **Unidentified mobs never reach their colour branch**. A mob with no database entry keeps `EnemyType.Enemy`, so
   `getEnemyColor` paints it green like a Normal enemy. The royal blue "unknown" default is never used for them.
-- **Knightfall handler test covers a path the router never takes**. `_DungeonsHandler.test.js` feeds the abbey
-  entrance (`MISTS_DUNGEON_SOLO_YELLOW` at `Parameters[16]`) to `dungeonEvent`, while `EventRouter` sends every
-  `MISTS_DUNGEON` tag to `mistsDungeonHandler.addPortal`.
 - **A missing saved adapter is not listed**. `GET /api/network/interfaces` builds its rows from the interfaces present
   now, so an adapter saved in `network.json` that is gone disappears instead of showing as unavailable.
 - **Template helpers nobody calls**. `FuncMap`, five partial structs, `WithData`, `RenderString`, `HasTemplate` and

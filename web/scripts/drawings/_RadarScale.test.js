@@ -33,7 +33,6 @@ const {FishingDrawing} = await import('./FishingDrawing.js');
 const {WispCageDrawing} = await import('./WispCageDrawing.js');
 const {CAGE_PICTURES, ENTRANCES, EnemyType} = await import('../constants/RadarPictures.js');
 const {MistsWispDrawing} = await import('./MistsWispDrawing.js');
-const {MistsDungeonDrawing} = await import('./MistsDungeonDrawing.js');
 const {MapDrawing} = await import('./MapsDrawing.js');
 
 const at = {hX: 12, hY: -7};
@@ -66,7 +65,7 @@ const LABELLED = {
     'a breakable chest with its name': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_SWAMP_CHEST')),
     'a Mists portal with its id': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, id: 12345, enchant: 1, type: 0}]),
     'a portal with its time': ctx => new DungeonsDrawing().draw(ctx, [{...at, drawName: 'dungeon_0', settingKeys: [], closesAt: Date.now() + 6e5}]),
-    'the Knightfall Abbey with its time': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey', closesAt: Date.now() + 6e5}]),
+    'the Knightfall Abbey with its time': ctx => new DungeonsDrawing().draw(ctx, [{...at, drawName: 'mists_abbey', settingKeys: [], closesAt: Date.now() + 6e5}]),
 };
 
 const KINDS = {
@@ -207,7 +206,6 @@ describe('the pictures', () => {
         'loot chests': ctx => new ChestsDrawing().invalidate(ctx, [-1, 0, 1, 2, 3].map(rarity => ({...at, rarity}))),
         'dungeons and Mists entrances': ctx => new DungeonsDrawing().draw(ctx, Object.values(ENTRANCES).flatMap(({picture, enchants}) => (enchants ? [0, 1, 2, 3, 4] : ['']).map(e => ({...at, drawName: picture + e, settingKeys: []})))),
         'Mists portals': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, enchant: 0, type: 0}, {...at, enchant: 4, type: 1}]),
-        'the Knightfall Abbey': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey'}]),
         'fishing pools': ctx => new FishingDrawing().draw(ctx, [{...at, kind: 'Fish', sizeSpawned: 1}]),
         'fishing spots of a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Fish', 'Swarm', 'Chest', 'Shark'].map(kind => ({...at, kind, sizeSpawned: 1})))),
         'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at, ...Object.keys(CAGE_PICTURES).map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`}))]),

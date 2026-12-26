@@ -464,7 +464,7 @@ describe('resource areas of a zone', () => {
 });
 
 describe('static entity cleanup', () => {
-    // pcap-derived: dungeons/spawn.json message[0] (dungeon), message[2] (Knightfall portal via mistsDungeon.addPortal),
+    // pcap-derived: dungeons/spawn.json message[0] (dungeon), message[2] (Knightfall portal),
     // chests/spawn.json message[0] via addChestEvent (fixture 252=391, current NewLootChest=392, code drift),
     // wispcage/spawn.json message[0].
     test('@verified 2026-09-24: clearHandlers after router/change-cluster.json empties dungeon, chest, cage and Knightfall lists', async () => {
@@ -472,8 +472,7 @@ describe('static entity cleanup', () => {
 
         const dungeonFix = await loadFixture('dungeons', 'spawn');
         window.handlers.dungeons.dungeonEvent(normalizeParams(dungeonFix.messages[0].parameters));
-        const portal = normalizeParams(dungeonFix.messages[2].parameters);
-        window.handlers.mistsDungeon.addPortal(portal[0], portal[1][0], portal[1][1], portal[16]);
+        window.handlers.dungeons.dungeonEvent(normalizeParams(dungeonFix.messages[2].parameters));
 
         const chestFix = await loadFixture('chests', 'spawn');
         window.handlers.chests.addChestEvent(normalizeParams(chestFix.messages[0].parameters));
@@ -481,8 +480,7 @@ describe('static entity cleanup', () => {
         const cageFix = await loadFixture('wispcage', 'spawn');
         window.handlers.wispCage.newCageEvent(normalizeParams(cageFix.messages[0].parameters));
 
-        expect(window.handlers.dungeons.dungeonList).toHaveLength(1);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(1);
+        expect(window.handlers.dungeons.dungeonList).toHaveLength(2);
         expect(window.handlers.chests.chestsList).toHaveLength(1);
         expect(window.handlers.wispCage.cages).toHaveLength(1);
 
@@ -491,23 +489,8 @@ describe('static entity cleanup', () => {
         EventRouter.onResponse(p, clearHandlers);
 
         expect(window.handlers.dungeons.dungeonList).toHaveLength(0);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(0);
         expect(window.handlers.chests.chestsList).toHaveLength(0);
         expect(window.handlers.wispCage.cages).toHaveLength(0);
-    });
-
-    // synthetic: idle age crossing the 30 minute static-entity threshold, no fixture carries elapsed time.
-    test('@verified 2026-09-24: a Knightfall portal idle 10 minutes stays, idle 31 minutes is removed by cleanupStaleEntities', async () => {
-        vi.useFakeTimers({toFake: ['setInterval', 'clearInterval', 'Date']});
-        await page.init();
-
-        window.handlers.mistsDungeon.addPortal(2579, 205, 225, 'MISTS_DUNGEON_SOLO_YELLOW');
-
-        await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(1);
-
-        await vi.advanceTimersByTimeAsync(21 * 60 * 1000);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(0);
     });
 
     // pcap-derived: dungeons/spawn.json, chests/spawn.json (via addChestEvent) and wispcage/spawn.json message[0];

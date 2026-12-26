@@ -67,7 +67,6 @@ describe('EventRouter', () => {
             dungeonsHandler: {removeDungeon: vi.fn(), dungeonEvent: vi.fn()},
             fishingHandler: {removeFish: vi.fn(), newFishEvent: vi.fn(), fishingEnd: vi.fn()},
             wispCageHandler: {removeCage: vi.fn(), newCageEvent: vi.fn(), cageOpenedEvent: vi.fn()},
-            mistsDungeonHandler: {addPortal: vi.fn(), removePortal: vi.fn(), cleanupStaleEntities: vi.fn(), Clear: vi.fn()},
             treasuresHandler: {updateList: vi.fn(), updateReleased: vi.fn(), removeReleased: vi.fn()}
         };
 
@@ -772,11 +771,11 @@ describe('EventRouter', () => {
         });
 
         // @verified 2026-05-22: pcap-confirmed (capture 13-36-55) the abbey portal id receives a
-        // Leave event on despawn. Leave must drop it from mistsDungeonHandler too.
-        test('Leave event removes the abbey portal from mistsDungeonHandler', () => {
+        // Leave event on despawn.
+        test('Leave event removes the abbey portal from dungeonsHandler', () => {
             EventRouter.onEvent({0: 2547, 252: EventCodes.Leave});
 
-            expect(handlers.mistsDungeonHandler.removePortal).toHaveBeenCalledWith(2547);
+            expect(handlers.dungeonsHandler.removeDungeon).toHaveBeenCalledWith(2547);
         });
     });
 
@@ -1431,60 +1430,20 @@ describe('EventRouter', () => {
         });
     });
 
-    describe('MIST-119 NewRandomDungeonExit routing (MISTS_DUNGEON detection)', () => {
-        // @verified 2026-09-03: pcap-derived dungeons/spawn fixture, 2026-09-03 Highland capture. Dragonfire
-        // inserted a parameter at [4] on event 325, so the MISTS tag moved from [15] to [16]. The abbey
-        // entrance arrives with param[6]="SHARED_MIST_DUNGEON_ENTRANCE_SMALL", param[3]="" and
-        // param[16]="MISTS_DUNGEON_SOLO_YELLOW". Route to mistsDungeonHandler, not dungeonsHandler.
-        test('event 324 with param[16] starting MISTS_DUNGEON routes to mistsDungeonHandler.addPortal', async () => {
+    describe('NewRandomDungeonExit routing', () => {
+        // pcap-derived dungeons/spawn fixture, whose code was 325 before the patch
+        test.each([
+            ['the abbey entrance', '6', 'SHARED_MIST_DUNGEON_ENTRANCE_SMALL'],
+            ['a random dungeon', '4', 'RD_DUNGEON_BLACK_3'],
+            ['the portal a wisp opens', '6', 'SHARED_MIST_WISP_PORTAL_MOB'],
+        ])('@verified 2026-12-26: %s goes to dungeonsHandler', async (_, key, template) => {
             const fix = await loadFixture('dungeons', 'spawn');
-            const entry = fix.messages.find(m => m.parameters['6'] === 'SHARED_MIST_DUNGEON_ENTRANCE_SMALL');
-            const p = normalizeParams(entry.parameters);
-            expect(p[16]).toBe('MISTS_DUNGEON_SOLO_YELLOW');
-            p[252] = 324; // fixture shape is pre-patch, code was 325
-
-            EventRouter.onEvent(p);
-
-            expect(handlers.mistsDungeonHandler.addPortal)
-                .toHaveBeenCalledWith(p[0], p[1][0], p[1][1], 'MISTS_DUNGEON_SOLO_YELLOW', expect.closeTo(Date.parse('2026-09-03T19:36:08.790Z'), 0));
-            expect(handlers.dungeonsHandler.dungeonEvent).not.toHaveBeenCalled();
-        });
-
-        // @verified 2026-09-03: pcap-derived, same fixture. A standard random dungeon exit carries no MISTS
-        // tag at [16] and still routes to dungeonsHandler.
-        test('event 324 without MISTS_DUNGEON tag routes to dungeonsHandler.dungeonEvent', async () => {
-            const fix = await loadFixture('dungeons', 'spawn');
-            const entry = fix.messages.find(m => m.parameters['4'] === 'RD_DUNGEON_BLACK_3');
-            const p = normalizeParams(entry.parameters);
-            p[252] = 324; // fixture shape is pre-patch, code was 325
+            const p = normalizeParams(fix.messages.find(m => m.parameters[key] === template).parameters);
+            p[252] = EventCodes.NewRandomDungeonExit;
 
             EventRouter.onEvent(p);
 
             expect(handlers.dungeonsHandler.dungeonEvent).toHaveBeenCalledWith(p);
-            expect(handlers.mistsDungeonHandler.addPortal).not.toHaveBeenCalled();
-        });
-
-        // @verified 2026-09-03: pcap-derived, same fixture. The portal a wisp opens arrives with
-        // param[6]="SHARED_MIST_WISP_PORTAL_MOB" and param[16]="MISTS_DUO_BLACK" (no DUNGEON). It routes
-        // to dungeonsHandler, NOT mistsDungeonHandler. The detection key is the MISTS_DUNGEON prefix.
-        test('event 324 with MISTS_DUO (non-DUNGEON) routes to dungeonsHandler, not mistsDungeonHandler', async () => {
-            const fix = await loadFixture('dungeons', 'spawn');
-            const entry = fix.messages.find(m => m.parameters['6'] === 'SHARED_MIST_WISP_PORTAL_MOB');
-            const p = normalizeParams(entry.parameters);
-            expect(p[16]).toBe('MISTS_DUO_BLACK');
-            p[252] = 324; // fixture shape is pre-patch, code was 325
-
-            EventRouter.onEvent(p);
-
-            expect(handlers.dungeonsHandler.dungeonEvent).toHaveBeenCalledWith(p);
-            expect(handlers.mistsDungeonHandler.addPortal).not.toHaveBeenCalled();
-        });
-
-        // @verified 2026-09-03: synthetic guard. Missing position skips abbey dispatch silently.
-        test('event 324 MISTS_DUNGEON with missing position does not call addPortal', () => {
-            EventRouter.onEvent({0: 1, 252: 324, 16: 'MISTS_DUNGEON_SOLO_BLACK'});
-
-            expect(handlers.mistsDungeonHandler.addPortal).not.toHaveBeenCalled();
         });
     });
 

@@ -7,7 +7,6 @@ import {MapDrawing} from '../drawings/MapsDrawing.js';
 import {WispCageDrawing} from '../drawings/WispCageDrawing.js';
 import {MistsWispDrawing} from '../drawings/MistsWispDrawing.js';
 import {FishingDrawing} from '../drawings/FishingDrawing.js';
-import {MistsDungeonDrawing} from '../drawings/MistsDungeonDrawing.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 
 import {PlayersHandler} from '../handlers/PlayersHandler.js';
@@ -16,7 +15,6 @@ import {FishingHandler} from '../handlers/FishingHandler.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 import {ChestsHandler} from '../handlers/ChestsHandler.js';
 import {HarvestablesHandler} from '../handlers/HarvestablesHandler.js';
-import {MistsDungeonHandler} from '../handlers/MistsDungeonHandler.js';
 import {TreasuresHandler} from '../handlers/TreasuresHandler.js';
 import {MapH} from './Map.js';
 import {DungeonsHandler} from '../handlers/DungeonsHandler.js';
@@ -43,13 +41,12 @@ let cleanupIntervalId = null;
 
 let handlers = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, fishing: null, mistsDungeon: null, treasures: null
+    dungeons: null, wispCage: null, fishing: null, treasures: null
 };
 
 let drawings = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, mistsWisp: null, fishing: null, maps: null,
-    mistsDungeon: null, treasures: null
+    dungeons: null, wispCage: null, mistsWisp: null, fishing: null, maps: null, treasures: null
 };
 
 let drawingUtils = null;
@@ -86,7 +83,6 @@ function initializeRadarRenderer(namedHandlers) {
             wispCageDrawing: drawings.wispCage,
             fishingDrawing: drawings.fishing,
             mistsWispDrawing: drawings.mistsWisp,
-            mistsDungeonDrawing: drawings.mistsDungeon,
             treasuresDrawing: drawings.treasures
         },
         drawingUtils
@@ -127,7 +123,6 @@ async function initRadar(signal) {
         handlers.players = new PlayersHandler();
         handlers.wispCage = new WispCageHandler();
         handlers.fishing = new FishingHandler();
-        handlers.mistsDungeon = new MistsDungeonHandler();
         handlers.treasures = new TreasuresHandler();
 
         drawings.maps = new MapDrawing();
@@ -139,7 +134,6 @@ async function initRadar(signal) {
         drawings.wispCage = new WispCageDrawing();
         drawings.mistsWisp = new MistsWispDrawing();
         drawings.fishing = new FishingDrawing();
-        drawings.mistsDungeon = new MistsDungeonDrawing();
         drawings.treasures = new TreasuresDrawing();
 
         window.playersHandler = handlers.players;
@@ -153,7 +147,6 @@ async function initRadar(signal) {
             dungeonsHandler: handlers.dungeons,
             fishingHandler: handlers.fishing,
             wispCageHandler: handlers.wispCage,
-            mistsDungeonHandler: handlers.mistsDungeon,
             treasuresHandler: handlers.treasures
         };
         EventRouter.init({

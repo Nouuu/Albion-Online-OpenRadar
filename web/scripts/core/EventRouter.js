@@ -309,7 +309,6 @@ export function onEvent(Parameters) {
             chestsHandler.removeChest(id);
             fishingHandler.removeFish(id);
             wispCageHandler.removeCage(id);
-            handlers.mistsDungeonHandler?.removePortal(id);
             handlers.treasuresHandler?.removeReleased(id);
             harvestablesHandler.removeHarvestable(id, 'leave');
             break;
@@ -387,20 +386,9 @@ export function onEvent(Parameters) {
             playersHandler.handleMountedPlayerEvent(id, Parameters);
             break;
 
-        case EventCodes.NewRandomDungeonExit: {
-            // Dragonfire inserted a parameter at [4]; the Mists tag moved from [15] to [16].
-            // [19] is the closing time of a Mists portal, ticks of 100 ns.
-            const tag = Parameters[16];
-            if (typeof tag === 'string' && tag.startsWith('MISTS_DUNGEON')) {
-                const pos = Parameters[1];
-                if (Array.isArray(pos) && pos.length === 2) {
-                    handlers.mistsDungeonHandler?.addPortal(Parameters[0], pos[0], pos[1], tag, ticksToMs(Parameters[19]));
-                }
-            } else {
-                dungeonsHandler.dungeonEvent(Parameters);
-            }
+        case EventCodes.NewRandomDungeonExit:
+            dungeonsHandler.dungeonEvent(Parameters);
             break;
-        }
 
         case EventCodes.NewLootChest:
             chestsHandler.addChestEvent(Parameters);

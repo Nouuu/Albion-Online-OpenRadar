@@ -38,6 +38,7 @@ export class DungeonsHandler
 
         const id = parameters[0];
         const position = parameters[1];
+        if (!Array.isArray(position)) return;
         // Knightfall moved the Mist portal name from [3] to [15]; Dragonfire shifted it to [16].
         const name = parameters[3] || parameters[16] || '';
         // Parameters[9] is the enchant (0-4) since Dragonfire; Parameters[7] is a type/variant id.
@@ -59,7 +60,8 @@ export class DungeonsHandler
         let entrance;
 
         // MISTS portals route through the Mists settings, not Dungeon settings.
-        if (upperCaseName.startsWith("MISTS_"))
+        if (upperCaseName.startsWith("MISTS_DUNGEON")) entrance = ENTRANCES.abbey;
+        else if (upperCaseName.startsWith("MISTS_"))
         {
             entrance = upperCaseName.includes("_SOLO_") ? ENTRANCES.mistsSolo : ENTRANCES.mistsDuo;
         }
