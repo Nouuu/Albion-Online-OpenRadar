@@ -9,60 +9,12 @@ export class ZonesDatabase {
     this.overrides = new Map();
     this.instances = new Map();
     this.unresolved = new Set();
-    this.loaded = false;
-    this.stats = {
-      totalZones: 0,
-      safe: 0,
-      yellow: 0,
-      red: 0,
-      black: 0,
-      loadTimeMs: 0,
-    };
   }
 
-  async load(jsonPath = "/ao-bin-dumps/zones.json") {
-    const startTime = performance.now();
-
-    try {
-      window.logger?.info(CATEGORIES.SYSTEM, "ZonesDatabaseLoading", {
-        path: jsonPath,
-      });
-
-      const response = await fetch(jsonPath, {cache: 'no-cache'});
-      if (!response.ok) {
-        throw new Error(`Failed to fetch zones.json: ${response.status}`);
-      }
-
-      this.zones = await response.json();
-      this.loaded = true;
-
-      // Calculate stats
-      for (const zone of Object.values(this.zones)) {
-        this.stats.totalZones++;
-        if (zone.pvpType === "safe") this.stats.safe++;
-        else if (zone.pvpType === "yellow") this.stats.yellow++;
-        else if (zone.pvpType === "red") this.stats.red++;
-        else if (zone.pvpType === "black") this.stats.black++;
-      }
-
-      this.stats.loadTimeMs = Math.round(performance.now() - startTime);
-
-      window.logger?.info(CATEGORIES.SYSTEM, "ZonesDatabaseLoaded", {
-        totalZones: this.stats.totalZones,
-        safe: this.stats.safe,
-        yellow: this.stats.yellow,
-        red: this.stats.red,
-        black: this.stats.black,
-        loadTimeMs: this.stats.loadTimeMs,
-      });
-    } catch (error) {
-      window.logger?.error(CATEGORIES.SYSTEM, "ZonesDatabaseLoadError", {
-        error: error.message,
-        stack: error.stack,
-        path: jsonPath,
-      });
-      throw error;
-    }
+  async load(jsonPath) {
+    const response = await fetch(jsonPath, {cache: 'no-cache'});
+    if (!response.ok) throw new Error(`Failed to fetch zones.json: ${response.status}`);
+    this.zones = await response.json();
   }
 
   getZone(zoneId) {

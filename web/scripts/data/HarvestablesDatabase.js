@@ -1,55 +1,16 @@
-/**
- * Harvestables Database
- * Parses harvestables.min.json (entries in game file order) and provides resource type validation
- * Follows the same pattern as ItemsDatabase and SpellsDatabase
- */
-
-import {CATEGORIES} from '../constants/LoggerConstants.js';
+// The families of the game data, as the radar names them
+export const RADAR_FAMILIES = {HIDE: 'Hide', FIBER: 'Fiber', WOOD: 'Log', ROCK: 'Rock', ORE: 'Ore'};
 
 export class HarvestablesDatabase {
     constructor() {
         /** @type {{n: string, r: string|null, t: Object<string, {y: number[]}>}[]} */
         this.entries = [];
-
-        this.isLoaded = false;
-        this.stats = {
-            loadTimeMs: 0
-        };
     }
 
-    /**
-     * Load and parse harvestables.json
-     * @param {string} jsonPath - Path to harvestables.json file
-     */
     async load(jsonPath) {
-        const startTime = performance.now();
-
-        try {
-            window.logger?.info(CATEGORIES.SYSTEM, 'HarvestablesLoading', {path: jsonPath});
-
-            const response = await fetch(jsonPath, {cache: 'no-cache'});
-            if (!response.ok) {
-                throw new Error(`Failed to fetch harvestables: ${response.status}`);
-            }
-
-            const data = await response.json();
-            this._parseHarvestables(data);
-
-            this.stats.loadTimeMs = Math.round(performance.now() - startTime);
-            this.isLoaded = true;
-
-            window.logger?.info(CATEGORIES.SYSTEM, 'HarvestablesLoaded', {
-                entries: this.entries.length,
-                loadTimeMs: this.stats.loadTimeMs
-            });
-
-        } catch (error) {
-            window.logger?.error(CATEGORIES.SYSTEM, 'HarvestablesLoadError', {
-                error: error.message,
-                path: jsonPath
-            });
-            throw error;
-        }
+        const response = await fetch(jsonPath, {cache: 'no-cache'});
+        if (!response.ok) throw new Error(`Failed to fetch harvestables: ${response.status}`);
+        this._parseHarvestables(await response.json());
     }
 
     _parseHarvestables(data) {

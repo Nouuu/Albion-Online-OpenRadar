@@ -1,6 +1,5 @@
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 import {EnemyType, MIST_BOSSES} from '../constants/RadarPictures.js';
-import {getLivingHarvestTier} from '../utils/LivingResourceTier.js';
 
 const MIST_PORTAL_NAME_PREFIX = 'MISTS_';
 
@@ -190,11 +189,7 @@ export class MobsHandler {
         let hasKnownInfo = false;
 
         if (dbInfo && dbInfo.isHarvestable) {
-            mob.tier = getLivingHarvestTier({
-                u: dbInfo.uniqueName,
-                t: dbInfo.combatTier,
-                l: dbInfo.lootType,
-            }) || 0;
+            mob.tier = dbInfo.combatTier;
             mob.name = dbInfo.type;
             mob.uniqueName = dbInfo.uniqueName;
             mob.richDeposit = dbInfo.isRichDeposit;

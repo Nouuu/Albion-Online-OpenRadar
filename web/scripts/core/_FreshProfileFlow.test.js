@@ -20,7 +20,6 @@ const {DungeonsDrawing} = await import('../drawings/DungeonsDrawing.js');
 
 beforeAll(() => {
     defaultZonesDatabase.zones = loadRealZonesDatabase().zones;
-    defaultZonesDatabase.loaded = true;
 });
 
 describe('fresh profile full flow', () => {

@@ -11,30 +11,23 @@ import {CATEGORIES} from '../constants/LoggerConstants.js';
 
 const MAX_RETRIES = 3;
 
-// Global database state tracking
 window.databasesReady = false;
-window.databaseLoadingProgress = {
-    items: false,
-    spells: false,
-    harvestables: false,
-    mobs: false,
-    zones: false
-};
 
-async function loadDatabaseWithRetry(database, path, name, ...extraArgs) {
+async function loadDatabaseWithRetry(database, path, name) {
     let retryCount = 0;
 
     while (retryCount < MAX_RETRIES) {
         try {
-            await database.load(path, ...extraArgs);
+            await database.load(path);
             window.logger?.debug(CATEGORIES.SYSTEM, `${name}Loaded`, {});
-            return {success: true, database};
+            return {success: true};
         } catch (error) {
             retryCount++;
             const isLastAttempt = retryCount >= MAX_RETRIES;
 
             window.logger?.error(CATEGORIES.SYSTEM, `${name}LoadFailed`, {
                 error: error.message,
+                path,
                 attempt: retryCount,
                 maxRetries: MAX_RETRIES,
                 isLastAttempt
@@ -75,10 +68,6 @@ function showDatabaseError(databaseName, error) {
     document.body.appendChild(notification);
 }
 
-export function isLoaded() {
-    return window.databasesReady === true;
-}
-
 export async function load() {
     // Skip if already loaded (cached from previous radar visit)
     if (window.databasesReady &&
@@ -93,91 +82,26 @@ export async function load() {
 
     window.logger?.info(CATEGORIES.SYSTEM, 'LoadingStart', {});
 
-    const itemsDatabase = new ItemsDatabase();
-    const spellsDatabase = new SpellsDatabase();
-    const harvestablesDatabase = new HarvestablesDatabase();
-    const mobsDatabase = new MobsDatabase();
-    const treasuresDatabase = new TreasuresDatabase();
+    const results = await Promise.all([
+        ['itemsDatabase', new ItemsDatabase(), 'items.min.json', 'Items'],
+        ['spellsDatabase', new SpellsDatabase(), 'spells.min.json', 'Spells'],
+        ['harvestablesDatabase', new HarvestablesDatabase(), 'harvestables.min.json', 'Harvestables'],
+        ['mobsDatabase', new MobsDatabase(), 'mobs.min.json', 'Mobs'],
+        ['treasuresDatabase', new TreasuresDatabase(), 'treasures.min.json', 'Treasures'],
+        ['zonesDatabase', zonesDatabase, 'zones.json', 'Zones'],
+    ].map(async ([key, database, file, name]) => {
+        const result = await loadDatabaseWithRetry(database, `/ao-bin-dumps/${file}`, name);
+        if (result.success) window[key] = database;
+        return result;
+    }));
 
-    const promises = [
-        loadDatabaseWithRetry(itemsDatabase, '/ao-bin-dumps/items.min.json', 'Items')
-            .then(result => {
-                if (result.success) {
-                    window.databaseLoadingProgress.items = true;
-                    window.itemsDatabase = result.database;
-                }
-                return result;
-            }),
-
-        loadDatabaseWithRetry(spellsDatabase, '/ao-bin-dumps/spells.min.json', 'Spells')
-            .then(result => {
-                if (result.success) {
-                    window.databaseLoadingProgress.spells = true;
-                    window.spellsDatabase = result.database;
-                }
-                return result;
-            }),
-
-        loadDatabaseWithRetry(harvestablesDatabase, '/ao-bin-dumps/harvestables.min.json', 'Harvestables')
-            .then(result => {
-                if (result.success) {
-                    window.databaseLoadingProgress.harvestables = true;
-                    window.harvestablesDatabase = result.database;
-                }
-                return result;
-            }),
-
-        loadDatabaseWithRetry(mobsDatabase, '/ao-bin-dumps/mobs.min.json', 'Mobs')
-            .then(result => {
-                if (result.success) {
-                    window.databaseLoadingProgress.mobs = true;
-                    window.mobsDatabase = result.database;
-                }
-                return result;
-            }),
-
-        loadDatabaseWithRetry(treasuresDatabase, '/ao-bin-dumps/treasures.min.json', 'Treasures')
-            .then(result => {
-                if (result.success) {
-                    window.treasuresDatabase = result.database;
-                }
-                return result;
-            }),
-
-        loadDatabaseWithRetry(zonesDatabase, '/ao-bin-dumps/zones.json', 'Zones')
-            .then(result => {
-                if (result.success) {
-                    window.databaseLoadingProgress.zones = true;
-                    window.zonesDatabase = zonesDatabase;
-                }
-                return result;
-            })
-    ];
-
-    const results = await Promise.all(promises);
-
-    // Check for failures
-    const failures = results.filter(r => !r.success);
-    if (failures.length > 0) {
-        failures.forEach(failure => {
-            showDatabaseError(failure.name, failure.error);
-        });
-    }
+    const failures = results.filter(result => !result.success);
+    failures.forEach(({name, error}) => showDatabaseError(name, error));
 
     // Mark as ready even if some databases failed (graceful degradation)
     window.databasesReady = true;
-
-    const successCount = results.filter(r => r.success).length;
     window.logger?.info(CATEGORIES.SYSTEM, 'LoadingComplete', {
-        success: successCount,
+        success: results.length - failures.length,
         failed: failures.length
     });
-
-    // Dispatch custom event for components that need to wait for databases
-    window.dispatchEvent(new CustomEvent('databasesReady', {
-        detail: {
-            successCount,
-            failures: failures.map(f => f.name)
-        }
-    }));
 }

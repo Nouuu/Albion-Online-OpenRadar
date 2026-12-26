@@ -128,7 +128,6 @@ describe('the icon size', () => {
 describe('the map behind', () => {
     beforeEach(() => {
         zonesDatabase.zones = loadRealZonesDatabase().zones;
-        zonesDatabase.loaded = true;
     });
 
     function onCanvas(zone, player, worldX, worldY) {

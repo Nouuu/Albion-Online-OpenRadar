@@ -8,7 +8,6 @@ import {PlayersHandler} from './PlayersHandler.js';
 
 beforeAll(() => {
     defaultZonesDatabase.zones = loadRealZonesDatabase().zones;
-    defaultZonesDatabase.loaded = true;
 });
 
 describe('player defaults on a fresh profile', () => {

@@ -43,7 +43,6 @@ const settingsSync = (await import('./SettingsSync.js')).default;
 
 beforeAll(() => {
     zonesDatabase.zones = JSON.parse(readFileSync(zonesJsonPath, 'utf8'));
-    zonesDatabase.loaded = true;
 });
 
 function makeCanvas(size = 500) {
