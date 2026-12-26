@@ -40,14 +40,16 @@ func DefaultNavItems() []NavItem {
 	}
 }
 
-// NewPageData creates a new PageData with defaults
-func NewPageData(page, title string) *PageData {
+// NewPageData creates the data of a menu page, titled after its menu entry
+func NewPageData(page string) *PageData {
 	navItems := DefaultNavItems()
+	var title string
 
 	// Mark active nav item
 	for i := range navItems {
 		if navItems[i].Path == "/"+page || (page == "radar" && navItems[i].Path == "/") {
 			navItems[i].Active = true
+			title = "OpenRadar - " + navItems[i].Label
 		}
 	}
 
