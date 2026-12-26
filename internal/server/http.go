@@ -8,6 +8,7 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -24,6 +25,7 @@ type HTTPServer struct {
 	port      int
 	mux       *http.ServeMux
 	server    *http.Server
+	listener  net.Listener
 	logger    *logger.Logger
 	wsHandler *WebSocketHandler
 	// Filesystems (can be embed.FS or os.DirFS)
@@ -385,18 +387,26 @@ func setContentType(w http.ResponseWriter, path string) {
 	}
 }
 
-// Start starts the HTTP server
-func (s *HTTPServer) Start() error {
-	addr := fmt.Sprintf(":%d", s.port)
+// Listen takes the port, so a caller knows it is free before it announces the address.
+func (s *HTTPServer) Listen() error {
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", fmt.Sprintf(":%d", s.port))
+	if err != nil {
+		return err
+	}
+	s.listener = listener
 	s.server = &http.Server{
-		Addr:              addr,
 		Handler:           s.mux,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	return s.server.ListenAndServe()
+	return nil
+}
+
+// Serve answers requests until Shutdown. Listen must have succeeded.
+func (s *HTTPServer) Serve() error {
+	return s.server.Serve(s.listener)
 }
 
 // Shutdown gracefully shuts down the HTTP server

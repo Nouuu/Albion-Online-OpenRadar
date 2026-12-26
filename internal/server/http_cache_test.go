@@ -3,11 +3,14 @@ package server
 import (
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"io"
 	"io/fs"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -445,5 +448,43 @@ func TestNewHTTPServerDevSharesApplyMuAcrossAPIs(t *testing.T) {
 	}
 	if s.networkAPI.applyMu == nil || s.networkAPI.applyMu != s.settingsAPI.applyMu {
 		t.Error("network and settings handlers must share one applyMu")
+	}
+}
+
+func TestListen_FailsWhenThePortIsTaken(t *testing.T) {
+	other, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", ":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	s := newTestServer(t, "2.2.4", false)
+	s.port = other.Addr().(*net.TCPAddr).Port
+
+	if err := s.Listen(); err == nil {
+		t.Error("Listen reports no error although another program holds the port")
+	}
+}
+
+func TestListen_ThenServeAnswers(t *testing.T) {
+	s := newTestServer(t, "2.2.4", false)
+	if err := s.Listen(); err != nil {
+		t.Fatal(err)
+	}
+	served := make(chan error, 1)
+	go func() { served <- s.Serve() }()
+
+	res, err := http.Get("http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(s.listener.Addr().(*net.TCPAddr).Port)) + "/api/settings/logging")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Errorf("status = %d, want 200", res.StatusCode)
+	}
+	if err := s.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
+		t.Errorf("Serve returned %v, want ErrServerClosed", err)
 	}
 }

@@ -57,7 +57,6 @@ type LogMsg struct {
 // StatsMsg comes once per second and is also what refreshes the screen.
 type StatsMsg struct {
 	HTTPRunning    bool
-	WSRunning      bool
 	CaptureRunning bool
 
 	Packets       uint64
@@ -426,7 +425,7 @@ func (d *Dashboard) renderHeader() string {
 	title := TitleStyle.Render("OpenRadar v" + d.version)
 
 	httpStatus := statusIndicator(d.stats.HTTPRunning, "HTTP")
-	wsStatus := statusIndicator(d.stats.WSRunning, "WS")
+	wsStatus := statusIndicator(d.stats.HTTPRunning, "WS") // the HTTP server carries the WebSocket
 	captureStatus := statusIndicator(d.stats.CaptureRunning, "CAP")
 	status := fmt.Sprintf("%s %s %s", httpStatus, wsStatus, captureStatus)
 

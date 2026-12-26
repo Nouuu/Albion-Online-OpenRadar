@@ -362,3 +362,18 @@ func TestSearchBoxDoesNotStopTheConsole(t *testing.T) {
 		t.Errorf("viewport width = %d after a resize, want 58", got)
 	}
 }
+
+// synthetic: the HTTP server carries the WebSocket, so both lights follow it
+func TestServerLightsFollowTheServer(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, nil, nil), 120, 40)
+	light := func(on bool, label string) string { return statusIndicator(on, label) }
+
+	d = update(t, d, StatsMsg{HTTPRunning: true})
+	if out := d.View().Content; !strings.Contains(out, light(true, "HTTP")) || !strings.Contains(out, light(true, "WS")) {
+		t.Error("both lights must be on while the server runs")
+	}
+	d = update(t, d, StatsMsg{HTTPRunning: false})
+	if out := d.View().Content; !strings.Contains(out, light(false, "HTTP")) || !strings.Contains(out, light(false, "WS")) {
+		t.Error("both lights must be off when the server could not start")
+	}
+}

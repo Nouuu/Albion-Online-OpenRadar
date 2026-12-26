@@ -276,28 +276,36 @@ func (app *App) startServers() {
 	app.logger.PrintSessionInfo()
 	logger.PrintInfo("APP", "Starting servers...")
 
-	app.wg.Go(func() {
-		app.httpRunning.Store(true)
-		if err := app.httpServer.Start(); err != nil && !errors.Is(err, http.ErrServerClosed) &&
-			app.ctx.Err() == nil {
-			logger.PrintError("HTTP", "Error: %v", err)
-		}
-		app.httpRunning.Store(false)
-	})
-
-	time.Sleep(100 * time.Millisecond)
-
-	logger.PrintSuccess("HTTP", "Server: http://localhost:%d", serverPort)
-	for _, ip := range capture.LANAddresses() {
-		logger.PrintSuccess("HTTP", "Server: http://%s:%d  (LAN)", ip, serverPort)
+	if err := app.httpServer.Listen(); err != nil {
+		logger.PrintError("HTTP", "Error: %v", err)
+	} else {
+		app.wg.Go(app.serve)
+		printAddresses()
 	}
-	logger.PrintSuccess("WS", "WebSocket: ws://localhost:%d/ws", serverPort)
-	for _, ip := range capture.LANAddresses() {
-		logger.PrintSuccess("WS", "WebSocket: ws://%s:%d/ws  (LAN)", ip, serverPort)
-	}
+
 	logger.PrintInfo("PKT", "Listening for Albion packets on UDP port 5056...")
 	for _, s := range app.captureManager.State().Active {
 		logger.PrintInfo("NET", "Capturing on %s [%s]", s.Description, s.Address)
+	}
+}
+
+func (app *App) serve() {
+	app.httpRunning.Store(true)
+	defer app.httpRunning.Store(false)
+	if err := app.httpServer.Serve(); !errors.Is(err, http.ErrServerClosed) && app.ctx.Err() == nil {
+		logger.PrintError("HTTP", "Error: %v", err)
+	}
+}
+
+func printAddresses() {
+	lan := capture.LANAddresses()
+	logger.PrintSuccess("HTTP", "Server: http://localhost:%d", serverPort)
+	for _, ip := range lan {
+		logger.PrintSuccess("HTTP", "Server: http://%s:%d  (LAN)", ip, serverPort)
+	}
+	logger.PrintSuccess("WS", "WebSocket: ws://localhost:%d/ws", serverPort)
+	for _, ip := range lan {
+		logger.PrintSuccess("WS", "WebSocket: ws://%s:%d/ws  (LAN)", ip, serverPort)
 	}
 }
 
@@ -316,7 +324,6 @@ func (app *App) updateStats() {
 			logStats := app.logger.GetStats()
 			app.program.Send(ui.StatsMsg{
 				HTTPRunning:    app.httpRunning.Load(),
-				WSRunning:      true,
 				CaptureRunning: len(app.captureManager.State().Active) > 0,
 				Packets:        app.packetsProcessed.Load(),
 				Errors:         app.packetsErrors.Load(),
