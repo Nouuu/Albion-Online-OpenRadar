@@ -324,6 +324,50 @@ func TestMatchingIfNoneMatchReturns304(t *testing.T) {
 	}
 }
 
+type readCountFS struct {
+	fs.FS
+	opens int
+}
+
+func (f *readCountFS) Open(name string) (fs.File, error) {
+	f.opens++
+	return f.FS.Open(name)
+}
+
+// synthetic
+func TestMatchingGzipETagSkipsReadingTheAsset(t *testing.T) {
+	s := newTestServer(t, "2.2.4", false)
+	counter := &readCountFS{FS: s.scripts}
+	handler := s.gzipFSHandlerDirect("/scripts/", counter)
+
+	get := func(etag string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/scripts/core/EventRouter.js", http.NoBody)
+		req.Header.Set("Accept-Encoding", "gzip")
+		req.Header.Set("If-None-Match", etag)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		return rec
+	}
+
+	first := get("")
+	if first.Code != http.StatusOK || counter.opens == 0 {
+		t.Fatalf("first load: status=%d opens=%d, want 200 and a read", first.Code, counter.opens)
+	}
+	counter.opens = 0
+	again := get(first.Header().Get("ETag"))
+	if again.Code != http.StatusNotModified || again.Body.Len() != 0 {
+		t.Errorf("revalidation: status=%d body=%d bytes, want 304 and an empty body", again.Code, again.Body.Len())
+	}
+	for _, h := range []string{"ETag", "Cache-Control", "Vary"} {
+		if got, want := again.Header().Get(h), first.Header().Get(h); got != want {
+			t.Errorf("%s on 304 = %q, want %q", h, got, want)
+		}
+	}
+	if counter.opens != 0 {
+		t.Errorf("revalidation opened the asset %d times, want 0", counter.opens)
+	}
+}
+
 func TestStaleIfNoneMatchReturnsFullBody(t *testing.T) {
 	s := newTestServer(t, "2.2.3", false)
 

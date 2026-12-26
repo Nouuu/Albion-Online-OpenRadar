@@ -317,6 +317,13 @@ func (s *HTTPServer) gzipFSHandlerDirect(prefix string, fsys fs.FS) http.Handler
 		urlPath := strings.TrimPrefix(r.URL.Path, prefix)
 		acceptsGzip := strings.Contains(r.Header.Get("Accept-Encoding"), "gzip")
 
+		// Only an asset already served gzipped carries this tag: answer before compressing it again.
+		if etag := s.assetETag(true); acceptsGzip && etag != "" && r.Header.Get("If-None-Match") == etag {
+			s.setStaticCacheHeaders(w, "Accept-Encoding", true)
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+
 		body, gzipped, err := readAsset(fsys, urlPath, acceptsGzip)
 		if err != nil {
 			http.NotFound(w, r)
