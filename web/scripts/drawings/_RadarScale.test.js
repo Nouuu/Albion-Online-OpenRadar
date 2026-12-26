@@ -210,10 +210,13 @@ describe('the pictures', () => {
         'the Knightfall Abbey': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey'}]),
         'fishing pools': ctx => new FishingDrawing().draw(ctx, [{...at, kind: 'Fish', sizeSpawned: 1}]),
         'fishing spots of a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Fish', 'Swarm', 'Shark'].map(kind => ({...at, kind, sizeSpawned: 1})))),
-        'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at]),
+        'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at, ...['MOR', 'UNDEAD', 'HERETICS'].map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`}))]),
+        'Mists entrances': ctx => new DungeonsDrawing().draw(ctx, ['solo', 'duo'].flatMap(size => [0, 4].map(e => ({...at, drawName: `mistportal_${size}_${e}`, settingKeys: []})))),
+        'rank markers': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_KEEPER_FANATIC_SPEAR_CHAMPION', 'T5_MOB_RD_STATUE_SECOND_PLACE', 'T5_MOB_TR_KEEPER_WITCH_BOSS')),
     };
+    const WITH_GLOW = {'loot chests': 26};
 
-    test.each(Object.entries(STANDARD))('@verified 2026-12-25: %s show 20 to 25 px of picture at the default scale', async (_, draw) => {
+    test.each(Object.entries(STANDARD))('@verified 2026-12-26: %s show 20 to 25 px of picture at the default scale, 26 with a rarity glow', async (what, draw) => {
         Object.assign(radar, {size: 500, zoom: 1, icon: 1});
         const picture = vi.spyOn(DrawingUtils.prototype, 'DrawCustomImage').mockImplementation(() => {});
         draw(createRecordingContext());
@@ -224,7 +227,7 @@ describe('the pictures', () => {
         for (const [name, box] of drawn) {
             const size = await visibleSize(name, box);
             expect(size, name).toBeGreaterThanOrEqual(20);
-            expect(size, name).toBeLessThanOrEqual(25);
+            expect(size, name).toBeLessThanOrEqual(WITH_GLOW[what] ?? 25);
         }
     });
 
