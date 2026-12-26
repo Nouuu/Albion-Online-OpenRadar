@@ -3,16 +3,13 @@ package server
 import (
 	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
-	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/google/gopacket"
-	"github.com/google/gopacket/layers"
-	"github.com/google/gopacket/pcapgo"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nospy/albion-openradar/internal/photon"
+	"github.com/nospy/albion-openradar/internal/photonscan"
 )
 
 func replayFixtures(t *testing.T) []any {
@@ -27,21 +24,7 @@ func replayFixtures(t *testing.T) []any {
 	require.NoError(t, err)
 	require.NotEmpty(t, files)
 	for _, path := range files {
-		f, err := os.Open(path)
-		require.NoError(t, err)
-		reader, err := pcapgo.NewReader(f)
-		require.NoError(t, err)
-		for {
-			data, _, err := reader.ReadPacketData()
-			if err != nil {
-				break
-			}
-			pkt := gopacket.NewPacket(data, layers.LayerTypeEthernet, gopacket.Default)
-			if udp, ok := pkt.Layer(layers.LayerTypeUDP).(*layers.UDP); ok {
-				parser.ReceivePacket(udp.Payload)
-			}
-		}
-		f.Close()
+		require.NoError(t, photonscan.Payloads(path, func(payload []byte) { parser.ReceivePacket(payload) }))
 	}
 	require.NotEmpty(t, ws.batchBuffer)
 	return ws.batchBuffer

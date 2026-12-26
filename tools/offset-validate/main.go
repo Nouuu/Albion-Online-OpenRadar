@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nospy/albion-openradar/internal/photon"
 	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
+	"github.com/nospy/albion-openradar/internal/photonscan"
 )
 
 func main() {
@@ -20,29 +20,25 @@ func main() {
 	totalEvents := 0
 	totalNewMob := 0
 	for _, path := range os.Args[1:] {
-		source := path
-		parser := photon.NewPhotonParser(
-			func(ev *photon.EventData) {
-				if ev == nil {
-					return
-				}
-				totalEvents++
-				if intFromParam(ev.Parameters[252]) != eventcodes.NewMob {
-					return
-				}
-				totalNewMob++
-				_ = enc.Encode(map[string]any{
-					"source":  source,
-					"typeId":  ev.Parameters[1],
-					"hp":      ev.Parameters[13],
-					"ap":      ev.Parameters[18],
-					"ms":      ev.Parameters[11],
-					"enchant": ev.Parameters[33],
-				})
-			},
-			nil, nil,
-		)
-		if err := iterate(path, parser.ReceivePacket); err != nil {
+		err := photonscan.Scan(path, func(m photonscan.Message) {
+			if m.Kind != photonscan.KindEvent {
+				return
+			}
+			totalEvents++
+			if m.Code != eventcodes.NewMob {
+				return
+			}
+			totalNewMob++
+			_ = enc.Encode(map[string]any{
+				"source":  path,
+				"typeId":  m.Params[1],
+				"hp":      m.Params[13],
+				"ap":      m.Params[18],
+				"ms":      m.Params[11],
+				"enchant": m.Params[33],
+			})
+		})
+		if err != nil {
 			fmt.Fprintf(os.Stderr, "pcap %s: %v\n", path, err)
 		}
 	}

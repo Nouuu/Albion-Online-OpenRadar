@@ -7,13 +7,15 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/nospy/albion-openradar/internal/photon"
 )
 
 func TestWriteJSONFixture_NestedHashtableBecomesStringKeyed(t *testing.T) {
 	dir := t.TempDir()
 	out := filepath.Join(dir, "fixture.json")
 
-	nested := map[any]any{
+	nested := photon.Hashtable{
 		byte(5): int64(1),
 		byte(7): "ZONE",
 	}

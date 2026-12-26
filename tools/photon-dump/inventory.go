@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nospy/albion-openradar/internal/photon"
+	"github.com/nospy/albion-openradar/internal/photonscan"
 )
 
 func runInventory(in, outPath string) error {
@@ -19,22 +20,19 @@ func runInventory(in, outPath string) error {
 	parser := photon.NewPhotonParser(
 		func(e *photon.EventData) {
 			photon.PostProcessEvent(e)
-			events[intFromParam(e.Parameters[252])]++
+			events[photonscan.Int(e.Parameters[252])]++
 		},
 		func(r *photon.OperationRequest) {
 			photon.PostProcessRequest(r)
-			requests[intFromParam(r.Parameters[253])]++
+			requests[photonscan.Int(r.Parameters[253])]++
 		},
 		func(r *photon.OperationResponse) {
 			photon.PostProcessResponse(r)
-			responses[intFromParam(r.Parameters[253])]++
+			responses[photonscan.Int(r.Parameters[253])]++
 		},
 	)
 
-	if err := iteratePcap(in, func(payload []byte) error {
-		parser.ReceivePacket(payload)
-		return nil
-	}); err != nil {
+	if err := photonscan.Payloads(in, func(payload []byte) { parser.ReceivePacket(payload) }); err != nil {
 		return err
 	}
 
@@ -55,20 +53,4 @@ func writeCensusSection(sb *strings.Builder, title string, m map[int]int) {
 		fmt.Fprintf(sb, "| %d | %d |\n", k, m[k])
 	}
 	sb.WriteString("\n")
-}
-
-func intFromParam(v any) int {
-	switch x := v.(type) {
-	case byte:
-		return int(x)
-	case int8:
-		return int(x)
-	case int16:
-		return int(x)
-	case int32:
-		return int(x)
-	case int64:
-		return int(x)
-	}
-	return -1
 }
