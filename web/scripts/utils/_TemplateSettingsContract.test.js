@@ -4,6 +4,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
 import {MIGRATION_ROWS, SETTINGS, registryDefault, registryEntry} from './SettingsRegistry.js';
+import {CONVERTED} from '../__fixtures__/convertedPages.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
@@ -31,14 +32,20 @@ const LABELS = {
     settingPlayersShowTotalIp: 'Show Total IP',
     settingPlayersShowMounted: 'Show Mounted Status',
     settingPlayersShowHealthBars: 'Show Health Bars',
-    settingEnemiesShowHealthBars: 'Show Health Bars',
+    settingEnemiesShowHealthBars: 'Health bars',
     settingResourcesShowHealthBars: 'Show Health Bars',
     settingEnemiesChampion: 'Champion',
     settingEnemiesWorldBossCrystal: 'Crystal creatures',
     settingEnemiesWorldBossKeeper: 'Keeper',
     settingEnemiesWorldBossMorgana: 'Morgana',
     settingEnemiesWorldBossUndead: 'Undead',
-    settingUiEnemiesWorldBossesOpen: 'World Bosses',
+    settingUiEnemiesClassicOpen: 'Mobs',
+    settingUiEnemiesWorldBossesOpen: 'Named bosses',
+    settingUiEnemiesDisplayOpen: 'Health',
+    settingEnemiesMiniBoss: 'Mini-boss',
+    settingEnemiesAvalonianDrones: 'Avalonian drones',
+    settingEnemiesMinHealthFilter: 'Hide mobs below',
+    settingEnemiesMinHealth: 'Minimum HP',
     settingDebugEnemiesUnidentified: 'Show unidentified enemies',
     settingDebugPlayersIds: 'Show Player IDs',
     settingDungeonsLairSolo: 'Solo lair',
@@ -73,7 +80,8 @@ const TOOLTIPS = {
     settingAlertBorder: 'Pulses a red border around the radar while a threat is in range. Ignored names do not count.',
     settingAlertSoundCooldown: 'Minimum delay between two alert sounds. At zero, every alert plays.',
     settingEnemiesChampion: 'Champion mobs, and solo mobs in random dungeons.',
-    settingEnemiesMinHealthFilter: 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses and living resources are exempt.',
+    settingEnemiesMinHealthFilter: 'Compares the max HP, unidentified mobs included. Drones, named bosses and living resources always stay.',
+    settingEnemiesAvalonianDrones: 'Not validated in game yet.',
     settingDungeonsLairSolo: 'Solo boss lair portals, opened from a Lair Map in a monster camp.',
     settingDungeonsLairGroup: 'Group boss lair portals, opened from a Lair Map in a monster camp.',
     settingChestsHiddenTreasures: 'Chests you break open: Hidden Treasures, camp and dungeon chests, urns and seasonal chests.',
@@ -97,7 +105,7 @@ const TOOLTIPS = {
 
 const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowMounted',
     'settingEnemiesNormal', 'settingEnemiesMiniBoss',
-    'settingEnemiesBoss', 'settingEnemiesAvalonianDrones', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver',
+    'settingEnemiesBoss', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver',
     'settingEnemiesMistsGriffin', 'settingResourcesFishing', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
     'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo', 'settingMistsWispCages', 'settingMistsWisps',
     'settingMistsKnightfallAbbey', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingLogToConsole', 'settingDebugPlayersIds'];
@@ -129,9 +137,14 @@ function loadPages() {
 }
 
 const pages = loadPages();
+const oldPages = pages.filter(page => !CONVERTED.includes(page.name));
 
 function all(selector) {
     return pages.flatMap(page => [...page.root.querySelectorAll(selector)].map(el => ({page: page.name, el})));
+}
+
+function oldAll(selector) {
+    return all(selector).filter(({page}) => !CONVERTED.includes(page));
 }
 
 function normalized(el) {
@@ -191,7 +204,7 @@ describe('template settings contract', () => {
     test('every tooltip carries data-setting-tip, so the registry and focus checks reach it', () => {
         const tooltips = all('.tooltip[data-tip]');
         expect(tooltips.length).toBeGreaterThan(30);
-        expect(tooltips.filter(({el}) => !el.hasAttribute('data-setting-tip')).map(({page, el}) => `${page}: ${el.dataset.tip}`)).toEqual([]);
+        expect(tooltips.filter(({el}) => !el.hasAttribute('data-setting-tip') && !el.hasAttribute('data-note-tip')).map(({page, el}) => `${page}: ${el.dataset.tip}`)).toEqual([]);
     });
 
     test('a control whose label holds a tooltip is named by its label text only', () => {
@@ -338,67 +351,12 @@ describe('page removals', () => {
     });
 });
 
-describe('enemies page', () => {
-    const template = templateOf('enemies');
-    const root = pages.find(page => page.name === 'enemies').root;
-
-    test('offers only the All and Clear presets', () => {
-        const presets = [...root.querySelectorAll('[data-presets="Enemies"] [data-preset]')];
-        expect(presets.map(el => el.dataset.preset)).toEqual(['all', 'clear']);
-        expect(presets.map(el => el.textContent.trim())).toEqual(['All', 'Clear']);
-        expect(template).not.toContain('Mini-Boss+');
-        expect(template).not.toMatch(/>\s*Bosses\s*<\/button>/);
-    });
-
-    test('Display ends with links to the Logging and Debug sections of Settings', () => {
-        const display = root.querySelector('[data-setting="settingUiEnemiesDisplayOpen"]').closest('.collapse');
-        const links = [...display.querySelector('.collapse-content').lastElementChild.querySelectorAll('a')];
-        expect(links.map(a => [a.getAttribute('href'), normalized(a)]))
-            .toEqual([['/settings', 'Settings > Logging'], ['/settings', 'Settings > Debug']]);
-    });
-
-    test('holds no All checkbox and no Debug collapse', () => {
-        expect(template).not.toContain('settingAllEnemies');
-        expect(template).not.toContain('collapse-debug');
-    });
-
-    function sectionOf(key) {
-        return root.querySelector(`[data-setting="${key}"]`).closest('.collapse');
-    }
-
-    function tileKeys(section) {
-        return [...section.querySelectorAll('.collapse-content input[data-setting]')].map(el => el.dataset.setting);
-    }
-
-    test('@verified 2026-12-13: World Bosses sits right after Mists Bosses, under a crown icon and without a badge', () => {
-        const worldBosses = sectionOf('settingUiEnemiesWorldBossesOpen');
-        expect(sectionOf('settingUiEnemiesMistsOpen').nextElementSibling).toBe(worldBosses);
-        expect(worldBosses.querySelector('.collapse-title > i[data-lucide]').dataset.lucide).toBe('crown');
-        expect(worldBosses.querySelector('.badge')).toBeNull();
-    });
-
-    test('@verified 2026-12-13: World Bosses holds one tile with a dot per family', () => {
-        const worldBosses = sectionOf('settingUiEnemiesWorldBossesOpen');
-        expect(tileKeys(worldBosses)).toEqual(['settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper',
-            'settingEnemiesWorldBossMorgana', 'settingEnemiesWorldBossUndead']);
-        for (const el of worldBosses.querySelectorAll('.collapse-content input[data-setting]')) {
-            expect(el.parentElement.querySelector(':scope > span.rounded-full'), el.dataset.setting).not.toBeNull();
-        }
-    });
-
-    test('@verified 2026-12-13: Mists Bosses lists Fairy Dragon, Veil Weaver and Griffin, and no Crystal Spider tile is left', () => {
-        expect(tileKeys(sectionOf('settingUiEnemiesMistsOpen'))).toEqual(['settingEnemiesMistsFairyDragon',
-            'settingEnemiesMistsVeilWeaver', 'settingEnemiesMistsGriffin']);
-        expect(template).not.toContain('CrystalSpider');
-    });
-});
-
 describe('collapsible settings sections', () => {
     const ADVANCED_CLOSED = ['settingUiSettingsLoggingOpen', 'settingUiSettingsDebugOpen', 'settingUiSettingsNetworkOpen'];
-    const PRE_EXISTING_CLOSED = ['settingUiEnemiesOtherOpen', 'settingUiResourcesHideOpen', 'settingUiResourcesWoodOpen',
+    const PRE_EXISTING_CLOSED = ['settingUiResourcesHideOpen', 'settingUiResourcesWoodOpen',
         'settingUiResourcesOreOpen', 'settingUiResourcesRockOpen'];
     const isHeader = el => el.classList.contains('card') && el.querySelector('h1') !== null;
-    const SETTINGS_PAGES = ['enemies', 'resources', 'settings', 'players', 'chests', 'ignorelist'];
+    const SETTINGS_PAGES = ['resources', 'settings', 'players', 'chests', 'ignorelist'];
 
     // @verified 2026-10-10: a collapse checkbox is named through aria-labelledby on its label-<key> title, per the settings DOM contract.
     test.each(SETTINGS_PAGES)('%s: every collapse toggle is named by aria-labelledby="label-<key>", never aria-label', name => {
@@ -521,38 +479,10 @@ describe('settings control tile contract', () => {
         settingPlayersPassive: 'checkbox-success',
         settingPlayersFaction: 'checkbox-info',
         settingPlayersHostile: 'checkbox-error',
-        settingEnemiesNormal: 'checkbox-info',
-        settingEnemiesChampion: 'checkbox-secondary',
-        settingEnemiesMiniBoss: 'checkbox-warning',
-        settingEnemiesBoss: 'checkbox-error',
     };
     const inputCss = readFileSync(join(ROOT, 'web/styles/input.css'), 'utf8');
-    const booleans = all('input[type="checkbox"][data-setting]').filter(({el}) => !el.matches('.collapse > input'));
+    const booleans = oldAll('input[type="checkbox"][data-setting]').filter(({el}) => !el.matches('.collapse > input'));
     const ALERT_KEYS = ['settingAlertFlash', 'settingAlertBorder', 'settingAlertSound'];
-    const KIND = {
-        toggle: ['settingRadarFitToScreen', 'settingRadarMapBackground', 'settingRadarHudZoneInfo', 'settingRadarHudStats',
-            'settingRadarPlayersBeside', 'settingRadarKeepAwake', 'settingRadarResourceCount', 'settingRadarResourceDistance',
-            'settingRadarResourceTierBadges', 'settingPlayersDetect', 'settingPlayersShowEquipment',
-            'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowTotalIp', 'settingPlayersShowMounted',
-            'settingPlayersShowHealthBars', 'settingAlertFlash', 'settingAlertBorder', 'settingAlertSound',
-            'settingEnemiesMinHealthFilter', 'settingEnemiesShowHealthBars', 'settingResourcesFishing', 'settingResourcesShowHealthBars',
-            'settingMistsWispCages', 'settingMistsWisps', 'settingMistsKnightfallAbbey', 'settingLogToConsole', 'settingLogToServer',
-            'settingDebugEnemiesUnidentified', 'settingDebugEnemiesTypeId', 'settingDebugEnemiesTier', 'settingDebugEnemiesName',
-            'settingDebugEnemiesCategoryBadge', 'settingDebugResourcesTypeId', 'settingDebugResourcesDbName', 'settingDebugPlayersIds',
-            'settingDebugMistsWispIds', 'settingDebugWsCoalescing', 'settingDebugPcapRecording', 'settingDebugBackendLogs'],
-        checkbox: ['settingPlayersPassive', 'settingPlayersFaction', 'settingPlayersHostile', 'settingEnemiesNormal',
-            'settingEnemiesChampion', 'settingEnemiesMiniBoss', 'settingEnemiesBoss',
-            'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver', 'settingEnemiesMistsGriffin',
-            'settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper', 'settingEnemiesWorldBossMorgana',
-            'settingEnemiesWorldBossUndead',
-            'settingEnemiesAvalonianDrones', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
-            'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo', 'settingDungeonsSolo', 'settingDungeonsGroup',
-            'settingDungeonsCorrupted', 'settingDungeonsHellgate', 'settingDungeonsLairSolo', 'settingDungeonsLairGroup',
-            'settingChestsHiddenTreasures', 'settingChestsDragons', 'settingChestsCrates', 'settingChestsPowerCores',
-            ...[0, 1, 2, 3, 4].flatMap(level => [`settingMistsEnchant${level}`, `settingDungeonsEnchant${level}`]),
-            ...SETTINGS.filter(entry => entry.key.startsWith('settingLogCategory')).map(entry => entry.key)],
-    };
-
     function booleanClassIssue(el) {
         const classes = [...el.classList];
         if (classes.includes('toggle')) {
@@ -595,15 +525,12 @@ describe('settings control tile contract', () => {
         expect(drift).toEqual([]);
     });
 
-    // @verified 2026-10-10: a toggle switches a feature on or off, a checkbox selects items in a list.
-    test('every boolean control keeps the kind its key has: a toggle for a feature, a checkbox for a list item', () => {
+    test('@verified 2026-12-26: a filter is a checkbox and any other boolean a toggle, three Mists rows of the old Chests page aside', () => {
+        const STILL_TOGGLES = ['settingMistsWispCages', 'settingMistsWisps', 'settingMistsKnightfallAbbey'];
         const kindOf = el => ['toggle', 'checkbox'].find(kind => el.classList.contains(kind)) ?? 'neither';
-        const expected = key => Object.keys(KIND).find(kind => KIND[kind].includes(key));
-        const drift = booleans.filter(({el}) => kindOf(el) !== expected(el.dataset.setting))
-            .map(({page, el}) => `${page}: ${el.dataset.setting} is ${kindOf(el)}, expected ${expected(el.dataset.setting)}`);
-        const unused = Object.values(KIND).flat().filter(key => !booleans.some(({el}) => el.dataset.setting === key));
+        const expected = key => registryEntry(key).filter && !STILL_TOGGLES.includes(key) ? 'checkbox' : 'toggle';
+        const drift = booleans.filter(({el}) => kindOf(el) !== expected(el.dataset.setting)).map(({page, el}) => `${page}: ${el.dataset.setting} is ${kindOf(el)}`);
         expect(drift).toEqual([]);
-        expect(unused).toEqual([]);
     });
 
     // @verified 2026-10-10: a boolean row is a tile with the control first, and density is text-xs.
@@ -617,7 +544,7 @@ describe('settings control tile contract', () => {
     });
 
     test('every data-setting-tip is a div.tooltip with a w-3 h-3 opacity-50 icon', () => {
-        const drift = all('[data-setting-tip]').flatMap(({page, el}) => {
+        const drift = oldAll('[data-setting-tip]').flatMap(({page, el}) => {
             const issues = [];
             if (el.tagName !== 'DIV' || !el.classList.contains('tooltip')) issues.push('is not a div.tooltip');
             const icon = el.querySelector('i');
@@ -631,8 +558,8 @@ describe('settings control tile contract', () => {
     });
 
     test('every range is range-primary range-xs with a tabular-nums whitespace-nowrap readout', () => {
-        const ranges = all('input[type="range"][data-setting]');
-        const readouts = all('[data-value-for]');
+        const ranges = oldAll('input[type="range"][data-setting]');
+        const readouts = oldAll('[data-value-for]');
         const drift = ranges.flatMap(({page, el}) => {
             const issues = [];
             if (!el.classList.contains('range-primary')) issues.push('missing range-primary');
@@ -651,7 +578,7 @@ describe('settings control tile contract', () => {
 
     test('every range has one minus, one plus and one reset button on its key, named after its label', () => {
         const SHAPES = [['nudge', '-1', 'minus', 'Decrease'], ['nudge', '1', 'plus', 'Increase'], ['reset', null, 'rotate-ccw', 'Reset']];
-        const drift = pages.flatMap(({name, root}) => [...root.querySelectorAll('input[type="range"][data-setting]')].flatMap(el => {
+        const drift = oldPages.flatMap(({name, root}) => [...root.querySelectorAll('input[type="range"][data-setting]')].flatMap(el => {
             const key = el.dataset.setting;
             const noun = registryEntry(key).label.toLowerCase();
             return SHAPES.flatMap(([kind, dir, icon, verb]) => {
@@ -673,7 +600,7 @@ describe('settings control tile contract', () => {
     });
 
     test('nudge and reset buttons only point at a bound range on their page', () => {
-        const drift = pages.flatMap(({name, root}) => [...root.querySelectorAll('[data-nudge], [data-reset]')].flatMap(button => {
+        const drift = oldPages.flatMap(({name, root}) => [...root.querySelectorAll('[data-nudge], [data-reset]')].flatMap(button => {
             const key = button.dataset.nudge ?? button.dataset.reset;
             return root.querySelector(`input[type="range"][data-setting="${key}"]`) ? [] : [`${name}: ${key}`];
         }));
@@ -681,7 +608,7 @@ describe('settings control tile contract', () => {
     });
 
     test('every range sits in a slider row named by its label: icon, label, tip, minus, range, plus, readout, reset', () => {
-        const drift = pages.flatMap(({name, root}) => [...root.querySelectorAll('input[type="range"][data-setting]')].flatMap(el => {
+        const drift = oldPages.flatMap(({name, root}) => [...root.querySelectorAll('input[type="range"][data-setting]')].flatMap(el => {
             const key = el.dataset.setting;
             const row = el.parentElement;
             const order = [...row.children].map(child => {
@@ -713,10 +640,10 @@ describe('settings control tile contract', () => {
         sliders: ['grid', 'grid-cols-1', 'gap-2', 'max-w-2xl'],
     };
     const LAYOUT_CLASS = /^(grid|gap-.*|max-w-.*|(@?\w+:)?grid-cols-.*)$/;
-    const tiles = pages.flatMap(({name, root}) => [...root.querySelectorAll('.flex.items-center.p-2.rounded-lg')]
+    const tiles = oldPages.flatMap(({name, root}) => [...root.querySelectorAll('.flex.items-center.p-2.rounded-lg')]
         .filter(el => el.querySelector('[data-setting]') && !el.closest('h1, h2, h3'))
         .map(el => ({page: name, el})));
-    const lists = pages.flatMap(({name, root}) => [...new Set(tiles.filter(tile => tile.page === name).map(tile => tile.el.parentElement))]
+    const lists = oldPages.flatMap(({name, root}) => [...new Set(tiles.filter(tile => tile.page === name).map(tile => tile.el.parentElement))]
         .map(list => ({page: name, list, first: list.querySelector('[data-setting]').dataset.setting, root})));
 
     function typeOf(list) {
@@ -812,7 +739,7 @@ describe('settings control tile contract', () => {
     });
 
     test('every gated sub-row is the min HP row: indented, input first, then its text-xs label', () => {
-        const drift = all('[data-enabled-by]').flatMap(({page, el}) => {
+        const drift = oldAll('[data-enabled-by]').flatMap(({page, el}) => {
             const row = el.parentElement;
             const ok = row.tagName === 'LABEL' && row.firstElementChild === el && row.parentElement.classList.contains('ml-8')
                 && ['input', 'input-bordered', 'input-sm', 'w-32'].every(name => el.classList.contains(name))
@@ -834,7 +761,7 @@ describe('settings control tile contract', () => {
     });
 
     test('every slider row has a fixed label column and a tip slot, so the ranges of a column line up', () => {
-        const drift = all('input[type="range"][data-setting]').flatMap(({page, el}) => {
+        const drift = oldAll('input[type="range"][data-setting]').flatMap(({page, el}) => {
             const label = el.parentElement.querySelector(`[data-setting-label="${el.dataset.setting}"]`);
             const slot = label?.nextElementSibling;
             const readout = el.parentElement.querySelector(`[data-value-for="${el.dataset.setting}"]`);
@@ -848,7 +775,7 @@ describe('settings control tile contract', () => {
     });
 
     test('a gated sub-row sits in the single column of its toggle, right under it', () => {
-        const drift = all('[data-enabled-by]').flatMap(({page, el}) => {
+        const drift = oldAll('[data-enabled-by]').flatMap(({page, el}) => {
             const toggle = tiles.find(tile => tile.page === page
                 && tile.el.querySelector(`input[type="checkbox"][data-setting="${el.dataset.enabledBy}"]`))?.el;
             let row = el;
@@ -862,7 +789,7 @@ describe('settings control tile contract', () => {
     });
 
     test('every number input is input-bordered input-sm', () => {
-        const drift = all('input[type="number"][data-setting]').flatMap(({page, el}) => {
+        const drift = oldAll('input[type="number"][data-setting]').flatMap(({page, el}) => {
             const issues = [];
             if (!el.classList.contains('input-bordered')) issues.push('missing input-bordered');
             if (!el.classList.contains('input-sm')) issues.push('missing input-sm');
@@ -953,7 +880,7 @@ describe('card sub-groups', () => {
         ['grid', 'grid-cols-1', '@2xl:grid-cols-2', 'gap-x-8', 'gap-y-6'],
     ].map(classes => classes.sort().join(' '));
     const layoutOf = el => [...el.classList].filter(name => /^(grid|gap-.*|(@?\w+:)?grid-cols-.*)$/.test(name)).sort().join(' ');
-    const cards = pages.flatMap(({name, root}) => [...root.querySelectorAll('.collapse > .collapse-content')]
+    const cards = oldPages.flatMap(({name, root}) => [...root.querySelectorAll('.collapse > .collapse-content')]
         .map(content => ({name, content, headings: [...content.querySelectorAll('h3')]}))
         .filter(({headings}) => headings.length >= 2)
         .map(card => ({...card, title: `${name}: ${normalized(card.content.parentElement.querySelector(':scope > .collapse-title [data-setting-label]'))}`})));

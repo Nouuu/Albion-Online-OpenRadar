@@ -23,6 +23,25 @@
     --color-tier-7: #ef4444;
     --color-tier-8: #ec4899;
 
+    /* Spacing scale, named after the pixels at the default font size */
+    --spacing-s3: 0.1875rem;
+    --spacing-s5: 0.3125rem;
+    --spacing-s8: 0.5rem;
+    --spacing-s13: 0.8125rem;
+    --spacing-s21: 1.3125rem;
+    --spacing-s34: 2.125rem;
+    --spacing-s55: 3.4375rem;
+
+    /* Text scale */
+    --text-note: 0.8125rem;
+    --text-note--line-height: 1.4;
+    --text-body: 1rem;
+    --text-body--line-height: 1.5;
+    --text-section: 1.3125rem;
+    --text-section--line-height: 1.25;
+    --text-page: 2.125rem;
+    --text-page--line-height: 1.25;
+
     /* Fonts */
     --font-display: 'Space Grotesk', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
@@ -36,4 +55,100 @@
 .tooltip:not(:hover):not(:has(:focus-visible)):not(.tooltip-open)::before,
 .tooltip:not(:hover):not(:has(:focus-visible)):not(.tooltip-open)::after {
     display: none;
+}
+
+/* In the utilities layer because the DaisyUI classes live there too */
+@layer utilities {
+    .setting-page {
+        @apply flex flex-col gap-s21;
+    }
+    .page-head {
+        @apply flex flex-wrap items-end justify-between gap-s13;
+        & h1 { @apply text-page font-bold; }
+        & p { @apply mt-s5 max-w-prose text-body text-base-content/70; }
+    }
+    [data-presets] {
+        @apply flex gap-s8;
+    }
+
+    .setting-section {
+        @apply rounded-xl bg-base-200 text-body;
+        & > h2 {
+            @apply flex min-h-0 flex-wrap items-center gap-x-s13 gap-y-s5 p-s21 pb-s13 text-section font-bold;
+            & > svg { @apply size-5; }
+            & .tooltip { @apply z-2 text-body font-normal; }
+        }
+        &.collapse > h2 {
+            @apply pr-s55;
+            &::after { @apply mt-s3; }
+        }
+        &.collapse:not(:has(> input:checked)) > h2 { @apply pb-s21; }
+        & > input { @apply p-0; }
+        & > div { @apply px-s21 pb-s21; }
+        &.collapse:not(:has(> input:checked)) > div { @apply pb-0; }
+        & h3 {
+            @apply mt-s21 mb-s8 flex flex-wrap items-center gap-s8 font-medium text-base-content/70;
+            &:first-child { @apply mt-0; }
+        }
+        & .tooltip::before { @apply text-note; }
+        & .tooltip svg { @apply size-3.5 text-base-content/60; }
+    }
+    .setting-tag {
+        @apply rounded-full border border-warning/40 px-s8 text-note font-medium text-warning;
+    }
+    .setting-note {
+        @apply mt-s13 max-w-prose text-note text-base-content/70;
+    }
+
+    .setting-grid, .setting-grid-short, .setting-grid-long, .setting-list {
+        --widest: calc((100% - (var(--columns) - 1) * var(--spacing-s8)) / var(--columns));
+        @apply grid grid-cols-[repeat(auto-fill,minmax(min(max(var(--column),var(--widest)),100%),1fr))] gap-s8;
+    }
+    .setting-grid { --columns: 3; --column: 17rem; }
+    .setting-grid-short { --columns: 4; --column: 13rem; }
+    .setting-grid-long { --columns: 2; --column: 24rem; }
+    .setting-list { --columns: 1; --column: 100%; }
+
+    [data-row] {
+        @apply grid min-h-11;
+    }
+    .setting-row {
+        @apply flex flex-wrap items-center gap-s8 rounded-lg bg-base-300 px-s13 py-s5;
+        &:has(input.checkbox:not(:checked)) .setting-name { @apply text-base-content/70; }
+        & .input { @apply w-28; }
+    }
+    label.setting-row, .setting-switch {
+        @apply cursor-pointer;
+    }
+    label.setting-row:hover, .setting-row:has(.setting-switch:hover) {
+        @apply bg-base-content/5;
+    }
+    .setting-switch {
+        @apply flex min-h-11 grow items-center gap-s8;
+    }
+    .setting-row:has(.setting-switch) {
+        @apply py-0;
+        & .input { @apply my-s5; }
+    }
+
+    .setting-legend {
+        @apply inline-flex min-w-s34 flex-wrap items-center justify-center gap-s3;
+        & img { @apply size-s34 object-contain; }
+    }
+    .setting-dot {
+        @apply size-[13px] rounded-full;
+    }
+    .setting-grid-long .setting-row:has(img:nth-of-type(2)) {
+        @apply content-center py-s8;
+        & .setting-legend {
+            @apply order-1 basis-full justify-start;
+            padding-left: calc(1rem + var(--spacing-s8));
+        }
+    }
+    .setting-value {
+        @apply w-14 text-right font-mono text-note tabular-nums whitespace-nowrap text-base-content/70;
+    }
+    .sample-health {
+        @apply h-2.5 w-14 border border-black bg-linear-90 from-[#00ff00] from-60% to-black/70 to-60%;
+    }
 }
