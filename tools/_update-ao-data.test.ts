@@ -142,9 +142,9 @@ describe('minifyTreasuresXml', () => {
         + '<TreasureHarvestable uniquename="WOOD_T5" tier="5" harvestable="WOOD_TREASURE" minimapicon="treasure_resource_wood"/>'
         + '<TreasureHarvestable uniquename="MISTS_ROCK_T6" tier="6" harvestable="ROCK_TREASURE"/></Section>'
         + '<Section><TreasureMob uniquename="HIDE_T7" mob="T7_MOB_TREASURE_RHINO" minimapicon="treasure_resource_hide"/>'
-        + '<TreasureMob uniquename="LOCKED_T8" mob="T8_MOB_UNIQUE_TREASURE_FIBER_SWAMP_RED_LEVEL4_LOCKED" minimapicon="treasure_resource_fiber_locked"/>'
-        + '<TreasureMob uniquename="CORE" mob="X" minimapicon="minimap_hideout_power_core_rare_storm"><Rarities/></TreasureMob>'
-        + '<TreasureMob uniquename="STATUE" mob="X" minimapicon="treasure_anniversary_statue_legendary"/></Section>'
+        + '<TreasureMob uniquename="LOCKED_T8" mob="T8_MOB_UNIQUE_TREASURE_FIBER_SWAMP_RED_LEVEL4_LOCKED" minimapicon="treasure_resource_fiber_locked" showmoblifetime="true"/>'
+        + '<TreasureMob uniquename="CORE" mob="X" minimapicon="minimap_hideout_power_core_rare_storm" showmoblifetime="true"><Rarities/></TreasureMob>'
+        + '<TreasureMob uniquename="STATUE" mob="X" minimapicon="treasure_anniversary_statue_legendary" showmoblifetime="true"/></Section>'
         + '<Section><TreasureLootchest uniquename="SOLO" chestcategory="Chest" minimapicon="treasure_chest_solo"/>'
         + '<TreasureLootchest uniquename="CORE" chestcategory="Chest" minimapicon="hell_treasure_chest_small"/>'
         + '<TreasureLootchest uniquename="CASTLE_RARE" chestcategory="OutpostChest" minimapicon="treasure_chest_castle_legendary_locked"/></Section>'
@@ -168,17 +168,17 @@ describe('minifyTreasuresXml', () => {
 
     test('@verified 2026-12-25: one name in two kinds is two entries', () => {
         const out = table('<Distribute><TreasureLootchest name="CORE"/><TreasureMob name="CORE"/></Distribute>');
-        expect(out.slice(2, 4)).toEqual([{c: 1, l: 0}, {i: 'power_core_2'}]);
+        expect(out.slice(2, 4)).toEqual([{c: 1, l: 0}, {i: 'power_core_2', u: 1}]);
     });
 
     test('@verified 2026-12-25: a locked deposit is a static one of its family, a kind without a marker keeps its slot, a chest named after its rarity carries it', () => {
         const out = table('<Distribute><TreasureMob name="LOCKED_T8"/><TreasureHarvestable name="MISTS_ROCK_T6"/><TreasureMob name="STATUE"/><TreasureLootchest name="CASTLE_RARE"/><TreasureLootchest name="SOLO"/></Distribute>');
-        expect(out.slice(2, 7)).toEqual([{h: 'Fiber', t: 8}, null, null, {c: 1, l: 0, r: 2}, {c: 1, l: 0}]);
+        expect(out.slice(2, 7)).toEqual([{h: 'Fiber', t: 8, u: 1}, null, null, {c: 1, l: 0, r: 2}, {c: 1, l: 0}]);
     });
 
-    test('@verified 2026-12-25: what opens at a set time carries its lock in seconds, the others do not', () => {
-        const out = table('<Distribute><TreasureLootchest name="SOLO"/><TreasureMob name="CRATES"/><TreasureDragonAreaEntrance name="PORTAL"/><TreasureMob name="CORE"/></Distribute>');
-        expect(out.slice(2, 6)).toEqual([{c: 1, l: 0}, {i: 'smuggler_crates', l: 0}, {i: 'dragon_portal_small', l: 900, s: 600}, {i: 'power_core_2'}]);
+    test('@verified 2026-12-26: what opens at a set time carries its lock in seconds, or says that the list gives its unlock time, an animal has neither', () => {
+        const out = table('<Distribute><TreasureLootchest name="SOLO"/><TreasureMob name="CRATES"/><TreasureDragonAreaEntrance name="PORTAL"/><TreasureMob name="CORE"/><TreasureMob name="HIDE_T7"/></Distribute>');
+        expect(out.slice(2, 7)).toEqual([{c: 1, l: 0}, {i: 'smuggler_crates', l: 0}, {i: 'dragon_portal_small', l: 900, s: 600}, {i: 'power_core_2', u: 1}, {h: 'Hide', t: 7, a: 1}]);
     });
 
     test('@verified 2026-12-25: a file without references, or a portal without its times, throws instead of writing a wrong table', () => {

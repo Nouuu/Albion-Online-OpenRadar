@@ -5,7 +5,7 @@ import {EventCodes} from '../utils/EventCodes.js';
 import {OperationCodes} from '../utils/OperationCodes.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
-import {ticksToMs} from '../handlers/TreasuresHandler.js';
+import {syncClock, ticksToMs} from '../handlers/TreasuresHandler.js';
 
 function syncMapIsBZ() {
     if (!map) return;
@@ -350,6 +350,7 @@ export function onEvent(Parameters) {
             fishingHandler.removeFish(id);
             wispCageHandler.removeCage(id);
             handlers.mistsDungeonHandler?.removePortal(id);
+            handlers.treasuresHandler?.removeReleased(id);
             harvestablesHandler.removeHarvestable(id, 'leave');
             break;
 
@@ -448,11 +449,12 @@ export function onEvent(Parameters) {
 
         case EventCodes.NewRandomDungeonExit: {
             // Dragonfire inserted a parameter at [4]; the Mists tag moved from [15] to [16].
+            // [19] is the closing time of a Mists portal, ticks of 100 ns.
             const tag = Parameters[16];
             if (typeof tag === 'string' && tag.startsWith('MISTS_DUNGEON')) {
                 const pos = Parameters[1];
                 if (Array.isArray(pos) && pos.length === 2) {
-                    handlers.mistsDungeonHandler?.addPortal(Parameters[0], pos[0], pos[1], tag);
+                    handlers.mistsDungeonHandler?.addPortal(Parameters[0], pos[0], pos[1], tag, ticksToMs(Parameters[19]));
                 }
             } else {
                 dungeonsHandler.dungeonEvent(Parameters);
@@ -470,6 +472,10 @@ export function onEvent(Parameters) {
 
         case EventCodes.LocalTreasuresUpdate:
             handlers.treasuresHandler?.updateList(Parameters);
+            break;
+
+        case EventCodes.NewPowerCrystalObject:
+            handlers.treasuresHandler?.updateReleased(Parameters);
             break;
 
         case EventCodes.NewCagedObject:
@@ -513,6 +519,8 @@ export function onRequest(Parameters) {
     if (Parameters[253] == 21 || Parameters[253] == OperationCodes.Move) {
         if (Array.isArray(Parameters[1]) && Parameters[1].length === 2) {
             updateLocalPlayerPosition(Parameters[1][0], Parameters[1][1]);
+            // Move [0]: server time, ticks of 100 ns.
+            if (Parameters[0]) syncClock(Parameters[0]);
             window.logger?.debug(CATEGORIES.PLAYERS, 'Operation21_LocalPlayer', {lpX, lpY});
         }
         // Legacy Buffer handling

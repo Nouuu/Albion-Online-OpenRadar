@@ -125,7 +125,7 @@ describe('TreasuresDrawing', () => {
         expect(images[0].y).toBeCloseTo(250 + (7 - 23) * Math.SQRT1_2 * 4, 6);
         expect(names[1]).toBe('power_core_0');
         expect(images[1].y).toBeCloseTo(250 + (10 + 72) * Math.SQRT1_2 * 4, 6);
-        expect(texts).toHaveLength(1);
+        expect(texts.filter(text => text.endsWith('m'))).toHaveLength(1);
         expect(calls.filter(c => c[0] === 'stroke')).toHaveLength(1);
     });
 
@@ -280,10 +280,33 @@ describe('TreasuresDrawing', () => {
             expect(labels(draw(locked, 20, -100))).toEqual([['29m', 'white']]);
         });
 
-        test('@verified 2026-12-25: deposits, animals and power cores have no time', () => {
-            vi.setSystemTime(0);
-            for (const name of ['ore4', 'core']) expect(labels(draw(name, 0, 0)).filter(([label]) => !label.endsWith('m')), name).toEqual([]);
+        test('turbulent Mists count down in orange to their opening, far and near, then show no time', async () => {
+            const mists = normalizeParams((await loadFixture('treasures', 'turbulent-mist')).messages[0].parameters);
+            vi.setSystemTime(Date.parse('2026-12-26T17:18:40Z'));
+            expect(labels(draw(mists, 0, 0))).toContainEqual(['1:02', ORANGE]);
+            near.mobs.mobsList = [{id: 2686}];
+            expect(labels(draw(mists, 180, 81))).toContainEqual(['1:02', ORANGE]);
+            near.mobs.mobsList = [];
+            vi.advanceTimersByTime(62000);
+            expect(draw(mists, 0, 0).texts.filter(text => !text.endsWith('m'))).toEqual([]);
         });
+
+        test('an animal has no time, although the list gives one for it', () => {
+            expect(draw({...lists[LISTS.core], 2: [128, 128, 128]}, 0, 0).texts.filter(text => !text.endsWith('m'))).toEqual([]);
+        });
+    });
+
+    test('what a core or turbulent Mists release is drawn on its spot, or pointed at from the edge, under the Power cores checkbox', async () => {
+        const [spawned] = (await loadFixture('treasures', 'released-object')).messages.map(m => normalizeParams(m.parameters));
+        const handler = new TreasuresHandler();
+        handler.updateReleased(spawned);
+        const onSpot = paint(handler.treasureList, 191, 81);
+        expect(onSpot.names).toEqual(['power_core_wisp']);
+        expect([onSpot.images[0].x, onSpot.images[0].y]).toEqual([250, 250]);
+        expect(onSpot.texts).toEqual([]);
+        expect(paint(handler.treasureList, 0, 0).texts).toEqual(['69m']);
+        radar.settings = {settingChestsPowerCores: false};
+        expect(paint(handler.treasureList, 191, 81).names).toEqual([]);
     });
 
     describe('resource areas', () => {

@@ -163,6 +163,14 @@ func TestLivePcap_GenericEvents(t *testing.T) {
 		"expected at least one NewCharacter event with Parameters[1] (name)")
 }
 
+func TestLivePcap_ReleasedObject(t *testing.T) {
+	stats := replayPcap(t, fixturePath(t, "treasures/released-object.pcap"))
+	require.True(t, stats.hasRouterOp("event", 486, 0, 1, 3, 4, 11),
+		"an object on the ground carries id, position, kind, rarity and time")
+	require.True(t, stats.hasRouterOp("event", 486, 0, 9),
+		"once picked up it carries [9]")
+}
+
 func TestLivePcap_Operations(t *testing.T) {
 	stats := replayPcap(t, fixturePath(t, "operations.pcap"))
 	// Under Protocol18 the wire OperationCode is always 1; real code lives

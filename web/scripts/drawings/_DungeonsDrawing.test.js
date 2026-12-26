@@ -1,7 +1,7 @@
 // pcap-derived fixture: web/scripts/__fixtures__/ws/dungeons/spawn.json, dispatched through EventRouter.onEvent
 // synthetic: message 1 (T7_KEEPER) with Parameters[3] and Parameters[9] swapped, for the type/enchant matrix
 
-import {describe, test, expect, beforeEach, vi} from 'vitest';
+import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
@@ -73,7 +73,7 @@ describe('DungeonsDrawing', () => {
 
     test('pcap-derived: T7_KEEPER and MISTS_DUO_BLACK land in dungeonsHandler, Knightfall routes to mistsDungeonHandler instead', () => {
         expect(dungeonsHandler.dungeonList.map(d => d.id).sort((a, b) => a - b)).toEqual([5418, 41517]);
-        expect(mistsDungeonHandler.addPortal).toHaveBeenCalledWith(2579, 205, 225, 'MISTS_DUNGEON_SOLO_YELLOW');
+        expect(mistsDungeonHandler.addPortal).toHaveBeenCalledWith(2579, 205, 225, 'MISTS_DUNGEON_SOLO_YELLOW', expect.closeTo(Date.parse('2026-09-03T19:36:08.790Z'), 0));
     });
 
     test('pcap-derived: settingDungeonsGroup=false drops the T7_KEEPER image, MISTS_DUO_BLACK still drawn', () => {
@@ -152,6 +152,7 @@ describe('DungeonsDrawing', () => {
 // pcap-derived fixtures: dungeons/spawn.json (Knightfall entrance 2579) and mists/portal-wisp-spawn.json (wisps 2505 and
 // 5306), dispatched through EventRouter.onEvent into a real MistsDungeonHandler and MobsHandler
 describe('Mists drawings fed by EventRouter', () => {
+    let dungeonsHandler;
     let mistsDungeonHandler;
     let mobsHandler;
     let ctx;
@@ -163,6 +164,7 @@ describe('Mists drawings fed by EventRouter', () => {
         settingsSync.getNumber.mockReturnValue(500);
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
 
+        dungeonsHandler = new DungeonsHandler();
         mistsDungeonHandler = new MistsDungeonHandler();
         mobsHandler = new MobsHandler();
         ctx = newCtx();
@@ -170,8 +172,8 @@ describe('Mists drawings fed by EventRouter', () => {
         EventRouter.reset();
         EventRouter.init({
             handlers: {
-                playersHandler: {}, mobsHandler, harvestablesHandler: {}, chestsHandler: {},
-                dungeonsHandler: new DungeonsHandler(), fishingHandler: {}, wispCageHandler: {}, mistsDungeonHandler,
+                playersHandler: {updateLocalPlayerPosition: vi.fn()}, mobsHandler, harvestablesHandler: {}, chestsHandler: {},
+                dungeonsHandler, fishingHandler: {}, wispCageHandler: {}, mistsDungeonHandler,
             },
             map: {id: -1, hX: 0, hY: 0, isBZ: false},
             radarRenderer: null,
@@ -185,6 +187,33 @@ describe('Mists drawings fed by EventRouter', () => {
         for (const msg of portals.messages) {
             EventRouter.onEvent(normalizeParams(msg.parameters));
         }
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    const times = (drawing, list) => {
+        ctx.calls.length = 0;
+        drawing.draw(ctx, list);
+        return ctx.calls.filter(c => c[0] === 'fillText').map(c => c[1]);
+    };
+
+    test('pcap-derived: a Mists portal and the Abbey show the time left before they close, a dungeon without a closing time shows none', () => {
+        expect(dungeonsHandler.dungeonList).toHaveLength(2);
+        vi.useFakeTimers({now: Date.parse('2026-09-03T19:30:46Z')});
+        expect(times(new DungeonsDrawing(), dungeonsHandler.dungeonList)).toEqual(['0:32']);
+        expect(times(new MistsDungeonDrawing(), mistsDungeonHandler.portalList)).toEqual(['5:23']);
+        vi.setSystemTime(Date.parse('2026-09-03T19:31:18Z'));
+        expect(times(new DungeonsDrawing(), dungeonsHandler.dungeonList)).toEqual([]);
+        expect(drawnSrcs(ctx)).toHaveLength(2);
+    });
+
+    test('synthetic: the time left follows the server clock of the Move requests, not a PC clock 12 seconds ahead', () => {
+        vi.useFakeTimers({now: Date.parse('2026-09-03T19:30:58Z')});
+        const move = time => EventRouter.onRequest({253: 22, 0: (Date.parse(time) + 62135596800000) * 1e4, 1: [0, 0]});
+        move('2026-09-03T19:30:46Z');
+        expect(times(new DungeonsDrawing(), dungeonsHandler.dungeonList)).toEqual(['0:32']);
+        move('2026-09-03T19:30:58Z');
+        expect(times(new DungeonsDrawing(), dungeonsHandler.dungeonList)).toEqual(['0:20']);
     });
 
     test('@verified 2026-10-08: pcap-derived: settingMistsKnightfallAbbey=false hides the 2579 Knightfall portal, back to true draws it with no new event', () => {

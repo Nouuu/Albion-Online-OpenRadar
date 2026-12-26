@@ -1,4 +1,5 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
+import {ticksToMs} from "./TreasuresHandler.js";
 
 const DungeonType =
 {
@@ -12,7 +13,7 @@ const DungeonType =
 
 class Dungeon
 {
-    constructor(id, posX, posY, name, type, enchant, settingKeys)
+    constructor(id, posX, posY, name, type, enchant, settingKeys, closesAt)
     {
         this.id = id;
         this.posX = posX;
@@ -22,6 +23,7 @@ class Dungeon
 
         this.type = type;
         this.settingKeys = settingKeys;
+        this.closesAt = closesAt;
 
         this.drawName = undefined
 
@@ -99,10 +101,11 @@ export class DungeonsHandler
         // Parameters[9] is the enchant (0-4) since Dragonfire; Parameters[7] is a type/variant id.
         const enchant = parameters[9] ?? 0;
 
-        this.addDungeon(id, position[0], position[1], name, enchant);
+        // Parameters[19] is the closing time of a Mists portal, in ticks of 100 ns.
+        this.addDungeon(id, position[0], position[1], name, enchant, ticksToMs(parameters[19]));
     }
 
-    addDungeon(id, posX, posY, name, enchant) {
+    addDungeon(id, posX, posY, name, enchant, closesAt) {
         const existing = this.dungeonList.find(item => item.id === id);
         if (existing) {
             existing.touch();
@@ -163,7 +166,7 @@ export class DungeonsHandler
             settingKeys = ["settingDungeonsGroup", "settingDungeonsEnchant" + enchant];
         }
 
-        const d = new Dungeon(id, posX, posY, name, dungeonType, enchant, settingKeys);
+        const d = new Dungeon(id, posX, posY, name, dungeonType, enchant, settingKeys, closesAt);
         this.dungeonList.push(d);
     }
 

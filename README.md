@@ -153,11 +153,11 @@ call and your risk.
 | **Mobs**      | 5,479 catalogued, colour-coded from green (normal) to red (boss). Mists bosses and world bosses (crystal creatures, Keeper, Morgana, Undead) show their portrait |
 | **Players**   | Faction flag, guild, alliance, equipment, item power, zone-aware threat alerts                  |
 | **Zones**     | 1,423 zones. Safe / Yellow / Red / Black drives the alert gate                                  |
-| **Mists**     | Solo and Duo portals with rarity, feu follets (wisp signs), wisp cages, Knightfall Abbey, closing countdown |
+| **Mists**     | Solo and Duo portals with rarity and closing countdown, feu follets (wisp signs), wisp cages, Knightfall Abbey, closing countdown of the current Mist |
 | **Dungeons**  | Solo and Group with per-enchant filters E0-E4, Corrupted, Hellgate, solo and group boss lairs   |
 | **Fishing**   | Single fish, shoals, chests and sharks, one checkbox each. Fish tile of the zone tier, catches left, best rare fish and its odds. An empty spot is not drawn |
 | **Chests**    | Colour-coded by rarity. A chest whose rarity is not revealed yet shows a "?" icon, an empty chest is not drawn |
-| **Treasures** | Hidden Treasures and other breakable chests with their portrait, rich resource deposits with a golden halo. Treasures the zone announces (deposits, chests, smuggler crates, dragon portals, Fire Dragon, power cores) show on the edge of the radar with an arrow, a distance and the time left before they open. Resource areas of the zone show the same way |
+| **Treasures** | Hidden Treasures and other breakable chests with their portrait, rich resource deposits with a golden halo. Treasures the zone announces (deposits, chests, smuggler crates, dragon portals, Fire Dragon, power cores, turbulent Mists) show on the edge of the radar with an arrow, a distance and the time left before they open. What a power core or turbulent Mists release stays on the radar until a player picks it up. Resource areas of the zone show the same way |
 
 ### Threat alerts
 

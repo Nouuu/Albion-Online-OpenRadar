@@ -56,3 +56,60 @@ describe('TreasuresHandler.updateList', () => {
         expect(handler.treasureList).toEqual([]);
     });
 });
+
+test('turbulent Mists, a power core and a locked .4 deposit open at the time the list gives in [7]', async () => {
+    const mists = normalizeParams((await loadFixture('treasures', 'turbulent-mist')).messages[0].parameters);
+    const opening = (list, id) => {
+        handler.updateList(list);
+        return new Date(handler.treasureList.find(t => t.id === id).opensAt).toISOString();
+    };
+    expect([opening(mists, 2686), opening(lists[5], 17859), opening(lists[0], 5568)])
+        .toEqual(['2026-12-26T17:19:41.853Z', '2026-12-05T13:38:45.094Z', '2026-12-04T22:59:37.775Z']);
+});
+
+describe('what a power core or turbulent Mists release', () => {
+    let spawned;
+    let pickedUp;
+    const released = () => handler.treasureList.filter(t => t.released).map(({id, i, posX, posY}) => [id, i, posX, posY]);
+
+    beforeEach(async () => {
+        [spawned, pickedUp] = (await loadFixture('treasures', 'released-object')).messages.map(m => normalizeParams(m.parameters));
+    });
+
+    test('it stays on its spot until a player picks it up', () => {
+        handler.updateReleased(spawned);
+        expect(released()).toEqual([[2767, 'power_core_wisp', 191, 81]]);
+        handler.updateReleased(pickedUp);
+        expect(released()).toEqual([]);
+    });
+
+    test('it goes when the server removes it, and only it', async () => {
+        handler.updateList(lists[0]);
+        handler.updateReleased(spawned);
+        handler.removeReleased(5568);
+        handler.removeReleased(2767);
+        expect(handler.treasureList.map(t => t.id)).toEqual([5568, 41892]);
+    });
+
+    test('a new list of the zone keeps it, a zone change does not', () => {
+        handler.updateReleased(spawned);
+        handler.updateList(lists[0]);
+        expect(released()).toHaveLength(1);
+        handler.Clear();
+        expect(handler.treasureList).toEqual([]);
+    });
+
+    test('sent twice, it is one object', () => {
+        handler.updateReleased(spawned);
+        handler.updateReleased(spawned);
+        expect(released()).toHaveLength(1);
+    });
+
+    test.each([
+        [1, 0, 'power_core_0'], [2, 3, 'power_core_3'], [4, 2, 'power_core_wisp'], [5, 0, 'power_core_wisp'],
+        [0, 1, undefined], [3, 0, undefined], [8, 0, undefined],
+    ])('synthetic: kind %i of rarity %i shows %s', (kind, rarity, image) => {
+        handler.updateReleased({...spawned, 3: kind, 4: rarity});
+        expect(released().map(([, i]) => i)).toEqual(image ? [image] : []);
+    });
+});
