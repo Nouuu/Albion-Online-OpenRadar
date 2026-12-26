@@ -74,9 +74,9 @@ type WebSocketHandler struct {
 	zoneTreasures atomic.Pointer[photon.EventData]
 
 	// Stats
-	batchesSent  uint64
-	messagesSent uint64
-	bytesSent    uint64
+	batchesSent  atomic.Uint64
+	messagesSent atomic.Uint64
+	bytesSent    atomic.Uint64
 }
 
 // NewWebSocketHandler creates a new WebSocket handler
@@ -151,9 +151,9 @@ func (ws *WebSocketHandler) flushBatch() {
 	}
 	ws.clientsMu.RUnlock()
 
-	ws.batchesSent++
-	ws.messagesSent += uint64(len(batch))
-	ws.bytesSent += dataLen * sentCount
+	ws.batchesSent.Add(1)
+	ws.messagesSent.Add(uint64(len(batch)))
+	ws.bytesSent.Add(dataLen * sentCount)
 
 	if len(failedClients) > 0 {
 		ws.clientsMu.Lock()
@@ -174,10 +174,10 @@ func (ws *WebSocketHandler) Stats() WSStats {
 	ws.batchMu.Unlock()
 
 	return WSStats{
-		BatchesSent:   ws.batchesSent,
-		MessagesSent:  ws.messagesSent,
+		BatchesSent:   ws.batchesSent.Load(),
+		MessagesSent:  ws.messagesSent.Load(),
 		MessagesQueue: queueLen,
-		BytesSent:     ws.bytesSent,
+		BytesSent:     ws.bytesSent.Load(),
 	}
 }
 

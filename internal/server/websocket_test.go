@@ -263,3 +263,21 @@ func TestFlushBatch_OneMessageThatCannotBeEncodedDoesNotTakeTheOthers(t *testing
 	require.Contains(t, msg, "after")
 	require.Equal(t, uint64(2), ws.Stats().MessagesSent)
 }
+
+// synthetic: the race detector is the check
+func TestStats_WhileBatchesAreGoingOut(t *testing.T) {
+	ws := newQuietHandler()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 200 {
+			ws.BroadcastEvent(zoneTreasures(20731))
+			ws.flushBatch()
+		}
+	}()
+	for range 200 {
+		_ = ws.Stats()
+	}
+	<-done
+	require.Equal(t, uint64(200), ws.Stats().BatchesSent)
+}
