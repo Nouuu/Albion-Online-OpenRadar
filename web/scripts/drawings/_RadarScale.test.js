@@ -62,13 +62,13 @@ const LABELLED = {
     'a boss with its bar, tier and name': ctx => new MobsDrawing().invalidate(ctx, mobs('T8_MOB_MISTS_GRIFFIN')),
     'an enemy dot with its bar, tier and name': ctx => new MobsDrawing().invalidate(ctx, [{...at, type: EnemyType.Enemy, identified: true, tier: 5, name: 'T5_MOB_X', category: 'standard', typeId: 9, maxHealth: 900, getCurrentHP: () => 700}]),
     'a breakable chest with its name': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_SWAMP_CHEST')),
-    'a fishing pool with its count': ctx => new FishingDrawing().draw(ctx, [{...at, kind: 'Fish', sizeSpawned: 2, totalSize: 7}]),
     'a Mists portal with its id': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, id: 12345, enchant: 1, type: 0}]),
 };
 
 const KINDS = {
     ...LABELLED,
-    'a shoal and a fishing chest in a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Swarm', 'Chest'].map(kind => ({...at, kind, sizeSpawned: 2, totalSize: 5})))),
+    'a fishing pool with its count': ctx => new FishingDrawing().draw(ctx, [{...at, kind: 'Fish', sizeSpawned: 2}]),
+    'a shoal and a fishing chest in a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Swarm', 'Chest'].map(kind => ({...at, kind, sizeSpawned: 2})))),
     'a chest': ctx => new ChestsDrawing().invalidate(ctx, [{...at, rarity: 2}]),
     'a dungeon': ctx => new DungeonsDrawing().draw(ctx, [{...at, drawName: 'dungeon_0', settingKeys: []}]),
     'a wisp cage': ctx => new WispCageDrawing().draw(ctx, [at]),
@@ -242,8 +242,8 @@ describe('the pictures', () => {
         'dungeons': ctx => new DungeonsDrawing().draw(ctx, ['dungeon_0', 'group_4', 'corrupt', 'hellgate', 'lair_solo', 'lair_group'].map(drawName => ({...at, drawName, settingKeys: []}))),
         'Mists portals': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, enchant: 0, type: 0}, {...at, enchant: 4, type: 1}]),
         'the Knightfall Abbey': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey'}]),
-        'fishing pools': ctx => new FishingDrawing().draw(ctx, [{...at, kind: 'Fish', sizeSpawned: 1, totalSize: 1}]),
-        'fishing spots of a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Fish', 'Swarm', 'Shark'].map(kind => ({...at, kind, sizeSpawned: 1, totalSize: 1})))),
+        'fishing pools': ctx => new FishingDrawing().draw(ctx, [{...at, kind: 'Fish', sizeSpawned: 1}]),
+        'fishing spots of a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Fish', 'Swarm', 'Shark'].map(kind => ({...at, kind, sizeSpawned: 1})))),
         'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at]),
     };
 

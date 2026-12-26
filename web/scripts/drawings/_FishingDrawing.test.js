@@ -20,8 +20,8 @@ const {FishingDrawing} = await import('./FishingDrawing.js');
 const {FishingHandler} = await import('../handlers/FishingHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
-function makePool({id = 1, sizeSpawned = 1, total = 5} = {}) {
-    return {id, hX: 10, hY: 20, sizeSpawned, sizeLeftToSpawn: total - sizeSpawned, totalSize: total, kind: 'Fish', ocean: false};
+function makePool({id = 1, sizeSpawned = 1} = {}) {
+    return {id, hX: 10, hY: 20, sizeSpawned, kind: 'Fish', ocean: false};
 }
 
 describe('FishingDrawing render-time filter', () => {
@@ -33,7 +33,7 @@ describe('FishingDrawing render-time filter', () => {
         drawing = new FishingDrawing();
         drawing.DrawCustomImage = vi.fn();
         drawing.transformPoint = vi.fn((x, y) => ({x, y}));
-        drawing.drawText = vi.fn();
+        drawing.drawResourceCountBadge = vi.fn();
         drawing.getScaledSize = vi.fn(s => s);
         ctx = {};
     });
@@ -52,18 +52,16 @@ describe('FishingDrawing render-time filter', () => {
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fish', 'Resources', 22);
     });
 
-    // @verified 2026-04-24: settingRadarResourceCount still independently gates the count text.
-    test('settingRadarResourceCount=false does not call drawText even when fishing is on', () => {
+    test('@verified 2026-12-26: settingRadarResourceCount=false draws no count', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
-        drawing.draw(ctx, [makePool({id: 1, sizeSpawned: 3, total: 5})]);
-        expect(drawing.drawText).not.toHaveBeenCalled();
+        drawing.draw(ctx, [makePool({sizeSpawned: 3})]);
+        expect(drawing.drawResourceCountBadge).not.toHaveBeenCalled();
     });
 
-    // @verified 2026-04-24: settingRadarResourceCount=true calls drawText with sizeSpawned/totalSize format.
-    test('settingRadarResourceCount=true calls drawText with n/total', () => {
+    test('@verified 2026-12-26: settingRadarResourceCount=true draws the catches left in the count badge of the resources', () => {
         settingsSync.getBool.mockImplementation(() => true);
-        drawing.draw(ctx, [makePool({id: 1, sizeSpawned: 3, total: 5})]);
-        expect(drawing.drawText).toHaveBeenCalledWith(10, 41, '3/5', ctx);
+        drawing.draw(ctx, [makePool({sizeSpawned: 3})]);
+        expect(drawing.drawResourceCountBadge.mock.calls).toEqual([[ctx, 10, 20, 3]]);
     });
 
     // @verified 2026-04-24: lastVisibleCount reflects rendered pools; zero when settingResourcesFishing is off.
@@ -157,6 +155,20 @@ describe('what a fishing spot shows', () => {
         settingsSync.getBool.mockImplementation(key => key !== off && key !== 'settingRadarResourceCount');
         show('2342', spot('Fish', 1), spot('Swarm', 2), spot('Chest', 3), spot('OceanShark', 4));
         expect(pictures).toEqual(expected);
+    });
+
+    test('@verified 2026-12-26: pcap-derived: a shoal partly fished shows what is left', async () => {
+        settingsSync.getBool.mockImplementation(() => true);
+        show('2342', await captured(1904));
+        expect(badges).toEqual([['20%', 'top-right', RARE], [2, undefined, undefined]]);
+    });
+
+    test('@verified 2026-12-26: pcap-derived: an empty shoal is not drawn, and comes back once refilled', async () => {
+        const empty = await captured(1323);
+        show('2342', empty);
+        expect(pictures).toEqual([]);
+        show('2342', empty, {...empty, 2: 1, 3: 4});
+        expect(pictures).toEqual(['fish_sea_7', 'fish_sea_7']);
     });
 
     test('@verified 2026-12-26: the rare chance has its own setting', () => {

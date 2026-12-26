@@ -39,16 +39,14 @@ export class FishingDrawing extends DrawingUtils
         const rareChance = tier && settingsSync.getBool("settingResourcesFishingRareChance") ? (tier === 8 ? '33%' : '20%') : null;
         for (const fish of fishes)
         {
-            if (!settingsSync.getBool(KIND_SETTINGS[fish.kind])) continue;
+            if (fish.sizeSpawned === 0 || !settingsSync.getBool(KIND_SETTINGS[fish.kind])) continue;
             const point = this.transformPoint(fish.hX, fish.hY);
 
             this.drawSpot(ctx, point, fish, tier);
             if (rareChance && (fish.kind === 'Fish' || fish.kind === 'Swarm')) {
                 this.drawResourceCountBadge(ctx, point.x, point.y, rareChance, 'top-right', '#D8A0FF');
             }
-            if (showCount) {
-                this.drawText(point.x, point.y + this.getScaledSize(21), `${fish.sizeSpawned}/${fish.totalSize}`, ctx);
-            }
+            if (showCount) this.drawResourceCountBadge(ctx, point.x, point.y, fish.sizeSpawned);
             this.lastVisibleCount++;
         }
     }

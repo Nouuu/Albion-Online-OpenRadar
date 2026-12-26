@@ -12,7 +12,6 @@ class Fish
         this.ocean = type.includes('Ocean');
         this.sizeSpawned = sizeSpawned;
         this.sizeLeftToSpawn = sizeLeftToSpawn;
-        this.totalSize = this.sizeSpawned + this.sizeLeftToSpawn;
         this.hX = 0;
         this.hY = 0;
         this.lastUpdateTime = Date.now();
@@ -67,7 +66,6 @@ export class FishingHandler
             existing.posY = posY;
             existing.sizeSpawned = sizeSpawned;
             existing.sizeLeftToSpawn = sizeLeftToSpawn;
-            existing.totalSize = sizeSpawned + sizeLeftToSpawn;
             existing.touch();
             return;
         }
