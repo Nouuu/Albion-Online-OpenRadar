@@ -11,12 +11,6 @@ const KIND_SETTINGS = {
 
 const BEST_RARE = {3: 'T3 20%', 4: 'T3 20%', 5: 'T5 5%', 6: 'T5 5%', 7: 'T7 1.5%', 8: 'T7 2.5%'};
 
-function fishTier()
-{
-    const tier = zonesDatabase.getZoneTier(window.currentMapId);
-    return tier && Math.max(tier, 2);
-}
-
 export class FishingDrawing extends DrawingUtils
 {
     constructor() {
@@ -37,7 +31,7 @@ export class FishingDrawing extends DrawingUtils
         this.lastVisibleCount = 0;
         if (!settingsSync.getBool("settingResourcesFishing")) return;
         const showCount = settingsSync.getBool("settingRadarResourceCount");
-        const tier = fishTier();
+        const tier = zonesDatabase.getZoneTier(window.currentMapId);
         const bestRare = settingsSync.getBool("settingResourcesFishingRareChance") && BEST_RARE[tier];
         for (const fish of fishes)
         {
@@ -65,7 +59,8 @@ export class FishingDrawing extends DrawingUtils
         }
         const shoal = kind === 'Swarm';
         if (!tier) return draw('fish', shoal ? ICON_SIZES.boss : ICON_SIZES.standard);
-        const tile = `${ocean ? 'fish_sea' : 'fish'}_${tier}`;
+        // T1 zones (islands, hideout interiors) give fish up to T2
+        const tile = `${ocean ? 'fish_sea' : 'fish'}_${Math.max(tier, 2)}`;
         if (!shoal) return draw(tile, ICON_SIZES.padded);
         draw(tile, ICON_SIZES.padded, 4, -4);
         draw(tile, ICON_SIZES.padded, -2, 2);

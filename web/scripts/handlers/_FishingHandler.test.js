@@ -35,7 +35,7 @@ describe('FishingHandler', () => {
 
             expect(handler.fishes).toHaveLength(1);
             expect(handler.fishes[0].id).toBe(p[0]);
-            expect(handler.fishes[0].type).toBe('FishingNodeFish');
+            expect(handler.fishes[0].kind).toBe('Fish');
             expect(handler.fishes[0].posX).toBe(p[1][0]);
             expect(handler.fishes[0].posY).toBe(p[1][1]);
             expect(handler.fishes[0].sizeSpawned).toBe(p[2]);
@@ -120,7 +120,7 @@ describe('FishingHandler', () => {
     describe('fishingEnd (event 356)', () => {
         // @verified 2026-04-18: fishingEnd removes a known id.
         test('synthetic: fishingEnd removes known id from fishes', () => {
-            handler.fishes.push({id: 42, posX: 0, posY: 0, type: 'FishingNodeFish', sizeSpawned: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
+            handler.fishes.push({id: 42, posX: 0, posY: 0, sizeSpawned: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
 
             handler.fishingEnd({0: 42});
 
@@ -129,7 +129,7 @@ describe('FishingHandler', () => {
 
         // @verified 2026-04-18: fishingEnd with unknown id is a no-op; list length unchanged.
         test('synthetic: fishingEnd on unknown id is no-op', () => {
-            handler.fishes.push({id: 42, posX: 0, posY: 0, type: 'FishingNodeFish', sizeSpawned: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
+            handler.fishes.push({id: 42, posX: 0, posY: 0, sizeSpawned: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
 
             handler.fishingEnd({0: 9999});
 
@@ -138,7 +138,7 @@ describe('FishingHandler', () => {
 
         // @verified 2026-04-24: fishingEnd now removes fish regardless of settingResourcesFishing, mirroring the render-time filter migration.
         test('synthetic: fishingEnd removes fish even when settingResourcesFishing=false', () => {
-            handler.fishes.push({id: 55, posX: 0, posY: 0, type: 'FishingNodeFish', sizeSpawned: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
+            handler.fishes.push({id: 55, posX: 0, posY: 0, sizeSpawned: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
             settingsSync.getBool.mockReturnValue(false);
 
             handler.fishingEnd({0: 55});

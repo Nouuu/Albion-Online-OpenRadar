@@ -7,7 +7,6 @@ class Fish
         this.id = id;
         this.posX = posX;
         this.posY = posY;
-        this.type = type;
         this.kind = type.match(/Swarm|Chest|Shark/)?.[0] ?? 'Fish';
         this.ocean = type.includes('Ocean');
         this.sizeSpawned = sizeSpawned;
