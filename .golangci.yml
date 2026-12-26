@@ -94,6 +94,8 @@ linters:
 
     misspell:
       locale: US
+      ignore-rules:
+        - unconcious # the name of a game event
 
   exclusions:
     # Use standard presets

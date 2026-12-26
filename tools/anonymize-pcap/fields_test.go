@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
+	"github.com/nospy/albion-openradar/internal/photon/operationcodes"
+	"github.com/nospy/albion-openradar/internal/photonscan"
 )
 
 func TestScrubPrefixedValues_ReplacesTheLengthPrefixedOccurrenceOnly(t *testing.T) {
@@ -106,6 +108,24 @@ func TestIdentityFields_CoverEveryPlaceAPlayerTextWasSeen(t *testing.T) {
 		{kindEvent, eventcodes.GvgSeasonUpdate, 3},
 		{kindEvent, eventcodes.GvgSeasonUpdate, 5},
 		{kindEvent, eventcodes.GvgSeasonUpdate, 6},
+		{kindEvent, eventcodes.NewMonolithObject, 4},
+		{kindEvent, eventcodes.NewCastleObject, 5},
+		{kindEvent, eventcodes.NewMob, 6},
+		{kindEvent, eventcodes.CharacterStats, 1},
+		{kindEvent, eventcodes.CharacterStatsDeathHistory, 2},
+		{kindEvent, eventcodes.ItemKillHistoryDetails, 4},
+		{kindEvent, eventcodes.Died, 2},
+		{kindEvent, eventcodes.Died, 10},
+		{kindEvent, eventcodes.KnockedDown, 5},
+		{kindEvent, eventcodes.Unconcious, 5},
+		{kindEvent, eventcodes.NewRealEstate, 5},
+		{kindEvent, eventcodes.NewHideoutObject, 10},
+		{kindEvent, eventcodes.NewKillTrophyFurnitureBuilding, 12},
+		{kindRequest, operationcodes.GetCharacterStats, 0},
+		{kindResponse, operationcodes.GetClusterMapInfo, 48},
+		{kindResponse, operationcodes.GetIslandInfos, 3},
+		{kindResponse, operationcodes.LoadoutReadHeaders, 4},
+		{kindResponse, operationcodes.DeathRecap, 1},
 	} {
 		require.Contains(t, identityFields, want)
 	}
@@ -113,6 +133,17 @@ func TestIdentityFields_CoverEveryPlaceAPlayerTextWasSeen(t *testing.T) {
 
 func TestIdentityFields_DoNotCoverTheAccessModeField(t *testing.T) {
 	require.NotContains(t, identityFields, fieldRef{kindEvent, eventcodes.AccessStatus, 5})
+}
+
+// synthetic: "1" with its length is two bytes, found by chance all over a capture
+func TestIdentityValues_LeaveOutASingleCharacter(t *testing.T) {
+	chat := func(text string) photonscan.Message {
+		return photonscan.Message{Kind: kindEvent, Code: eventcodes.ChatSay, Params: map[byte]any{0: "Someone", 1: text}}
+	}
+
+	require.Equal(t, []string{"Someone"}, identityValues(chat("1")))
+	require.Equal(t, []string{"Someone", "gg"}, identityValues(chat("gg")))
+	require.Empty(t, identityValues(photonscan.Message{Kind: kindEvent, Code: eventcodes.Move, Params: map[byte]any{1: "Someone"}}))
 }
 
 // pcap-derived: every committed capture

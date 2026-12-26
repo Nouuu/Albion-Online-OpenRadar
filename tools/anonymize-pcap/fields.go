@@ -27,36 +27,99 @@ type fieldRef struct {
 // or an account, one entry per (message kind, Albion code, parameter index).
 // Derived by decoding captures. The codes go by name: a game patch shifts the numbers.
 var identityFields = []fieldRef{
-	{kindEvent, eventcodes.NewCharacter, 1},        // nickname
-	{kindEvent, eventcodes.NewCharacter, 8},        // guild name
-	{kindEvent, eventcodes.NewCharacter, 51},       // alliance tag
-	{kindEvent, eventcodes.NewCharacter, 64},       // character identifier
-	{kindEvent, eventcodes.NewEquipmentItem, 5},    // crafter nickname, captures before Dragonfire
-	{kindEvent, eventcodes.NewEquipmentItem, 6},    // crafter nickname
-	{kindEvent, eventcodes.NewBuilding, 11},        // builder nickname
-	{kindEvent, eventcodes.NewBuilding, 12},        // owner nickname
-	{kindEvent, eventcodes.ChatSay, 0},             // nickname
-	{kindEvent, eventcodes.ChatSay, 1},             // chat text
-	{kindEvent, eventcodes.NewLoot, 3},             // corpse owner nickname
-	{kindEvent, eventcodes.GuildUpdate, 2},         // local player nickname
-	{kindEvent, eventcodes.GuildUpdate, 15},        // local player nickname
-	{kindEvent, eventcodes.GuildPlayerUpdated, 1},  // nickname
-	{kindEvent, eventcodes.GameEvent, 2},           // duel notice naming both players
-	{kindEvent, eventcodes.AccessStatus, 6},        // guild name
-	{kindEvent, eventcodes.OtherGrabbedLoot, 2},    // nickname
-	{kindEvent, eventcodes.FriendInfos, 1},         // nickname
-	{kindEvent, eventcodes.PaymentTransactions, 1}, // nickname
-	{kindEvent, eventcodes.GvgSeasonUpdate, 3},     // guild name
-	{kindEvent, eventcodes.GvgSeasonUpdate, 5},     // guild name
-	{kindEvent, eventcodes.GvgSeasonUpdate, 6},     // player written text
+	{kindEvent, eventcodes.NewCharacter, 1},                     // nickname
+	{kindEvent, eventcodes.NewCharacter, 8},                     // guild name
+	{kindEvent, eventcodes.NewCharacter, 51},                    // alliance tag
+	{kindEvent, eventcodes.NewCharacter, 64},                    // character identifier
+	{kindEvent, eventcodes.NewEquipmentItem, 5},                 // crafter nickname, captures before Dragonfire
+	{kindEvent, eventcodes.NewEquipmentItem, 6},                 // crafter nickname
+	{kindEvent, eventcodes.NewBuilding, 11},                     // builder nickname
+	{kindEvent, eventcodes.NewBuilding, 12},                     // owner nickname
+	{kindEvent, eventcodes.ChatSay, 0},                          // nickname
+	{kindEvent, eventcodes.ChatSay, 1},                          // chat text
+	{kindEvent, eventcodes.NewLoot, 3},                          // corpse owner nickname
+	{kindEvent, eventcodes.GuildUpdate, 2},                      // local player nickname
+	{kindEvent, eventcodes.GuildUpdate, 15},                     // local player nickname
+	{kindEvent, eventcodes.GuildPlayerUpdated, 1},               // nickname
+	{kindEvent, eventcodes.NewMonolithObject, 4},                // guild name
+	{kindEvent, eventcodes.NewMonolithObject, 6},                // alliance tag
+	{kindEvent, eventcodes.NewCastleObject, 5},                  // guild name
+	{kindEvent, eventcodes.NewCastleObject, 6},                  // alliance tag
+	{kindEvent, eventcodes.NewMob, 6},                           // guild name of a guard
+	{kindEvent, eventcodes.CharacterStats, 1},                   // nickname
+	{kindEvent, eventcodes.CharacterStats, 2},                   // guild name
+	{kindEvent, eventcodes.CharacterStatsKillHistory, 1},        // nickname
+	{kindEvent, eventcodes.CharacterStatsKillHistory, 2},        // opponent nicknames
+	{kindEvent, eventcodes.CharacterStatsDeathHistory, 1},       // nickname
+	{kindEvent, eventcodes.CharacterStatsDeathHistory, 2},       // opponent nicknames
+	{kindEvent, eventcodes.CharacterStatsKnockDownHistory, 1},   // nickname
+	{kindEvent, eventcodes.CharacterStatsKnockDownHistory, 2},   // opponent nicknames
+	{kindEvent, eventcodes.CharacterStatsKnockedDownHistory, 1}, // nickname
+	{kindEvent, eventcodes.CharacterStatsKnockedDownHistory, 2}, // opponent nicknames
+	{kindEvent, eventcodes.ItemKillHistoryDetails, 3},           // nickname
+	{kindEvent, eventcodes.ItemKillHistoryDetails, 4},           // nickname
+	{kindEvent, eventcodes.GameEvent, 2},                        // duel notice naming both players
+	{kindEvent, eventcodes.Died, 2},                             // nickname
+	{kindEvent, eventcodes.Died, 3},                             // guild name
+	{kindEvent, eventcodes.Died, 10},                            // nickname
+	{kindEvent, eventcodes.Died, 11},                            // guild name
+	{kindEvent, eventcodes.KnockedDown, 3},                      // nickname
+	{kindEvent, eventcodes.KnockedDown, 5},                      // nickname
+	{kindEvent, eventcodes.Unconcious, 3},                       // nickname
+	{kindEvent, eventcodes.Unconcious, 5},                       // nickname
+	{kindEvent, eventcodes.NewRealEstate, 5},                    // owner nickname
+	{kindEvent, eventcodes.AccessStatus, 6},                     // guild name
+	{kindEvent, eventcodes.OtherGrabbedLoot, 2},                 // nickname
+	{kindEvent, eventcodes.FriendInfos, 1},                      // nickname
+	{kindEvent, eventcodes.PaymentTransactions, 1},              // nickname
+	{kindEvent, eventcodes.GvgSeasonUpdate, 3},                  // guild name
+	{kindEvent, eventcodes.GvgSeasonUpdate, 5},                  // guild name
+	{kindEvent, eventcodes.GvgSeasonUpdate, 6},                  // player written text
+	{kindEvent, eventcodes.NewHideoutObject, 7},                 // guild name
+	{kindEvent, eventcodes.NewHideoutObject, 9},                 // alliance tag
+	{kindEvent, eventcodes.NewHideoutObject, 10},                // nickname
+	{kindEvent, eventcodes.NewKillTrophyFurnitureBuilding, 12},  // nickname
 
-	{kindResponse, operationcodes.Join, 2},  // local player nickname
-	{kindResponse, operationcodes.Join, 58}, // local player nickname
-	{kindResponse, operationcodes.Join, 67}, // account and island identifiers
+	{kindRequest, operationcodes.GetCharacterSteamAchievements, 0}, // local player nickname
+	{kindRequest, operationcodes.GetCharacterStats, 0},             // nickname
+	{kindRequest, operationcodes.ExtendedHardwareStats, 0},         // gpu model
+	{kindRequest, operationcodes.ExtendedHardwareStats, 1},         // cpu model
+	{kindRequest, operationcodes.ExtendedHardwareStats, 2},         // operating system
 
-	{kindRequest, operationcodes.ExtendedHardwareStats, 0}, // gpu model
-	{kindRequest, operationcodes.ExtendedHardwareStats, 1}, // cpu model
-	{kindRequest, operationcodes.ExtendedHardwareStats, 2}, // operating system
+	{kindResponse, operationcodes.Join, 2},                          // local player nickname
+	{kindResponse, operationcodes.Join, 58},                         // local player nickname
+	{kindResponse, operationcodes.Join, 67},                         // account and island identifiers
+	{kindResponse, operationcodes.GetCharacterSteamAchievements, 0}, // local player nickname
+	{kindResponse, operationcodes.GetClusterMapInfo, 6},             // guild name
+	{kindResponse, operationcodes.GetClusterMapInfo, 7},             // alliance tag
+	{kindResponse, operationcodes.GetClusterMapInfo, 48},            // guild names
+	{kindResponse, operationcodes.GetClusterMapInfo, 50},            // alliance tags
+	{kindResponse, operationcodes.GetIslandInfos, 3},                // nickname
+	{kindResponse, operationcodes.LoadoutRead, 2},                   // player written title
+	{kindResponse, operationcodes.LoadoutReadHeaders, 4},            // player written titles
+	{kindResponse, operationcodes.DeathRecap, 1},                    // nickname
+	{kindResponse, noCode, 6},                                       // guild name
+	{kindResponse, noCode, 7},                                       // alliance tag
+}
+
+// noCode is how photonscan reports a message sent without its Albion code.
+const noCode = -1
+
+// identityValues returns the strings a message holds in its identity fields. A single
+// character is left out: it says nothing, and masking it would hit unrelated bytes.
+func identityValues(m photonscan.Message) []string {
+	var out []string
+	for _, field := range identityFields {
+		if field.kind != m.Kind || field.code != m.Code {
+			continue
+		}
+		for _, v := range photonscan.StringsIn(m.Params[field.index]) {
+			if len(v) > 1 {
+				out = append(out, v)
+			}
+		}
+	}
+	return out
 }
 
 // collectIdentityValues decodes the whole capture and returns every distinct
@@ -64,13 +127,8 @@ var identityFields = []fieldRef{
 func collectIdentityValues(path string) ([]string, error) {
 	seen := map[string]struct{}{}
 	err := photonscan.Scan(path, func(m photonscan.Message) {
-		for _, field := range identityFields {
-			if field.kind != m.Kind || field.code != m.Code {
-				continue
-			}
-			for _, v := range photonscan.StringsIn(m.Params[field.index]) {
-				seen[v] = struct{}{}
-			}
+		for _, v := range identityValues(m) {
+			seen[v] = struct{}{}
 		}
 	})
 	if err != nil {
