@@ -73,6 +73,35 @@ describe('WebSocketEventQueue', () => {
         expect(delivered).toEqual(['3:1:a', '3:1:b']);
     });
 
+    // synthetic: the browser runs no animation frame while the tab is hidden
+    describe('hidden or minimized tab', () => {
+        const hide = hidden => Object.defineProperty(document, 'hidden', {value: hidden, configurable: true});
+
+        afterEach(() => delete document.hidden);
+
+        test('@verified 2026-12-26: events are delivered as they arrive, and none pile up', () => {
+            hide(true);
+            queue.queueRawMessage(batch(event(29, 1, 'player'), event(1, 1, 'left')));
+            expect(delivered).toEqual(['29:1:player', '1:1:left']);
+            expect(queue.eventQueue.size).toBe(0);
+        });
+
+        test('@verified 2026-12-26: events that were waiting for a frame when the tab got hidden go first', () => {
+            queue.queueRawMessage(batch(event(29, 1, 'a')));
+            hide(true);
+            queue.queueRawMessage(batch(event(1, 1, 'b')));
+            expect(delivered).toEqual(['29:1:a', '1:1:b']);
+        });
+
+        test('@verified 2026-12-26: the spawns of a new zone still wait for the Join response', () => {
+            hide(true);
+            queue.queueRawMessage(batch(response(0), event(123, 1, 'mob')));
+            expect(delivered).not.toContain('123:1:mob');
+            queue.queueRawMessage(batch(response(2)));
+            expect(delivered.at(-1)).toBe('123:1:mob');
+        });
+    });
+
     describe('a message the radar cannot handle', () => {
         const failOn = code => (type, params) => {
             if ((params[252] ?? params[253]) === code) throw new Error('shape changed');

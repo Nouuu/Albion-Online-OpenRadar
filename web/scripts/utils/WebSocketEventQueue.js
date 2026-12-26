@@ -86,6 +86,8 @@ export class WebSocketEventQueue {
     }
 
     scheduleFlush() {
+        // A hidden tab gets no animation frame: alerts would wait and events pile up
+        if (document.hidden) return this.flush();
         if (this.flushScheduled) return;
         this.flushScheduled = true;
         this.rafId = requestAnimationFrame(() => this.flush());
