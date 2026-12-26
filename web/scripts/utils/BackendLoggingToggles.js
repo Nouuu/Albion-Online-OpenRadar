@@ -25,19 +25,8 @@ export class BackendLoggingToggles {
     setReason(text) {
         for (const input of [this.backend, this.pcap]) {
             const row = input?.closest('[data-row]');
-            if (!row) continue;
-            let reason = row.querySelector('[data-backend-reason]');
-            if (!text) {
-                reason?.remove();
-                continue;
-            }
-            if (!reason) {
-                reason = document.createElement('span');
-                reason.dataset.backendReason = '';
-                reason.className = 'setting-reason';
-                row.append(reason);
-            }
-            reason.textContent = text;
+            row?.querySelector('[data-backend-reason]')?.remove();
+            if (text) row?.insertAdjacentHTML('beforeend', `<span data-backend-reason class="setting-reason">${text}</span>`);
         }
     }
 

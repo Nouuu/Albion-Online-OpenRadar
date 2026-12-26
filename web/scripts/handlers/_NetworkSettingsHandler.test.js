@@ -318,6 +318,34 @@ describe('NetworkSettingsHandler', () => {
         expect(container.querySelector('[data-action="apply"]').disabled).toBe(false);
     });
 
+    test('@verified 2026-12-26: a poll that brings nothing new leaves the section alone, so the keyboard focus stays', async () => {
+        const answer = (addresses = []) => {
+            globalThis.fetch
+                .mockResolvedValueOnce({ok: true, json: async () => ([{name: 'a', description: 'Wi-Fi', address: '1', category: 'wifi', isPersisted: true, isAvailable: true}])})
+                .mockResolvedValueOnce({ok: true, json: async () => ({captureInterfaces: [{name: 'a'}], lanAddresses: addresses, status: 'running'})});
+        };
+        const h = new NetworkSettingsHandler(container);
+        answer();
+        await h.load();
+        const box = container.querySelector('[data-iface="a"] input');
+        box.focus();
+
+        answer();
+        await h.load(true);
+        expect(document.activeElement).toBe(box);
+
+        answer(['192.168.1.5']);
+        await h.load(true);
+        expect(container.querySelectorAll('[data-lan-url]')).toHaveLength(1);
+
+        globalThis.fetch.mockResolvedValueOnce({ok: false}).mockResolvedValueOnce({ok: false});
+        await h.load(true);
+        expect(container.textContent).toContain('Failed to load network configuration.');
+        answer(['192.168.1.5']);
+        await h.load(true);
+        expect(container.querySelectorAll('[data-iface]')).toHaveLength(1);
+    });
+
     test('a plain reload drops an unapplied tick and reflects the server truth', async () => {
         globalThis.fetch
             .mockResolvedValueOnce({ok: true, json: async () => ([

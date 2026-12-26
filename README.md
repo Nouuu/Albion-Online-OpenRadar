@@ -194,7 +194,7 @@ encrypts live positions, see [Known limitations](#known-limitations).
 | Keep screen awake          | toggle on touch screens, keeps the screen on    |
 | Resource count             | toggle, estimated quantity per node             |
 | Resource distance          | toggle, distance in meters per node             |
-| Resource tier color badges | toggle, colored squares with tier and enchant   |
+| Tier color badges          | toggle, colored squares with tier and enchant   |
 | Fullscreen                 | header button                                   |
 | PiP                        | Picture-in-Picture floating window              |
 

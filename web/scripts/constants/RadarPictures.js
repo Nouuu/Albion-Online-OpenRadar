@@ -44,3 +44,10 @@ export const ENTRANCES = {
     mistsSolo: {setting: "settingMistsSolo", enchants: "settingMistsEnchant", picture: "mistportal_solo_"},
     mistsDuo: {setting: "settingMistsDuo", enchants: "settingMistsEnchant", picture: "mistportal_duo_"},
 };
+
+export const RESOURCE_COLORS = {Fiber: '#4CAF50', Hide: '#A1887F', Wood: '#8D6E63', Ore: '#42A5F5', Rock: '#9C27B0'};
+
+export const COUNT_COLOR = "rgba(0,0,0,0.85)";
+
+// Meters under which each color applies
+export const DISTANCE_COLORS = [[10, "rgba(0,200,0,0.85)"], [20, "rgba(255,200,0,0.85)"], [Infinity, "rgba(255,100,0,0.85)"]];

@@ -74,7 +74,7 @@ describe('legends against the drawings', () => {
         vi.restoreAllMocks();
         vi.spyOn(DrawingUtils.prototype, 'DrawCustomImage').mockImplementation((ctx, x, y, image) => painted.push(image));
         vi.spyOn(DrawingUtils.prototype, 'drawFilledCircle').mockImplementation((ctx, x, y, radius, color) => dots.push(color));
-        for (const method of ['drawTextItems', 'drawResourceCountBadge', 'drawHealthBar']) vi.spyOn(DrawingUtils.prototype, method).mockImplementation(() => {});
+        for (const method of ['drawTextItems', 'drawHealthBar']) vi.spyOn(DrawingUtils.prototype, method).mockImplementation(() => {});
         vi.spyOn(settingsSync, 'getBool').mockImplementation(key => on === null ? !['settingEnemiesMinHealthFilter'].includes(key) && !key.startsWith('settingDebug') : on.includes(key));
     });
 
@@ -168,6 +168,21 @@ describe('legends against the drawings', () => {
         expect(FAMILIES.flatMap(family => images(`area${family}`)).sort()).toEqual(areas.sort());
     });
 
+    test('@verified 2026-12-26: the samples of count, distance and tier badges have the colors the radar draws', () => {
+        const drawing = new DrawingUtils();
+        const fills = draw => {
+            const colors = [];
+            const ctx = Object.defineProperty({...createRecordingContext(), createLinearGradient: () => ({addColorStop: (at, color) => colors.push(color)})},
+                'fillStyle', {set(color) { if (typeof color === 'string') colors.push(color); }, get: () => ''});
+            draw(ctx);
+            return colors[0];
+        };
+        const samples = key => LEGENDS[key].map(({color, text}) => [text, color]);
+        expect(samples('settingRadarResourceCount')).toEqual([['5', fills(ctx => drawing.drawResourceCountBadge(ctx, 0, 0, 5))]]);
+        expect(samples('settingRadarResourceDistance')).toEqual([['8m', fills(ctx => drawing.drawDistanceIndicator(ctx, 0, 0, 8 * 3))]]);
+        expect(samples('settingRadarResourceTierBadges')).toEqual([['T6', fills(ctx => drawing.drawResourceBadge(ctx, 0, 0, 26, 'Ore', 6, 0, false))]]);
+    });
+
     test('@verified 2026-12-26: Health bars of Players shows the bar of a healthy player card', () => {
         const card = readFileSync(join(WEB, 'scripts', 'core', 'PlayerListRenderer.js'), 'utf8').match(/pct > 60 \? 'bg-gradient-to-r ([^']+)'/)[1];
         const sample = readFileSync(join(WEB, 'styles', 'input.css'), 'utf8').match(/\.sample-card-health \{([\s\S]*?content-[\s\S]*?})/)[1];
@@ -192,6 +207,6 @@ describe('legends against the drawings', () => {
         abbey.addPortal(1, 0, 0, 'MISTS_DUNGEON_SOLO_YELLOW');
         expect(images('settingMistsKnightfallAbbey')).toEqual(paint(() => new MistsDungeonDrawing().draw({}, abbey.portalList)));
 
-        expect(images('settingResourcesFishing')).toEqual(paint(() => new FishingDrawing().draw({}, [{...at, kind: 'Fish', sizeSpawned: 1}])));
+        expect(images('settingResourcesFishing')).toEqual(paint(() => new FishingDrawing().draw(createRecordingContext(), [{...at, kind: 'Fish', sizeSpawned: 1}])));
     });
 });

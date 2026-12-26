@@ -52,7 +52,11 @@
     @layer settings {
         .setting-page {
             @apply flex flex-col gap-s21;
-            & > section:not([data-built]) { @apply invisible; }
+        }
+        /* Hidden until built, at the height of a closed section, so nothing below it moves */
+        [data-section]:not([data-built]), [data-matrix]:not([data-built]) {
+            @apply invisible overflow-hidden;
+            height: calc(2 * var(--spacing-s21) + 1.25 * var(--text-section));
         }
         .page-head {
             @apply flex flex-wrap items-end justify-between gap-s13;
@@ -85,7 +89,7 @@
                 &:not(:focus) { --input-color: color-mix(in oklab, var(--color-base-content) 50%, #0000); }
             }
             /* A plain button has the color of the card */
-            & .btn:not(.btn-primary, .btn-ghost, .btn-outline) { --btn-bg: var(--color-base-300); }
+            & .btn:not(.btn-primary, .btn-ghost, .btn-outline) { --btn-color: var(--color-base-300); }
             & h3 {
                 @apply mt-s21 mb-s8 flex flex-wrap items-center gap-s8 text-body font-medium text-base-content/70;
                 &:first-child { @apply mt-0; }
@@ -116,7 +120,7 @@
         [class^="setting-grid"] + .setting-list { @apply mt-s8; }
 
         [data-row], .setting-item {
-            @apply relative flex min-h-11 flex-wrap items-center gap-s8 rounded-lg bg-base-300 px-s13 py-s5 text-body;
+            @apply relative flex min-h-11 flex-wrap items-center gap-s8 rounded-lg bg-base-300 px-s13 py-s5 text-body font-normal;
         }
         label.setting-item {
             @apply cursor-pointer;
@@ -159,8 +163,9 @@
                 & img { @apply size-s34 object-contain; }
             }
         }
+        /* Two columns by the room they have, not by the window: the radar panel can be narrow in a wide window */
         [data-panel], .setting-columns {
-            @apply grid grid-cols-1 gap-s21 lg:grid-cols-2;
+            @apply grid grid-cols-[repeat(auto-fit,minmax(min(22rem,100%),1fr))] gap-s21;
         }
         [data-matrix] {
             & > h2 > label {
@@ -210,6 +215,9 @@
         .setting-grid-tight [data-legend] { @apply gap-0; }
         .setting-dot {
             @apply size-[13px] rounded-full;
+        }
+        .setting-badge {
+            @apply rounded-sm border border-white/30 px-s3 font-mono text-note font-bold text-white not-italic text-shadow-sm;
         }
         .sample-halo {
             @apply grid size-s34 place-items-center;

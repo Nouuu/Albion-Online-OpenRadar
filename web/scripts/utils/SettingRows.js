@@ -3,14 +3,18 @@ import {imageName, resourceCard} from './ResourcesHelper.js';
 import {LEGENDS, legendHtml} from './SettingLegends.js';
 import {registryEntry} from './SettingsRegistry.js';
 
-const nameHtml = ({key, label}, hidden) => `<span id="label-${key}" data-setting-label="${key}"${hidden ? ' class="sr-only"' : ''}>${label}</span>`;
+// The name of a field or of a list is its label: a click on it goes to the control
+function nameHtml({key, label, type, unit}, hidden) {
+    const [tag, target] = ['bool', 'json'].includes(type) || unit ? ['span', ''] : ['label', ` for="control-${key}"`];
+    return `<${tag} id="label-${key}" data-setting-label="${key}"${target}${hidden ? ' class="sr-only"' : ''}>${label}</${tag}>`;
+}
 
 function buttonHtml(attributes, icon, title) {
     return `<button type="button" ${attributes} aria-label="${title}" title="${title}" class="btn btn-ghost btn-xs btn-square"><i data-lucide="${icon}"></i></button>`;
 }
 
 function controlHtml({key, label, type, filter, options, min, max, step, unit, suffix}, attributes = '') {
-    const named = `data-setting="${key}" aria-labelledby="label-${key}" ${attributes}`;
+    const named = `id="control-${key}" data-setting="${key}" aria-labelledby="label-${key}" ${attributes}`;
     if (type === 'bool') return `<input type="checkbox" ${named} class="${filter ? 'checkbox checkbox-primary checkbox-xs' : 'toggle toggle-primary toggle-sm'}">`;
     if (type === 'enum') return `<select ${named} class="select select-sm">${options.map(([value, text]) => `<option value="${value}">${text}</option>`).join('')}</select>`;
     const bounds = `min="${min}" max="${max}" step="${step}"`;

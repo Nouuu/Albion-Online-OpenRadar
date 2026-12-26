@@ -11,6 +11,7 @@ export class NetworkSettingsHandler {
         this.interfaces = [];
         this.state = null;
         this.pendingSelection = null;
+        this.shown = null;
     }
 
     async load(preservePending = false) {
@@ -19,11 +20,15 @@ export class NetworkSettingsHandler {
             fetch('/api/network/state'),
         ]);
         if (!ifacesRes.ok || !stateRes.ok) {
+            this.shown = null;
             this.container.innerHTML = `<div class="setting-callout bg-error/10">Failed to load network configuration.</div>`;
             return;
         }
         this.interfaces = await ifacesRes.json();
         this.state = await stateRes.json();
+        const loaded = JSON.stringify([this.interfaces, this.state]);
+        if (preservePending && loaded === this.shown) return;
+        this.shown = loaded;
         if (!preservePending) this.pendingSelection = null;
         this.render();
     }
