@@ -494,7 +494,9 @@ export function onEvent(Parameters) {
 
         case EventCodes.MistsPlayerJoinedInfo: {
             const newMapId = Parameters[2];
-            if (Parameters[3] === true && typeof newMapId === 'string' && newMapId.length > 0 && newMapId !== map.id) {
+            // Event 521 [2]: where the immediate return exit leads, never the current instance.
+            const inMists = isPlainMistId(map.id) || isSanctuaryId(map.id);
+            if (Parameters[3] === true && typeof newMapId === 'string' && newMapId.length > 0 && !inMists) {
                 applyMapChange(newMapId, 'MistsPlayerJoinedInfo', {originCluster: Parameters[4]});
             }
             // Event 521 [5]: closing time of the Mist, ticks of 100 ns.
