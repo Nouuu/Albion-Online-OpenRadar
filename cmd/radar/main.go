@@ -46,6 +46,7 @@ type App struct {
 	wsHandler      *server.WebSocketHandler
 	captureManager *capture.Manager
 	photonParser   *photon.PhotonParser
+	packetMu       sync.Mutex // each capture interface calls handlePacket from its own goroutine
 	program        *tea.Program
 
 	// Packet statistics (atomic for thread safety)
@@ -345,7 +346,10 @@ func memoryStatsMB() (heapMB, sysMB float64) {
 }
 
 func (app *App) handlePacket(payload []byte) {
-	if app.photonParser.ReceivePacket(payload) {
+	app.packetMu.Lock()
+	processed := app.photonParser.ReceivePacket(payload)
+	app.packetMu.Unlock()
+	if processed {
 		app.packetsProcessed.Add(1)
 	}
 }
