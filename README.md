@@ -236,6 +236,8 @@ encrypts live positions, see [Known limitations](#known-limitations).
 **Picture-in-Picture**: playing in windowed or borderless mode? Pop the radar into a floating always-on-top window. One click, native
 browser PiP. Alerts mirror onto it.
 
+![The radar in a small window above the game](docs/images/pip.jpg)
+
 **Self-contained**: fonts, icons and game data are bundled in the binary. Once Albion connects, the radar needs no
 internet.
 

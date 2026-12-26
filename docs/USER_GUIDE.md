@@ -175,6 +175,8 @@ The sound alert plays on the PC that runs the radar. Interfaces, backend logs an
 
 ## Picture-in-Picture
 
+![The radar in a small window above the game](images/pip.jpg)
+
 **PiP mode**, at the top right of the Radar page, puts the radar in a small window that stays above the others. Use it with the game in windowed or borderless mode. The red border and the screen flash show in it too.
 
 The button only shows in browsers that support it, such as Chrome, Edge or Brave.
