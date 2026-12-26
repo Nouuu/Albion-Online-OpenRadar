@@ -11,7 +11,6 @@ export const EnemyType =
         Boss: 6,
         Drone: 7,
         MistBoss: 8,
-        Events: 9,
         WorldBoss: 10,
         Treasure: 11,
     };
@@ -626,7 +625,6 @@ export class MobsHandler {
             6: "Boss",
             7: "Drone",
             8: "MistBoss",
-            9: "Events",
             10: "WorldBoss",
             11: "Treasure"
         };

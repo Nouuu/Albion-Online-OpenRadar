@@ -515,13 +515,6 @@ describe('MobsDrawing hostile/drone/events filter at render (moved from spawn)',
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
-    // @verified 2026-04-24: Events type gated by settingEnemiesEvent.
-    test('Events enemy with settingEnemiesEvent=false is not drawn', () => {
-        settingsSync.getBool.mockImplementation(key => key !== 'settingEnemiesEvent');
-        drawing.invalidate(ctx, [hostile({type: EnemyType.Events, identified: true})]);
-        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
-    });
-
     // @verified 2026-04-24: lastVisibleCount reflects only mobs that passed the render gates.
     test('lastVisibleCount counts only rendered mobs after filters', () => {
         settingsSync.getBool.mockImplementation(key => key === 'settingEnemiesNormal');

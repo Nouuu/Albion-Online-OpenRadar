@@ -58,7 +58,6 @@ const LABELS = {
     settingDebugWsCoalescing: 'Merge entity updates per frame',
 };
 
-const NOT_DETECTED = 'Not detected yet: no mob is classified as this type today.';
 const CATEGORY_TIP = 'Keep DEBUG and INFO entries of this area. WARN and above ignore this filter.';
 
 const TOOLTIPS = {
@@ -79,7 +78,7 @@ const TOOLTIPS = {
     settingAlertBorder: 'Pulses a red border around the radar while a threat is in range. Ignored names do not count.',
     settingAlertSoundCooldown: 'Minimum delay between two alert sounds. At zero, every alert plays.',
     settingEnemiesChampion: 'Champion mobs, and solo mobs in random dungeons.',
-    settingEnemiesMinHealthFilter: 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses, events and living resources are exempt.',
+    settingEnemiesMinHealthFilter: 'Hides enemies whose max HP is below the minimum, unidentified ones included. Drones, Mists and world bosses and living resources are exempt.',
     settingDungeonsLairSolo: 'Solo boss lair portals, opened from a Lair Map in a monster camp.',
     settingDungeonsLairGroup: 'Group boss lair portals, opened from a Lair Map in a monster camp.',
     settingChestsHiddenTreasures: 'Chests you break open: Hidden Treasures, camp and dungeon chests, urns and seasonal chests.',
@@ -87,7 +86,6 @@ const TOOLTIPS = {
     settingChestsCrates: 'Piles of smuggler crates announced in the zone.',
     settingChestsPowerCores: 'Hideout and wisp power cores.',
     settingResourcesFishingRareChance: 'Best rare fish of the zone tier and its odds, from game data. The game announces none per spot.',
-    settingEnemiesEvent: NOT_DETECTED,
     settingEnemiesWorldBossCrystal: 'Crystal Spider, Crystal Cobra and Crystal Beetle.',
     settingEnemiesWorldBossKeeper: 'Earthmother, Seer and the event Keeper bosses.',
     settingEnemiesWorldBossMorgana: 'Demon Prince and Knight.',
@@ -556,7 +554,7 @@ describe('settings control tile contract', () => {
             'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver', 'settingEnemiesMistsGriffin',
             'settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper', 'settingEnemiesWorldBossMorgana',
             'settingEnemiesWorldBossUndead',
-            'settingEnemiesAvalonianDrones', 'settingEnemiesEvent', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
+            'settingEnemiesAvalonianDrones', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
             'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo', 'settingDungeonsSolo', 'settingDungeonsGroup',
             'settingDungeonsCorrupted', 'settingDungeonsHellgate', 'settingDungeonsLairSolo', 'settingDungeonsLairGroup',
             'settingChestsHiddenTreasures', 'settingChestsDragons', 'settingChestsCrates', 'settingChestsPowerCores',
