@@ -2,7 +2,7 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {readJSON} from '../__fixtures__/realDatabases.js';
 
-const GLOBALS = ['itemsDatabase', 'spellsDatabase', 'harvestablesDatabase', 'mobsDatabase', 'treasuresDatabase'];
+const GLOBALS = ['itemsDatabase', 'spellsDatabase', 'harvestablesDatabase', 'mobsDatabase', 'treasuresDatabase', 'zonesDatabase'];
 let broken;
 let load;
 let zonesDatabase;
@@ -25,7 +25,7 @@ afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     document.body.innerHTML = '';
-    for (const name of [...GLOBALS, 'databasesReady', 'toast']) delete window[name];
+    for (const name of [...GLOBALS, 'toast']) delete window[name];
 });
 
 describe('loading the game data', () => {
@@ -46,6 +46,22 @@ describe('loading the game data', () => {
         fetch.mockClear();
         await load();
         expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        ['zones.json', () => zonesDatabase.getPvpType('3305'), 'black'],
+        ['items.min.json', () => window.itemsDatabase?.getItemById(1).name, readJSON('items.min.json')[1].n],
+    ])('@verified 2026-12-26: %s missing after three failures is asked again on the next visit, alone', async (file, read, expected) => {
+        broken.set(`/ao-bin-dumps/${file}`, 3);
+        const loading = load();
+        await vi.advanceTimersByTimeAsync(3000);
+        await loading;
+        expect(read()).not.toBe(expected);
+
+        fetch.mockClear();
+        await load();
+        expect(fetch.mock.calls.map(([path]) => path)).toEqual([`/ao-bin-dumps/${file}`]);
+        expect(read()).toBe(expected);
     });
 
     test('@verified 2026-12-26: a file that fails is asked again after 1 then 2 seconds', async () => {

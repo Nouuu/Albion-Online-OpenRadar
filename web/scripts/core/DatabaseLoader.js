@@ -11,8 +11,6 @@ import {CATEGORIES} from '../constants/LoggerConstants.js';
 
 const MAX_RETRIES = 3;
 
-window.databasesReady = false;
-
 async function loadDatabaseWithRetry(database, path, name) {
     let retryCount = 0;
 
@@ -69,27 +67,23 @@ function showDatabaseError(databaseName, error) {
 }
 
 export async function load() {
-    // Skip if already loaded (cached from previous radar visit)
-    if (window.databasesReady &&
-        window.itemsDatabase &&
-        window.spellsDatabase &&
-        window.harvestablesDatabase &&
-        window.mobsDatabase &&
-        window.treasuresDatabase) {
-        window.logger?.info(CATEGORIES.SYSTEM, 'DatabasesCached', {});
-        return;
-    }
-
-    window.logger?.info(CATEGORIES.SYSTEM, 'LoadingStart', {});
-
-    const results = await Promise.all([
+    const missing = [
         ['itemsDatabase', new ItemsDatabase(), 'items.min.json', 'Items'],
         ['spellsDatabase', new SpellsDatabase(), 'spells.min.json', 'Spells'],
         ['harvestablesDatabase', new HarvestablesDatabase(), 'harvestables.min.json', 'Harvestables'],
         ['mobsDatabase', new MobsDatabase(), 'mobs.min.json', 'Mobs'],
         ['treasuresDatabase', new TreasuresDatabase(), 'treasures.min.json', 'Treasures'],
         ['zonesDatabase', zonesDatabase, 'zones.json', 'Zones'],
-    ].map(async ([key, database, file, name]) => {
+    ].filter(([key]) => !window[key]);
+
+    if (missing.length === 0) {
+        window.logger?.info(CATEGORIES.SYSTEM, 'DatabasesCached', {});
+        return;
+    }
+
+    window.logger?.info(CATEGORIES.SYSTEM, 'LoadingStart', {});
+
+    const results = await Promise.all(missing.map(async ([key, database, file, name]) => {
         const result = await loadDatabaseWithRetry(database, `/ao-bin-dumps/${file}`, name);
         if (result.success) window[key] = database;
         return result;
@@ -98,8 +92,6 @@ export async function load() {
     const failures = results.filter(result => !result.success);
     failures.forEach(({name, error}) => showDatabaseError(name, error));
 
-    // Mark as ready even if some databases failed (graceful degradation)
-    window.databasesReady = true;
     window.logger?.info(CATEGORIES.SYSTEM, 'LoadingComplete', {
         success: results.length - failures.length,
         failed: failures.length
