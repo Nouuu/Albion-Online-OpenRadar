@@ -222,3 +222,26 @@ func TestFlushBatch_DropsAPageThatStopsReading(t *testing.T) {
 	ws.flushBatch()
 	require.Eventually(t, func() bool { return received.Load() > before }, 2*time.Second, 5*time.Millisecond)
 }
+
+// synthetic
+func TestCloseAllClients_WaitsForTheBatchGoingOut(t *testing.T) {
+	ws := NewWebSocketHandler(nil)
+	queued := func() int { return ws.Stats().MessagesQueue }
+
+	ws.clientsMu.Lock() // holds the batch loop in the middle of a send
+	ws.BroadcastEvent(zoneTreasures(20731))
+	require.Eventually(t, func() bool { return queued() == 0 }, 2*time.Second, time.Millisecond)
+	ws.BroadcastEvent(zoneTreasures(28600))
+
+	closed := make(chan struct{})
+	go func() {
+		defer close(closed)
+		ws.CloseAllClients()
+	}()
+	require.Never(t, func() bool { return queued() == 0 }, 100*time.Millisecond, time.Millisecond,
+		"a second batch starts while the first one is still going out")
+
+	ws.clientsMu.Unlock()
+	<-closed
+	require.Zero(t, queued(), "the last messages leave before the pages close")
+}

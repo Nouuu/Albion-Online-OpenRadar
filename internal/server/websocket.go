@@ -68,6 +68,7 @@ type WebSocketHandler struct {
 	batchBuffer []any
 	batchMu     sync.Mutex
 	stopBatch   chan struct{}
+	batchLoop   sync.WaitGroup
 
 	zoneTreasures atomic.Pointer[photon.EventData]
 
@@ -91,7 +92,7 @@ func NewWebSocketHandler(log *logger.Logger) *WebSocketHandler {
 
 func (ws *WebSocketHandler) startBatchTicker() {
 	ticker := time.NewTicker(BatchInterval)
-	go func() {
+	ws.batchLoop.Go(func() {
 		defer ticker.Stop()
 		for {
 			select {
@@ -101,7 +102,7 @@ func (ws *WebSocketHandler) startBatchTicker() {
 				return
 			}
 		}
-	}()
+	})
 }
 
 func writeMessage(conn *websocket.Conn, messageType int, data []byte) error {
@@ -266,7 +267,8 @@ func parseClientLogs(message []byte) []any {
 // CloseAllClients closes all WebSocket connections gracefully
 func (ws *WebSocketHandler) CloseAllClients() {
 	close(ws.stopBatch)
-	ws.flushBatch() // Flush remaining events
+	ws.batchLoop.Wait() // two flushes at once would write to the same connection
+	ws.flushBatch()     // Flush remaining events
 
 	ws.clientsMu.Lock()
 	for client := range ws.clients {
