@@ -5,7 +5,6 @@ import (
 	"encoding/json/jsontext"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/google/gopacket"
@@ -85,8 +84,8 @@ func TestEncodeBatch_NilMapAndSlice_AsNull(t *testing.T) {
 	got, err := encodeBatch(ws.batchBuffer)
 	require.NoError(t, err)
 	s := string(got)
-	require.True(t, strings.Contains(s, `"parameters":null`), s)
-	require.True(t, strings.Contains(s, `"0":null`), s)
+	require.Contains(t, s, `"parameters":null`)
+	require.Contains(t, s, `"0":null`)
 }
 
 // synthetic

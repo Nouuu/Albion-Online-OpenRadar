@@ -79,7 +79,7 @@ func (a *NetworkAPI) handleList(w http.ResponseWriter, _ *http.Request) {
 			IsAvailable: available[i.Name],
 		})
 	}
-	writeJSON(w, http.StatusOK, rows)
+	writeJSON(w, rows)
 }
 
 type stateBody struct {
@@ -99,7 +99,7 @@ func (a *NetworkAPI) handleState(w http.ResponseWriter, _ *http.Request) {
 		LastErrors:        s.LastErrors,
 		Status:            string(s.Status),
 	}
-	writeJSON(w, http.StatusOK, body)
+	writeJSON(w, body)
 }
 
 type selectBody struct {
@@ -169,7 +169,7 @@ func (a *NetworkAPI) handleSelect(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "reconfigure: "+reconfErr.Error(), http.StatusInternalServerError)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	writeJSON(w, map[string]string{"status": "ok"})
 }
 
 func (a *NetworkAPI) handleRefresh(w http.ResponseWriter, _ *http.Request) {
@@ -184,9 +184,8 @@ func (a *NetworkAPI) handleRefresh(w http.ResponseWriter, _ *http.Request) {
 	a.handleList(w, nil)
 }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
+func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
 }
 

@@ -138,16 +138,16 @@ linters:
         linters:
           - nilerr
 
-    # Skip directories
+    # Skip directories (regexes: unanchored, "work" also hid network_*.go and "web" hid websocket.go)
     paths:
-      - vendor
-      - node_modules
-      - dist
-      - tmp
-      - work
-      - web
-      - tools
-      - docs
+      - ^vendor/
+      - ^node_modules/
+      - ^dist/
+      - ^tmp/
+      - ^work/
+      - ^web/
+      - ^tools/
+      - ^docs/
 
 formatters:
   enable:

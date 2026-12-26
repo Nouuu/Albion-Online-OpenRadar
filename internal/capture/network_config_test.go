@@ -263,7 +263,7 @@ func TestMigrateMalformedConfigErrors(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadFile network.json: %v", err)
 	}
-	if string(got) != string(malformed) {
+	if !bytes.Equal(got, malformed) {
 		t.Errorf("network.json should not be overwritten, got %q want %q", got, malformed)
 	}
 }
