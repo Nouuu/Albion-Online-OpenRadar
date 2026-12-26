@@ -88,6 +88,8 @@ func (c *Capturer) Start() error {
 		return c.ctx.Err()
 	}
 	source := gopacket.NewPacketSource(c.handle, c.handle.LinkType())
+	// The handle already returns a private copy, and only the UDP layer is read.
+	source.DecodeOptions = gopacket.DecodeOptions{Lazy: true, NoCopy: true}
 	for {
 		select {
 		case <-c.ctx.Done():
