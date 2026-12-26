@@ -9,7 +9,7 @@ import (
 )
 
 func TestProdEmbedExcludesTestsAndFixtures(t *testing.T) {
-	err := fs.WalkDir(Scripts, "web/scripts", func(path string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(Files, "web/scripts", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

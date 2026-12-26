@@ -112,8 +112,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 
 ## Tech debt
 
-- **`NewHTTPServer` parameter list**. Ten parameters. Move to `NewHTTPServer(cfg HTTPServerConfig)` before the next
-  piece of wiring lands.
 - **Aggregate `pcap.Stats` across handles**. The per-30s kernel-drop log line went away when the multi-interface
   manager replaced the single capturer. Restoring it needs `Manager.Stats() map[string]*pcap.Stats`. Marked in
   `cmd/radar/main.go` as `TODO(#91)`. Useful for diagnosing capture loss in the field.

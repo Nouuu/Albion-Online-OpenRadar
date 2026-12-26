@@ -75,7 +75,7 @@ func newTestServerBuild(t *testing.T, version, buildTime string, devMode bool) *
 	t.Helper()
 
 	log := logger.New(t.TempDir(), false)
-	tmpl, err := templates.NewEngineDev(testAppDir + "/internal/templates")
+	tmpl, err := templates.NewEngine(os.DirFS(testAppDir+"/internal/templates"), true)
 	if err != nil {
 		t.Fatalf("template engine: %v", err)
 	}
@@ -439,12 +439,12 @@ func TestStaticAssetsAlwaysRevalidate(t *testing.T) {
 	}
 }
 
-func TestNewHTTPServerDevSharesApplyMuAcrossAPIs(t *testing.T) {
+func TestNewHTTPServer_SharesApplyMuAcrossAPIs(t *testing.T) {
 	log := logger.New(t.TempDir(), false)
 	t.Cleanup(func() { log.Stop() })
-	s, err := NewHTTPServerDev(0, testAppDir, nil, log, "dev", "", &fakeManager{}, nil, nil, "")
+	s, err := NewHTTPServer(&HTTPServerConfig{Files: os.DirFS(testAppDir), Logger: log, Manager: &fakeManager{}})
 	if err != nil {
-		t.Fatalf("NewHTTPServerDev: %v", err)
+		t.Fatalf("NewHTTPServer: %v", err)
 	}
 	if s.networkAPI.applyMu == nil || s.networkAPI.applyMu != s.settingsAPI.applyMu {
 		t.Error("network and settings handlers must share one applyMu")

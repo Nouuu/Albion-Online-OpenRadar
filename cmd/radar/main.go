@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/signal"
@@ -211,7 +212,27 @@ func newApp(
 	log := logger.New("./logs", serverLogsEnabled)
 	wsHandler := server.NewWebSocketHandler(log)
 
-	httpServer, err := createHTTPServer(cfg.devMode, appDir, wsHandler, log, Version, BuildTime, manager, allIfaces)
+	files := fs.FS(assets.Files)
+	if cfg.devMode {
+		logger.PrintInfo("MODE", "Development mode: reading files from disk")
+		files = os.DirFS(appDir)
+	} else {
+		logger.PrintInfo("MODE", "Production mode: using embedded assets")
+	}
+	httpServer, err := server.NewHTTPServer(&server.HTTPServerConfig{
+		Port:       serverPort,
+		Files:      files,
+		DevMode:    cfg.devMode,
+		Version:    Version,
+		BuildTime:  BuildTime,
+		AppDir:     appDir,
+		CaptureDir: pcapCaptureDir,
+		Interfaces: allIfaces,
+		Manager:    manager,
+		Recorder:   manager,
+		WebSocket:  wsHandler,
+		Logger:     log,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create HTTP server: %w", err)
 	}
@@ -235,41 +256,6 @@ func newApp(
 	app.captureManager.OnPacket(app.handlePacket)
 
 	return app, nil
-}
-
-func createHTTPServer(
-	devMode bool,
-	appDir string,
-	wsHandler *server.WebSocketHandler,
-	log *logger.Logger,
-	version string,
-	buildTime string,
-	mgr *capture.Manager,
-	allIfaces []capture.NetworkInterface,
-) (*server.HTTPServer, error) {
-	if devMode {
-		logger.PrintInfo("MODE", "Development mode: reading files from disk")
-		return server.NewHTTPServerDev(serverPort, appDir, wsHandler, log, version, buildTime, mgr, allIfaces, mgr, pcapCaptureDir)
-	}
-	logger.PrintInfo("MODE", "Production mode: using embedded assets")
-	return server.NewHTTPServer(
-		serverPort,
-		assets.Images,
-		assets.Scripts,
-		assets.Data,
-		assets.Sounds,
-		assets.Styles,
-		assets.Templates,
-		wsHandler,
-		log,
-		version,
-		buildTime,
-		mgr,
-		allIfaces,
-		appDir,
-		mgr,
-		pcapCaptureDir,
-	)
 }
 
 func (app *App) startServers() {

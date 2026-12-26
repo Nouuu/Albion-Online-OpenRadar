@@ -34,7 +34,7 @@ OpenRadar/
 │   └── ao-bin-dumps/         # Game data, minified
 ├── tools/                    # Go tools (pcap, code generation) + TS asset scripts
 ├── embed_prod.go             # //go:embed directives (production)
-├── embed_dev.go              # os.DirFS equivalents, build tag `dev`
+├── embed_dev.go              # empty stand-in, build tag `dev`
 └── Makefile
 ```
 
@@ -108,30 +108,15 @@ Common targets:
 `embed_prod.go` (package `assets`) wires the frontend into the Go binary:
 
 ```go
-//go:embed all:web/images
-var Images embed.FS
-
-// Scripts omits `all:` so Go embed skips _*.test.js and __fixtures__/.
-//go:embed web/scripts
-var Scripts embed.FS
-
-//go:embed all:web/ao-bin-dumps
-var Data embed.FS
-
-//go:embed all:web/sounds
-var Sounds embed.FS
-
-//go:embed all:web/styles
-var Styles embed.FS
-
-//go:embed all:internal/templates
-var Templates embed.FS
+//go:embed all:web/images web/scripts all:web/ao-bin-dumps all:web/sounds all:web/styles all:internal/templates
+var Files embed.FS
 ```
 
-`embed_dev.go` carries the `dev` build tag and reads the same trees from disk, which is what `-dev` mode serves. The
-missing `all:` on `Scripts` is load-bearing: Go embed's default rule drops `_`-prefixed paths, which is why every test
-file is named `_<name>.test.js`. A CI guard in `.github/workflows/ci.yml` rejects unprefixed `*.test.js`, and
-`embed_prod_test.go` walks the embed FS to confirm nothing leaked.
+`cmd/radar/main.go` hands the server either `assets.Files` or, with `-dev`, the same tree on disk. `embed_dev.go`
+carries the `dev` build tag and leaves `Files` empty, for faster builds. The missing `all:` on `web/scripts` is
+load-bearing: Go embed's default rule drops `_`-prefixed paths, which is why every test file is named
+`_<name>.test.js`. A CI guard in `.github/workflows/ci.yml` rejects unprefixed `*.test.js`, and `embed_prod_test.go`
+walks the embed FS to confirm nothing leaked.
 
 `web/styles/tailwind.css` is generated, not committed. `make assets` builds it before any release build.
 

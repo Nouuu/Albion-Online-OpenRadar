@@ -5,12 +5,10 @@ import (
 	"cmp"
 	"compress/gzip"
 	"context"
-	"embed"
 	"fmt"
 	"io/fs"
 	"net"
 	"net/http"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -28,12 +26,11 @@ type HTTPServer struct {
 	listener  net.Listener
 	logger    *logger.Logger
 	wsHandler *WebSocketHandler
-	// Filesystems (can be embed.FS or os.DirFS)
-	images  fs.FS
-	scripts fs.FS
-	data    fs.FS
-	sounds  fs.FS
-	styles  fs.FS
+	images    fs.FS
+	scripts   fs.FS
+	data      fs.FS
+	sounds    fs.FS
+	styles    fs.FS
 	// Template engine
 	tmpl        *templates.Engine
 	version     string
@@ -65,112 +62,53 @@ func etagSafe(s string) string {
 	}, s)
 }
 
-// NewHTTPServer creates a new HTTP server with embedded assets (production mode)
-func NewHTTPServer(
-	port int,
-	images, scripts, data, sounds, styles, tmplFS embed.FS,
-	wsHandler *WebSocketHandler,
-	log *logger.Logger,
-	version string,
-	buildTime string,
-	mgr NetworkManager,
-	allInterfaces []capture.NetworkInterface,
-	appDir string,
-	recorder Recorder,
-	captureDir string,
-) (*HTTPServer, error) {
-	// Extract subdirectories from embed.FS (they include the folder path)
-	imagesFS, err := fs.Sub(images, "web/images")
-	if err != nil {
-		fmt.Printf("[HTTP] Warning: failed to load images: %v\n", err)
-	}
-	scriptsFS, err := fs.Sub(scripts, "web/scripts")
-	if err != nil {
-		fmt.Printf("[HTTP] Warning: failed to load scripts: %v\n", err)
-	}
-	dataFS, err := fs.Sub(data, "web/ao-bin-dumps")
-	if err != nil {
-		fmt.Printf("[HTTP] Warning: failed to load data: %v\n", err)
-	}
-	soundsFS, err := fs.Sub(sounds, "web/sounds")
-	if err != nil {
-		fmt.Printf("[HTTP] Warning: failed to load sounds: %v\n", err)
-	}
-	stylesFS, err := fs.Sub(styles, "web/styles")
-	if err != nil {
-		fmt.Printf("[HTTP] Warning: failed to load styles: %v\n", err)
-	}
+// HTTPServerConfig is what the server needs from the application.
+type HTTPServerConfig struct {
+	Port    int
+	Files   fs.FS // web/ and internal/templates/, embedded or on disk
+	DevMode bool  // templates are read again on every page and assets carry no ETag
 
-	// Initialize template engine (required)
-	tmpl, err := templates.NewEngine(tmplFS, "internal/templates")
-	if err != nil {
-		return nil, fmt.Errorf("failed to load templates: %w", err)
-	}
-	fmt.Println("[HTTP] Template engine initialized (SSR mode)")
+	Version   string
+	BuildTime string
 
-	s := &HTTPServer{
-		port:      port,
-		mux:       http.NewServeMux(),
-		logger:    log,
-		wsHandler: wsHandler,
-		images:    imagesFS,
-		scripts:   scriptsFS,
-		data:      dataFS,
-		sounds:    soundsFS,
-		styles:    stylesFS,
-		tmpl:      tmpl,
-		version:   version,
-		assetID:   buildID(version, buildTime),
-	}
-	if mgr != nil {
-		s.networkAPI = NewNetworkAPI(mgr, allInterfaces, appDir, capture.LANAddresses, &s.applyMu)
-	}
-	s.settingsAPI = NewSettingsAPI(appDir, log, recorder, captureDir, &s.applyMu)
-	s.alertAPI = NewAlertAPI(newAlertPlayer(s.sounds))
-	s.setupRoutes()
-	return s, nil
+	AppDir     string // holds network.json
+	CaptureDir string
+	Interfaces []capture.NetworkInterface
+	Manager    NetworkManager
+	Recorder   Recorder
+
+	WebSocket *WebSocketHandler
+	Logger    *logger.Logger
 }
 
-// NewHTTPServerDev creates a new HTTP server reading from filesystem (dev mode)
-func NewHTTPServerDev(
-	port int,
-	appDir string,
-	wsHandler *WebSocketHandler,
-	log *logger.Logger,
-	version string,
-	buildTime string,
-	mgr NetworkManager,
-	allInterfaces []capture.NetworkInterface,
-	recorder Recorder,
-	captureDir string,
-) (*HTTPServer, error) {
-	// Initialize template engine in dev mode (hot reload)
-	tmplDir := appDir + "/internal/templates"
-	tmpl, err := templates.NewEngineDev(tmplDir)
+func NewHTTPServer(cfg *HTTPServerConfig) (*HTTPServer, error) {
+	// fs.Sub only fails on a malformed path, and these are constants.
+	sub := func(dir string) fs.FS {
+		files, _ := fs.Sub(cfg.Files, dir)
+		return files
+	}
+	tmpl, err := templates.NewEngine(sub("internal/templates"), cfg.DevMode)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load templates: %w", err)
 	}
-	fmt.Println("[HTTP] Template engine initialized (dev mode with hot reload)")
 
 	s := &HTTPServer{
-		port:      port,
+		port:      cfg.Port,
 		mux:       http.NewServeMux(),
-		logger:    log,
-		wsHandler: wsHandler,
-		images:    os.DirFS(appDir + "/web/images"),
-		scripts:   os.DirFS(appDir + "/web/scripts"),
-		data:      os.DirFS(appDir + "/web/ao-bin-dumps"),
-		sounds:    os.DirFS(appDir + "/web/sounds"),
-		styles:    os.DirFS(appDir + "/web/styles"),
+		logger:    cfg.Logger,
+		wsHandler: cfg.WebSocket,
+		images:    sub("web/images"),
+		scripts:   sub("web/scripts"),
+		data:      sub("web/ao-bin-dumps"),
+		sounds:    sub("web/sounds"),
+		styles:    sub("web/styles"),
 		tmpl:      tmpl,
-		version:   version,
-		assetID:   buildID(version, buildTime),
-		devMode:   true,
+		version:   cfg.Version,
+		assetID:   buildID(cfg.Version, cfg.BuildTime),
+		devMode:   cfg.DevMode,
 	}
-	if mgr != nil {
-		s.networkAPI = NewNetworkAPI(mgr, allInterfaces, appDir, capture.LANAddresses, &s.applyMu)
-	}
-	s.settingsAPI = NewSettingsAPI(appDir, log, recorder, captureDir, &s.applyMu)
+	s.networkAPI = NewNetworkAPI(cfg.Manager, cfg.Interfaces, cfg.AppDir, capture.LANAddresses, &s.applyMu)
+	s.settingsAPI = NewSettingsAPI(cfg.AppDir, cfg.Logger, cfg.Recorder, cfg.CaptureDir, &s.applyMu)
 	s.alertAPI = NewAlertAPI(newAlertPlayer(s.sounds))
 	s.setupRoutes()
 	return s, nil
@@ -238,10 +176,10 @@ func (s *HTTPServer) renderPage(w http.ResponseWriter, r *http.Request, page str
 	var err error
 	if isHTMX {
 		// HTMX request: return only the page content (partial render)
-		err = s.tmpl.RenderPartial(w, page, data)
+		err = s.tmpl.RenderPartial(w, data)
 	} else {
 		// Normal request: return full page with layout
-		err = s.tmpl.RenderPage(w, page, data)
+		err = s.tmpl.RenderPage(w, data)
 	}
 
 	if err != nil {
