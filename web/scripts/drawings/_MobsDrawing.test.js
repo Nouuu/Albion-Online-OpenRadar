@@ -488,11 +488,18 @@ describe('MobsDrawing hostile/drone/events filter at render (moved from spawn)',
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 
-    // @verified 2026-04-24: identified Boss is skipped when settingEnemiesBoss is off.
-    test('identified Boss with settingEnemiesBoss=false is not drawn', () => {
-        settingsSync.getBool.mockImplementation(key => key !== 'settingEnemiesBoss');
-        drawing.invalidate(ctx, [hostile({type: EnemyType.Boss})]);
-        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
+    test.each([
+        ['Enemy', 'settingEnemiesNormal'], ['EnchantedEnemy', 'settingEnemiesChampion'], ['MiniBoss', 'settingEnemiesMiniBoss'],
+        ['Boss', 'settingEnemiesBoss'], ['Drone', 'settingEnemiesAvalonianDrones'],
+    ])('@verified 2026-12-26: synthetic: %s is drawn while %s is on, and only that setting hides it', (type, own) => {
+        const drawn = off => {
+            drawing.DrawCustomImage.mockClear();
+            drawing.drawFilledCircle.mockClear();
+            settingsSync.getBool.mockImplementation(key => key !== off && key !== 'settingEnemiesMinHealthFilter');
+            drawing.invalidate(ctx, [hostile({type: EnemyType[type]})]);
+            return drawing.DrawCustomImage.mock.calls.length + drawing.drawFilledCircle.mock.calls.length;
+        };
+        expect([drawn('no setting'), drawn(own)]).toEqual([1, 0]);
     });
 
     // @verified 2026-04-24: identified EnchantedEnemy is drawn when settingEnemiesChampion is on.
@@ -506,13 +513,6 @@ describe('MobsDrawing hostile/drone/events filter at render (moved from spawn)',
     test('unidentified mob with settingDebugEnemiesUnidentified=false is not drawn', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingDebugEnemiesUnidentified');
         drawing.invalidate(ctx, [hostile({identified: false})]);
-        expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
-    });
-
-    // @verified 2026-04-24: Drone gated by settingEnemiesAvalonianDrones.
-    test('Drone with settingEnemiesAvalonianDrones=false is not drawn', () => {
-        settingsSync.getBool.mockImplementation(key => key !== 'settingEnemiesAvalonianDrones');
-        drawing.invalidate(ctx, [hostile({type: EnemyType.Drone})]);
         expect(drawing.drawFilledCircle).not.toHaveBeenCalled();
     });
 

@@ -3,12 +3,12 @@
 /* Player cards grid: max columns based on visible sections */
 /* 1 section: max 2 cards per row, but switch to 1 col earlier (min 400px per card) */
 [data-sections="1"] .player-cards {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(400px, calc((100% - 0.75rem) / 2))), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(400px, calc((100% - var(--spacing-s13)) / 2))), 1fr));
 }
 /* 2-3 sections: 1 card per row */
 [data-sections="2"] .player-cards,
 [data-sections="3"] .player-cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
 }
 </style>
 <h1 class="sr-only">Radar</h1>
@@ -22,7 +22,7 @@
                 <canvas class="ttcan absolute top-0 left-0 max-w-full" id="ourPlayerCanvas" width="500" height="500" style="z-index: 5;"></canvas>
                 <canvas class="ttcan absolute top-0 left-0 max-w-full" id="uiCanvas" width="500" height="500" style="z-index: 6;"></canvas>
             </div>
-            <section id="radarSettingsPanel" data-section="settingUiRadarSettingsOpen" data-icon="sliders-horizontal" class="mt-s13 phone-landscape:grow phone-landscape:basis-72 w-auto -mx-s8 sm:-mx-s13 phone-landscape:mx-0">
+            <section id="radarSettingsPanel" data-section="settingUiRadarSettingsOpen" data-icon="sliders-horizontal" class="mt-s13 phone-landscape:grow phone-landscape:basis-72 w-auto -mx-s8 sm:-mx-s13 phone-landscape:mx-0 phone-landscape:[&>div]:px-0 phone-landscape:[&>h2]:pl-0">
                 <div class="setting-columns">
                     <div>
                         <h3>View</h3>
@@ -56,7 +56,7 @@
 
     <div id="playersSection" class="@container card bg-base-200 grow min-w-0 in-data-[players-beside]:overflow-y-auto">
         <div class="card-body p-s21 phone-landscape:p-s8">
-            <div class="flex flex-col @md:flex-row @md:items-center @md:justify-between gap-s13 phone-landscape:flex-row phone-landscape:items-center phone-landscape:gap-s8">
+            <div class="flex flex-col flex-wrap @md:flex-row @md:items-center @md:justify-between gap-s13 phone-landscape:flex-row phone-landscape:items-center phone-landscape:gap-s8">
                 <div class="flex flex-wrap items-center gap-s13 phone-landscape:gap-s8">
                     <h2 class="text-section phone-landscape:text-body font-bold">Detected players</h2>
                     <div data-row="settingPlayersDetect" class="min-w-52"></div>

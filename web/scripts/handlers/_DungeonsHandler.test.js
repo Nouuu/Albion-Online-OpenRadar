@@ -262,7 +262,7 @@ describe('DungeonsHandler', () => {
         });
 
         // @verified 2026-09-03: same MISTS_SOLO_YELLOW name with Parameters[9]=1 renders mistportal_solo_1 (Peu commun).
-        test('MIST-6: Parameters[9]=1 with same MISTS_SOLO_YELLOW name renders mistportal_solo_1', () => {
+        test('Parameters[9]=1 with same MISTS_SOLO_YELLOW name renders mistportal_solo_1', () => {
             handler.dungeonEvent({0: 1, 1: [0, 0], 3: 'MISTS_SOLO_YELLOW', 7: 2, 9: 1, 252: 324});
 
             expect(handler.dungeonList[0].drawName).toBe('mistportal_solo_1');
@@ -308,7 +308,7 @@ describe('DungeonsHandler', () => {
         });
 
         // @verified 2026-04-23: MISTS_DUO_<TYPE> draws a duo entrance; settingMistsDuo now applies at draw time.
-        test('MIST-6: MISTS_DUO_YELLOW draws a duo entrance with settingKeys settingMistsDuo and settingMistsEnchant2', () => {
+        test('MISTS_DUO_YELLOW draws a duo entrance with settingKeys settingMistsDuo and settingMistsEnchant2', () => {
             handler.addDungeon(1, 0, 0, 'MISTS_DUO_YELLOW', 2);
 
             expect(handler.dungeonList).toHaveLength(1);
