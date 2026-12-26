@@ -175,7 +175,7 @@ function render(root, sync, key) {
     const value = sync.get(key);
     for (const el of root.querySelectorAll(`[data-setting="${key}"]`)) {
         const kind = KINDS[kindOf(el, entry)];
-        if (!kind || el === document.activeElement) continue;
+        if (!kind || (el === document.activeElement && el.type !== 'checkbox')) continue;
         kind.show(el, entry, value);
     }
     for (const readout of root.querySelectorAll(`[data-value-for="${key}"]`)) {
