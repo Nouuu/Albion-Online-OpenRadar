@@ -83,6 +83,7 @@ interface MinifiedTreasure {
     l?: number;
     s?: number;
     r?: number;
+    u?: 1;
 }
 
 // ============================================================================
@@ -322,7 +323,11 @@ export function minifyTreasuresXml(xml: string, dragonAreaXml: string): (Minifie
         const name = xmlAttr(attrs, inDistribution ? 'name' : 'uniquename');
         if (!name) continue;
         if (inDistribution) order.add(`${tag} ${name}`);
-        else definitions.set(`${tag} ${name}`, minifyTreasure(tag, attrs, entrances));
+        else {
+            const treasure = minifyTreasure(tag, attrs, entrances);
+            if (treasure && xmlAttr(attrs, 'showmoblifetime') === 'true') treasure.u = 1;
+            definitions.set(`${tag} ${name}`, treasure);
+        }
     }
     if (order.size === 0) throw new Error('treasuredistribution.xml places no treasure');
     for (const key of definitions.keys()) order.add(key);

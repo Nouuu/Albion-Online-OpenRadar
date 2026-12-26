@@ -58,9 +58,10 @@ Representative layouts observed:
 | 40        | NewHarvestableObject         | `params[5]` typeNumber, `params[6]` mobileTypeId, `params[7]` tier, `params[8]` **`[]float32`** packed X/Y, `params[10]` size, `params[11]` enchant |
 | 91        | ?                            | `params[2..3,5]` float32, `params[6]` int64 |
 | 123       | NewMob                       | `params[1]` typeId, `params[7]` `[]float32` X/Y, `params[13]` max HP, `params[19]` rarity, `params[31]` server name (Mists creatures carry a `MISTS_` prefix), `params[33]` portal tag string on wisps only, `params[34]` enchant |
-| 284       | LocalTreasuresUpdate         | whole list of the zone's treasures, arrays share one index: `params[1]` guids of 16 bytes, `params[2]` type, `params[3]` enchant of deposits and animals, `params[4]` object ids, `params[5]` `[]float32` X/Y pairs, `params[6]` start time in ticks of 100 ns, `params[8]` group names |
-| 324       | NewRandomDungeonExit         | `params[1]` `[]float32` X/Y, `params[3]` name, `params[4]` template on random dungeons only, `params[6]` template, `params[7]` variant, `params[9]` enchant, `params[16]` `MISTS_*` tag on Mists entrances |
+| 284       | LocalTreasuresUpdate         | whole list of the zone's treasures, arrays share one index: `params[1]` guids of 16 bytes, `params[2]` type, `params[3]` enchant of deposits and animals, `params[4]` object ids, `params[5]` `[]float32` X/Y pairs, `params[6]` start time and `params[7]` unlock time in ticks of 100 ns, `params[8]` group names |
+| 324       | NewRandomDungeonExit         | `params[1]` `[]float32` X/Y, `params[3]` name, `params[4]` template on random dungeons only, `params[6]` template, `params[7]` variant, `params[9]` enchant, `params[16]` `MISTS_*` tag and `params[19]` closing time in ticks of 100 ns on Mists entrances |
 | 393       | UpdateLootChest              | `params[0]` chest id, `params[1]` state (6 unlocked, 7 open, 8 empty), `params[16]` second state, `params[13]` rarity, left out when it is 0 |
+| 486       | NewPowerCrystalObject        | an object on the ground: `params[0]` id, `params[1]` `[]float32` X/Y, `params[3]` kind (1 and 2 power core, 4 and 5 Mists wisp, 8 smuggler crate), `params[4]` rarity, `params[9]` true once picked up, `params[11]` time it appeared. A Leave follows 5 seconds after the pickup |
 
 **Frontend layout note (real code 40):**
 
@@ -79,7 +80,9 @@ once near the player (NewMob, NewHarvestableObject, dragon portal), chests excep
 `params[20]` of `NewLootChest`, whose first three groups are little endian in the list. `params[2]` is a row of
 `web/ao-bin-dumps/treasures.min.json`: rows 0 and 1 are fixed, then every treasure at its first reference in the
 `GameobjectDistribution` of `treasuredistribution.xml`, then the ones never referenced. The rows move with game updates,
-so refresh the file with `make update-ao-data`. `params[6]` is the time a chest or a crate pile opens. A dragon portal
+so refresh the file with `make update-ao-data`. `params[6]` is the time a chest or a crate pile opens. A power core,
+turbulent Mists or a locked .4 deposit (`u` in its row) opens at `params[7]`; an animal carries a `params[7]` too, which
+is not an opening. A dragon portal
 opens at `params[6]` plus the `l` seconds of its row, closes `s` seconds later, and stays listed for five more minutes. Arrays of small numbers arrive as byte arrays.
 
 **Dragonfire (2026-08-31) index shifts.** The update inserted one parameter on

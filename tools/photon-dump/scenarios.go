@@ -64,6 +64,8 @@ var scenarios = []Scenario{
 	{Name: "treasures/zone-list", Handler: "treasures", Match: MatchCriteria{Kind: "event", Code: eventcodes.LocalTreasuresUpdate}, Limit: 20},
 	{Name: "treasures/listed-chest", Handler: "treasures", Match: MatchCriteria{Kind: "event", Code: eventcodes.LocalTreasuresUpdate, Where: map[byte]func(any) bool{2: arrayContains(111)}}, Limit: 1},
 	{Name: "treasures/unlock-times", Handler: "treasures", Match: MatchCriteria{Kind: "event", Code: eventcodes.LocalTreasuresUpdate, Where: map[byte]func(any) bool{2: arrayContains(104)}}, Limit: 1},
+	{Name: "treasures/turbulent-mist", Handler: "treasures", Match: MatchCriteria{Kind: "event", Code: eventcodes.LocalTreasuresUpdate, Where: map[byte]func(any) bool{2: arrayContains(270)}}, Limit: 1},
+	{Name: "treasures/released-object", Handler: "treasures", Match: MatchCriteria{Kind: "event", Code: eventcodes.NewPowerCrystalObject}, Limit: 2},
 
 	{Name: "router/join-finished", Handler: "router", Match: MatchCriteria{Kind: "response", Code: operationcodes.Join}, Limit: 2},
 	{Name: "router/change-cluster", Handler: "router", Match: MatchCriteria{Kind: "response", Code: operationcodes.ChangeCluster}, Limit: 4},

@@ -64,6 +64,8 @@ const LABELLED = {
     'an enemy dot with its bar, tier and name': ctx => new MobsDrawing().invalidate(ctx, [{...at, type: EnemyType.Enemy, identified: true, tier: 5, name: 'T5_MOB_X', category: 'standard', typeId: 9, maxHealth: 900, getCurrentHP: () => 700}]),
     'a breakable chest with its name': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_SWAMP_CHEST')),
     'a Mists portal with its id': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, id: 12345, enchant: 1, type: 0}]),
+    'a portal with its time': ctx => new DungeonsDrawing().draw(ctx, [{...at, drawName: 'dungeon_0', settingKeys: [], closesAt: Date.now() + 6e5}]),
+    'the Knightfall Abbey with its time': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey', closesAt: Date.now() + 6e5}]),
 };
 
 const KINDS = {
@@ -71,9 +73,7 @@ const KINDS = {
     'a fishing pool with its count': ctx => new FishingDrawing().draw(ctx, [{...at, kind: 'Fish', sizeSpawned: 2}]),
     'a shoal and a fishing chest in a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Swarm', 'Chest'].map(kind => ({...at, kind, sizeSpawned: 2})))),
     'a chest': ctx => new ChestsDrawing().invalidate(ctx, [{...at, rarity: 2}]),
-    'a dungeon': ctx => new DungeonsDrawing().draw(ctx, [{...at, drawName: 'dungeon_0', settingKeys: []}]),
     'a wisp cage': ctx => new WispCageDrawing().draw(ctx, [at]),
-    'the Knightfall Abbey': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey'}]),
 };
 
 const COORDINATES = {moveTo: 2, lineTo: 2, arc: 2, fillRect: 2, strokeRect: 2, drawImage: 2, fillText: 2, quadraticCurveTo: 4};

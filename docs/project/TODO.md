@@ -11,10 +11,10 @@
 | Mobs | working | typeIds re-anchored after the 2026-06-29 patch. Named non-portal mobs route to the hostile list since #160. Mists bosses (#127) and world bosses drawn with their portrait, one filter per world boss family |
 | Players | working | faction, guild, alliance, equipment and item power. Ignore list gates the alerts since #161. Positions are never drawn, see permanent limitations |
 | Zones | working | PvP type drives the alert gate. Roads of Avalon and the Mists forced to black |
-| Mists | working | Solo and Duo portals with rarity, feu follets, wisp cages, Knightfall Abbey, closing countdown (#170) |
+| Mists | working | Solo and Duo portals with rarity and closing countdown, feu follets, wisp cages, Knightfall Abbey, closing countdown of the current Mist (#170) |
 | Dungeons | working | per-type filters (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), per-enchant E0-E4 on Solo and Group. Avalonian families and per-difficulty filters still missing |
 | Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed, then its colour; an emptied chest leaves the radar |
-| Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait, not as enemies (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar, with a countdown for what is not open yet. The fixed resource areas of the zone show too |
+| Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait, not as enemies (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar, with a countdown for what is not open yet. What a power core or turbulent Mists release (event 486) shows until it is picked up. The fixed resource areas of the zone show too |
 | Fishing | working | spots told apart by kind (#217) with the catches left. Tile and rare fish odds follow the zone tier, not shown in the Mists, whose tier the radar does not know. No capture holds a shark yet |
 
 ## Backlog
@@ -80,6 +80,11 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   (`[0]`, a slot of the zone file) and its state (`[1]`), not the resource, so a hotspot and a mob camp look the same.
 - **A listed mob can move** (#212). `MinimapPositionMarkers` (447) sends new positions for the id of a listed mob: 68 of
   them for one power crystal, up to 44 units from its first spot. The radar keeps the first one until the mob is near.
+- **How long a released power core or wisp stays on the ground**. Event 486 carries the time it appeared in `[11]`, not
+  the time it goes, so it has no countdown. Needs a capture that stays next to one nobody picks up.
+- **A released power core or wisp is lost when the radar page is reloaded or reopened**. Event 486 comes once, and the server
+  keeps only the zone list (284) for a page that connects.
+- **Fire Dragon countdown**. No capture lists one, so its marker shows no time.
 - **Enchant of a listed treasure animal** (#212). The radar reads `[3]` of event 284 as the enchant of deposits and of
   animals. Captures prove it for deposits only: the one listed animal, `[3]` = 1, was never seen up close. Needs a
   capture of a treasure animal listed, then met.

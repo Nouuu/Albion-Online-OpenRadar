@@ -70,7 +70,7 @@ describe('EventRouter', () => {
             fishingHandler: {removeFish: vi.fn(), newFishEvent: vi.fn(), fishingEnd: vi.fn()},
             wispCageHandler: {removeCage: vi.fn(), newCageEvent: vi.fn(), cageOpenedEvent: vi.fn()},
             mistsDungeonHandler: {addPortal: vi.fn(), removePortal: vi.fn(), cleanupStaleEntities: vi.fn(), Clear: vi.fn()},
-            treasuresHandler: {updateList: vi.fn()}
+            treasuresHandler: {updateList: vi.fn(), updateReleased: vi.fn(), removeReleased: vi.fn()}
         };
 
         map = {id: -1, hX: 0, hY: 0, isBZ: false};
@@ -704,6 +704,7 @@ describe('EventRouter', () => {
             expect(handlers.chestsHandler.removeChest).toHaveBeenCalledWith(42);
             expect(handlers.fishingHandler.removeFish).toHaveBeenCalledWith(42);
             expect(handlers.wispCageHandler.removeCage).toHaveBeenCalledWith(42);
+            expect(handlers.treasuresHandler.removeReleased).toHaveBeenCalledWith(42);
             expect(handlers.harvestablesHandler.removeHarvestable).toHaveBeenCalledWith(42, 'leave');
         });
 
@@ -1104,6 +1105,12 @@ describe('EventRouter', () => {
 
             expect(handlers.treasuresHandler.updateList).toHaveBeenCalledWith(p);
         });
+
+        test('pcap-derived: an object released on the ground goes to treasuresHandler.updateReleased', async () => {
+            const p = normalizeParams((await loadFixture('treasures', 'released-object')).messages[0].parameters);
+            EventRouter.onEvent(p);
+            expect(handlers.treasuresHandler.updateReleased).toHaveBeenCalledWith(p);
+        });
     });
 
     // -------------------------------------------------------------------------
@@ -1400,7 +1407,7 @@ describe('EventRouter', () => {
             EventRouter.onEvent(p);
 
             expect(handlers.mistsDungeonHandler.addPortal)
-                .toHaveBeenCalledWith(p[0], p[1][0], p[1][1], 'MISTS_DUNGEON_SOLO_YELLOW');
+                .toHaveBeenCalledWith(p[0], p[1][0], p[1][1], 'MISTS_DUNGEON_SOLO_YELLOW', expect.closeTo(Date.parse('2026-09-03T19:36:08.790Z'), 0));
             expect(handlers.dungeonsHandler.dungeonEvent).not.toHaveBeenCalled();
         });
 

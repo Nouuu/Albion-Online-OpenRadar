@@ -5,6 +5,7 @@ import zonesDatabase from "../data/ZonesDatabase.js";
 import {isLivingNode, shouldRenderResource} from './LivingResourceFilter.js';
 import {EnemyType} from '../handlers/MobsHandler.js';
 import {formatTime} from '../drawings/TreasuresDrawing.js';
+import {serverNow} from '../handlers/TreasuresHandler.js';
 
 export class RadarRenderer {
     constructor(dependencies) {
@@ -416,7 +417,7 @@ export class RadarRenderer {
         const scale = Math.min(1, ctx.canvas.width / 500);
         const fontPx = Math.max(8, Math.round(11 * scale));
         const boxH = Math.round(22 * scale) + 4;
-        const left = this.map.mistClosesAt - Date.now();
+        const left = this.map.mistClosesAt - serverNow();
         const timer = left > 0 ? ` ⏳ ${formatTime(left)}` : '';
         const zoneText = `${zoneName}${tier ? ` (${tier})` : ''} ${style.icon}${timer}`;
         ctx.font = `bold ${fontPx}px monospace`;

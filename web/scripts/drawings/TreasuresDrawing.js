@@ -2,6 +2,7 @@ import {DrawingUtils, ICON_SIZES} from '../utils/DrawingUtils.js';
 import settingsSync from '../utils/SettingsSync.js';
 import {isStaticResourceTicked, shouldRenderResource} from '../utils/LivingResourceFilter.js';
 import {ChestsDrawing} from './ChestsDrawing.js';
+import {serverNow} from '../handlers/TreasuresHandler.js';
 
 export function placeMarkers(points, size, margin, spacing) {
     const center = size / 2;
@@ -39,12 +40,12 @@ function iconOf({area, h, t, a, c, r, i, enchant, closesAt, chest}) {
         return image && {image, size: ICON_SIZES.padded};
     }
     const setting = i.startsWith('power_core') ? 'settingChestsPowerCores' : i === 'smuggler_crates' ? 'settingChestsCrates' : 'settingChestsDragons';
-    if (closesAt <= Date.now() || !settingsSync.getBool(setting)) return null;
+    if (closesAt <= serverNow() || !settingsSync.getBool(setting)) return null;
     return {image: i, size: ICON_SIZES.standard};
 }
 
-function countdownOf({opensAt, closesAt}) {
-    const now = Date.now();
+export function countdownOf({opensAt, closesAt}) {
+    const now = serverNow();
     if (now < opensAt) return [formatTime(opensAt - now), '#FFA500'];
     return now < closesAt ? [formatTime(closesAt - now), '#7CFC00'] : null;
 }
@@ -99,20 +100,6 @@ export class TreasuresDrawing extends DrawingUtils {
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 1;
         ctx.stroke();
-        ctx.restore();
-    }
-
-    drawLabels(ctx, x, y, above, labels) {
-        const lines = labels.filter(Boolean);
-        ctx.save();
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'alphabetic';
-        ctx.shadowColor = 'rgba(0,0,0,0.9)';
-        ctx.shadowBlur = 3;
-        lines.forEach(([text, color], i) => {
-            const baseline = above ? -15 - 12 * (lines.length - 1 - i) : 22 + 12 * i;
-            this.drawTextItems(x, y + this.getScaledSize(baseline), text, ctx, `${this.getScaledSize(12)}px`, color);
-        });
         ctx.restore();
     }
 }

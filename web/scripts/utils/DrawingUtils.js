@@ -160,6 +160,21 @@ export class DrawingUtils {
         return {x: center + (y - x) * scale, y: center - (x + y) * scale};
     }
 
+    drawLabels(ctx, x, y, above, labels) {
+        const lines = labels.filter(Boolean);
+        if (lines.length === 0) return;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 3;
+        lines.forEach(([text, color], i) => {
+            const baseline = above ? -15 - 12 * (lines.length - 1 - i) : 22 + 12 * i;
+            this.drawTextItems(x, y + this.getScaledSize(baseline), text, ctx, `${this.getScaledSize(12)}px`, color);
+        });
+        ctx.restore();
+    }
+
     drawTextItems(xTemp, yTemp, text, ctx, size, color) {
         ctx.font = size + " " + this.fontFamily;
         ctx.fillStyle = color;
