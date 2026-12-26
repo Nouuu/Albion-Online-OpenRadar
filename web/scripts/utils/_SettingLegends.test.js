@@ -39,10 +39,10 @@ describe('legend marks', () => {
         expect([...loaded].filter(file => /[\\/](handlers|drawings)[\\/]/.test(file))).toEqual([]);
     });
 
-    test('@verified 2026-12-26: every filter except the log areas has a legend, and every legend belongs to a setting', () => {
+    test('@verified 2026-12-26: every filter except the log areas has a legend, and every legend belongs to a setting or a note', () => {
         const keys = new Set(SETTINGS.map(entry => entry.key));
         expect(SETTINGS.filter(entry => entry.filter && !entry.key.startsWith('settingLogCategory') && !LEGENDS[entry.key]).map(entry => entry.key)).toEqual([]);
-        expect(Object.keys(LEGENDS).filter(key => !keys.has(key))).toEqual([]);
+        expect(Object.keys(LEGENDS).filter(key => !keys.has(key))).toEqual(['unknownChest']);
     });
 
     test('@verified 2026-12-26: every picture of a legend is on disk', () => {
@@ -120,6 +120,10 @@ describe('legends against the drawings', () => {
     test.each(['settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple', 'settingChestsYellow'])('@verified 2026-12-26: %s shows the only chest it lets through', key => {
         on = [key];
         expect(images(key)).toEqual(paint(() => new ChestsDrawing().invalidate({}, [0, 1, 2, 3].map(rarity => ({...at, rarity})))));
+    });
+
+    test('@verified 2026-12-26: the note on unknown chests shows what the radar paints for them', () => {
+        expect(images('unknownChest')).toEqual(paint(() => new ChestsDrawing().invalidate({}, [{...at, rarity: -1}])));
     });
 
     const paintEntrance = (name, enchant) => paint(() => {

@@ -54,7 +54,7 @@ beforeAll(() => {
 
 describe('sidebar active state after an htmx page swap', () => {
     test('data.go lists the nav items', () => {
-        expect(NAV.map(item => item.path)).toEqual(['/', '/players', '/resources', '/enemies', '/chests', '/ignorelist', '/settings']);
+        expect(NAV.map(item => item.path)).toEqual(['/', '/players', '/resources', '/enemies', '/chests', '/dungeons', '/ignorelist', '/settings']);
     });
 
     test.each(NAV.map(item => item.path))('swapping to %s leaves every link as a fresh render would', target => {

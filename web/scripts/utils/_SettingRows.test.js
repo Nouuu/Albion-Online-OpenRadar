@@ -27,11 +27,13 @@ describe('setting rows', () => {
         expect(kinds.filter(([, got, expected]) => got !== expected)).toEqual([]);
     });
 
-    test('@verified 2026-12-26: a boolean row leads with one label: control, legend, name, info', () => {
+    test('@verified 2026-12-26: a boolean row leads with one label: control, legend, then the name and its info kept together', () => {
         const label = row('settingEnemiesChampion').firstElementChild;
         expect(label.tagName).toBe('LABEL');
-        expect(label.children).toHaveLength(4);
-        ['input', '[data-legend]', '[data-setting-label]', '[data-setting-tip]'].forEach((selector, i) => expect(label.children[i].matches(selector), selector).toBe(true));
+        const [control, legend, name] = label.children;
+        expect(label.children).toHaveLength(3);
+        [[control, 'input'], [legend, '[data-legend]'], [name.children[0], '[data-setting-label]'], [name.children[1], '[data-setting-tip]']]
+            .forEach(([el, selector]) => expect(el.matches(selector), selector).toBe(true));
     });
 
     test('@verified 2026-12-26: a setting without a tooltip or a legend shows neither', () => {

@@ -1,18 +1,13 @@
 // synthetic: source text and template markup, not a capture.
-import {readFileSync, readdirSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
-import {mountPage} from '../__fixtures__/pageMarkup.js';
+import {mountPage, pageNames} from '../__fixtures__/pageMarkup.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
 const inputCss = readFileSync(join(ROOT, 'web/styles/input.css'), 'utf8');
 const baseLayout = readFileSync(join(ROOT, 'internal/templates/layouts/base.gohtml'), 'utf8');
-const PAGES_DIR = join(ROOT, 'internal/templates/pages');
-
-function pageNames() {
-    return readdirSync(PAGES_DIR).filter(file => file.endsWith('.gohtml')).map(file => file.replace('.gohtml', ''));
-}
 
 function loadLayout(name) {
     const root = document.createElement('div');

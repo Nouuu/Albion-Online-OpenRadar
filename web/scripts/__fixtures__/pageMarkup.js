@@ -1,10 +1,11 @@
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import {buildSettingRows} from '../utils/SettingRows.js';
 
 const pagesDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'internal', 'templates', 'pages');
 
+export const pageNames = () => readdirSync(pagesDir).map(file => file.replace('.gohtml', ''));
 export const templateOf = name => readFileSync(join(pagesDir, `${name}.gohtml`), 'utf8');
 export const textOf = el => el.textContent.replace(/\s+/g, ' ').trim();
 

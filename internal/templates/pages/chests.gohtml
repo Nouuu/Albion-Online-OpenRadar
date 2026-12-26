@@ -1,277 +1,32 @@
 {{define "pages/chests"}}
-<div class="space-y-6 stagger">
-    <div class="card bg-base-200">
-        <div class="card-body">
-            <h1 class="text-3xl font-bold text-base-content">Chests & Dungeons</h1>
-            <p class="text-base-content/60 mt-2">Configure chest, mist, and dungeon detection settings.</p>
-        </div>
-    </div>
-
-    <div role="alert" class="alert bg-warning/20 border border-warning/40">
-        <i data-lucide="construction" class="w-5 h-5 text-warning"></i>
+<div class="setting-page stagger">
+    <header class="page-head">
         <div>
-            <h3 class="font-bold text-warning">Experimental features</h3>
-            <p class="text-sm">Chests detection is still a work in progress. Some elements may not display correctly or at all.</p>
+            <h1>Chests <span class="setting-tag">Experimental</span> <span data-info="Chests detection is still a work in progress. Some elements may not display correctly or at all."></span></h1>
+            <p>Loot chests, hidden treasures and what the zone announces.</p>
         </div>
-    </div>
+        <div data-presets="Chests"></div>
+    </header>
 
-    <div class="collapse collapse-arrow bg-base-200 rounded-xl">
-        <input type="checkbox" data-setting="settingUiChestsRaritiesOpen" aria-labelledby="label-settingUiChestsRaritiesOpen"/>
-        <div class="collapse-title text-xl font-semibold flex items-center gap-2">
-            <i data-lucide="archive" class="w-5 h-5 text-warning"></i>
-            <span id="label-settingUiChestsRaritiesOpen" data-setting-label="settingUiChestsRaritiesOpen">Chests</span>
+    <section data-section="settingUiChestsRaritiesOpen" data-icon="archive">
+        <div class="setting-grid-short">
+            <div data-row="settingChestsGreen"></div>
+            <div data-row="settingChestsBlue"></div>
+            <div data-row="settingChestsPurple"></div>
+            <div data-row="settingChestsYellow"></div>
         </div>
-        <div class="collapse-content">
-            <p class="text-base-content/60 text-sm mb-4">Select which chest rarities to display on the radar.</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingChestsGreen" aria-labelledby="label-settingChestsGreen" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-2"></span>
-                    <span id="label-settingChestsGreen" data-setting-label="settingChestsGreen" class="text-base-content/80 text-xs group-hover:text-base-content">Green</span>
-                </label>
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingChestsBlue" aria-labelledby="label-settingChestsBlue" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-3"></span>
-                    <span id="label-settingChestsBlue" data-setting-label="settingChestsBlue" class="text-base-content/80 text-xs group-hover:text-base-content">Blue</span>
-                </label>
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingChestsPurple" aria-labelledby="label-settingChestsPurple" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-4"></span>
-                    <span id="label-settingChestsPurple" data-setting-label="settingChestsPurple" class="text-base-content/80 text-xs group-hover:text-base-content">Purple</span>
-                </label>
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingChestsYellow" aria-labelledby="label-settingChestsYellow" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-tier-5"></span>
-                    <span id="label-settingChestsYellow" data-setting-label="settingChestsYellow" class="text-base-content/80 text-xs group-hover:text-base-content">Yellow</span>
-                </label>
-            </div>
+        <p class="setting-note flex items-center gap-s8"><span data-legend="unknownChest"></span> Rarity not known yet: drawn as soon as one rarity is on.</p>
+    </section>
+
+    <section data-section="settingUiChestsTreasuresOpen" data-icon="shovel">
+        <div class="setting-grid setting-gallery">
+            <div data-row="settingChestsHiddenTreasures" class="col-span-full"></div>
+            <div data-row="settingChestsDragons"></div>
+            <div data-row="settingChestsCrates"></div>
+            <div data-row="settingChestsPowerCores"></div>
         </div>
-    </div>
-
-    <div class="collapse collapse-arrow bg-base-200 rounded-xl">
-        <input type="checkbox" data-setting="settingUiChestsTreasuresOpen" aria-labelledby="label-settingUiChestsTreasuresOpen"/>
-        <div class="collapse-title text-xl font-semibold flex items-center gap-2">
-            <i data-lucide="shovel" class="w-5 h-5 text-warning"></i>
-            <span id="label-settingUiChestsTreasuresOpen" data-setting-label="settingUiChestsTreasuresOpen">Treasures</span>
-        </div>
-        <div class="collapse-content">
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingChestsHiddenTreasures" aria-labelledby="label-settingChestsHiddenTreasures" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-warning"></span>
-                    <span id="label-settingChestsHiddenTreasures" data-setting-label="settingChestsHiddenTreasures" class="text-base-content/80 text-xs group-hover:text-base-content">Hidden treasures</span>
-                    <div class="tooltip" data-setting-tip="settingChestsHiddenTreasures" data-tip="Chests you break open: Hidden Treasures, camp and dungeon chests, urns and seasonal chests.">
-                        <span tabindex="0" role="img" aria-label="Chests you break open: Hidden Treasures, camp and dungeon chests, urns and seasonal chests." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                    </div>
-                </label>
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingChestsDragons" aria-labelledby="label-settingChestsDragons" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-error"></span>
-                    <span id="label-settingChestsDragons" data-setting-label="settingChestsDragons" class="text-base-content/80 text-xs group-hover:text-base-content">Dragons</span>
-                    <div class="tooltip" data-setting-tip="settingChestsDragons" data-tip="Dragon portals and the open world Fire Dragon.">
-                        <span tabindex="0" role="img" aria-label="Dragon portals and the open world Fire Dragon." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                    </div>
-                </label>
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingChestsCrates" aria-labelledby="label-settingChestsCrates" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-secondary"></span>
-                    <span id="label-settingChestsCrates" data-setting-label="settingChestsCrates" class="text-base-content/80 text-xs group-hover:text-base-content">Smuggler crates</span>
-                    <div class="tooltip" data-setting-tip="settingChestsCrates" data-tip="Piles of smuggler crates announced in the zone.">
-                        <span tabindex="0" role="img" aria-label="Piles of smuggler crates announced in the zone." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                    </div>
-                </label>
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                    <input type="checkbox" data-setting="settingChestsPowerCores" aria-labelledby="label-settingChestsPowerCores" class="checkbox checkbox-primary checkbox-xs">
-                    <span class="w-3 h-3 rounded-full bg-info"></span>
-                    <span id="label-settingChestsPowerCores" data-setting-label="settingChestsPowerCores" class="text-base-content/80 text-xs group-hover:text-base-content">Power cores</span>
-                    <div class="tooltip" data-setting-tip="settingChestsPowerCores" data-tip="Hideout and wisp power cores.">
-                        <span tabindex="0" role="img" aria-label="Hideout and wisp power cores." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                    </div>
-                </label>
-            </div>
-        </div>
-    </div>
-
-    <div class="collapse collapse-arrow bg-base-200 rounded-xl">
-        <input type="checkbox" data-setting="settingUiChestsMistsOpen" aria-labelledby="label-settingUiChestsMistsOpen"/>
-        <div class="collapse-title text-xl font-semibold flex items-center gap-2">
-            <i data-lucide="cloud-fog" class="w-5 h-5 text-secondary"></i>
-            <span id="label-settingUiChestsMistsOpen" data-setting-label="settingUiChestsMistsOpen">Mists</span>
-        </div>
-        <div class="collapse-content">
-            <div class="space-y-4">
-                <div class="grid grid-cols-[repeat(auto-fit,minmax(min(24rem,100%),1fr))] gap-4">
-                    <div>
-                        <h3 class="text-sm font-semibold text-base-content/80 mb-3 flex items-center gap-2">
-                            <i data-lucide="users" class="w-4 h-4 text-base-content/50"></i>
-                            Type
-                        </h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                <input type="checkbox" data-setting="settingMistsSolo" aria-labelledby="label-settingMistsSolo" class="checkbox checkbox-primary checkbox-xs">
-                                <i data-lucide="user" class="w-4 h-4 text-base-content/50"></i>
-                                <span id="label-settingMistsSolo" data-setting-label="settingMistsSolo" class="text-base-content/80 text-xs group-hover:text-base-content">Solo</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                <input type="checkbox" data-setting="settingMistsDuo" aria-labelledby="label-settingMistsDuo" class="checkbox checkbox-primary checkbox-xs">
-                                <i data-lucide="users" class="w-4 h-4 text-base-content/50"></i>
-                                <span id="label-settingMistsDuo" data-setting-label="settingMistsDuo" class="text-base-content/80 text-xs group-hover:text-base-content">Duo</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div>
-                        <h3 class="text-sm font-semibold text-base-content/80 mb-3 flex items-center gap-2">
-                            <i data-lucide="sparkles" class="w-4 h-4 text-base-content/50"></i>
-                            Enchant Level
-                        </h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                            <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                <input type="checkbox" data-setting="settingMistsEnchant0" class="checkbox checkbox-primary checkbox-xs">
-                                <span id="label-settingMistsEnchant0" data-setting-label="settingMistsEnchant0" class="text-base-content/80 text-xs group-hover:text-base-content">E0</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                <input type="checkbox" data-setting="settingMistsEnchant1" class="checkbox checkbox-primary checkbox-xs">
-                                <span id="label-settingMistsEnchant1" data-setting-label="settingMistsEnchant1" class="text-base-content/80 text-xs group-hover:text-base-content">E1</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                <input type="checkbox" data-setting="settingMistsEnchant2" class="checkbox checkbox-primary checkbox-xs">
-                                <span id="label-settingMistsEnchant2" data-setting-label="settingMistsEnchant2" class="text-base-content/80 text-xs group-hover:text-base-content">E2</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                <input type="checkbox" data-setting="settingMistsEnchant3" class="checkbox checkbox-primary checkbox-xs">
-                                <span id="label-settingMistsEnchant3" data-setting-label="settingMistsEnchant3" class="text-base-content/80 text-xs group-hover:text-base-content">E3</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                                <input type="checkbox" data-setting="settingMistsEnchant4" class="checkbox checkbox-primary checkbox-xs">
-                                <span id="label-settingMistsEnchant4" data-setting-label="settingMistsEnchant4" class="text-base-content/80 text-xs group-hover:text-base-content">E4</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                        <input type="checkbox" data-setting="settingMistsWispCages" aria-labelledby="label-settingMistsWispCages" class="toggle toggle-primary toggle-sm">
-                        <i data-lucide="box" class="w-4 h-4 text-base-content/50"></i>
-                        <span id="label-settingMistsWispCages" data-setting-label="settingMistsWispCages" class="text-base-content/80 text-xs group-hover:text-base-content">Show Wisp Cages</span>
-                    </label>
-
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                        <input type="checkbox" data-setting="settingMistsWisps" aria-labelledby="label-settingMistsWisps" class="toggle toggle-primary toggle-sm">
-                        <i data-lucide="sparkles" class="w-4 h-4 text-base-content/50"></i>
-                        <span id="label-settingMistsWisps" data-setting-label="settingMistsWisps" class="text-base-content/80 text-xs group-hover:text-base-content">Wisp signs (pre-portal)</span>
-                    </label>
-
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                        <input type="checkbox" data-setting="settingMistsKnightfallAbbey" aria-labelledby="label-settingMistsKnightfallAbbey" class="toggle toggle-primary toggle-sm">
-                        <i data-lucide="church" class="w-4 h-4 text-base-content/50"></i>
-                        <span id="label-settingMistsKnightfallAbbey" data-setting-label="settingMistsKnightfallAbbey" class="text-base-content/80 text-xs group-hover:text-base-content">Show Knightfall Abbey</span>
-                    </label>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="collapse collapse-arrow bg-base-200 rounded-xl">
-        <input type="checkbox" data-setting="settingUiChestsDungeonsOpen" aria-labelledby="label-settingUiChestsDungeonsOpen"/>
-        <div class="collapse-title text-xl font-semibold flex items-center gap-2">
-            <i data-lucide="door-open" class="w-5 h-5 text-primary"></i>
-            <span id="label-settingUiChestsDungeonsOpen" data-setting-label="settingUiChestsDungeonsOpen">Dungeons</span>
-        </div>
-        <div class="collapse-content">
-            <div class="grid grid-cols-[repeat(auto-fit,minmax(min(24rem,100%),1fr))] gap-4">
-                <div>
-                    <h3 class="text-sm font-semibold text-base-content/80 mb-3 flex items-center gap-2">
-                        <i data-lucide="users" class="w-4 h-4 text-base-content/50"></i>
-                        Type
-                    </h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsSolo" aria-labelledby="label-settingDungeonsSolo" class="checkbox checkbox-primary checkbox-xs">
-                            <i data-lucide="user" class="w-4 h-4 text-base-content/50"></i>
-                            <span id="label-settingDungeonsSolo" data-setting-label="settingDungeonsSolo" class="text-base-content/80 text-xs group-hover:text-base-content">Solo</span>
-                        </label>
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsGroup" aria-labelledby="label-settingDungeonsGroup" class="checkbox checkbox-primary checkbox-xs">
-                            <i data-lucide="users" class="w-4 h-4 text-base-content/50"></i>
-                            <span id="label-settingDungeonsGroup" data-setting-label="settingDungeonsGroup" class="text-base-content/80 text-xs group-hover:text-base-content">Group</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div>
-                    <h3 class="text-sm font-semibold text-base-content/80 mb-3 flex items-center gap-2">
-                        <i data-lucide="sparkles" class="w-4 h-4 text-base-content/50"></i>
-                        Enchant Level
-                    </h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsEnchant0" class="checkbox checkbox-primary checkbox-xs">
-                            <span id="label-settingDungeonsEnchant0" data-setting-label="settingDungeonsEnchant0" class="text-base-content/80 text-xs group-hover:text-base-content">E0</span>
-                        </label>
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsEnchant1" class="checkbox checkbox-primary checkbox-xs">
-                            <span id="label-settingDungeonsEnchant1" data-setting-label="settingDungeonsEnchant1" class="text-base-content/80 text-xs group-hover:text-base-content">E1</span>
-                        </label>
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsEnchant2" class="checkbox checkbox-primary checkbox-xs">
-                            <span id="label-settingDungeonsEnchant2" data-setting-label="settingDungeonsEnchant2" class="text-base-content/80 text-xs group-hover:text-base-content">E2</span>
-                        </label>
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsEnchant3" class="checkbox checkbox-primary checkbox-xs">
-                            <span id="label-settingDungeonsEnchant3" data-setting-label="settingDungeonsEnchant3" class="text-base-content/80 text-xs group-hover:text-base-content">E3</span>
-                        </label>
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsEnchant4" class="checkbox checkbox-primary checkbox-xs">
-                            <span id="label-settingDungeonsEnchant4" data-setting-label="settingDungeonsEnchant4" class="text-base-content/80 text-xs group-hover:text-base-content">E4</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div>
-                    <h3 class="text-sm font-semibold text-base-content/80 mb-3 flex items-center gap-2">
-                        <i data-lucide="flame" class="w-4 h-4 text-base-content/50"></i>
-                        Special
-                    </h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsCorrupted" aria-labelledby="label-settingDungeonsCorrupted" class="checkbox checkbox-primary checkbox-xs">
-                            <span class="w-3 h-3 rounded-full bg-error"></span>
-                            <span id="label-settingDungeonsCorrupted" data-setting-label="settingDungeonsCorrupted" class="text-base-content/80 text-xs group-hover:text-base-content">Corrupted</span>
-                            <div class="tooltip" data-setting-tip="settingDungeonsCorrupted" data-tip="Corrupted dungeon entrances (PvP)">
-                                <span tabindex="0" role="img" aria-label="Corrupted dungeon entrances (PvP)" class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                            </div>
-                        </label>
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsHellgate" aria-labelledby="label-settingDungeonsHellgate" class="checkbox checkbox-primary checkbox-xs">
-                            <span class="w-3 h-3 rounded-full bg-tier-6"></span>
-                            <span id="label-settingDungeonsHellgate" data-setting-label="settingDungeonsHellgate" class="text-base-content/80 text-xs group-hover:text-base-content">Hellgate</span>
-                            <div class="tooltip" data-setting-tip="settingDungeonsHellgate" data-tip="Hellgate portals (PvP)">
-                                <span tabindex="0" role="img" aria-label="Hellgate portals (PvP)" class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                            </div>
-                        </label>
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsLairSolo" aria-labelledby="label-settingDungeonsLairSolo" class="checkbox checkbox-primary checkbox-xs">
-                            <span class="w-3 h-3 rounded-full bg-base-content/40"></span>
-                            <span id="label-settingDungeonsLairSolo" data-setting-label="settingDungeonsLairSolo" class="text-base-content/80 text-xs group-hover:text-base-content">Solo lair</span>
-                            <div class="tooltip" data-setting-tip="settingDungeonsLairSolo" data-tip="Solo boss lair portals, opened from a Lair Map in a monster camp.">
-                                <span tabindex="0" role="img" aria-label="Solo boss lair portals, opened from a Lair Map in a monster camp." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                            </div>
-                        </label>
-                        <label class="flex items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors">
-                            <input type="checkbox" data-setting="settingDungeonsLairGroup" aria-labelledby="label-settingDungeonsLairGroup" class="checkbox checkbox-primary checkbox-xs">
-                            <span class="w-3 h-3 rounded-full bg-base-content/40"></span>
-                            <span id="label-settingDungeonsLairGroup" data-setting-label="settingDungeonsLairGroup" class="text-base-content/80 text-xs group-hover:text-base-content">Group lair</span>
-                            <div class="tooltip" data-setting-tip="settingDungeonsLairGroup" data-tip="Group boss lair portals, opened from a Lair Map in a monster camp.">
-                                <span tabindex="0" role="img" aria-label="Group boss lair portals, opened from a Lair Map in a monster camp." class="block"><i data-lucide="info" class="w-3 h-3 opacity-50"></i></span>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+        <p class="setting-note">Treasures announced by the zone sit on the edge of the radar while they are far, with an arrow, a distance and the time left.</p>
+    </section>
 </div>
 {{end}}
 

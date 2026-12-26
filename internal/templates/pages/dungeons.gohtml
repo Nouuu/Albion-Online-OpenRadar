@@ -1,0 +1,59 @@
+{{define "pages/dungeons"}}
+<div class="setting-page stagger">
+    <header class="page-head">
+        <div>
+            <h1>Dungeons &amp; Mists</h1>
+            <p>Entrances to find in the open world, and the wisps that open the Mists.</p>
+        </div>
+        <div data-presets="Dungeons &amp; Mists"></div>
+    </header>
+
+    <section data-section="settingUiChestsDungeonsOpen" data-icon="door-open">
+        <h3>Show</h3>
+        <div class="setting-grid">
+            <div data-row="settingDungeonsSolo"></div>
+            <div data-row="settingDungeonsGroup"></div>
+            <div data-row="settingDungeonsCorrupted"></div>
+            <div data-row="settingDungeonsHellgate"></div>
+            <div data-row="settingDungeonsLairSolo"></div>
+            <div data-row="settingDungeonsLairGroup"></div>
+        </div>
+        <h3>Enchantment of the solo and group dungeons</h3>
+        <div class="setting-grid-tight">
+            <div data-row="settingDungeonsEnchant0"></div>
+            <div data-row="settingDungeonsEnchant1"></div>
+            <div data-row="settingDungeonsEnchant2"></div>
+            <div data-row="settingDungeonsEnchant3"></div>
+            <div data-row="settingDungeonsEnchant4"></div>
+        </div>
+    </section>
+
+    <section data-section="settingUiChestsMistsOpen" data-icon="cloud-fog">
+        <h3>Show</h3>
+        <div class="setting-grid">
+            <div data-row="settingMistsWisps"></div>
+            <div data-row="settingMistsWispCages"></div>
+            <div data-row="settingMistsKnightfallAbbey"></div>
+        </div>
+        <h3>Group size of the wisps and their entrances</h3>
+        <div class="setting-grid">
+            <div data-row="settingMistsSolo"></div>
+            <div data-row="settingMistsDuo"></div>
+        </div>
+        <h3>Enchantment of the wisps and their entrances</h3>
+        <div class="setting-grid-tight">
+            <div data-row="settingMistsEnchant0"></div>
+            <div data-row="settingMistsEnchant1"></div>
+            <div data-row="settingMistsEnchant2"></div>
+            <div data-row="settingMistsEnchant3"></div>
+            <div data-row="settingMistsEnchant4"></div>
+        </div>
+    </section>
+</div>
+{{end}}
+
+{{define "scripts/dungeons"}}
+<script>
+    import('/scripts/utils/SettingControls.js').then(({registerBoundPage}) => registerBoundPage('dungeons'));
+</script>
+{{end}}
