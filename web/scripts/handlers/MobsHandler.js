@@ -121,22 +121,7 @@ export class MobsHandler {
             const mobId = parseInt(parameters[0]);
             const typeId = parseInt(parameters[1]);
 
-            // 🐛 DEBUG ULTRA-DETAILED: Log ALL parameters to identify patterns
-            const allParams = {};
-            for (let key in parameters) {
-                if (parameters.hasOwnProperty(key)) {
-                    allParams[`param[${key}]`] = parameters[key];
-                }
-            }
-
-            window.logger?.debug(CATEGORIES.MOBS, 'new_mob_all_params', {
-                mobId,
-                typeId,
-                posX: parameters[8],
-                posY: parameters[9],
-                allParameters: allParams,
-                parameterCount: Object.keys(parameters).length
-            });
+            window.logger?.debug(CATEGORIES.MOBS, 'new_mob_all_params', {mobId, typeId, allParameters: parameters});
 
             const loc = parameters[7] || [0, 0];
             const posX = this.normalizeNumber(loc[0], 0);
@@ -149,18 +134,6 @@ export class MobsHandler {
             // Dragonfire: the portal tag sits at [33], the enchant at [34], and [31] carries
             // MISTS_ prefixed creature names that must never be read as a portal.
             const name = parameters[33] || null;
-
-            // 🐛 DEBUG: Log raw parameters from server
-            window.logger?.debug(CATEGORIES.MOBS, 'new_mob_raw', {
-                mobId, typeId,
-                params: {
-                    health_normalized: parameters[2],
-                    maxHP: parameters[13],
-                    rarity: parameters[19],
-                    enchant: parameters[34],
-                    name
-                }
-            });
 
             if (isMistPortalName(name)) {
                 this.AddMist(mobId, posX, posY, name, enchant);
@@ -186,7 +159,6 @@ export class MobsHandler {
         const mob = new Mob(id, typeId, posX, posY, actualHealth, maxHealth, enchant, rarity);
         // Phase 5: MobsDatabase ONLY (no fallback to test new system)
         const dbInfo = window.mobsDatabase?.getMobInfo(typeId);
-        let hasKnownInfo = false;
 
         if (dbInfo && dbInfo.isHarvestable) {
             mob.tier = dbInfo.combatTier;
@@ -195,17 +167,6 @@ export class MobsHandler {
             mob.richDeposit = dbInfo.isRichDeposit;
             mob.lockedDeposit = dbInfo.isLockedDeposit;
             mob.type = dbInfo.type === 'Hide' ? EnemyType.LivingSkinnable : EnemyType.LivingHarvestable;
-            hasKnownInfo = true;
-
-            window.logger?.debug(CATEGORIES.MOBS, 'MobsDatabaseMatch', {
-                typeId,
-                type: dbInfo.type,
-                combatTier: dbInfo.combatTier,
-                lootTier: dbInfo.tier,
-                harvestTier: mob.tier,
-                uniqueName: dbInfo.uniqueName,
-                assignedEnemyType: this.getEnemyTypeName(mob.type)
-            });
         } else if (dbInfo) {
             // Hostile mob from MobsDatabase
             mob.mistBoss = findMistBoss(dbInfo.uniqueName);
@@ -218,23 +179,6 @@ export class MobsHandler {
             mob.name = dbInfo.uniqueName;
             mob.tier = dbInfo.tier || 0;   // Store tier for hostile mobs
             mob.category = dbInfo.category || null;  // Store category for badge display
-            hasKnownInfo = true;
-
-            window.logger?.debug(CATEGORIES.MOBS, 'HostileMobMatch', {
-                typeId,
-                category: dbInfo.category,
-                uniqueName: dbInfo.uniqueName,
-                tier: dbInfo.tier,
-                assignedEnemyType: this.getEnemyTypeName(mob.type)
-            });
-        } else {
-            // Unknown mob (no database entry)
-            // Mob stays as EnemyType.Enemy (default)
-            window.logger?.debug(CATEGORIES.MOBS, 'UnknownMob_NoDatabase', {
-                typeId,
-                health: healthNormalized,
-                maxHealth
-            });
         }
 
         // 🐛 DEBUG: Log enemy creation with type info
@@ -248,15 +192,16 @@ export class MobsHandler {
             assignedType: mob.type,
             typeName: this.getEnemyTypeName(mob.type),
             name: mob.name,
-            hasKnownInfo: hasKnownInfo,
-            source: hasKnownInfo ? 'MobsDatabase' : 'none'
+            tier: mob.tier,
+            category: mob.category,
+            inDatabase: !!dbInfo
         });
 
         if (mob.type === EnemyType.LivingHarvestable || mob.type === EnemyType.LivingSkinnable) {
             mob.enchantmentLevel = mob.lockedDeposit ? 4 : this.calculateEnchantment(enchant);
         }
 
-        mob.identified = !!mob.name && hasKnownInfo;
+        mob.identified = !!mob.name;
 
         this.mobsList.push(mob);
     }
@@ -293,15 +238,6 @@ export class MobsHandler {
             found.enchantmentLevel = enchantmentLevel;
             found.touch();
         }
-    }
-
-    // 🐛 DEBUG: Find and log mob info by ID (for HP tracking)
-    debugLogMobById(id) {
-        const mob = this.mobsList.find(m => m.id === id);
-        if (mob) {
-            return `TypeID=${mob.typeId} Type=${this.getEnemyTypeName(mob.type)} HP=${mob.getCurrentHP()}/${mob.maxHealth} Name=${mob.name || 'Unknown'}`;
-        }
-        return 'NOT_FOUND_IN_MOBSLIST';
     }
 
     /**
@@ -360,14 +296,6 @@ export class MobsHandler {
         const mobId = parseInt(parameters[0]);
         const mob = this.mobsList.find(m => m.id === mobId);
 
-        // 🐛 DEBUG: Log RegenerationHealthChanged avec analyse HP
-        const allParams = {};
-        for (let key in parameters) {
-            if (parameters.hasOwnProperty(key)) {
-                allParams[`param[${key}]`] = parameters[key];
-            }
-        }
-
         window.logger?.debug(CATEGORIES.MOBS, 'regen_health_detail', {
             mobId,
             eventCode: 91,
@@ -377,8 +305,7 @@ export class MobsHandler {
             params2_currentHP: parameters[2],
             params3_maxHP: parameters[3],
             hpPercentage: parameters[3] ? Math.round((parameters[2] / parameters[3]) * 100) + '%' : 'N/A',
-            allParameters: allParams,
-            parameterCount: Object.keys(parameters).length
+            allParameters: parameters
         });
 
         // Update normalized health directly if mob exists

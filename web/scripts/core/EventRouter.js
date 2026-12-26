@@ -317,30 +317,12 @@ export function onEvent(Parameters) {
     const id = parseInt(Parameters[0]);
     const eventCode = Parameters[252];
 
-    // Raw packet logging
-    window.logger?.debug(CATEGORIES.NETWORK, `Event_${eventCode}`, {
+    window.logger?.debug(CATEGORIES.NETWORK, `Event_${eventCode}_ID_${id}`, {
         id,
         eventCode,
-        allParameters: Parameters
+        eventName: getEventName(eventCode),
+        parameters: Parameters
     });
-
-    // Detailed event logging (skip verbose events)
-    if (eventCode !== EventCodes.RegenerationHealthChanged) {
-        const paramDetails = {};
-        for (let key in Parameters) {
-            if (Parameters.hasOwnProperty(key) && key !== '252' && key !== '0') {
-                paramDetails[`param[${key}]`] = Parameters[key];
-            }
-        }
-
-        window.logger?.debug(CATEGORIES.NETWORK, `Event_${eventCode}_ID_${id}`, {
-            id,
-            eventCode,
-            eventName: getEventName(eventCode),
-            parameterCount: Object.keys(Parameters).length,
-            parameters: paramDetails
-        });
-    }
 
     const {
         playersHandler, mobsHandler, harvestablesHandler, chestsHandler,
@@ -408,37 +390,17 @@ export function onEvent(Parameters) {
             mobsHandler.updateEnchantEvent(Parameters);
             break;
 
-        case EventCodes.RegenerationHealthChanged: {
-            const mobInfo = mobsHandler.debugLogMobById(Parameters[0]);
-            window.logger?.debug(CATEGORIES.MOBS, 'regen_health_changed', {
-                eventCode: EventCodes.RegenerationHealthChanged,
-                id: Parameters[0],
-                mobInfo,
-                allParameters: Parameters
-            });
-        }
+        case EventCodes.RegenerationHealthChanged:
             playersHandler.UpdatePlayerHealth(Parameters);
             mobsHandler.updateMobHealthRegen(Parameters);
             break;
 
-        case EventCodes.HealthUpdate: {
-            const mobInfo = mobsHandler.debugLogMobById(Parameters[0]);
-            window.logger?.debug(CATEGORIES.MOBS, 'health_update', {
-                eventCode: EventCodes.HealthUpdate,
-                id: Parameters[0],
-                mobInfo,
-                allParameters: Parameters
-            });
-        }
+        case EventCodes.HealthUpdate:
             playersHandler.UpdatePlayerLooseHealth(Parameters);
             mobsHandler.updateMobHealth(Parameters);
             break;
 
         case EventCodes.HealthUpdates:
-            window.logger?.debug(CATEGORIES.MOBS, 'bulk_hp_update', {
-                eventCode: EventCodes.HealthUpdates,
-                allParameters: Parameters
-            });
             mobsHandler.updateMobHealthBulk(Parameters);
             break;
 

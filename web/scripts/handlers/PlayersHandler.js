@@ -244,26 +244,11 @@ export class PlayersHandler {
     }
 
     UpdatePlayerHealth(Parameters) {
-        // 🐛 DEBUG: Log player health updates
-        const allParams = {};
-        for (let key in Parameters) {
-            if (Parameters.hasOwnProperty(key)) {
-                allParams[`param[${key}]`] = Parameters[key];
-            }
-        }
-
-        window.logger?.debug(CATEGORIES.PLAYERS, 'health_update_detail', {
-            playerId: Parameters[0],
-            params2_currentHP: Parameters[2],
-            params3_maxHP: Parameters[3],
-            hpPercentage: Parameters[3] ? Math.round((Parameters[2] / Parameters[3]) * 100) + '%' : 'N/A',
-            allParameters: allParams,
-            parameterCount: Object.keys(Parameters).length
-        });
-
         const uPlayer = this.playersList.find(player => player.id === Parameters[0]);
 
         if (!uPlayer) return;
+
+        window.logger?.debug(CATEGORIES.PLAYERS, 'health_update_detail', {playerId: uPlayer.id, allParameters: Parameters});
 
         uPlayer.currentHealth = Parameters[2];
         uPlayer.initialHealth = Parameters[3];

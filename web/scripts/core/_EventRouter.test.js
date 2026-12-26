@@ -52,7 +52,6 @@ describe('EventRouter', () => {
                 removeMob: vi.fn(),
                 updateEnchantEvent: vi.fn(),
                 NewMobEvent: vi.fn(),
-                debugLogMobById: vi.fn(),
                 updateMobHealth: vi.fn(),
                 updateMobHealthRegen: vi.fn(),
                 updateMobHealthBulk: vi.fn()

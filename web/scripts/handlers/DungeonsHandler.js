@@ -29,26 +29,12 @@ export class DungeonsHandler
 {
     constructor()
     {
-        // Import constants once in constructor
         this.dungeonList = [];
     }
 
     dungeonEvent(parameters)
     {
-        // Ultra-detailed debug: Log ALL parameters to identify patterns
-        const allParams = {};
-        for (let key in parameters) {
-            if (parameters.hasOwnProperty(key)) {
-                allParams[`param[${key}]`] = parameters[key];
-            }
-        }
-
-        window.logger?.debug(CATEGORIES.DUNGEONS, 'new_dungeon_all_params', {
-            dungeonId: parameters[0],
-            position: parameters[7],
-            allParameters: allParams,
-            parameterCount: Object.keys(parameters).length
-        });
+        window.logger?.debug(CATEGORIES.DUNGEONS, 'new_dungeon_all_params', {allParameters: parameters});
 
         const id = parameters[0];
         const position = parameters[1];
