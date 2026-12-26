@@ -164,12 +164,13 @@
         }
 
         [data-tabs] {
-            @apply grid min-h-11 grid-cols-5 gap-s5 lg:flex lg:gap-s8;
+            @apply grid min-h-11 grid-cols-5 gap-s5 xl:flex xl:gap-s8;
             & > [role="tab"] {
-                @apply flex cursor-pointer flex-col items-center gap-x-s8 rounded-lg bg-base-200 px-s5 py-s5 text-note text-base-content/70 lg:flex-row lg:px-s13 lg:text-body;
+                @apply flex cursor-pointer flex-col items-center gap-x-s8 rounded-lg bg-base-200 px-s5 py-s5 text-note text-base-content/70 xl:flex-row xl:px-s13 xl:text-body;
                 &:hover { @apply bg-base-300; }
                 &[aria-selected="true"] { @apply text-primary ring-2 ring-primary ring-inset; }
                 & img { @apply size-s34 object-contain; }
+                & [data-count] { @apply min-w-10 text-center text-note tabular-nums text-base-content/70; }
             }
         }
         /* Two columns by the room they have, not by the window: the radar panel can be narrow in a wide window */

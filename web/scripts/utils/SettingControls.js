@@ -70,7 +70,11 @@ const KINDS = {
             }
             card.querySelector('[data-count]').textContent = `${card.querySelectorAll('.setting-cell :checked').length}/${lineCells(entry.key, {}).length}`;
             const panel = card.closest('[data-panel]');
-            panel?.parentElement.querySelector(`[data-tab="${panel.dataset.panel}"]`)?.toggleAttribute('data-off', !panel.querySelector('.setting-cell :checked'));
+            const tab = panel?.parentElement.querySelector(`[data-tab="${panel.dataset.panel}"]`);
+            if (!tab) return;
+            const on = panel.querySelectorAll('.setting-cell :checked').length;
+            tab.toggleAttribute('data-off', !on);
+            tab.querySelector('[data-count]').textContent = `${on}/${panel.querySelectorAll('.setting-cell').length}`;
         },
         listen(card, entry, sync, signal) {
             card.addEventListener('change', ({target}) => {

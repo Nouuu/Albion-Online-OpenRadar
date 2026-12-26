@@ -4,7 +4,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import settingsSync, {SettingsSync} from './SettingsSync.js';
 import {applyPreset, bindSettingControls, registerBoundPage} from './SettingControls.js';
 import {buildSettingRows} from './SettingRows.js';
-import {FAMILIES} from './SettingsRegistry.js';
+import {ALL_FALSE_MATRIX_STRING, FAMILIES} from './SettingsRegistry.js';
 import {registerPage, reinitCurrentPage} from '../core/PageController.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 
@@ -467,6 +467,19 @@ describe('bindSettingControls tabs', () => {
         expect(mountTabs().shown()).toEqual(['Wood']);
         localStorage.setItem(KEY, 'Gold');
         expect(mountTabs().shown()).toEqual(['Fiber']);
+    });
+
+    test('@verified 2026-12-26: every tab says how many pictures of its family are on, static and living together', () => {
+        const {sync, root, tab} = mountTabs();
+        const counts = () => FAMILIES.map(family => tab(family).querySelector('[data-count]').textContent);
+        expect(counts()).toEqual(['50/53', '50/56', '50/54', '50/53', '40/44']);
+
+        root.querySelector('[data-matrix="settingResourcesStaticOre"] .setting-cell input:checked').click();
+        root.querySelector('[data-matrix="settingResourcesLivingHide"] h2 input').click();
+        expect(counts()).toEqual(['50/53', '53/56', '50/54', '49/53', '40/44']);
+
+        sync.handleMessage({type: 'setting-changed', key: 'settingResourcesStaticRock', value: ALL_FALSE_MATRIX_STRING});
+        expect(counts()[4]).toBe('20/44');
     });
 
     test('@verified 2026-12-26: the picture of a family with nothing on is off', () => {

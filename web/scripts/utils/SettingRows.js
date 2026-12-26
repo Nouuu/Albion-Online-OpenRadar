@@ -86,7 +86,7 @@ function buildTabs(list) {
     list.setAttribute('role', 'tablist');
     list.setAttribute('aria-label', entry.label);
     list.innerHTML = entry.values.map(value => `<button type="button" role="tab" id="tab-${value}" data-tab="${value}" aria-controls="panel-${value}">`
-        + `<img src="/images/Resources/${imageName(value)}_4_0.webp" alt="">${value}</button>`).join('');
+        + `<img src="/images/Resources/${imageName(value)}_4_0.webp" alt="">${value}<span data-count></span></button>`).join('');
     for (const panel of list.parentElement.querySelectorAll('[data-panel]')) {
         panel.id = `panel-${panel.dataset.panel}`;
         panel.setAttribute('role', 'tabpanel');
