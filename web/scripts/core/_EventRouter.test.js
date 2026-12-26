@@ -10,6 +10,7 @@ import zonesDatabase from '../data/ZonesDatabase.js';
 import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
 import {HarvestablesHandler} from '../handlers/HarvestablesHandler.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
+import {PlayersHandler} from '../handlers/PlayersHandler.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const zonesJsonPath = join(here, '..', '..', 'ao-bin-dumps', 'zones.json');
@@ -1538,6 +1539,95 @@ describe('EventRouter', () => {
                 originZoneId: '3316',
                 pvpType: 'black'
             });
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // Random dungeons
+    // -------------------------------------------------------------------------
+    // pcap-derived sequence (2026-12-05): Join 1355, Join @RANDOMDUNGEON@75f0cd5b, ChangeCluster 1355, Join 1355.
+    // In the captures, the PvP type of a dungeon entrance is always the one of the zone it stands in.
+    describe('Random dungeons', () => {
+        const DUNGEON = '@RANDOMDUNGEON@75f0cd5b-7953-47bf-b92d-d6780a345c3b';
+        const join = id => EventRouter.onResponse({253: OperationCodes.Join, 8: id, 9: [0, 0]}, clearHandlers);
+
+        beforeEach(() => {
+            sessionStorage.clear();
+            zonesDatabase.clearAllMistOverrides();
+        });
+
+        test('@verified 2026-12-27: a dungeon takes the name and the PvP type of the zone the player came from', () => {
+            join('1355');
+            join(DUNGEON);
+
+            expect(zonesDatabase.getZone(DUNGEON)).toMatchObject({name: 'Dungeon of Greenshore Bay', pvpType: 'black', tier: 0});
+            expect(map.isBZ).toBe(true);
+        });
+
+        // A Mist entered from a red zone is black, a dungeon stays red.
+        test.each([['3208', 'red'], ['0220', 'yellow'], ['0206', 'safe']])(
+            '@verified 2026-12-27: a dungeon entered from zone %s is %s', (zone, pvpType) => {
+                join(zone);
+                join(DUNGEON);
+
+                expect(zonesDatabase.getPvpType(DUNGEON)).toBe(pvpType);
+            });
+
+        test('@verified 2026-12-27: a player who shows up in a black zone dungeon is a threat', async () => {
+            handlers.playersHandler = new PlayersHandler();
+            const {messages} = await loadFixture('players', 'spawn');
+            const spawn = messages.find(m => m.kind === 'event' && m.parameters['252'] === EventCodes.NewCharacter);
+            join('1355');
+            join(DUNGEON);
+
+            EventRouter.onEvent(normalizeParams(spawn.parameters));
+
+            expect(handlers.playersHandler.getThreatPlayers()).toHaveLength(1);
+        });
+
+        test('@verified 2026-12-27: a Mist keeps its type through a dungeon and back', () => {
+            join('5001');
+            EventRouter.onRequest({0: 1, 1: 8, 2: 2, 253: 477});
+            join('@MISTS@lethal');
+            join(DUNGEON);
+            expect(zonesDatabase.getPvpType(DUNGEON)).toBe('black');
+
+            join('@MISTS@lethal');
+
+            expect(zonesDatabase.getZone('@MISTS@lethal')).toMatchObject({name: 'Mist of Brecilien', pvpType: 'black'});
+        });
+
+        test('@verified 2026-12-27: a second dungeon keeps the type of the first', () => {
+            join('1355');
+            join(DUNGEON);
+            join('@RANDOMDUNGEON@next-floor');
+
+            expect(zonesDatabase.getZone('@RANDOMDUNGEON@next-floor')).toMatchObject({name: 'Dungeon of Greenshore Bay', pvpType: 'black'});
+        });
+
+        test('@verified 2026-12-27: a page reloaded inside a dungeon keeps its type', () => {
+            join('3208');
+            join(DUNGEON);
+            zonesDatabase.clearAllMistOverrides();
+
+            EventRouter.restoreMistOverrideFromSession();
+
+            expect(zonesDatabase.getZone(DUNGEON)).toMatchObject({name: 'Dungeon of Bowscale Fell', pvpType: 'red'});
+        });
+
+        test('@verified 2026-12-27: going back to the zone forgets the dungeon', () => {
+            join('1355');
+            join(DUNGEON);
+            EventRouter.onResponse({253: OperationCodes.ChangeCluster, 0: '1355'}, clearHandlers);
+
+            expect(zonesDatabase.overrides.size).toBe(0);
+            expect(sessionStorage.getItem('activeMistOverride')).toBeNull();
+        });
+
+        test('@characterization 2026-12-27: a radar started inside a dungeon does not know its type and answers safe', () => {
+            join(DUNGEON);
+
+            expect(zonesDatabase.getPvpType(DUNGEON)).toBe('safe');
         });
     });
 
