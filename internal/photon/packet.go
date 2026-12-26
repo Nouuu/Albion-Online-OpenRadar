@@ -70,12 +70,10 @@ func (p *PhotonParser) ReceivePacket(payload []byte) bool {
 		}
 		return false
 	}
-	offset := 2 // skip peerId
-	flags := payload[offset]
-	offset++
-	commandCount := int(payload[offset])
-	offset++
-	offset += 8 // skip timestamp + challenge
+	// peerId(2), flags(1), commandCount(1), timestamp(4), challenge(4)
+	flags := payload[2]
+	commandCount := int(payload[3])
+	offset := photonHeaderLength
 
 	if flags == 1 {
 		if p.OnEncrypted != nil {

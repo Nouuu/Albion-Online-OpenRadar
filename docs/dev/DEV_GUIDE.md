@@ -44,7 +44,7 @@ OpenRadar/
 
 | Tool | Version | Notes |
 |---|---|---|
-| Go | 1.27+ | go.mod pins `go 1.27` |
+| Go | 1.27+ | go.mod pins `go 1.27`, toolchain `go1.27.5` |
 | Npcap | 1.87+ | Windows packet capture |
 | libpcap | latest | Linux: `apt install libpcap-dev` |
 | Node.js | 20+ | tools and Vitest |
