@@ -1,8 +1,9 @@
 // synthetic: binder markup built inline, values read and written through real SettingsSync instances.
 
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
-import {SettingsSync} from './SettingsSync.js';
-import {applyEnemyPreset, bindSettingControls, registerBoundPage} from './SettingControls.js';
+import settingsSync, {SettingsSync} from './SettingsSync.js';
+import {applyPreset, bindSettingControls, registerBoundPage} from './SettingControls.js';
+import {buildSettingRows} from './SettingRows.js';
 import {registerPage, reinitCurrentPage} from '../core/PageController.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 
@@ -459,6 +460,19 @@ describe('bindSettingControls reflection and teardown', () => {
         expect(wildcardCount(sync)).toBe(before);
     });
 
+    test('@verified 2026-12-26: a click on the info icon of a row does not tick the row', () => {
+        const root = mount('<div data-row="settingEnemiesChampion"></div>');
+        buildSettingRows(root);
+        bind(root, newSync());
+        const input = root.querySelector('input');
+        expect(input.checked).toBe(true);
+
+        root.querySelector('.tooltip [tabindex]').click();
+
+        expect(input.checked).toBe(true);
+        expect(localStorage.getItem('settingEnemiesChampion')).toBeNull();
+    });
+
     test('ignores a data-setting outside the registry', () => {
         const sync = newSync();
         const root = mount('<input type="checkbox" data-setting="settingNotARealKey">');
@@ -507,6 +521,23 @@ describe('registerBoundPage', () => {
         expect(reinitCurrentPage).toHaveBeenCalledTimes(2);
     });
 
+    test('@verified 2026-12-26: rows are built at once, before the globals are ready, and show the value stored since', async () => {
+        window.onGlobalsReady = vi.fn();
+        const root = mount('<div data-row="settingEnemiesBoss"></div>');
+
+        registerBoundPage('early');
+
+        const input = root.querySelector('[data-setting="settingEnemiesBoss"]');
+        expect(input).not.toBeNull();
+        expect(reinitCurrentPage).not.toHaveBeenCalled();
+        settingsSync.setBool('settingEnemiesBoss', false);
+        await handlersOf('early').init();
+        expect(root.querySelector('[data-setting="settingEnemiesBoss"]')).toBe(input);
+        expect(input.checked).toBe(false);
+        await handlersOf('early').destroy();
+        settingsSync.remove('settingEnemiesBoss');
+    });
+
     test('init binds #page-content and passes root and signal to the page init', async () => {
         const init = vi.fn();
         registerBoundPage('bound', {init});
@@ -551,7 +582,7 @@ describe('registerBoundPage', () => {
     });
 });
 
-describe('applyEnemyPreset', () => {
+describe('applyPreset', () => {
     const ENEMY_FILTER_KEYS = [
         'settingEnemiesAvalonianDrones',
         'settingEnemiesBoss',
@@ -574,7 +605,7 @@ describe('applyEnemyPreset', () => {
     test.each([['all', 'true'], ['clear', 'false']])('@verified 2026-12-26: %s writes %s to exactly the 12 enemy filter keys', (name, stored) => {
         const sync = newSync();
 
-        applyEnemyPreset(name, sync);
+        applyPreset('Enemies', name, sync);
 
         expect(storedKeys()).toEqual(ENEMY_FILTER_KEYS);
         for (const key of ENEMY_FILTER_KEYS) expect(localStorage.getItem(key)).toBe(stored);
@@ -583,7 +614,7 @@ describe('applyEnemyPreset', () => {
     test.each(['bosses', 'miniboss', 'unknown'])('%s writes nothing', name => {
         const sync = newSync();
 
-        applyEnemyPreset(name, sync);
+        applyPreset('Enemies', name, sync);
 
         expect(storedKeys()).toEqual([]);
     });
@@ -737,7 +768,7 @@ describe('enemies page', () => {
     test.each([['all', true], ['clear', false]])('the %s preset button writes %s to every enemy filter', (name, value) => {
         const {sync, root} = mountEnemies();
 
-        root.querySelector(`[data-enemy-preset="${name}"]`).click();
+        root.querySelector(`[data-presets="Enemies"] [data-preset="${name}"]`).click();
 
         for (const key of ['settingEnemiesNormal', 'settingEnemiesChampion', 'settingEnemiesBoss', 'settingEnemiesMistsGriffin',
             'settingEnemiesWorldBossKeeper', 'settingEnemiesAvalonianDrones']) {
