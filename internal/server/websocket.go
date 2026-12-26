@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"net/http"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -119,20 +120,21 @@ func (ws *WebSocketHandler) flushBatch() {
 		return
 	}
 	batch := ws.batchBuffer
-	msgCount := uint64(len(batch))
 	ws.batchBuffer = make([]any, 0, MaxBatchSize)
 	ws.batchMu.Unlock()
 
 	data, err := encodeBatch(batch)
 	if err != nil {
-		logger.PrintWarn("WS", "batch marshal failed: %v (batch size=%d, DROPPED)", err, msgCount)
-		// Try to identify which message failed by marshaling each one individually.
-		for i, m := range batch {
-			if _, err := json.Marshal(m, wsJSONOptions); err != nil {
-				logger.PrintWarn("WS", "  offending message[%d]: %v (type=%T, value=%+v)", i, err, m, m)
+		batch = slices.DeleteFunc(batch, func(m any) bool {
+			_, err := json.Marshal(m, wsJSONOptions)
+			if err != nil {
+				logger.PrintWarn("WS", "message dropped, it cannot be encoded: %v (%+v)", err, m)
 			}
+			return err != nil
+		})
+		if data, err = encodeBatch(batch); err != nil || len(batch) == 0 {
+			return
 		}
-		return
 	}
 
 	dataLen := uint64(len(data))
@@ -150,7 +152,7 @@ func (ws *WebSocketHandler) flushBatch() {
 	ws.clientsMu.RUnlock()
 
 	ws.batchesSent++
-	ws.messagesSent += msgCount
+	ws.messagesSent += uint64(len(batch))
 	ws.bytesSent += dataLen * sentCount
 
 	if len(failedClients) > 0 {

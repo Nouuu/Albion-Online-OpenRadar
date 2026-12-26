@@ -1,6 +1,7 @@
 package server
 
 import (
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -244,4 +245,21 @@ func TestCloseAllClients_WaitsForTheBatchGoingOut(t *testing.T) {
 	ws.clientsMu.Unlock()
 	<-closed
 	require.Zero(t, queued(), "the last messages leave before the pages close")
+}
+
+// synthetic
+func TestFlushBatch_OneMessageThatCannotBeEncodedDoesNotTakeTheOthers(t *testing.T) {
+	ws := newQuietHandler()
+	conn := openPage(t, ws)
+	require.Eventually(t, func() bool { return ws.ClientCount() == 1 }, 2*time.Second, 5*time.Millisecond)
+
+	ws.BroadcastEvent(&photon.EventData{Code: 1, Parameters: map[byte]any{0: "before"}})
+	ws.BroadcastEvent(&photon.EventData{Code: 1, Parameters: map[byte]any{0: float32(math.NaN())}})
+	ws.BroadcastEvent(&photon.EventData{Code: 1, Parameters: map[byte]any{0: "after"}})
+	ws.flushBatch()
+
+	msg := nextMessage(t, conn)
+	require.Contains(t, msg, "before")
+	require.Contains(t, msg, "after")
+	require.Equal(t, uint64(2), ws.Stats().MessagesSent)
 }
