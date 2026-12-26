@@ -46,6 +46,7 @@ export const LEGENDS = {
         [`area${family}`, pictures(`area_${imageName(family)}`)]])),
     settingEnemiesShowHealthBars: [{sample: 'health'}],
     settingResourcesShowHealthBars: [{sample: 'health'}],
+    settingPlayersShowHealthBars: [{sample: 'card-health'}],
 };
 
 export function legendHtml(marks) {

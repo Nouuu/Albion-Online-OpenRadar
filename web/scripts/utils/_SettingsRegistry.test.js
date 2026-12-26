@@ -2,6 +2,7 @@
 import {describe, test, expect} from 'vitest';
 import {SETTINGS, registryEntry, registryDefault, MIGRATION_ROWS} from './SettingsRegistry.js';
 import {ALERT_SOUNDS, DEFAULT_SOUND} from './AlertSoundCatalog.js';
+import {mountPage, pageNames} from '../__fixtures__/pageMarkup.js';
 
 const KEY_PATTERN = /^setting(Radar|Players|Alert|Ignore|Enemies|Resources|Chests|Mists|Dungeons|Log|Debug|Ui)[A-Z][A-Za-z0-9]*$/;
 
@@ -131,13 +132,13 @@ const TABLE = [
     [null, 'settingUiPlayersDisplayOpen', 'new'],
     [null, 'settingUiPlayersAlertsOpen', 'new'],
     [null, 'settingUiPlayersTypesOpen', 'new'],
-    [null, 'settingUiPlayersLimitsOpen', 'new'],
+    ['settingUiPlayersLimitsOpen', null, 'remove'],
     [null, 'settingUiChestsRaritiesOpen', 'new'],
     [null, 'settingUiChestsTreasuresOpen', 'new'],
     [null, 'settingUiChestsMistsOpen', 'new'],
     [null, 'settingUiChestsDungeonsOpen', 'new'],
-    [null, 'settingUiIgnoreListAddNameOpen', 'new'],
-    [null, 'settingUiIgnoreListIgnoredNamesOpen', 'new'],
+    ['settingUiIgnoreListAddNameOpen', null, 'remove'],
+    ['settingUiIgnoreListIgnoredNamesOpen', null, 'remove'],
     ['collapse-classic', 'settingUiEnemiesClassicOpen', 'rename'],
     ['collapse-mists', null, 'remove'],
     ['settingUiEnemiesMistsOpen', null, 'remove'],
@@ -241,9 +242,8 @@ describe('SettingsRegistry', () => {
             settingLogToConsole: false, settingLogToServer: false, settingDebugWsCoalescing: true,
             settingUiRadarSettingsOpen: false,
             settingUiPlayersDisplayOpen: true, settingUiPlayersAlertsOpen: true,
-            settingUiPlayersTypesOpen: true, settingUiPlayersLimitsOpen: true,
+            settingUiPlayersTypesOpen: true,
             settingUiChestsRaritiesOpen: true, settingUiChestsTreasuresOpen: true, settingUiChestsMistsOpen: true, settingUiChestsDungeonsOpen: true,
-            settingUiIgnoreListAddNameOpen: true, settingUiIgnoreListIgnoredNamesOpen: true,
             settingUiEnemiesClassicOpen: true, settingUiEnemiesWorldBossesOpen: true,
             settingUiEnemiesDisplayOpen: true,
             settingUiResourcesTab: 'Fiber', settingUiResourcesOtherOpen: true,
@@ -308,6 +308,11 @@ describe('SettingsRegistry', () => {
         }
     });
 
+    test('@verified 2026-12-26: the log level says what each level keeps', () => {
+        expect(registryEntry('settingLogLevel').options).toEqual([['OFF', 'OFF - No logs'], ['ERROR', 'ERROR - Errors only'],
+            ['WARN', 'WARN - Warnings & Errors'], ['INFO', 'INFO - Info, Warnings & Errors'], ['DEBUG', 'DEBUG - Everything']]);
+    });
+
     test('enum values are strings, so reads compare the stored text as is', () => {
         for (const entry of SETTINGS.filter(e => e.type === 'enum')) {
             expect(entry.values.every(v => typeof v === 'string'), entry.key).toBe(true);
@@ -318,7 +323,7 @@ describe('SettingsRegistry', () => {
         const entry = registryEntry('settingAlertSoundFile');
         expect(entry.default).toBe(DEFAULT_SOUND);
         expect(entry.values).toEqual(ALERT_SOUNDS.map(s => s.file));
-        expect(entry.options).toEqual(ALERT_SOUNDS);
+        expect(entry.options).toEqual(ALERT_SOUNDS.map(({file, label}) => [file, label]));
     });
 
     test('registry is deep frozen, matrix rows included', () => {
@@ -353,55 +358,13 @@ describe('SettingsRegistry control location', () => {
         expect(SETTINGS.filter(entry => !entry.page).map(entry => entry.key)).toEqual([]);
     });
 
-    test.each([
-        ['settingRadarZoom', 'Radar', 'Radar settings > View'],
-        ['settingRadarHudStats', 'Radar', 'Radar settings > Display'],
-        ['settingRadarPlayersBeside', 'Radar', 'Radar settings > Display'],
-        ['settingRadarKeepAwake', 'Radar', 'Radar settings > Display'],
-        ['settingUiRadarSettingsOpen', 'Radar', 'Radar settings'],
-        ['settingPlayersDetect', 'Players', 'Display'],
-        ['settingPlayersShowGuild', 'Players', 'Display'],
-        ['settingPlayersShowTotalIp', 'Players', 'Display'],
-        ['settingPlayersShowMounted', 'Players', 'Display'],
-        ['settingUiPlayersDisplayOpen', 'Players', 'Display'],
-        ['settingAlertSoundFile', 'Players', 'Alerts'],
-        ['settingUiPlayersAlertsOpen', 'Players', 'Alerts'],
-        ['settingUiPlayersTypesOpen', 'Players', 'Player types'],
-        ['settingUiPlayersLimitsOpen', 'Players', 'Limits'],
-        ['settingIgnoreList', 'Ignore List', ''],
-        ['settingUiIgnoreListAddNameOpen', 'Ignore List', 'Add name'],
-        ['settingUiIgnoreListIgnoredNamesOpen', 'Ignore List', 'Ignored names'],
-        ['settingEnemiesMistsGriffin', 'Enemies', 'Named bosses'],
-        ['settingEnemiesWorldBossCrystal', 'Enemies', 'Named bosses'],
-        ['settingEnemiesWorldBossUndead', 'Enemies', 'Named bosses'],
-        ['settingUiEnemiesWorldBossesOpen', 'Enemies', 'Named bosses'],
-        ['settingEnemiesAvalonianDrones', 'Enemies', 'Mobs'],
-        ['settingUiEnemiesClassicOpen', 'Enemies', 'Mobs'],
-        ['settingUiEnemiesDisplayOpen', 'Enemies', 'Health'],
-        ['settingResourcesLivingRock', 'Resources', 'Rock > Living'],
-        ['settingResourcesFishing', 'Resources', 'Fishing and health bars'],
-        ['settingUiResourcesOtherOpen', 'Resources', 'Fishing and health bars'],
-        ['settingUiResourcesTab', 'Resources', ''],
-        ['settingMistsWisps', 'Dungeons & Mists', 'Mists'],
-        ['settingUiChestsRaritiesOpen', 'Chests', 'Loot chests by rarity'],
-        ['settingChestsHiddenTreasures', 'Chests', 'Treasures'],
-        ['settingChestsDragons', 'Chests', 'Treasures'],
-        ['settingChestsCrates', 'Chests', 'Treasures'],
-        ['settingChestsPowerCores', 'Chests', 'Treasures'],
-        ['settingUiChestsTreasuresOpen', 'Chests', 'Treasures'],
-        ['settingUiChestsMistsOpen', 'Dungeons & Mists', 'Mists'],
-        ['settingDungeonsHellgate', 'Dungeons & Mists', 'Dungeon entrances'],
-        ['settingDungeonsLairSolo', 'Dungeons & Mists', 'Dungeon entrances'],
-        ['settingDungeonsLairGroup', 'Dungeons & Mists', 'Dungeon entrances'],
-        ['settingUiChestsDungeonsOpen', 'Dungeons & Mists', 'Dungeon entrances'],
-        ['settingDebugEnemiesTier', 'Settings', 'Debug > Enemies'],
-        ['settingDebugPlayersIds', 'Settings', 'Debug > Players'],
-        ['settingDebugPcapRecording', 'Settings', 'Debug > Network traffic'],
-        ['settingLogLevel', 'Settings', 'Logging'],
-        ['settingUiSettingsNetworkOpen', 'Settings', 'Network'],
-        ['settingUiSettingsDangerZoneOpen', 'Settings', 'Danger Zone'],
-        ['settingUiSidebarCollapsed', 'Layout', 'Sidebar'],
-    ])('%s is on page %s, section %s', (key, page, section) => {
-        expect(registryEntry(key)).toMatchObject({page, section});
+    test('@verified 2026-12-26: every setting names the page that holds its control', () => {
+        const names = {radar: 'Radar', players: 'Players', resources: 'Resources', enemies: 'Enemies', chests: 'Chests',
+            dungeons: 'Dungeons & Mists', ignorelist: 'Ignore list', settings: 'Settings'};
+        const held = pageNames().flatMap(name => [...mountPage(name).querySelectorAll('[data-setting]')].map(el => [el.dataset.setting, names[name]]));
+        const wrong = held.filter(([key, page]) => registryEntry(key).page !== page && !(key === 'settingPlayersDetect' && page === 'Radar'));
+        expect(held.length).toBeGreaterThan(120);
+        expect(wrong).toEqual([]);
+        expect(registryEntry('settingUiSidebarCollapsed').page).toBe('Layout');
     });
 });

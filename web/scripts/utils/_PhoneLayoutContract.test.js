@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
-import {mountPage, pageNames} from '../__fixtures__/pageMarkup.js';
+import {mountPage} from '../__fixtures__/pageMarkup.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
 const inputCss = readFileSync(join(ROOT, 'web/styles/input.css'), 'utf8');
@@ -55,18 +55,8 @@ describe('phone layout contract', () => {
         const flexWrap = el => el?.classList.contains('flex-wrap');
         mountPage('radar');
         expect(flexWrap(document.querySelector('#playersSection h3'))).toBe(true);
-        const badgedTitles = pageNames().flatMap(name => {
-            mountPage(name);
-            return [...document.querySelectorAll('.collapse-title')].filter(t => t.querySelector('.badge'));
-        });
-        expect(badgedTitles.length).toBeGreaterThan(0);
-        expect(badgedTitles.every(flexWrap)).toBe(true);
         mountPage('settings');
-        const exportRow = document.getElementById('downloadLogsBtn').parentElement;
-        expect(flexWrap(exportRow)).toBe(true);
-        expect(exportRow.querySelector('span').className).toContain('max-w-max');
-        const categoryGrid = document.querySelector('[data-setting="settingLogCategorySystem"]').closest('.grid');
-        expect(categoryGrid.classList.contains('grid-cols-1')).toBe(true);
+        expect(flexWrap(document.getElementById('downloadLogsBtn').parentElement)).toBe(true);
     });
 
     test('the Detected Players header and lists are compact only under phone-landscape', () => {

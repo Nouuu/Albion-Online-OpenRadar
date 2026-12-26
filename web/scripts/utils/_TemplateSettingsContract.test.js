@@ -3,7 +3,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
-import {MIGRATION_ROWS, SETTINGS, registryDefault, registryEntry} from './SettingsRegistry.js';
+import {MIGRATION_ROWS, SETTINGS, registryEntry} from './SettingsRegistry.js';
 import {CONVERTED} from '../__fixtures__/convertedPages.js';
 import {mountPage, pageNames, templateOf, textOf as normalized} from '../__fixtures__/pageMarkup.js';
 
@@ -28,10 +28,16 @@ const LABELS = {
     settingRadarResourceTierBadges: 'Resource tier color badges',
     settingUiRadarSettingsOpen: 'Radar settings',
     settingPlayersDetect: 'Detect players',
-    settingPlayersShowGuild: 'Show Guild Name',
-    settingPlayersShowTotalIp: 'Show Total IP',
-    settingPlayersShowMounted: 'Show Mounted Status',
-    settingPlayersShowHealthBars: 'Show Health Bars',
+    settingPlayersShowEquipment: 'Equipment',
+    settingPlayersShowSpells: 'Spells',
+    settingPlayersShowGuild: 'Guild name',
+    settingPlayersShowTotalIp: 'Total IP',
+    settingPlayersShowMounted: 'Mounted status',
+    settingPlayersShowHealthBars: 'Health bars',
+    settingPlayersMaxDisplayed: 'Max players listed',
+    settingAlertFlash: 'Screen flash',
+    settingAlertBorder: 'Red border on threat',
+    settingAlertSound: 'Sound alert',
     settingEnemiesShowHealthBars: 'Health bars',
     settingResourcesShowHealthBars: 'Health bars',
     settingResourcesFishing: 'Fishing pools',
@@ -45,8 +51,19 @@ const LABELS = {
     settingEnemiesAvalonianDrones: 'Avalonian drones',
     settingEnemiesMinHealthFilter: 'Hide mobs below',
     settingEnemiesMinHealth: 'Minimum HP',
-    settingDebugEnemiesUnidentified: 'Show unidentified enemies',
-    settingDebugPlayersIds: 'Show Player IDs',
+    settingLogLevel: 'Log level',
+    settingLogToConsole: 'Browser console (F12)',
+    settingLogCategoryResources: 'Resources',
+    settingDebugEnemiesUnidentified: 'Unidentified enemies',
+    settingDebugEnemiesTypeId: 'ID',
+    settingDebugEnemiesTier: 'Tier',
+    settingDebugEnemiesName: 'Name',
+    settingDebugEnemiesCategoryBadge: 'Category badge',
+    settingDebugResourcesTypeId: 'ID',
+    settingDebugResourcesDbName: 'DB name',
+    settingDebugPlayersIds: 'Player IDs',
+    settingDebugMistsWispIds: 'Wisp ID',
+    settingDebugPcapRecording: 'Record capture (pcap)',
     settingDungeonsLairSolo: 'Solo lair',
     settingDungeonsLairGroup: 'Group lair',
     settingChestsHiddenTreasures: 'Hidden treasures',
@@ -55,13 +72,11 @@ const LABELS = {
     settingChestsPowerCores: 'Power cores',
     settingLogToServer: 'Save browser logs',
     settingDebugBackendLogs: 'Save backend logs',
-    settingDebugWsCoalescing: 'Merge entity updates per frame',
+    settingDebugWsCoalescing: 'Merge updates per frame',
     settingMistsWisps: 'Wisps',
     settingMistsWispCages: 'Wisp cages',
     settingMistsKnightfallAbbey: 'Knightfall Abbey',
 };
-
-const CATEGORY_TIP = 'Keep DEBUG and INFO entries of this area. WARN and above ignore this filter.';
 
 const TOOLTIPS = {
     settingRadarSize: 'Width and height in pixels, shrunk on small windows. Ignored while Fit to screen is on.',
@@ -103,7 +118,6 @@ const TOOLTIPS = {
     settingDebugPcapRecording: 'Records UDP 5056 traffic to logs/captures/, one file per interface. PC-only setting.',
     settingLogToServer: 'Saves filtered entries on the radar PC in logs/debug/. Errors are also copied to logs/errors/.',
     settingLogLevel: 'The lowest level shown, though DEBUG and INFO also need their category on. OFF disables all logging.',
-    ...Object.fromEntries(SETTINGS.filter(entry => entry.key.startsWith('settingLogCategory')).map(entry => [entry.key, CATEGORY_TIP])),
 };
 
 const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowMounted',
@@ -111,7 +125,8 @@ const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', '
     'settingEnemiesBoss', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver',
     'settingEnemiesMistsGriffin', 'settingResourcesFishing', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
     'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo',
-    'settingMistsKnightfallAbbey', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingLogToConsole', 'settingDebugPlayersIds'];
+    'settingMistsKnightfallAbbey', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingLogToConsole', 'settingDebugPlayersIds',
+    ...SETTINGS.filter(entry => entry.key.startsWith('settingLogCategory')).map(entry => entry.key)];
 
 function scriptOf(name) {
     const lines = readFileSync(join(PAGES_DIR, `${name}.gohtml`), 'utf8').split(/\r?\n/);
@@ -224,7 +239,7 @@ describe('template settings contract', () => {
                 const wrapper = el.closest('label') ?? (el.id ? root.querySelector(`label[for="${el.id}"]`) : null);
                 const own = key ? root.querySelector(`[data-setting-label~="${key}"]`) : null;
                 const ok = id ? isLabel(root.querySelector(`[id="${id}"]`))
-                    : el.hasAttribute('aria-label') ? isLabel(own) && el.getAttribute('aria-label') === normalized(own)
+                    : el.hasAttribute('aria-label') ? !key || (isLabel(own) && el.getAttribute('aria-label') === normalized(own))
                         : isLabel(wrapper?.matches('[data-setting-label]') ? wrapper : wrapper?.querySelector('[data-setting-label]'));
                 return ok ? [] : [`${name}: ${key ?? el.outerHTML.slice(0, 60)}`];
             }));
@@ -343,35 +358,6 @@ describe('page removals', () => {
     });
 });
 
-describe('collapsible settings sections', () => {
-    const ADVANCED_CLOSED = ['settingUiSettingsLoggingOpen', 'settingUiSettingsDebugOpen', 'settingUiSettingsNetworkOpen'];
-    const isHeader = el => el.classList.contains('card') && el.querySelector('h1') !== null;
-    const SETTINGS_PAGES = ['settings', 'players', 'ignorelist'];
-
-    // @verified 2026-10-10: a collapse checkbox is named through aria-labelledby on its label-<key> title, per the settings DOM contract.
-    test.each(SETTINGS_PAGES)('%s: every collapse toggle is named by aria-labelledby="label-<key>", never aria-label', name => {
-        const toggles = [...pages.find(page => page.name === name).root.querySelectorAll('.collapse > input[type="checkbox"]')];
-        expect(toggles.length).toBeGreaterThan(0);
-        expect(toggles.filter(el => el.getAttribute('aria-labelledby') !== `label-${el.dataset.setting}` || el.hasAttribute('aria-label'))
-            .map(el => el.dataset.setting)).toEqual([]);
-    });
-
-    // @verified 2026-10-10: sections open by default except Logging, Debug, Network and collapses that predate the rule.
-    test.each(SETTINGS_PAGES)('%s: every top-level section is a collapse bound to a settingUi*Open key', name => {
-        const root = pages.find(page => page.name === name).root;
-        const container = root.querySelector('.space-y-6');
-        const sections = [...container.children].filter(el => !isHeader(el) && !el.matches('[role="alert"]'));
-        expect(sections.length).toBeGreaterThan(0);
-        for (const section of sections) {
-            expect(section.classList.contains('collapse'), section.outerHTML.slice(0, 80)).toBe(true);
-            const checkbox = section.querySelector(':scope > input[type="checkbox"][data-setting]');
-            const key = checkbox?.dataset.setting;
-            expect(key, section.outerHTML.slice(0, 80)).toMatch(/^settingUi[A-Z][A-Za-z0-9]*Open$/);
-            expect(registryDefault(key), key).toBe(!ADVANCED_CLOSED.includes(key));
-        }
-    });
-});
-
 describe('stale logging links', () => {
     test.each(pageNames())('%s page links to no "Debug & Logging" section, in either spelling', name => {
         expect(templateOf(name)).not.toMatch(/Debug (&|&amp;) Logging/);
@@ -381,14 +367,8 @@ describe('stale logging links', () => {
 describe('settings page', () => {
     const template = templateOf('settings');
     const root = pages.find(page => page.name === 'settings').root;
-    const DEBUG_GROUPS = ['Enemies', 'Resources', 'Players', 'Mists', 'Network traffic', 'Backend logs'];
-
-    function keysOf(group) {
-        return [...group.querySelectorAll('input')].map(el => el.dataset.setting ?? el.id).sort();
-    }
-
-    test('reads as logging, debug, network and reset options', () => {
-        expect(normalized(root.querySelector('h1 + p'))).toBe('Logging, debug, network and reset options.');
+    test('says what the page holds, in its order', () => {
+        expect(normalized(root.querySelector('h1 + p'))).toBe('Network, logs, debug and reset.');
     });
 
     test('holds no Display card, no Clear Cache, no throttle and no Rendering category', () => {
@@ -404,31 +384,12 @@ describe('settings page', () => {
         expect(template).not.toContain('setBool("settingPcapRecording"');
     });
 
-    test('the Logging banner tells where backend and browser errors are saved', () => {
+    test('the Logs note tells where backend and browser errors are saved', () => {
         const logging = root.querySelector('[data-setting="settingUiSettingsLoggingOpen"]').closest('.collapse');
-        const banner = normalized(logging.querySelector('.collapse-content p'));
+        const banner = normalized(logging.querySelector('.setting-note'));
         expect(banner).toContain('Backend errors are always saved to logs/errors/.');
-        expect(banner).toContain('Browser errors are saved only while this browser sends its logs (Settings > Logging > "Save browser logs").');
+        expect(banner).toContain('Browser errors are saved only while this browser sends its logs (Save browser logs).');
         expect(template).not.toContain('Errors are always saved on the backend side');
-    });
-
-    test('the Logging, Debug, Network and Danger Zone collapses are bound through data-setting', () => {
-        const collapses = [...root.querySelectorAll('.collapse > input[type="checkbox"]')].map(el => el.dataset.setting);
-        expect(collapses).toEqual(['settingUiSettingsLoggingOpen', 'settingUiSettingsDebugOpen', 'settingUiSettingsNetworkOpen',
-            'settingUiSettingsDangerZoneOpen']);
-    });
-
-    test('Debug groups Enemies, Resources, Mists, Network traffic and Backend logs, then Export', () => {
-        const debug = root.querySelector('[data-setting="settingUiSettingsDebugOpen"]').closest('.collapse')
-            .querySelector('.collapse-content');
-        const groups = [...debug.querySelectorAll('section')];
-        expect(groups.map(group => normalized(group.querySelector('h3')))).toEqual(DEBUG_GROUPS);
-        for (const [index, name] of DEBUG_GROUPS.entries()) {
-            const expected = SETTINGS.filter(entry => entry.page === 'Settings' && entry.section === `Debug > ${name}`)
-                .map(entry => entry.key).sort();
-            expect(keysOf(groups[index]), name).toEqual(expected);
-        }
-        expect(debug.lastElementChild.querySelector('#downloadLogsBtn')).not.toBeNull();
     });
 
     // @verified 2026-10-10: the Export hint lists registry settings, UI state and backend logging values, without the ignore list.
@@ -465,14 +426,8 @@ describe('registry labels and tooltips', () => {
 
 describe('settings control tile contract', () => {
     const COLOR_CLASS = /^checkbox-(primary|secondary|accent|info|success|warning|error)$/;
-    const ALLOWED_COLORS = {
-        settingPlayersPassive: 'checkbox-success',
-        settingPlayersFaction: 'checkbox-info',
-        settingPlayersHostile: 'checkbox-error',
-    };
     const inputCss = readFileSync(join(ROOT, 'web/styles/input.css'), 'utf8');
     const booleans = oldAll('input[type="checkbox"][data-setting]').filter(({el}) => !el.matches('.collapse > input'));
-    const ALERT_KEYS = ['settingAlertFlash', 'settingAlertBorder', 'settingAlertSound'];
     function booleanClassIssue(el) {
         const classes = [...el.classList];
         if (classes.includes('toggle')) {
@@ -483,8 +438,7 @@ describe('settings control tile contract', () => {
             if (!classes.includes('checkbox-xs')) return `missing checkbox-xs in "${classes.join(' ')}"`;
             const colors = classes.filter(name => COLOR_CLASS.test(name));
             if (colors.length !== 1) return `expected one color class, got "${colors.join(',')}"`;
-            const expected = ALLOWED_COLORS[el.dataset.setting] ?? 'checkbox-primary';
-            return colors[0] === expected ? null : `color "${colors[0]}" expected "${expected}"`;
+            return colors[0] === 'checkbox-primary' ? null : `color "${colors[0]}"`;
         }
         return `neither toggle nor checkbox: "${classes.join(' ')}"`;
     }
@@ -494,9 +448,7 @@ describe('settings control tile contract', () => {
         if (!label || label.tagName !== 'LABEL') return 'is not a direct child of a label';
         const c = label.classList;
         const neutral = c.contains('rounded-lg') && c.contains('bg-base-300') && c.contains('cursor-pointer') && c.contains('group');
-        const alert = ALERT_KEYS.includes(el.dataset.setting) && (c.contains('bg-error/10') || c.contains('bg-warning/10'))
-            && c.contains('border') && c.contains('cursor-pointer') && c.contains('group');
-        return neutral || alert ? null : `label classes "${label.className}" are not the neutral tile or the card of an alert key`;
+        return neutral ? null : `label classes "${label.className}" are not the neutral tile`;
     }
 
     test('every boolean control is toggle-primary toggle-sm or checkbox checkbox-xs with one color class', () => {
@@ -507,7 +459,7 @@ describe('settings control tile contract', () => {
         expect(drift).toEqual([]);
     });
 
-    test('every boolean control sits inside the neutral tile or the alert card', () => {
+    test('every boolean control sits inside the neutral tile', () => {
         const drift = booleans.flatMap(({page, el}) => {
             const issue = rowShapeIssue(el);
             return issue ? [`${page}: ${el.dataset.setting} - ${issue}`] : [];
@@ -814,37 +766,6 @@ describe('radar settings panel sections', () => {
     });
 });
 
-describe('settings debug sections', () => {
-    const NAV_ICONS = Object.fromEntries([...readFileSync(join(ROOT, 'internal/templates/data.go'), 'utf8')
-        .matchAll(/Label: "([^"]+)", Icon: "([^"]+)"/g)].map(([, label, icon]) => [label, icon]));
-    const debug = pages.find(page => page.name === 'settings').root
-        .querySelector('[data-setting="settingUiSettingsDebugOpen"]').closest('.collapse');
-
-    test('a debug section named like a sidebar entry uses its sidebar icon', () => {
-        const named = [...debug.querySelectorAll('section > h3')].filter(h3 => NAV_ICONS[normalized(h3)]);
-        const drift = named.flatMap(h3 => {
-            const icon = h3.querySelector('i[data-lucide]').dataset.lucide;
-            return icon === NAV_ICONS[normalized(h3)] ? [] : [`${normalized(h3)}: ${icon} vs ${NAV_ICONS[normalized(h3)]}`];
-        });
-        expect(named.map(normalized)).toEqual(['Enemies', 'Resources', 'Players']);
-        expect(drift).toEqual([]);
-    });
-
-    test('debug tiles carry no leading icon', () => {
-        const drift = [...debug.querySelectorAll('section label')].filter(label => label.querySelector(':scope > i[data-lucide]'))
-            .map(label => label.querySelector('[data-setting]').dataset.setting);
-        expect(drift).toEqual([]);
-    });
-
-    test('Enemies spans the card and the other groups sit two per row on wide screens', () => {
-        const sections = [...debug.querySelectorAll('section')];
-        const grid = sections[1].parentElement;
-        expect(sections[0].parentElement.classList.contains('collapse-content')).toBe(true);
-        expect(sections.slice(1).every(section => section.parentElement === grid)).toBe(true);
-        expect([...grid.classList].sort()).toEqual(['2xl:grid-cols-2', 'gap-6', 'grid', 'grid-cols-1']);
-    });
-});
-
 describe('card sub-groups', () => {
     const SUBGROUP_GRIDS = [
         ['grid', 'grid-cols-1', '2xl:grid-cols-2', 'gap-6'],
@@ -864,8 +785,7 @@ describe('card sub-groups', () => {
             .filter(grid => SUBGROUP_GRIDS.includes(layoutOf(grid)))
             .some(grid => [...grid.children].filter(child => headings.some(h3 => child.contains(h3))).length >= 2))
             .map(({title}) => title);
-        expect(cards.map(({title}) => title)).toEqual(['players: Alerts', 'radar: Radar settings',
-            'settings: Logging', 'settings: Debug']);
+        expect(cards.map(({title}) => title)).toEqual(['radar: Radar settings']);
         expect(drift).toEqual([]);
     });
 });

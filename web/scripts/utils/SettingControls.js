@@ -56,18 +56,7 @@ const KINDS = {
         },
     },
     select: {
-        show(el, entry, value) {
-            if (!el.options.length) {
-                const choices = entry.options?.map(({file, label}) => [file, label]) ?? entry.values.map(v => [v, v]);
-                for (const [optionValue, label] of choices) {
-                    const option = document.createElement('option');
-                    option.value = String(optionValue);
-                    option.textContent = String(label);
-                    el.append(option);
-                }
-            }
-            el.value = String(value);
-        },
+        show: showValue,
         listen(el, entry, sync, signal) {
             el.addEventListener('change', () => sync.set(entry.key, el.value), {signal});
         },
@@ -123,19 +112,22 @@ const KINDS = {
             const names = Array.isArray(value) ? value : [];
             const rows = names.map(name => {
                 const row = document.createElement('div');
-                row.className = 'flex items-center justify-between p-3 bg-base-300 rounded-lg group';
+                row.className = 'setting-item';
                 const label = document.createElement('span');
-                label.className = 'text-base-content font-medium';
+                label.className = 'min-w-0 flex-1 wrap-anywhere';
                 label.dataset.ignoreName = '';
                 label.textContent = name;
                 const remove = document.createElement('button');
                 remove.type = 'button';
-                remove.className = 'btn btn-ghost btn-xs text-error opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity';
-                remove.textContent = 'Remove';
+                remove.className = 'btn btn-ghost btn-sm btn-square';
+                remove.title = `Remove ${name}`;
+                remove.setAttribute('aria-label', remove.title);
+                remove.innerHTML = '<i data-lucide="x" class="size-4"></i>';
                 row.append(label, remove);
                 return row;
             });
             el.querySelector('[data-ignore-items]').replaceChildren(...rows);
+            window.lucide?.createIcons({root: el});
             el.querySelector('[data-ignore-count]').textContent = String(names.length);
             el.querySelector('[data-ignore-empty]').hidden = names.length > 0;
         },

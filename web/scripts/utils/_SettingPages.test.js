@@ -25,6 +25,31 @@ const PAGES = {
             ['Health', ['settingEnemiesShowHealthBars', 'settingEnemiesMinHealthFilter']],
         ],
     },
+    ignorelist: {title: 'Ignore list', sections: [['Ignored names']]},
+    settings: {
+        title: 'Settings',
+        sections: [
+            ['Network'],
+            ['Logs', ['settingLogLevel'],
+                ['Where logs go', 'settingLogToConsole', 'settingLogToServer', 'settingDebugBackendLogs', 'settingDebugPcapRecording'],
+                ['Areas kept in DEBUG and INFO', ...['System', 'Network', 'Map', 'Players', 'Mobs', 'Resources', 'Dungeons', 'Fishing'].map(area => `settingLogCategory${area}`)]],
+            ['Debug Advanced',
+                ['Enemies', 'settingDebugEnemiesUnidentified', 'settingDebugEnemiesTypeId', 'settingDebugEnemiesTier', 'settingDebugEnemiesName', 'settingDebugEnemiesCategoryBadge'],
+                ['Resources', 'settingDebugResourcesTypeId', 'settingDebugResourcesDbName'],
+                ['Players, Mists, traffic', 'settingDebugPlayersIds', 'settingDebugMistsWispIds', 'settingDebugWsCoalescing']],
+            ['Danger zone'],
+        ],
+    },
+    players: {
+        title: 'Players',
+        sections: [
+            ['Detection', ['settingPlayersDetect'], ['Listed players', 'settingPlayersHostile', 'settingPlayersFaction', 'settingPlayersPassive'], ['settingPlayersMaxDisplayed']],
+            ['Player cards', ['settingPlayersShowEquipment', 'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowTotalIp',
+                'settingPlayersShowMounted', 'settingPlayersShowHealthBars']],
+            ['Alerts', ['Screen', 'settingAlertFlash', 'settingAlertBorder'],
+                ['Sound', 'settingAlertSound', 'settingAlertSoundFile', 'settingAlertSoundVolume', 'settingAlertSoundCooldown']],
+        ],
+    },
     resources: {
         title: 'Resources',
         sections: [['Fishing and health bars', ['settingResourcesFishing', 'settingResourcesShowHealthBars']]],
@@ -56,7 +81,7 @@ const PAGES = {
 function outline(section) {
     const groups = [];
     let title = [];
-    for (const child of section.lastElementChild.children) {
+    for (const child of section.lastElementChild.querySelectorAll('h3, .setting-list, [class^="setting-grid"]')) {
         const keys = [...child.querySelectorAll('[data-row]')].map(row => row.dataset.row);
         if (child.matches('h3')) title = [textOf(child)];
         else if (keys.length) {
@@ -64,7 +89,7 @@ function outline(section) {
             title = [];
         }
     }
-    return [textOf(section.querySelector('h2')), ...groups];
+    return [[...section.querySelector('h2').children].map(textOf).filter(Boolean).join(' '), ...groups];
 }
 
 describe.each(CONVERTED)('%s page', name => {
@@ -101,7 +126,7 @@ describe.each(CONVERTED)('%s page', name => {
     });
 
     test('@verified 2026-12-26: the template names settings by key and copies nothing from the registry', () => {
-        const template = templateOf(name);
+        const template = templateOf(name).replace(/<h3>.*<\/h3>/g, '');
         expect(template).not.toMatch(/data-setting="|data-setting-label=|data-setting-tip=|data-tip=|\bmin="|\bmax="/);
         const labels = [...root.querySelectorAll('[data-setting-label]')].map(el => registryEntry(el.dataset.settingLabel).label).filter(label => label.length > 6);
         expect(labels.filter(label => template.includes(`>${label}<`))).toEqual([]);
@@ -116,6 +141,12 @@ describe('spacing and text scale', () => {
 
     test.each(CONVERTED)('@verified 2026-12-26: %s uses the named steps only', name => {
         expect(classesOf(templateOf(name)).filter(className => SPACING.test(className) || TEXT.test(className))).toEqual([]);
+    });
+
+    test.each(['utils/SettingRows.js', 'utils/SettingControls.js', 'utils/ResourcesHelper.js', 'handlers/NetworkSettingsHandler.js'])('@verified 2026-12-26: the markup written by %s uses the named steps only', file => {
+        const classes = classesOf(readFileSync(join(ROOT, 'web/scripts', file), 'utf8'));
+        expect(classes.length).toBeGreaterThan(3);
+        expect(classes.filter(className => SPACING.test(className) || TEXT.test(className))).toEqual([]);
     });
 
     test('@verified 2026-12-26: the setting styles use the named steps only', () => {
@@ -145,6 +176,57 @@ describe('resources page details', () => {
     });
 });
 
+describe('ignore list page details', () => {
+    const root = mountPage('ignorelist').cloneNode(true);
+
+    test('@verified 2026-12-26: one card holds the field, then the names', () => {
+        const card = root.querySelector('section[data-setting="settingIgnoreList"]');
+        expect(card.classList.contains('collapse')).toBe(false);
+        expect(card.querySelector('[data-ignore-input]').compareDocumentPosition(card.querySelector('[data-ignore-items]'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(card.querySelector('h2 > [data-ignore-count]')).not.toBeNull();
+    });
+});
+
+describe('settings page details', () => {
+    const REASON = 'Only the PC running the radar can change this.';
+    const PC_ONLY = ['settingDebugBackendLogs', 'settingDebugPcapRecording'];
+
+    test.each([['the radar PC', true], ['a device of the network', false]])('@verified 2026-12-26: on %s, what only the radar PC may change is locked accordingly', (_, host) => {
+        const root = mountPage('settings', {host}).cloneNode(true);
+        for (const key of PC_ONLY) {
+            const row = root.querySelector(`[data-row="${key}"]`);
+            expect([row.querySelector('input').disabled, textOf(row).includes(REASON)], key).toEqual([!host, !host]);
+        }
+        const locked = [...root.querySelectorAll('[data-row] input:disabled')].map(el => el.dataset.setting);
+        expect(locked).toEqual(host ? [] : PC_ONLY);
+        expect(root.querySelector('#network-section').hasAttribute('data-locked')).toBe(!host);
+    });
+
+    test('@verified 2026-12-26: the eight log areas share one info icon, on their title', () => {
+        const root = mountPage('settings').cloneNode(true);
+        const title = [...root.querySelectorAll('h3')].find(h3 => textOf(h3) === 'Areas kept in DEBUG and INFO');
+        expect(title.querySelector('[data-info]').dataset.tip).toBe('Keep DEBUG and INFO entries of these areas. WARN and above ignore this filter.');
+        expect(title.nextElementSibling.querySelectorAll('[data-info]')).toHaveLength(0);
+    });
+});
+
+describe('players page details', () => {
+    const root = mountPage('players').cloneNode(true);
+
+    test('@verified 2026-12-26: says why players are not on the map, with a link that opens apart', () => {
+        const note = root.querySelector('.setting-callout');
+        expect(textOf(note)).toMatch(/^Why can't I see players on the radar\? The game only sends player names, not their positions\./);
+        const link = note.querySelector('a');
+        expect([textOf(link), link.target, link.rel]).toEqual(['Learn more', '_blank', 'noopener noreferrer']);
+    });
+
+    test('@verified 2026-12-26: the play button ends the row of the sound it plays', () => {
+        const row = root.querySelector('[data-row="settingAlertSoundFile"]');
+        expect(row.lastElementChild.id).toBe('previewSound');
+        expect(row.querySelectorAll('option').length).toBeGreaterThan(5);
+    });
+});
+
 describe('chests page details', () => {
     const root = mountPage('chests').cloneNode(true);
     const [loot, treasures] = [...root.querySelectorAll('.setting-page > section')].map(section => section.lastElementChild);
@@ -167,8 +249,8 @@ describe('chests page details', () => {
 describe('enemies page details', () => {
     const root = mountPage('enemies').cloneNode(true);
 
-    test('@verified 2026-12-26: Health ends with links to the Logging and Debug sections of Settings', () => {
+    test('@verified 2026-12-26: Health ends with links to the Logs and Debug sections of Settings', () => {
         const links = [...root.querySelector('.setting-page > section:last-child').lastElementChild.querySelectorAll('.setting-note a')];
-        expect(links.map(a => [a.getAttribute('href'), textOf(a)])).toEqual([['/settings', 'Settings > Logging'], ['/settings', 'Settings > Debug']]);
+        expect(links.map(a => [a.getAttribute('href'), textOf(a)])).toEqual([['/settings', 'Settings > Logs'], ['/settings', 'Settings > Debug']]);
     });
 });

@@ -76,7 +76,8 @@ describe('migrateSettings', () => {
             'settingShowEventEnemies', 'settingEnemiesEvent',
             'collapse-mists', 'settingUiEnemiesMistsOpen', 'collapse-other', 'settingUiEnemiesOtherOpen',
             ...FAMILIES.flatMap(family => [`collapse-${family.toLowerCase()}`, `settingUiResources${family}Open`]),
-            'settingUiResourcesDisplayOpen'];
+            'settingUiResourcesDisplayOpen', 'settingUiPlayersLimitsOpen',
+            'settingUiIgnoreListAddNameOpen', 'settingUiIgnoreListIgnoredNamesOpen'];
         const storage = memoryStorage({settingSchemaVersion: '1', ...Object.fromEntries(removed.map(key => [key, 'true']))});
         migrateSettings(storage);
         expect(storage.snapshot()).toEqual({settingSchemaVersion: '1'});

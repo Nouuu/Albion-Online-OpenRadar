@@ -35,7 +35,7 @@ func DefaultNavItems() []NavItem {
 		{Path: "/enemies", Label: "Enemies", Icon: "skull"},
 		{Path: "/chests", Label: "Chests", Icon: "archive"},
 		{Path: "/dungeons", Label: "Dungeons & Mists", Icon: "door-open"},
-		{Path: "/ignorelist", Label: "Ignore List", Icon: "user-x"},
+		{Path: "/ignorelist", Label: "Ignore list", Icon: "user-x"},
 		{Path: "/settings", Label: "Settings", Icon: "settings"},
 	}
 }

@@ -168,6 +168,13 @@ describe('legends against the drawings', () => {
         expect(FAMILIES.flatMap(family => images(`area${family}`)).sort()).toEqual(areas.sort());
     });
 
+    test('@verified 2026-12-26: Health bars of Players shows the bar of a healthy player card', () => {
+        const card = readFileSync(join(WEB, 'scripts', 'core', 'PlayerListRenderer.js'), 'utf8').match(/pct > 60 \? 'bg-gradient-to-r ([^']+)'/)[1];
+        const sample = readFileSync(join(WEB, 'styles', 'input.css'), 'utf8').match(/\.sample-card-health \{([\s\S]*?content-[\s\S]*?})/)[1];
+        expect(sample).toContain(card);
+        expect(LEGENDS.settingPlayersShowHealthBars).toEqual([{sample: 'card-health'}]);
+    });
+
     test('@verified 2026-12-26: the health sample is filled like the bar of a healthy enemy', () => {
         vi.mocked(DrawingUtils.prototype.drawHealthBar).mockRestore();
         const stops = [];

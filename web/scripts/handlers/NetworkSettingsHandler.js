@@ -19,7 +19,7 @@ export class NetworkSettingsHandler {
             fetch('/api/network/state'),
         ]);
         if (!ifacesRes.ok || !stateRes.ok) {
-            this.container.innerHTML = `<div class="alert alert-error">Failed to load network configuration.</div>`;
+            this.container.innerHTML = `<div class="setting-callout bg-error/10">Failed to load network configuration.</div>`;
             return;
         }
         this.interfaces = await ifacesRes.json();
@@ -43,19 +43,18 @@ export class NetworkSettingsHandler {
             return `<li><a data-lan-url href="http://${safe}:5001/" target="_blank" rel="noopener noreferrer" class="link link-primary break-all">http://${safe}:5001/</a></li>`;
         }).join('');
         this.container.innerHTML = `
-            ${banner}
-            ${this.renderExitLagNotice()}
-            <h3 class="text-base font-semibold mt-2">Capture interfaces</h3>
-            <p class="text-sm opacity-70 mb-2">Captured packets are merged across all checked interfaces. Tick at least one to start capture.</p>
-            <div class="flex flex-col gap-1">${rows}</div>
-            <div class="flex flex-wrap items-center gap-2 mt-3">
-                <button class="btn btn-sm" data-action="refresh"${locked ? ' disabled' : ''}>Refresh list</button>
-                <button class="btn btn-sm btn-primary" data-action="apply" disabled>Apply changes</button>
-                ${locked ? '<span class="text-xs text-base-content/50">Only the PC running the radar can change this.</span>' : ''}
+            <div class="setting-list">${banner}${this.renderExitLagNotice()}</div>
+            <h3>Capture interfaces</h3>
+            <p class="setting-note mt-0 mb-s8">Captured packets are merged across all checked interfaces. Tick at least one to start capture.</p>
+            <div class="setting-list">${rows}</div>
+            <div class="mt-s13 flex flex-wrap items-center gap-s8">
+                <button type="button" class="btn btn-sm text-note" data-action="refresh"${locked ? ' disabled' : ''}>Refresh list</button>
+                <button type="button" class="btn btn-sm btn-primary text-note" data-action="apply" disabled>Apply changes</button>
+                ${locked ? '<span class="text-note text-base-content/70">Only the PC running the radar can change this.</span>' : ''}
             </div>
-            <h3 class="text-base font-semibold mt-6">LAN access</h3>
-            <p class="text-sm opacity-70">Reachable from devices on the same local network. Independent of the capture interfaces above.</p>
-            <ul class="list-disc pl-5">${lan || '<li class="opacity-60">No LAN address detected.</li>'}</ul>
+            <h3>LAN access</h3>
+            <p class="setting-note mt-0">Reachable from devices on the same local network. Independent of the capture interfaces above.</p>
+            <ul class="mt-s8 list-disc pl-s21">${lan || '<li class="text-base-content/70">No LAN address detected.</li>'}</ul>
         `;
         this.bindEvents();
         this.updateApplyState();
@@ -63,39 +62,34 @@ export class NetworkSettingsHandler {
 
     renderExitLagNotice() {
         return `
-            <div class="alert alert-info mb-2" data-exitlag-notice>
-                <div class="flex flex-col gap-1">
-                    <div class="font-semibold">Using ExitLag?</div>
-                    <div class="text-sm">
-                        Open <strong>ExitLag &rarr; Settings &rarr; Advanced Options &rarr; Redirection method</strong>
-                        and select <strong>NDIS (legacy)</strong>.
-                    </div>
-                    <div class="text-sm">
-                        The default WFP mode hides Albion's traffic from packet capture; the radar will see no packets.
-                    </div>
-                </div>
+            <div class="setting-callout" data-exitlag-notice>
+                <p>
+                    <strong>Using ExitLag?</strong>
+                    Open ExitLag &rarr; Settings &rarr; Advanced Options &rarr; Redirection method and select NDIS (legacy).
+                    The default WFP mode hides Albion's traffic from packet capture; the radar will see no packets.
+                </p>
             </div>
         `;
     }
 
     renderBanner() {
         if (this.state?.status === 'awaiting_interfaces') {
-            return `<div class="alert alert-warning mb-2">⚠ Capture not running. Pick at least one interface below to start.</div>`;
+            return `<div class="setting-callout bg-warning/10">⚠ Capture not running. Pick at least one interface below to start.</div>`;
         }
         const n = (this.state?.captureInterfaces ?? []).length;
-        return `<div class="alert alert-success mb-2">✓ Capturing on ${n} interface${n > 1 ? 's' : ''}.</div>`;
+        return `<div class="setting-callout bg-success/10">✓ Capturing on ${n} interface${n > 1 ? 's' : ''}.</div>`;
     }
 
     renderRow(iface, checked, locked) {
         const badge = BADGES[iface.category] ?? BADGES.other;
         const label = BADGE_LABEL[iface.category] ?? BADGE_LABEL.other;
-        const unavail = iface.isAvailable ? '' : ' <span class="opacity-60">(unavailable)</span>';
+        const unavail = iface.isAvailable ? '' : ' <span class="text-base-content/70">(unavailable)</span>';
         return `
-            <label class="flex flex-wrap items-center gap-2 p-2 rounded-lg bg-base-300 cursor-pointer group hover:bg-base-300/70 transition-colors" data-iface="${escapeHTML(iface.name)}">
+            <label class="setting-item flex-wrap" data-iface="${escapeHTML(iface.name)}">
                 <input type="checkbox" class="checkbox checkbox-primary checkbox-xs" ${checked ? 'checked' : ''} ${iface.isAvailable && !locked ? '' : 'disabled'}>
-                <span class="badge badge-outline badge-sm">${badge} ${label}</span>
-                <span class="flex-1 min-w-0 text-base-content/80 text-xs group-hover:text-base-content">${escapeHTML(iface.description || iface.name)}${unavail}</span>
-                <span class="opacity-60 text-xs whitespace-nowrap">${escapeHTML(iface.address || '')}</span>
+                <span class="setting-tag border-base-content/40 text-base-content">${badge} ${label}</span>
+                <span class="min-w-40 flex-1 wrap-anywhere">${escapeHTML(iface.description || iface.name)}${unavail}</span>
+                <span class="text-note whitespace-nowrap text-base-content/70">${escapeHTML(iface.address || '')}</span>
             </label>
         `;
     }

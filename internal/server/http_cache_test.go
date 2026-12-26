@@ -362,23 +362,7 @@ func TestSettingsHostLock(t *testing.T) {
 				t.Error(`host response missing data-is-host="true"`)
 			}
 
-			for _, key := range []string{"settingDebugBackendLogs", "settingDebugPcapRecording"} {
-				if !strings.Contains(lan, `data-setting="`+key+`" class="toggle toggle-primary toggle-sm" disabled`) {
-					t.Errorf("LAN response: %s is not disabled", key)
-				}
-				if strings.Contains(host, `data-setting="`+key+`" class="toggle toggle-primary toggle-sm" disabled`) {
-					t.Errorf("host response: %s must not be disabled", key)
-				}
-			}
-
-			if !strings.Contains(lan, "Only the PC running the radar can change this.") {
-				t.Error("LAN response missing the host-lock reason text")
-			}
-			if strings.Contains(host, "Only the PC running the radar can change this.") {
-				t.Error("host response must not show the host-lock reason text")
-			}
-
-			if !strings.Contains(lan, `id="network-section" class="text-base-content/80" data-locked`) {
+			if !strings.Contains(lan, `id="network-section" data-locked`) {
 				t.Error("LAN response: network-section missing data-locked")
 			}
 			if strings.Contains(host, "data-locked") {

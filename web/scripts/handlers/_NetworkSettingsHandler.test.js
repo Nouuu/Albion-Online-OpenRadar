@@ -142,9 +142,9 @@ describe('NetworkSettingsHandler', () => {
 
         const row = container.querySelector('[data-iface="a"]');
         const [box, , name, address] = row.children;
-        expect([...row.classList]).toEqual(expect.arrayContaining(['flex', 'items-center', 'gap-2', 'p-2', 'rounded-lg', 'bg-base-300', 'cursor-pointer']));
+        expect([row.tagName, row.classList.contains('setting-item')]).toEqual(['LABEL', true]);
         expect([...box.classList].sort()).toEqual(['checkbox', 'checkbox-primary', 'checkbox-xs']);
-        expect(name.classList.contains('min-w-0')).toBe(true);
+        expect(name.classList.contains('flex-1')).toBe(true);
         expect(address.classList.contains('whitespace-nowrap')).toBe(true);
     });
 
