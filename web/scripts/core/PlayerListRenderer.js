@@ -1,8 +1,8 @@
 // PlayerListRenderer.js - Player list UI rendering
 // Extracted from Utils.js during Phase 1B refactor
 
-// Render cache for incremental updates
-let lastRenderedPlayerIds = new Map();
+// What each card was drawn from; goes with the card
+const drawnFrom = new WeakMap();
 
 // Cached DOM references
 let _playerElements = null;
@@ -158,7 +158,6 @@ function updateSectionPlayers(listContainer, players, threatType) {
     for (const [id, card] of existingCards) {
         if (!currentIds.has(id)) {
             toRemove.push(card);
-            lastRenderedPlayerIds.delete(id);
         }
     }
 
@@ -167,10 +166,11 @@ function updateSectionPlayers(listContainer, players, threatType) {
 
     for (const player of players) {
         const existingCard = existingCards.get(player.id);
-        const lastRender = lastRenderedPlayerIds.get(player.id);
+        const lastRender = drawnFrom.get(existingCard);
+        let card = existingCard;
         const key = computeCardKey(player);
 
-        if (existingCard && lastRender && lastRender.key === key) {
+        if (lastRender?.key === key) {
             // Update existing card - minimal DOM operations
             const timeEl = existingCard.querySelector('[data-time]');
             if (timeEl) {
@@ -186,13 +186,15 @@ function updateSectionPlayers(listContainer, players, threatType) {
             }
         } else if (existingCard) {
             // Card key changed (a drawn field or a display setting) - rebuild in place
-            existingCard.replaceWith(buildCardElement(player, threatType));
+            card = buildCardElement(player, threatType);
+            existingCard.replaceWith(card);
         } else {
             // Create new card in fragment (off-DOM)
-            fragment.appendChild(buildCardElement(player, threatType));
+            card = buildCardElement(player, threatType);
+            fragment.appendChild(card);
         }
 
-        lastRenderedPlayerIds.set(player.id, {health: player.currentHealth, key});
+        drawnFrom.set(card, {health: player.currentHealth, key});
     }
 
     // 4. Batch DOM operations: removals first, then single append
@@ -295,11 +297,6 @@ export function update(playersHandler) {
     updateSection(els.hostileSection, els.hostileList, els.hostileCount, playersByType.hostile, 'hostile');
     updateSection(els.factionSection, els.factionList, els.factionCount, playersByType.faction, 'faction');
     updateSection(els.passiveSection, els.passiveList, els.passiveCount, playersByType.passive, 'passive');
-
-    // Clear render cache if no players
-    if (total === 0 && lastRenderedPlayerIds.size > 0) {
-        lastRenderedPlayerIds.clear();
-    }
 }
 
 export function reset() {
@@ -312,16 +309,4 @@ export function reset() {
 
     _playerElements = null;
     _lastPlayerCounts = {hostile: -1, faction: -1, passive: -1};
-    lastRenderedPlayerIds.clear();
-}
-
-export function cleanupStaleCache(activePlayerIds) {
-    let cleaned = 0;
-    for (const id of lastRenderedPlayerIds.keys()) {
-        if (!activePlayerIds.has(id)) {
-            lastRenderedPlayerIds.delete(id);
-            cleaned++;
-        }
-    }
-    return cleaned;
 }

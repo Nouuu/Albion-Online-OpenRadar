@@ -22,7 +22,7 @@ import {MapH} from './Map.js';
 import {DungeonsHandler} from '../handlers/DungeonsHandler.js';
 import {DrawingUtils} from './DrawingUtils.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
-import {createRadarRenderer} from './RadarRenderer.js';
+import {RadarRenderer} from './RadarRenderer.js';
 import {destroyEventQueue, getEventQueue} from './WebSocketEventQueue.js';
 import pictureInPictureManager from './PictureInPictureManager.js';
 import {destroyRadarSettingsPanel, initRadarSettingsPanel} from './RadarSettingsPanel.js';
@@ -58,33 +58,10 @@ let map = null;
 const ENTITY_MAX_AGE = 30 * 60 * 1000;
 
 export function cleanupStaleEntities() {
-    const cleanedPlayers = handlers.players?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
-    const cleanedMobs = handlers.mobs?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
-    const cleanedFishing = handlers.fishing?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
-    const cleanedChests = handlers.chests?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
-    const cleanedDungeons = handlers.dungeons?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
-    const cleanedCages = handlers.wispCage?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
-    const cleanedPortals = handlers.mistsDungeon?.cleanupStaleEntities?.(ENTITY_MAX_AGE) || 0;
-
-    const activePlayerIds = new Set(handlers.players?.getFilteredPlayers?.().map(p => p.id) || []);
-    const cleanedRenderCache = PlayerListRenderer.cleanupStaleCache(activePlayerIds);
-
-    if (cleanedPlayers || cleanedMobs || cleanedFishing
-        || cleanedChests || cleanedDungeons || cleanedCages || cleanedPortals || cleanedRenderCache) {
-        window.logger?.debug(CATEGORIES.SYSTEM, 'StaleEntityCleanup', {
-            players: cleanedPlayers,
-            mobs: cleanedMobs,
-            fishing: cleanedFishing,
-            chests: cleanedChests,
-            dungeons: cleanedDungeons,
-            cages: cleanedCages,
-            portals: cleanedPortals,
-            renderCache: cleanedRenderCache
-        });
-    }
+    for (const handler of Object.values(handlers)) handler?.cleanupStaleEntities?.(ENTITY_MAX_AGE);
 }
 
-function initializeRadarRenderer() {
+function initializeRadarRenderer(namedHandlers) {
     const canvas = document.getElementById('drawCanvas');
     const context = canvas?.getContext('2d');
 
@@ -97,18 +74,8 @@ function initializeRadarRenderer() {
         radarRenderer.stop();
     }
 
-    radarRenderer = createRadarRenderer({
-        handlers: {
-            harvestablesHandler: handlers.harvestables,
-            mobsHandler: handlers.mobs,
-            playersHandler: handlers.players,
-            chestsHandler: handlers.chests,
-            dungeonsHandler: handlers.dungeons,
-            wispCageHandler: handlers.wispCage,
-            fishingHandler: handlers.fishing,
-            mistsDungeonHandler: handlers.mistsDungeon,
-            treasuresHandler: handlers.treasures
-        },
+    radarRenderer = new RadarRenderer({
+        handlers: namedHandlers,
         drawings: {
             mapsDrawing: drawings.maps,
             harvestablesDrawing: drawings.harvestables,
@@ -135,15 +102,7 @@ function initializeRadarRenderer() {
 }
 
 export function clearHandlers() {
-    handlers.chests.chestsList = [];
-    handlers.dungeons.dungeonList = [];
-    handlers.fishing.Clear();
-    handlers.harvestables.Clear();
-    handlers.mobs.Clear();
-    handlers.players.Clear();
-    handlers.wispCage.Clear();
-    handlers.mistsDungeon.Clear();
-    handlers.treasures.Clear();
+    for (const handler of Object.values(handlers)) handler.Clear();
 }
 
 export async function initRadar() {
@@ -182,23 +141,22 @@ export async function initRadar() {
         drawings.mistsDungeon = new MistsDungeonDrawing();
         drawings.treasures = new TreasuresDrawing();
 
-        window.harvestablesHandler = handlers.harvestables;
-        window.mobsHandler = handlers.mobs;
         window.playersHandler = handlers.players;
         window.handlers = handlers;
 
+        const namedHandlers = {
+            playersHandler: handlers.players,
+            mobsHandler: handlers.mobs,
+            harvestablesHandler: handlers.harvestables,
+            chestsHandler: handlers.chests,
+            dungeonsHandler: handlers.dungeons,
+            fishingHandler: handlers.fishing,
+            wispCageHandler: handlers.wispCage,
+            mistsDungeonHandler: handlers.mistsDungeon,
+            treasuresHandler: handlers.treasures
+        };
         EventRouter.init({
-            handlers: {
-                playersHandler: handlers.players,
-                mobsHandler: handlers.mobs,
-                harvestablesHandler: handlers.harvestables,
-                chestsHandler: handlers.chests,
-                dungeonsHandler: handlers.dungeons,
-                fishingHandler: handlers.fishing,
-                wispCageHandler: handlers.wispCage,
-                mistsDungeonHandler: handlers.mistsDungeon,
-                treasuresHandler: handlers.treasures
-            },
+            handlers: namedHandlers,
             map,
             radarRenderer: null
         });
@@ -226,7 +184,7 @@ export async function initRadar() {
             }
         });
 
-        initializeRadarRenderer();
+        initializeRadarRenderer(namedHandlers);
         EventRouter.setRadarRenderer(radarRenderer);
 
         playerListIntervalId = setInterval(() => {
@@ -289,8 +247,6 @@ export function destroyRadar() {
     drawingUtils = null;
     map = null;
 
-    window.harvestablesHandler = null;
-    window.mobsHandler = null;
     window.playersHandler = null;
     window.handlers = null;
     window.radarRenderer = null;

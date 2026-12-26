@@ -325,12 +325,3 @@ export class RadarRenderer {
         ctx.restore();
     }
 }
-
-/**
- * Factory function to create RadarRenderer instance
- * @param {Object} dependencies - Handlers, drawings, settings, etc.
- * @returns {RadarRenderer}
- */
-export function createRadarRenderer(dependencies) {
-    return new RadarRenderer(dependencies);
-}
