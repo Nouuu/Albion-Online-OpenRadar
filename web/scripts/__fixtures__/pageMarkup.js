@@ -3,10 +3,12 @@ import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import {buildSettingRows} from '../utils/SettingRows.js';
 
-const pagesDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'internal', 'templates', 'pages');
+const templatesDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'internal', 'templates');
+const pagesDir = join(templatesDir, 'pages');
 
 export const pageNames = () => readdirSync(pagesDir).map(file => file.replace('.gohtml', ''));
 export const templateOf = name => readFileSync(join(pagesDir, `${name}.gohtml`), 'utf8');
+export const layoutOf = name => readFileSync(join(templatesDir, 'layouts', `${name}.gohtml`), 'utf8');
 export const textOf = el => el.textContent.replace(/\s+/g, ' ').trim();
 
 export function mountPage(name, {host = true} = {}) {
