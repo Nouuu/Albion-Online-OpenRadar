@@ -10,7 +10,7 @@
 | Resources | working | family from the node's `harvestables.xml` position, count from the game data yields, T1-T8 with enchants. The filters apply when drawing. A node stays until the game removes it (#100) |
 | Mobs | working | real health from the first sight. Mists bosses (#127) and world bosses drawn with their portrait, one filter per world boss family |
 | Players | partial | faction, guild, alliance, equipment, spells and item power. The ignore list gates the alerts (#161). The health bar is missing on most cards, see the backlog. Positions are never drawn, see permanent limitations |
-| Zones | partial | name, tier, map and PvP type, which drives the alerts. Roads of Avalon count as black. The Mists take the type of the zone they were entered from, black when that zone is red. Random dungeons have no type, see the backlog |
+| Zones | working | name, tier, map and PvP type, which drives the alerts. Roads of Avalon count as black. The Mists take the type of the zone they were entered from, black when that zone is red. A random dungeon takes the type of the zone it was entered from |
 | Mists | working | Solo and Duo portals with rarity and closing countdown, feu follets, wisp cages, Knightfall Abbey, closing countdown of the current Mist (#170) |
 | Dungeons | working | one filter per type (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), E0-E4 on Solo and Group |
 | Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed. An emptied chest leaves the radar |
@@ -21,9 +21,9 @@
 
 ### Players and alerts
 
-- [ ] **No alert in a random dungeon**. The radar has no PvP type for it and takes it as safe, so even a hostile player
-      raises no sound, flash or border. The same goes for a Mist or a Knightfall Abbey when the radar did not see the
-      zone before it, and for any zone id it does not know (#65). The zone the player came from would give the type.
+- [ ] **No alert when the radar starts inside an instance**. A Mist, a Knightfall Abbey or a random dungeon takes its PvP type
+      from the zone it was entered from. When the radar did not see that zone, it answers safe and nothing alerts. The same
+      goes for any zone id it does not know (#65).
 - [ ] **Most player cards have no health bar**. The radar learns the maximum health only from a regeneration event, which
       came for 77 of 2457 players in recent captures. `NewCharacter` carries the health at `[22]` and the maximum at `[23]`,
       and the radar reads neither. `HealthUpdates` (7), several hits on one target in one message, reaches mobs only.

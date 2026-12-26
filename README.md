@@ -205,7 +205,7 @@ The alert gate depends on where you are:
 | Black          | every player                                  |
 
 Roads of Avalon always count as Black. A Mist takes the type of the zone you entered it from, and counts as Black from a
-red zone or when you picked the lethal mode. An alert flashes the screen and plays a sound, each with its
+red zone or when you picked the lethal mode. A random dungeon takes the type of the zone you entered it from. An alert flashes the screen and plays a sound, each with its
 own toggle on the Players page. While a threat is around, the radar border pulses red. Players on your ignore list
 never flash, sound or pulse the border. Alerts need player detection on. The three of them are off until you turn them on.
 
@@ -291,7 +291,7 @@ the fix ships as a patch release.
 - **Player positions**: Albion encrypts movement data. Players are detected and listed, but their live positions cannot
   be placed on the radar without a Photon MITM proxy, which is out of scope. See
   [PLAYER_POSITIONS_MITM.md](docs/technical/PLAYER_POSITIONS_MITM.md).
-- **No alert in random dungeons**: the radar does not know their PvP type yet, so it takes them as safe.
+- **No alert when the radar starts inside a random dungeon or a Mist**: it does not know which zone you came from. Alerts work from the next zone on.
 - **No map background in the Mists and in random dungeons**: their layout changes with each instance. An island entered before the radar started has none either. Turn off Map background in the radar settings panel on the Radar page.
 - **Event 46 timing**: `HarvestableChangeState` can skip sizes or arrive late depending on server batching. The radar
   shows what the wire delivers. States the server skipped are unrecoverable.

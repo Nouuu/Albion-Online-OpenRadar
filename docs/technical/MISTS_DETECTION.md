@@ -99,6 +99,7 @@ An instance id is in no zone table. `EventRouter.applyMapChange` stores an overr
 - From another Mist, it takes the type of that Mist.
 - Through a static entrance, the player picks the mode. The `MistsUseStaticEntrance` request (477) carries it at `Parameters[2]`: absent gives `yellow`, present gives `black`. The router reads it only when `Parameters[1]` is 8, the entrance of Brecilien in the captures. The choice wins over the two rules above and expires after 30 seconds.
 - A Knightfall Abbey takes the type of the Mist it was entered from, and the next Mist takes it too, when that first Mist was entered less than 30 minutes before.
+- A random dungeon (`@RANDOMDUNGEON@`) goes through the same code. It takes the type of the place it was entered from, and a red zone stays `red`. Back in the Mist, the Mist keeps its type.
 
 Entering a world zone clears the overrides. A Mist whose origin the radar does not know gets no override: it reads as `safe` and raises no alert.
 

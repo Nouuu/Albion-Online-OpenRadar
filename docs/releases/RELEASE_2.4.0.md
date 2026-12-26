@@ -85,6 +85,7 @@ Each filter shows the picture the radar draws. Resources go by family, and one c
 
 - No more crash with two network interfaces, or when quitting and restarting.
 - A frozen page or a sleeping phone no longer blocks the others.
+- **Players now set off alerts in random dungeons.** The radar used to take every dungeon as safe, even in a black zone.
 - Alerts keep coming while the tab is hidden, and the sound still plays after a restart with `r`.
 - Other websites open on your PC can no longer read the radar or change its capture settings.
 
@@ -122,7 +123,7 @@ Each filter shows the picture the radar draws. Resources go by family, and one c
 - Go 1.27.5, golangci-lint 2.16, Vitest 5, and updated packages.
 - `anonymize-pcap` masks names again: its event codes dated from before the October patch.
 - Items, spells and mobs refreshed for game 1.32.050.
-- 2,077 front-end tests, up from 1,492 at 2.3.0.
+- 2,087 front-end tests, up from 1,492 at 2.3.0.
 - The documentation was checked line by line against the code.
 
 </details>
