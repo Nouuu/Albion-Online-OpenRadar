@@ -230,6 +230,25 @@ func TestFlush_SkipsOnlyTheEntryThatCannotBeEncoded(t *testing.T) {
 	}
 }
 
+// synthetic
+func TestStop_ReturnsOnceTheLastEntriesAreWritten(t *testing.T) {
+	dir := t.TempDir()
+	l := New(dir, true)
+
+	for range 200 {
+		l.Debug("CAT", "ev", nil, nil)
+	}
+	l.WriteLogs([]any{"from a page"})
+	l.Stop()
+
+	if got := len(readSessionLines(t, dir)); got != 200 {
+		t.Errorf("session lines after Stop = %d, want 200", got)
+	}
+	if got := len(readDebugLines(t, dir)); got != 1 {
+		t.Errorf("page lines after Stop = %d, want 1", got)
+	}
+}
+
 func TestGetStats_CountsFlushedAndWaitingEntries(t *testing.T) {
 	l := New(t.TempDir(), true)
 	defer l.Stop()

@@ -38,6 +38,7 @@ type Logger struct {
 	clientBuffer []any
 	bufferMu     sync.Mutex
 	stopFlush    chan struct{}
+	flushLoop    sync.WaitGroup
 
 	// Stats
 	totalEntries atomic.Uint64
@@ -62,7 +63,7 @@ func New(logsDir string, enabled bool) *Logger {
 
 func (l *Logger) startFlushLoop() {
 	ticker := time.NewTicker(FlushInterval)
-	go func() {
+	l.flushLoop.Go(func() {
 		defer ticker.Stop()
 		for {
 			select {
@@ -73,11 +74,13 @@ func (l *Logger) startFlushLoop() {
 				return
 			}
 		}
-	}()
+	})
 }
 
+// Stop writes what is still waiting before it returns.
 func (l *Logger) Stop() {
 	close(l.stopFlush)
+	l.flushLoop.Wait()
 }
 
 func (l *Logger) PrintSessionInfo() {
