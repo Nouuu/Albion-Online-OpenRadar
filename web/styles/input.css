@@ -75,7 +75,7 @@
         }
 
         .setting-section {
-            @apply rounded-xl bg-base-200;
+            @apply rounded-xl bg-base-200 text-body;
             & > h2 {
                 @apply flex min-h-0 items-center gap-s13 p-s21 pb-s13 text-section font-bold;
                 & > svg { @apply size-5 shrink-0; }
@@ -120,7 +120,7 @@
             --widest: calc((100% - (var(--columns) - 1) * var(--spacing-s8)) / var(--columns));
             @apply grid grid-cols-[repeat(auto-fill,minmax(min(max(var(--column),var(--widest)),100%),1fr))] gap-s8;
         }
-        .setting-grid { --columns: 3; --column: 17rem; }
+        .setting-grid { --columns: 3; --column: 18rem; }
         .setting-grid-short { --columns: 4; --column: 13rem; }
         .setting-grid-long { --columns: 2; --column: 24rem; }
         .setting-grid-tight { --columns: 5; --column: 11.25rem; }
@@ -173,8 +173,7 @@
                 & [data-count] { @apply min-w-10 text-center text-note tabular-nums text-base-content/70; }
             }
         }
-        /* Two columns by the room they have, not by the window: the radar panel can be narrow in a wide window */
-        [data-panel], .setting-columns {
+        [data-panel] {
             @apply grid grid-cols-[repeat(auto-fit,minmax(min(22rem,100%),1fr))] gap-s21;
         }
         [data-matrix] {
