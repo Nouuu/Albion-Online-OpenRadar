@@ -36,8 +36,8 @@ class Mob {
         this.typeId = typeId;
         this.posX = posX;
         this.posY = posY;
-        this.health = health;           // Normalized (0-255) = current HP percentage
-        this.maxHealth = maxHealth;     // Real max HP
+        this.health = health;
+        this.maxHealth = maxHealth;
         this.enchantmentLevel = enchantmentLevel;
         this.rarity = rarity;
         this.tier = 0;
@@ -54,20 +54,8 @@ class Mob {
         this.lastUpdateTime = Date.now();
     }
 
-    /**
-     * Get real current HP
-     * @returns {number} Current HP (not normalized)
-     */
     getCurrentHP() {
-        return Math.round((this.health / 255) * this.maxHealth);
-    }
-
-    /**
-     * Get HP percentage
-     * @returns {number} HP percentage (0-100)
-     */
-    getHealthPercent() {
-        return Math.round((this.health / 255) * 100);
+        return Math.round(this.health);
     }
 }
 
@@ -126,8 +114,9 @@ export class MobsHandler {
             const loc = parameters[7] || [0, 0];
             const posX = this.normalizeNumber(loc[0], 0);
             const posY = this.normalizeNumber(loc[1], 0);
-            const healthNormalized = this.normalizeNumber(parameters[2], 255);  // Current HP (0-255)
-            const maxHealth = this.normalizeNumber(parameters[13], 0);          // Max HP (real value)
+            // event 123 keys: [13] health, left out at 0, [14] maximum health; fixture mobs/spawn
+            const health = this.normalizeNumber(parameters[13], 0);
+            const maxHealth = this.normalizeNumber(parameters[14], 0);
             const enchant = this.normalizeNumber(parameters[34], 0) || 0;
             const rarity = this.normalizeNumber(parameters[19], null);
 
@@ -138,7 +127,7 @@ export class MobsHandler {
             if (isMistPortalName(name)) {
                 this.AddMist(mobId, posX, posY, name, enchant);
             } else {
-                this.AddEnemy(mobId, typeId, posX, posY, healthNormalized, maxHealth, enchant, rarity);
+                this.AddEnemy(mobId, typeId, posX, posY, health, maxHealth, enchant, rarity);
             }
         } catch (e) {
             // ❌ ERROR (always logged) - Critical error in NewMobEvent
@@ -148,15 +137,10 @@ export class MobsHandler {
         }
     }
 
-    AddEnemy(id, typeId, posX, posY, healthNormalized, maxHealth, enchant, rarity) {
+    AddEnemy(id, typeId, posX, posY, health, maxHealth, enchant, rarity) {
         if (this.mobsList.some(m => m.id === id)) return;
 
-        // Fix for fort/dungeon NPCs spawning with low HP value (params[2]=5)
-        // If healthNormalized is very low (< 10), it's likely a spawn default value, not real HP
-        // In that case, assume full health (255)
-        const actualHealth = healthNormalized < 10 ? 255 : healthNormalized;
-
-        const mob = new Mob(id, typeId, posX, posY, actualHealth, maxHealth, enchant, rarity);
+        const mob = new Mob(id, typeId, posX, posY, health, maxHealth, enchant, rarity);
         // Phase 5: MobsDatabase ONLY (no fallback to test new system)
         const dbInfo = window.mobsDatabase?.getMobInfo(typeId);
 
@@ -186,7 +170,6 @@ export class MobsHandler {
             id: id,
             typeId: typeId,
             health: `${mob.getCurrentHP()}/${maxHealth}`,
-            healthPercent: mob.getHealthPercent(),
             enchant: enchant,
             rarity: rarity,
             assignedType: mob.type,
@@ -245,13 +228,13 @@ export class MobsHandler {
      * @param {Object} parameters - Event parameters
      * @param {number} parameters[0] - Mob ID
      * @param {number} parameters[2] - HP delta (negative = damage, positive = heal)
-     * @param {number} parameters[3] - Current HP (real value, not normalized) - undefined = dead
+     * @param {number} parameters[3] - Current HP - undefined = dead
      * @param {number} parameters[6] - Attacker ID (optional)
      */
     updateMobHealth(parameters) {
         const mobId = parameters[0];
         const hpDelta = parameters[2];
-        const currentHP = parameters[3];  // Real HP value (not normalized)
+        const currentHP = parameters[3];
         const attackerId = parameters[6];
 
         // Find mob in list
@@ -279,18 +262,15 @@ export class MobsHandler {
             return;
         }
 
-        // Convert real HP to normalized (0-255)
-        if (mob.maxHealth > 0) {
-            mob.health = Math.round((currentHP / mob.maxHealth) * 255);
-        }
+        mob.health = currentHP;
     }
 
     /**
      * Update mob health from RegenerationHealthChanged event (Event 91)
      * @param {Object} parameters - Event parameters
      * @param {number} parameters[0] - Mob ID
-     * @param {number} parameters[2] - Current HP (normalized 0-255)
-     * @param {number} parameters[3] - Max HP (normalized 0-255)
+     * @param {number} parameters[2] - Current HP, left out at 0
+     * @param {number} parameters[3] - Max HP, which can differ from the one at the spawn
      */
     updateMobHealthRegen(parameters) {
         const mobId = parseInt(parameters[0]);
@@ -308,9 +288,9 @@ export class MobsHandler {
             allParameters: parameters
         });
 
-        // Update normalized health directly if mob exists
         if (mob) {
-            mob.health = parameters[2];
+            mob.health = parameters[2] ?? 0;
+            mob.maxHealth = parameters[3] ?? mob.maxHealth;
         }
     }
 
