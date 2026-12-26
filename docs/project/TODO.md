@@ -171,6 +171,14 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **The page title in the phone header does not follow the menu**. `header.gohtml` sits outside the swapped content, so
   it keeps the title of the first page loaded until a reload.
 - **`_map-download-server.test.ts` "re-arms on every request" fails now and then under load**. Its margin is 50 ms.
+- **Template helpers nobody calls**. `FuncMap`, five partial structs, `WithData`, `RenderString`, `HasTemplate` and
+  `ListTemplates` in `internal/templates/` have no caller outside their own tests.
+- **Small duplicates in the frontend**. `setFloat` and `setNumber` have the same body in `SettingsSync.js`.
+  `DrawingUtils.js` draws the same rounded rectangle by hand twice, `ctx.roundRect` does it. `MobsDrawing.js` reads
+  `settingDebugEnemiesTypeId` again in three branches that already hold it.
+- **`components.css` is one rule**. Only `.scrollbar-thin` is still used. Move it to `app.css`, drop the file and its
+  request.
+- **Two pictures are never drawn**. `AVALONMINIONCHEST.webp` and `EVENTEASTERCHEST1.webp` in `web/images/Resources/`.
 
 ## Permanent limitations
 
