@@ -403,8 +403,3 @@ func (s *HTTPServer) Shutdown(ctx context.Context) error {
 	}
 	return nil
 }
-
-// WebSocketHandler returns the WebSocket handler for broadcasting
-func (s *HTTPServer) WebSocketHandler() *WebSocketHandler {
-	return s.wsHandler
-}

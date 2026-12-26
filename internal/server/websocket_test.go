@@ -32,6 +32,19 @@ func TestBroadcastEvent_JSONShape(t *testing.T) {
 }
 
 // synthetic
+func TestBroadcastOperations_JSONShape(t *testing.T) {
+	ws := &WebSocketHandler{}
+	ws.BroadcastRequest(&photon.OperationRequest{OperationCode: 1, Parameters: map[byte]any{253: int16(22)}})
+	ws.BroadcastResponse(&photon.OperationResponse{OperationCode: 1, ReturnCode: -1, DebugMessage: "no", Parameters: map[byte]any{253: int16(2)}})
+	out, err := encodeBatch(ws.batchBuffer)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"type":"batch","messages":[
+		{"code":"request","dictionary":{"operationCode":1,"parameters":{"253":22}}},
+		{"code":"response","dictionary":{"operationCode":1,"returnCode":-1,"debugMessage":"no","parameters":{"253":2}}}
+	]}`, string(out))
+}
+
+// synthetic
 func TestBroadcastEvent_ByteArray_BufferShape(t *testing.T) {
 	ws := &WebSocketHandler{}
 	ws.BroadcastEvent(&photon.EventData{

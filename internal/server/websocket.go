@@ -27,6 +27,11 @@ type WSBatchMessage struct {
 	Messages []any  `json:"messages"`
 }
 
+type wsMessage struct {
+	Code       string `json:"code"`
+	Dictionary any    `json:"dictionary"`
+}
+
 var wsJSONOptions = json.JoinOptions(
 	jsontext.AllowInvalidUTF8(true),
 	json.FormatNilMapAsNull(true),
@@ -55,10 +60,9 @@ type WebSocketHandler struct {
 	// Batching
 	batchBuffer []any
 	batchMu     sync.Mutex
-	batchTicker *time.Ticker
 	stopBatch   chan struct{}
 
-	zoneTreasures atomic.Pointer[map[string]any]
+	zoneTreasures atomic.Pointer[photon.EventData]
 
 	// Stats
 	batchesSent  uint64
@@ -84,14 +88,14 @@ func NewWebSocketHandler(log *logger.Logger) *WebSocketHandler {
 }
 
 func (ws *WebSocketHandler) startBatchTicker() {
-	ws.batchTicker = time.NewTicker(BatchInterval)
+	ticker := time.NewTicker(BatchInterval)
 	go func() {
+		defer ticker.Stop()
 		for {
 			select {
-			case <-ws.batchTicker.C:
+			case <-ticker.C:
 				ws.flushBatch()
 			case <-ws.stopBatch:
-				ws.batchTicker.Stop()
 				return
 			}
 		}
@@ -167,11 +171,6 @@ func (ws *WebSocketHandler) Stats() WSStats {
 
 // ServeHTTP implements http.Handler for WebSocket upgrades
 func (ws *WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	ws.handleConnection(w, r)
-}
-
-// handleConnection handles new WebSocket connections
-func (ws *WebSocketHandler) handleConnection(w http.ResponseWriter, r *http.Request) {
 	// Upgrade connection first (doesn't require lock)
 	conn, err := ws.upgrader.Upgrade(w, r, nil)
 	if err != nil {
@@ -203,7 +202,7 @@ func (ws *WebSocketHandler) sendZoneTreasures(conn *websocket.Conn) {
 	if treasures == nil {
 		return
 	}
-	data, err := encodeBatch([]any{map[string]any{"code": "event", "dictionary": *treasures}})
+	data, err := encodeBatch([]any{wsMessage{"event", treasures}})
 	if err == nil {
 		err = conn.WriteMessage(websocket.TextMessage, data)
 	}
@@ -272,43 +271,27 @@ func (ws *WebSocketHandler) CloseAllClients() {
 
 // broadcastPayload adds a message to the batch buffer
 func (ws *WebSocketHandler) broadcastPayload(code string, payload any) {
-	msg := map[string]any{
-		"code":       code,
-		"dictionary": payload,
-	}
 	ws.batchMu.Lock()
-	ws.batchBuffer = append(ws.batchBuffer, msg)
+	ws.batchBuffer = append(ws.batchBuffer, wsMessage{code, payload})
 	ws.batchMu.Unlock()
 }
 
 // BroadcastEvent broadcasts an event to all clients
 func (ws *WebSocketHandler) BroadcastEvent(event *photon.EventData) {
-	payload := map[string]any{
-		"code":       event.Code,
-		"parameters": event.Parameters,
-	}
 	if event.Parameters[252] == int16(eventcodes.LocalTreasuresUpdate) {
-		ws.zoneTreasures.Store(&payload)
+		ws.zoneTreasures.Store(event)
 	}
-	ws.broadcastPayload("event", payload)
+	ws.broadcastPayload("event", event)
 }
 
 // BroadcastRequest broadcasts a request to all clients
 func (ws *WebSocketHandler) BroadcastRequest(req *photon.OperationRequest) {
-	ws.broadcastPayload("request", map[string]any{
-		"operationCode": req.OperationCode,
-		"parameters":    req.Parameters,
-	})
+	ws.broadcastPayload("request", req)
 }
 
 // BroadcastResponse broadcasts a response to all clients
 func (ws *WebSocketHandler) BroadcastResponse(resp *photon.OperationResponse) {
-	ws.broadcastPayload("response", map[string]any{
-		"operationCode": resp.OperationCode,
-		"returnCode":    resp.ReturnCode,
-		"debugMessage":  resp.DebugMessage,
-		"parameters":    resp.Parameters,
-	})
+	ws.broadcastPayload("response", resp)
 }
 
 // ClientCount returns the number of connected clients
