@@ -50,6 +50,11 @@
 /* Above the DaisyUI classes, which live in the utilities layer too, and below the Tailwind utilities */
 @layer utilities {
     @layer settings {
+        /* A plain button has the color of what it sits on: its outline tells it apart */
+        .btn:not(.btn-primary, .btn-ghost, .btn-outline, .btn-error) {
+            --btn-color: var(--color-base-300);
+            --btn-border: color-mix(in oklab, var(--color-base-content) 50%, #0000);
+        }
         .setting-page {
             @apply flex flex-col gap-s21;
         }
@@ -62,6 +67,8 @@
             @apply flex flex-wrap items-end justify-between gap-s13;
             & h1 { @apply flex flex-wrap items-center gap-s13 text-page font-bold; }
             & p { @apply mt-s5 max-w-xl text-body text-base-content/70; }
+            /* The buttons sit on the right on every page, whatever the length of the line under the title */
+            & > div:first-child { @apply grow basis-64; }
         }
         [data-presets] {
             @apply flex min-h-8 min-w-28 gap-s8;
@@ -88,9 +95,9 @@
             & .select, & .input {
                 @apply text-body;
                 &:not(:focus) { --input-color: color-mix(in oklab, var(--color-base-content) 50%, #0000); }
+                &:disabled { @apply border-base-content/30 text-base-content/60; }
             }
-            /* A plain button has the color of the card */
-            & .btn:not(.btn-primary, .btn-ghost, .btn-outline) { --btn-color: var(--color-base-300); }
+            & .btn:disabled { @apply text-base-content/60; }
             & h3 {
                 @apply mt-s21 mb-s8 flex flex-wrap items-center gap-s8 text-body font-medium text-base-content/70;
                 &:first-child { @apply mt-0; }
@@ -134,6 +141,7 @@
         }
         .setting-lead {
             @apply flex items-center gap-s8;
+            [data-row]:has(.range) > & { @apply min-w-28; }
             /* The whole row ticks the box */
             label&::after { @apply absolute inset-0 cursor-pointer content-['']; }
             & [data-info] { @apply z-1; }
@@ -143,7 +151,7 @@
         }
         .setting-control {
             @apply ml-auto flex min-w-0 items-center justify-end gap-s8;
-            &:has(.select) { @apply max-w-80 grow basis-32; }
+            &:has(.select) { @apply max-w-80 grow; }
             &:has(.range) { @apply max-w-96 grow basis-60; }
             & .select, & .range { @apply w-auto min-w-0 grow; }
             & .input { @apply w-28; }
@@ -156,9 +164,9 @@
         }
 
         [data-tabs] {
-            @apply grid min-h-11 grid-cols-5 gap-s5 sm:flex sm:gap-s8;
+            @apply grid min-h-11 grid-cols-5 gap-s5 lg:flex lg:gap-s8;
             & > [role="tab"] {
-                @apply flex cursor-pointer flex-col items-center gap-x-s8 rounded-lg bg-base-200 px-s5 py-s5 text-note text-base-content/70 sm:flex-row sm:px-s13 sm:text-body;
+                @apply flex cursor-pointer flex-col items-center gap-x-s8 rounded-lg bg-base-200 px-s5 py-s5 text-note text-base-content/70 lg:flex-row lg:px-s13 lg:text-body;
                 &:hover { @apply bg-base-300; }
                 &[aria-selected="true"] { @apply text-primary ring-2 ring-primary ring-inset; }
                 & img { @apply size-s34 object-contain; }

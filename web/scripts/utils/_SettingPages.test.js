@@ -173,6 +173,19 @@ describe('spacing and text scale', () => {
     });
 });
 
+describe('one primary color', () => {
+    test.each([...Object.keys(PAGES), 'radar'])('@verified 2026-12-26: the %s page has one primary button at most', name => {
+        expect(mountPage(name).querySelectorAll('.btn-primary').length).toBeLessThanOrEqual(1);
+    });
+
+    test('@verified 2026-12-26: the header buttons are plain, picture in picture turns primary only while it is on', () => {
+        const header = readFileSync(join(ROOT, 'internal/templates/layouts/header.gohtml'), 'utf8');
+        expect([...header.matchAll(/<button id="(\w+)" class="([^"]*)"/g)].map(([, id, classes]) => [id, classes.includes('btn-primary')]))
+            .toEqual([['pipToggleBtn', false], ['fullscreenToggleBtn', false]]);
+        expect(header).toContain("pipBtn.classList.toggle('btn-primary', isActive)");
+    });
+});
+
 describe('radar settings panel', () => {
     const root = mountPage('radar').cloneNode(true);
     const panel = root.querySelector('#radarSettingsPanel');
@@ -189,6 +202,12 @@ describe('radar settings panel', () => {
     test('@verified 2026-12-26: only the row that keeps the screen awake hides with a mouse', () => {
         const hidden = [...root.querySelectorAll('[data-row]')].filter(row => row.classList.contains('pointer-fine:hidden')).map(row => row.dataset.row);
         expect(hidden).toEqual(['settingRadarKeepAwake']);
+    });
+
+    test('@verified 2026-12-26: the counters and the lists give each player type the same name', () => {
+        const names = ['Hostile', 'Faction', 'Passive'];
+        expect([...root.querySelectorAll('#playerStats .stat-title')].map(textOf)).toEqual(names);
+        expect(names.map(name => textOf(root.querySelector(`#players${name} span`)))).toEqual(names);
     });
 
     test('@verified 2026-12-26: the player list keeps its own Detect players switch', () => {

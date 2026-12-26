@@ -1,7 +1,4 @@
-const BADGES = {
-    wifi: '🛜', ethernet: '🔌', exitlag: '🚀', vpn: '🔒', virtual: '🧪', other: '•',
-};
-const BADGE_LABEL = {
+const KINDS = {
     wifi: 'WiFi', ethernet: 'Ethernet', exitlag: 'ExitLag', vpn: 'VPN', virtual: 'Virtual', other: 'Other',
 };
 
@@ -86,15 +83,13 @@ export class NetworkSettingsHandler {
     }
 
     renderRow(iface, checked, locked) {
-        const badge = BADGES[iface.category] ?? BADGES.other;
-        const label = BADGE_LABEL[iface.category] ?? BADGE_LABEL.other;
         const unavail = iface.isAvailable ? '' : ' <span class="text-base-content/70">(unavailable)</span>';
         return `
             <label class="setting-item flex-wrap" data-iface="${escapeHTML(iface.name)}">
                 <input type="checkbox" class="checkbox checkbox-primary checkbox-xs" ${checked ? 'checked' : ''} ${iface.isAvailable && !locked ? '' : 'disabled'}>
-                <span class="setting-tag border-base-content/40 text-base-content">${badge} ${label}</span>
+                <span class="setting-tag w-20 border-base-content/40 text-center text-base-content">${KINDS[iface.category] ?? KINDS.other}</span>
                 <span class="min-w-40 flex-1 wrap-anywhere">${escapeHTML(iface.description || iface.name)}${unavail}</span>
-                <span class="text-note whitespace-nowrap text-base-content/70">${escapeHTML(iface.address || '')}</span>
+                <span class="ml-auto text-note whitespace-nowrap text-base-content/70">${escapeHTML(iface.address || '')}</span>
             </label>
         `;
     }
