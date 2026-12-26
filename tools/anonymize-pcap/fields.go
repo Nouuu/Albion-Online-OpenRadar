@@ -6,6 +6,8 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
+	"github.com/nospy/albion-openradar/internal/photon/operationcodes"
 	"github.com/nospy/albion-openradar/internal/photonscan"
 )
 
@@ -22,31 +24,39 @@ type fieldRef struct {
 }
 
 // Fields observed carrying text a player typed or data identifying a machine
-// or an account. Derived by decoding the fixture corpus, one entry per
-// (message kind, Albion code, parameter index).
+// or an account, one entry per (message kind, Albion code, parameter index).
+// Derived by decoding captures. The codes go by name: a game patch shifts the numbers.
 var identityFields = []fieldRef{
-	{kindEvent, 29, 1},    // nickname
-	{kindEvent, 29, 8},    // guild name
-	{kindEvent, 29, 51},   // alliance tag
-	{kindEvent, 30, 5},    // nickname
-	{kindEvent, 45, 11},   // harvestable owner nickname
-	{kindEvent, 45, 12},   // harvestable owner nickname
-	{kindEvent, 103, 2},   // local player nickname
-	{kindEvent, 103, 15},  // local player nickname
-	{kindEvent, 104, 1},   // nickname
-	{kindEvent, 210, 6},   // guild name
-	{kindEvent, 277, 2},   // nickname
-	{kindEvent, 294, 1},   // nickname
-	{kindEvent, 329, 1},   // nickname
-	{kindEvent, 350, 3},   // nickname
-	{kindEvent, 350, 5},   // guild name
-	{kindEvent, 350, 6},   // player written text
-	{kindResponse, 2, 2},  // local player nickname
-	{kindResponse, 2, 58}, // local player nickname
-	{kindResponse, 2, 67}, // account and island identifiers
-	{kindRequest, 300, 0}, // gpu model
-	{kindRequest, 300, 1}, // cpu model
-	{kindRequest, 300, 2}, // operating system
+	{kindEvent, eventcodes.NewCharacter, 1},        // nickname
+	{kindEvent, eventcodes.NewCharacter, 8},        // guild name
+	{kindEvent, eventcodes.NewCharacter, 51},       // alliance tag
+	{kindEvent, eventcodes.NewCharacter, 64},       // character identifier
+	{kindEvent, eventcodes.NewEquipmentItem, 5},    // crafter nickname, captures before Dragonfire
+	{kindEvent, eventcodes.NewEquipmentItem, 6},    // crafter nickname
+	{kindEvent, eventcodes.NewBuilding, 11},        // builder nickname
+	{kindEvent, eventcodes.NewBuilding, 12},        // owner nickname
+	{kindEvent, eventcodes.ChatSay, 0},             // nickname
+	{kindEvent, eventcodes.ChatSay, 1},             // chat text
+	{kindEvent, eventcodes.NewLoot, 3},             // corpse owner nickname
+	{kindEvent, eventcodes.GuildUpdate, 2},         // local player nickname
+	{kindEvent, eventcodes.GuildUpdate, 15},        // local player nickname
+	{kindEvent, eventcodes.GuildPlayerUpdated, 1},  // nickname
+	{kindEvent, eventcodes.GameEvent, 2},           // duel notice naming both players
+	{kindEvent, eventcodes.AccessStatus, 6},        // guild name
+	{kindEvent, eventcodes.OtherGrabbedLoot, 2},    // nickname
+	{kindEvent, eventcodes.FriendInfos, 1},         // nickname
+	{kindEvent, eventcodes.PaymentTransactions, 1}, // nickname
+	{kindEvent, eventcodes.GvgSeasonUpdate, 3},     // guild name
+	{kindEvent, eventcodes.GvgSeasonUpdate, 5},     // guild name
+	{kindEvent, eventcodes.GvgSeasonUpdate, 6},     // player written text
+
+	{kindResponse, operationcodes.Join, 2},  // local player nickname
+	{kindResponse, operationcodes.Join, 58}, // local player nickname
+	{kindResponse, operationcodes.Join, 67}, // account and island identifiers
+
+	{kindRequest, operationcodes.ExtendedHardwareStats, 0}, // gpu model
+	{kindRequest, operationcodes.ExtendedHardwareStats, 1}, // cpu model
+	{kindRequest, operationcodes.ExtendedHardwareStats, 2}, // operating system
 }
 
 // collectIdentityValues decodes the whole capture and returns every distinct

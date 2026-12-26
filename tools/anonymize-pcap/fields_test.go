@@ -1,9 +1,14 @@
 package main
 
 import (
+	"io/fs"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
 )
 
 func TestScrubPrefixedValues_ReplacesTheLengthPrefixedOccurrenceOnly(t *testing.T) {
@@ -83,16 +88,54 @@ func TestScrubSplitValues_LeavesAContiguousValueToTheOtherPass(t *testing.T) {
 	require.Equal(t, []byte("\x0eFarmeurChinois"), payloads[0])
 }
 
-func TestIdentityFields_CoverNicknameGuildAndAllianceOnEvent29(t *testing.T) {
+func TestIdentityFields_CoverEveryPlaceAPlayerTextWasSeen(t *testing.T) {
 	for _, want := range []fieldRef{
-		{kindEvent, 29, 1},
-		{kindEvent, 29, 8},
-		{kindEvent, 29, 51},
+		{kindEvent, eventcodes.NewCharacter, 1},
+		{kindEvent, eventcodes.NewCharacter, 8},
+		{kindEvent, eventcodes.NewCharacter, 51},
+		{kindEvent, eventcodes.NewCharacter, 64},
+		{kindEvent, eventcodes.NewEquipmentItem, 6},
+		{kindEvent, eventcodes.ChatSay, 0},
+		{kindEvent, eventcodes.ChatSay, 1},
+		{kindEvent, eventcodes.NewLoot, 3},
+		{kindEvent, eventcodes.GameEvent, 2},
+		{kindEvent, eventcodes.AccessStatus, 6},
+		{kindEvent, eventcodes.OtherGrabbedLoot, 2},
+		{kindEvent, eventcodes.FriendInfos, 1},
+		{kindEvent, eventcodes.PaymentTransactions, 1},
+		{kindEvent, eventcodes.GvgSeasonUpdate, 3},
+		{kindEvent, eventcodes.GvgSeasonUpdate, 5},
+		{kindEvent, eventcodes.GvgSeasonUpdate, 6},
 	} {
 		require.Contains(t, identityFields, want)
 	}
 }
 
 func TestIdentityFields_DoNotCoverTheAccessModeField(t *testing.T) {
-	require.NotContains(t, identityFields, fieldRef{kindEvent, 210, 5})
+	require.NotContains(t, identityFields, fieldRef{kindEvent, eventcodes.AccessStatus, 5})
+}
+
+// pcap-derived: every committed capture
+func TestCommittedFixtures_CarryNoPlayerText(t *testing.T) {
+	var captures []string
+	root := filepath.Join("..", "..", "internal", "photon", "testdata")
+	require.NoError(t, filepath.WalkDir(root, func(path string, _ fs.DirEntry, err error) error {
+		if filepath.Ext(path) == ".pcap" {
+			captures = append(captures, path)
+		}
+		return err
+	}))
+	require.NotEmpty(t, captures)
+
+	for _, path := range captures {
+		values, err := collectIdentityValues(path)
+		require.NoError(t, err)
+		for _, v := range values {
+			masked := strings.Trim(v, string(scrubByte)) == ""
+			// The loot of a monster carries the monster id where a player's carries the name.
+			if !masked && !strings.HasPrefix(v, "@MOB_") {
+				t.Errorf("%s holds an unmasked text of %d characters, run anonymize-pcap on it", path, len(v))
+			}
+		}
+	}
 }
