@@ -5,7 +5,7 @@ import {EventCodes} from '../utils/EventCodes.js';
 import {OperationCodes} from '../utils/OperationCodes.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
-import {YEAR_ONE_MS} from '../handlers/TreasuresHandler.js';
+import {ticksToMs} from '../handlers/TreasuresHandler.js';
 
 function syncMapIsBZ() {
     if (!map) return;
@@ -498,7 +498,7 @@ export function onEvent(Parameters) {
                 applyMapChange(newMapId, 'MistsPlayerJoinedInfo', {originCluster: Parameters[4]});
             }
             // Event 521 [5]: closing time of the Mist, ticks of 100 ns.
-            map.mistClosesAt = Parameters[5] / 1e4 + YEAR_ONE_MS;
+            map.mistClosesAt = ticksToMs(Parameters[5]);
             persistMapToSession();
             break;
         }
