@@ -23,15 +23,15 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {DrawingUtils} = await import('../utils/DrawingUtils.js');
-const {MobsHandler, EnemyType, findMistBoss} = await import('../handlers/MobsHandler.js');
+const {MobsHandler, findMistBoss} = await import('../handlers/MobsHandler.js');
 const {HarvestablesHandler} = await import('../handlers/HarvestablesHandler.js');
 const {MobsDrawing} = await import('./MobsDrawing.js');
 const {HarvestablesDrawing} = await import('./HarvestablesDrawing.js');
 const {ChestsDrawing} = await import('./ChestsDrawing.js');
 const {DungeonsDrawing} = await import('./DungeonsDrawing.js');
 const {FishingDrawing} = await import('./FishingDrawing.js');
-const {CAGE_PICTURES, WispCageDrawing} = await import('./WispCageDrawing.js');
-const {ENTRANCES} = await import('../handlers/DungeonsHandler.js');
+const {WispCageDrawing} = await import('./WispCageDrawing.js');
+const {CAGE_PICTURES, ENTRANCES, EnemyType} = await import('../constants/RadarPictures.js');
 const {MistsWispDrawing} = await import('./MistsWispDrawing.js');
 const {MistsDungeonDrawing} = await import('./MistsDungeonDrawing.js');
 const {MapDrawing} = await import('./MapsDrawing.js');

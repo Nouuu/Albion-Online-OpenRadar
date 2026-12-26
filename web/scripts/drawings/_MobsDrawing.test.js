@@ -20,7 +20,8 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {MobsDrawing} = await import('./MobsDrawing.js');
-const {EnemyType, MobsHandler} = await import('../handlers/MobsHandler.js');
+const {MobsHandler} = await import('../handlers/MobsHandler.js');
+const {EnemyType} = await import('../constants/RadarPictures.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
 describe('MobsDrawing living resource filter at render', () => {

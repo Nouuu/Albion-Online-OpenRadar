@@ -1,15 +1,5 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
-
-export const ENTRANCES = {
-    solo: {setting: "settingDungeonsSolo", enchants: "settingDungeonsEnchant", picture: "dungeon_"},
-    group: {setting: "settingDungeonsGroup", enchants: "settingDungeonsEnchant", picture: "group_"},
-    corrupted: {setting: "settingDungeonsCorrupted", picture: "corrupt"},
-    hellgate: {setting: "settingDungeonsHellgate", picture: "hellgate"},
-    lairSolo: {setting: "settingDungeonsLairSolo", picture: "lair_solo"},
-    lairGroup: {setting: "settingDungeonsLairGroup", picture: "lair_group"},
-    mistsSolo: {setting: "settingMistsSolo", enchants: "settingMistsEnchant", picture: "mistportal_solo_"},
-    mistsDuo: {setting: "settingMistsDuo", enchants: "settingMistsEnchant", picture: "mistportal_duo_"},
-};
+import {ENTRANCES} from "../constants/RadarPictures.js";
 
 class Dungeon
 {

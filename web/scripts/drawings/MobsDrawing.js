@@ -1,16 +1,8 @@
 import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
-import {EnemyType} from "../handlers/MobsHandler.js";
 import {CATEGORIES} from "../constants/LoggerConstants.js";
+import {ENEMY_LOOKS, EnemyType} from "../constants/RadarPictures.js";
 import settingsSync from "../utils/SettingsSync.js";
 import {shouldRenderResource} from "../utils/LivingResourceFilter.js";
-
-export const ENEMY_LOOKS = {
-    [EnemyType.Enemy]: {setting: "settingEnemiesNormal", color: "#00FF00"},
-    [EnemyType.EnchantedEnemy]: {setting: "settingEnemiesChampion", image: "rank_champion"},
-    [EnemyType.MiniBoss]: {setting: "settingEnemiesMiniBoss", image: "rank_miniboss"},
-    [EnemyType.Boss]: {setting: "settingEnemiesBoss", image: "rank_boss"},
-    [EnemyType.Drone]: {setting: "settingEnemiesAvalonianDrones", image: "AVALONMINION6"},
-};
 
 export class MobsDrawing extends DrawingUtils
 {

@@ -1,10 +1,7 @@
-﻿import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
+﻿import {CHEST_PICTURES} from "../constants/RadarPictures.js";
+import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 
-export const CHEST_PICTURES = {
-    unknown: null, green: "settingChestsGreen", blue: "settingChestsBlue", rare: "settingChestsPurple", legendary: "settingChestsYellow",
-};
-const RARITY_SETTINGS = Object.values(CHEST_PICTURES).filter(Boolean);
 const PICTURE_OF_RARITY = {"-1": "unknown", 1: "blue", 2: "rare", 3: "legendary"};
 
 export class ChestsDrawing extends DrawingUtils {
@@ -17,8 +14,8 @@ export class ChestsDrawing extends DrawingUtils {
     chestImage(chest) {
         if (chest.secondState === 8) return null;
         const image = PICTURE_OF_RARITY[chest.rarity] ?? "green";
-        const shown = image === "unknown" ? RARITY_SETTINGS.some(key => settingsSync.getBool(key)) : settingsSync.getBool(CHEST_PICTURES[image]);
-        return shown ? image : null;
+        const settings = image === "unknown" ? Object.values(CHEST_PICTURES) : [CHEST_PICTURES[image]];
+        return settings.some(key => settingsSync.getBool(key)) ? image : null;
     }
 
     invalidate(ctx, chests) {

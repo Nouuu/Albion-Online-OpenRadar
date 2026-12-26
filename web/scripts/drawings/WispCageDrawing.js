@@ -1,7 +1,6 @@
+import {CAGE_PICTURES} from "../constants/RadarPictures.js";
 import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
-
-export const CAGE_PICTURES = {MOR: "cage_mor", UNDEAD: "cage_und", HERETICS: "cage_her"};
 
 function cagePicture(name) {
     const kind = /CAGE_WISP_([A-Z]+)/.exec(name)?.[1];
