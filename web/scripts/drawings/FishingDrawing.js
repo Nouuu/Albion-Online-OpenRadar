@@ -14,14 +14,6 @@ const BEST_RARE = {3: 'T3 20%', 4: 'T3 20%', 5: 'T5 5%', 6: 'T5 5%', 7: 'T7 1.5%
 
 export class FishingDrawing extends DrawingUtils
 {
-    interpolate(fishes, lpX, lpY, t)
-    {
-        for (const fish of fishes)
-        {
-            this.interpolateEntity(fish, lpX, lpY, t);
-        }
-    }
-
     draw(ctx, fishes)
     {
         if (!settingsSync.getBool("settingResourcesFishing")) return;

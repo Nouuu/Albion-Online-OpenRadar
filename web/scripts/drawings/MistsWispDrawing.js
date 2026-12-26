@@ -2,12 +2,6 @@ import {DrawingUtils, ICON_SIZES} from '../utils/DrawingUtils.js';
 import settingsSync from '../utils/SettingsSync.js';
 
 export class MistsWispDrawing extends DrawingUtils {
-    interpolate(mists, lpX, lpY, t) {
-        for (const m of mists) {
-            this.interpolateEntity(m, lpX, lpY, t);
-        }
-    }
-
     invalidate(ctx, mists) {
         if (!settingsSync.getBool('settingMistsWisps')) return;
 

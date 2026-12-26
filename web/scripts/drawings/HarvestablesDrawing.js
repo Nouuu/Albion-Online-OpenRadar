@@ -13,12 +13,6 @@ export class HarvestablesDrawing extends DrawingUtils  {
         this.lastVisibleCount = 0;
     }
 
-    interpolate(harvestables, lpX, lpY, t) {
-        for (const harvestableOne of harvestables) {
-            this.interpolateEntity(harvestableOne, lpX, lpY, t);
-        }
-    }
-
     drawEntryName(ctx, point, harvestable) {
         if (!settingsSync.getBool('settingDebugResourcesDbName')) return;
         const entryName = window.harvestablesDatabase?.entryAt(harvestable.position)?.name;

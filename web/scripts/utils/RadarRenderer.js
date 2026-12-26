@@ -100,181 +100,57 @@ export class RadarRenderer {
      * Update phase - interpolate entity positions
      */
     update() {
+        const {handlers, drawings} = this;
         const currentTime = performance.now();
-        const deltaTime = currentTime - this.previousTime;
-        const t = Math.min(1, deltaTime / 100);
+        const t = Math.min(1, (currentTime - this.previousTime) / 100);
 
-        if (settingsSync.getBool('settingRadarMapBackground') && this.drawings.mapsDrawing) {
-            this.drawings.mapsDrawing.interpolate(this.map, this.lpX, this.lpY, t);
+        if (settingsSync.getBool('settingRadarMapBackground')) {
+            drawings.mapsDrawing.interpolate(this.map, this.lpX, this.lpY, t);
         }
 
-        if (this.handlers.harvestablesHandler && this.drawings.harvestablesDrawing) {
-            this.handlers.harvestablesHandler.removeNotInRange(this.lpX, this.lpY);
-            this.drawings.harvestablesDrawing.interpolate(
-                this.handlers.harvestablesHandler.harvestableList,
-                this.lpX,
-                this.lpY,
-                t
-            );
-        }
+        handlers.harvestablesHandler.removeNotInRange(this.lpX, this.lpY);
 
-        if (this.handlers.mobsHandler && this.drawings.mobsDrawing) {
-            this.drawings.mobsDrawing.interpolate(
-                this.handlers.mobsHandler.mobsList,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.playersHandler && this.drawings.playersDrawing) {
-            this.drawings.playersDrawing.interpolate(
-                this.handlers.playersHandler.getFilteredPlayers(),
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.chestsHandler && this.drawings.chestsDrawing) {
-            this.drawings.chestsDrawing.interpolate(
-                this.handlers.chestsHandler.chestsList,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.wispCageHandler && this.drawings.wispCageDrawing) {
-            this.drawings.wispCageDrawing.interpolate(
-                this.handlers.wispCageHandler.cages,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.mistsDungeonHandler && this.drawings.mistsDungeonDrawing) {
-            this.drawings.mistsDungeonDrawing.interpolate(
-                this.handlers.mistsDungeonHandler.portalList,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.mobsHandler && this.drawings.mistsWispDrawing) {
-            this.drawings.mistsWispDrawing.interpolate(
-                this.handlers.mobsHandler.mistList,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.fishingHandler && this.drawings.fishingDrawing) {
-            this.drawings.fishingDrawing.interpolate(
-                this.handlers.fishingHandler.fishes,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.dungeonsHandler && this.drawings.dungeonsDrawing) {
-            this.drawings.dungeonsDrawing.interpolate(
-                this.handlers.dungeonsHandler.dungeonList,
-                this.lpX,
-                this.lpY,
-                t
-            );
-        }
-
-        if (this.handlers.treasuresHandler && this.drawings.treasuresDrawing) {
-            this.drawings.treasuresDrawing.interpolate(
-                this.handlers.treasuresHandler.treasureList.concat(this.resourceAreas),
-                this.lpX, this.lpY, t
-            );
+        for (const [drawing, entities] of [
+            [drawings.harvestablesDrawing, handlers.harvestablesHandler.harvestableList],
+            [drawings.mobsDrawing, handlers.mobsHandler.mobsList],
+            [drawings.playersDrawing, handlers.playersHandler.getFilteredPlayers()],
+            [drawings.chestsDrawing, handlers.chestsHandler.chestsList],
+            [drawings.wispCageDrawing, handlers.wispCageHandler.cages],
+            [drawings.mistsDungeonDrawing, handlers.mistsDungeonHandler.portalList],
+            [drawings.mistsWispDrawing, handlers.mobsHandler.mistList],
+            [drawings.fishingDrawing, handlers.fishingHandler.fishes],
+            [drawings.dungeonsDrawing, handlers.dungeonsHandler.dungeonList],
+            [drawings.treasuresDrawing, handlers.treasuresHandler.treasureList.concat(this.resourceAreas)],
+        ]) {
+            drawing.interpolate(entities, this.lpX, this.lpY, t);
         }
 
         this.previousTime = currentTime;
     }
 
     /**
-     * Render phase - draw all entities
+     * Render phase - draw all entities, the first ones under the next
      */
     render() {
+        const {handlers, drawings} = this;
+        const context = this.contexts.drawCanvas;
         this.canvasManager.clearDynamicLayers();
 
-        const contextMap = this.contexts.mapCanvas;
-        const context = this.contexts.drawCanvas;
-
-        if (this.drawings.mapsDrawing && contextMap) {
-            this.drawings.mapsDrawing.draw(contextMap, this.map);
-        }
-
-        if (context) {
-            if (this.drawings.harvestablesDrawing && this.handlers.harvestablesHandler) {
-                this.drawings.harvestablesDrawing.invalidate(
-                    context,
-                    this.handlers.harvestablesHandler.harvestableList
-                );
-            }
-
-            if (this.drawings.mobsDrawing && this.handlers.mobsHandler) {
-                this.drawings.mobsDrawing.invalidate(
-                    context,
-                    this.handlers.mobsHandler.mobsList
-                );
-            }
-
-            if (this.drawings.chestsDrawing && this.handlers.chestsHandler) {
-                this.drawings.chestsDrawing.invalidate(
-                    context,
-                    this.handlers.chestsHandler.chestsList
-                );
-            }
-
-            if (this.drawings.playersDrawing && this.handlers.playersHandler) {
-                this.drawings.playersDrawing.invalidate(
-                    context,
-                    this.handlers.playersHandler.getFilteredPlayers()
-                );
-            }
-
-            if (this.drawings.wispCageDrawing && this.handlers.wispCageHandler) {
-                this.drawings.wispCageDrawing.draw(
-                    context,
-                    this.handlers.wispCageHandler.cages
-                );
-            }
-
-            if (this.drawings.mistsDungeonDrawing && this.handlers.mistsDungeonHandler) {
-                this.drawings.mistsDungeonDrawing.draw(
-                    context,
-                    this.handlers.mistsDungeonHandler.portalList
-                );
-            }
-
-            if (this.drawings.mistsWispDrawing && this.handlers.mobsHandler) {
-                this.drawings.mistsWispDrawing.invalidate(
-                    context,
-                    this.handlers.mobsHandler.mistList
-                );
-            }
-
-            if (this.drawings.fishingDrawing && this.handlers.fishingHandler) {
-                this.drawings.fishingDrawing.draw(
-                    context,
-                    this.handlers.fishingHandler.fishes
-                );
-            }
-
-            if (this.drawings.dungeonsDrawing && this.handlers.dungeonsHandler) {
-                this.drawings.dungeonsDrawing.draw(
-                    context,
-                    this.handlers.dungeonsHandler.dungeonList
-                );
-            }
-
-            if (this.drawings.treasuresDrawing && this.handlers.treasuresHandler) {
-                this.drawings.treasuresDrawing.draw(
-                    context,
-                    this.handlers.treasuresHandler.treasureList.concat(this.resourceAreas),
-                    {
-                        harvestables: this.handlers.harvestablesHandler.harvestableList,
-                        mobs: this.handlers.mobsHandler.mobsList,
-                        chests: this.handlers.chestsHandler.chestsList
-                    }
-                );
-            }
-        }
+        drawings.mapsDrawing.draw(this.contexts.mapCanvas, this.map);
+        drawings.harvestablesDrawing.invalidate(context, handlers.harvestablesHandler.harvestableList);
+        drawings.mobsDrawing.invalidate(context, handlers.mobsHandler.mobsList);
+        drawings.chestsDrawing.invalidate(context, handlers.chestsHandler.chestsList);
+        drawings.playersDrawing.invalidate(context, handlers.playersHandler.getFilteredPlayers());
+        drawings.wispCageDrawing.draw(context, handlers.wispCageHandler.cages);
+        drawings.mistsDungeonDrawing.draw(context, handlers.mistsDungeonHandler.portalList);
+        drawings.mistsWispDrawing.invalidate(context, handlers.mobsHandler.mistList);
+        drawings.fishingDrawing.draw(context, handlers.fishingHandler.fishes);
+        drawings.dungeonsDrawing.draw(context, handlers.dungeonsHandler.dungeonList);
+        drawings.treasuresDrawing.draw(context, handlers.treasuresHandler.treasureList.concat(this.resourceAreas), {
+            harvestables: handlers.harvestablesHandler.harvestableList,
+            mobs: handlers.mobsHandler.mobsList,
+            chests: handlers.chestsHandler.chestsList
+        });
 
         this.renderUI();
     }

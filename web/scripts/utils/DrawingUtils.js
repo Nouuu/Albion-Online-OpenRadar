@@ -116,6 +116,10 @@ export class DrawingUtils {
         entity.hY = this.lerp(entity.hY, hY, t);
     }
 
+    interpolate(entities, lpX, lpY, t) {
+        for (const entity of entities) this.interpolateEntity(entity, lpX, lpY, t);
+    }
+
     DrawCustomImage(ctx, x, y, imageName, folder, size) {
         if (!imageName) return;
 

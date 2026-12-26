@@ -3,12 +3,6 @@ import settingsSync from "../utils/SettingsSync.js";
 import {countdownOf} from "./TreasuresDrawing.js";
 
 export class MistsDungeonDrawing extends DrawingUtils {
-    interpolate(portals, lpX, lpY, t) {
-        for (const portal of portals) {
-            this.interpolateEntity(portal, lpX, lpY, t);
-        }
-    }
-
     draw(ctx, portals) {
         if (!settingsSync.getBool('settingMistsKnightfallAbbey')) return;
         for (const portal of portals) {

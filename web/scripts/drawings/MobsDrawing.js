@@ -11,14 +11,6 @@ export class MobsDrawing extends DrawingUtils
         this.lastVisibleCount = 0;
     }
 
-    interpolate(mobs, lpX, lpY, t)
-    {
-        for (const mobOne of mobs)
-        {
-            this.interpolateEntity(mobOne, lpX, lpY, t);
-        }
-    }
-
     invalidate(ctx, mobs)
     {
         this.lastVisibleCount = 0;
