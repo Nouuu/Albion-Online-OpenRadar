@@ -108,21 +108,19 @@ describe('player equipment resolves to the correct items', () => {
         await new Promise(resolve => requestAnimationFrame(resolve));
 
         const card = document.querySelector('[data-player-id]');
-        expect(card.className).toContain('phone-landscape:p-1.5');
-        expect(card.className).toContain('phone-landscape:pl-2.5');
+        expect(card.className).toContain('phone-landscape:p-s5');
+        expect(card.className).toContain('phone-landscape:pl-s8');
         const icon = document.querySelector('[data-player-id] img');
         expect(icon.className).toContain('phone-landscape:w-4');
         expect(icon.className).toContain('phone-landscape:h-4');
         const pill = icon.closest('.inline-flex');
-        expect(pill.className).toContain('phone-landscape:gap-0.5');
-        expect(pill.className).toContain('phone-landscape:px-1');
-        expect(pill.className).toContain('phone-landscape:py-0.5');
-        const tier = pill.querySelector('span');
-        expect(tier.className).toContain('phone-landscape:text-[9px]');
+        expect(pill.className).toContain('phone-landscape:gap-s3');
+        expect(pill.className).toContain('phone-landscape:px-s5');
+        expect(pill.className).toContain('phone-landscape:py-s3');
         const equipWrapper = pill.parentElement;
-        expect(equipWrapper.className).toContain('phone-landscape:gap-0.5');
-        expect(equipWrapper.className).toContain('phone-landscape:mt-0.5');
-        expect(equipWrapper.className).toContain('phone-landscape:pt-0.5');
+        expect(equipWrapper.className).toContain('phone-landscape:gap-s3');
+        expect(equipWrapper.className).toContain('phone-landscape:mt-s3');
+        expect(equipWrapper.className).toContain('phone-landscape:pt-s3');
     });
 
     test('equipment tier and IP text never go below 9px, even under phone-landscape', async () => {

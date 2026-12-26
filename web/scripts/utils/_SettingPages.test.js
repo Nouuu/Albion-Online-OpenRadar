@@ -1,9 +1,8 @@
 // synthetic: the pages built from setting rows, read from their templates.
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
-import {CONVERTED} from '../__fixtures__/convertedPages.js';
 import {mountPage, templateOf, textOf} from '../__fixtures__/pageMarkup.js';
 import {applyPreset} from './SettingControls.js';
 import {FAMILIES, registryEntry} from './SettingsRegistry.js';
@@ -92,7 +91,7 @@ function outline(section) {
     return [[...section.querySelector('h2').children].map(textOf).filter(Boolean).join(' '), ...groups];
 }
 
-describe.each(CONVERTED)('%s page', name => {
+describe.each(Object.keys(PAGES))('%s page', name => {
     const root = mountPage(name).cloneNode(true);
     const page = PAGES[name];
     const sections = [...root.querySelectorAll('.setting-page > section')];
@@ -139,14 +138,23 @@ describe('spacing and text scale', () => {
     const classesOf = source => [...source.matchAll(/class(?:Name)?\s*=\s*["'`]([^"'`]*)["'`]/g)].flatMap(([, list]) => list.split(/\s+/))
         .map(name => name.replace(/^(?:[^[\]:]+:|\[[^\]]*]:)+/, ''));
 
-    test.each(CONVERTED)('@verified 2026-12-26: %s uses the named steps only', name => {
-        expect(classesOf(templateOf(name)).filter(className => SPACING.test(className) || TEXT.test(className))).toEqual([]);
+    const sources = (dir, extension, options) => readdirSync(join(ROOT, dir), options).map(String)
+        .filter(file => file.endsWith(extension) && !/(^|[\\/])(_|vendors)/.test(file)).map(file => join(dir, file));
+    const markup = [...sources('internal/templates', '.gohtml', {recursive: true}), ...sources('web/scripts', '.js', {recursive: true})]
+        .map(file => [file.replaceAll('\\', '/'), classesOf(readFileSync(join(ROOT, file), 'utf8'))]).filter(([, classes]) => classes.length);
+
+    test.each(markup)('@verified 2026-12-26: %s uses the named steps only', (_, classes) => {
+        expect(classes.filter(className => SPACING.test(className) || TEXT.test(className))).toEqual([]);
     });
 
-    test.each(['utils/SettingRows.js', 'utils/SettingControls.js', 'utils/ResourcesHelper.js', 'handlers/NetworkSettingsHandler.js'])('@verified 2026-12-26: the markup written by %s uses the named steps only', file => {
-        const classes = classesOf(readFileSync(join(ROOT, 'web/scripts', file), 'utf8'));
-        expect(classes.length).toBeGreaterThan(3);
-        expect(classes.filter(className => SPACING.test(className) || TEXT.test(className))).toEqual([]);
+    test('@verified 2026-12-26: no script assembles a color class from pieces: the style build only keeps names it reads whole', () => {
+        const pieced = sources('web/scripts', '.js', {recursive: true}).flatMap(file => readFileSync(join(ROOT, file), 'utf8').match(/\b(?:bg|text|border|btn|badge|status)-\$\{[^}]*}/g)?.map(found => `${file}: ${found}`) ?? []);
+        expect(pieced).toEqual([]);
+    });
+
+    test('@verified 2026-12-26: the menu, the header, the player cards and the messages are held to the scale too', () => {
+        const files = markup.map(([file]) => file.split('/').at(-1));
+        expect(files).toEqual(expect.arrayContaining(['sidebar.gohtml', 'header.gohtml', 'base.gohtml', 'radar.gohtml', 'PlayerListRenderer.js', 'Toast.js']));
     });
 
     test('@verified 2026-12-26: the setting styles use the named steps only', () => {

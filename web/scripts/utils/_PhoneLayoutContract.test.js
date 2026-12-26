@@ -54,7 +54,7 @@ describe('phone layout contract', () => {
     test('rows that set the page minimum width wrap on narrow screens', () => {
         const flexWrap = el => el?.classList.contains('flex-wrap');
         mountPage('radar');
-        expect(flexWrap(document.querySelector('#playersSection h3'))).toBe(true);
+        expect(flexWrap(document.querySelector('#playersSection h2').parentElement)).toBe(true);
         mountPage('settings');
         expect(flexWrap(document.getElementById('downloadLogsBtn').parentElement)).toBe(true);
     });
@@ -62,38 +62,37 @@ describe('phone layout contract', () => {
     test('the Detected Players header and lists are compact only under phone-landscape', () => {
         mountPage('radar');
         const cardBody = document.querySelector('#playersSection > .card-body');
-        expect(cardBody.className).toContain('phone-landscape:p-2');
+        expect(cardBody.className).toContain('phone-landscape:p-s8');
 
-        const headerRow = document.querySelector('#playersSection h3').parentElement;
+        const headerRow = document.querySelector('#playersSection h2').parentElement.parentElement;
         expect(headerRow.className).toContain('phone-landscape:flex-row');
         expect(headerRow.className).toContain('phone-landscape:items-center');
-        expect(headerRow.className).toContain('phone-landscape:gap-2');
+        expect(headerRow.className).toContain('phone-landscape:gap-s8');
         expect(headerRow.className).toContain('@md:flex-row');
 
-        const title = document.querySelector('#playersSection h3');
-        expect(title.className).toContain('text-xl');
-        expect(title.className).toContain('phone-landscape:text-base');
+        const title = document.querySelector('#playersSection h2');
+        expect(title.className).toContain('text-section');
+        expect(title.className).toContain('phone-landscape:text-body');
 
         for (const id of ['statHostileContainer', 'statFactionContainer', 'statPassiveContainer']) {
             const container = document.getElementById(id);
-            expect(container.className, id).toContain('phone-landscape:py-0.5');
-            expect(container.className, id).toContain('phone-landscape:px-2');
+            expect(container.className, id).toContain('phone-landscape:py-s3');
+            expect(container.className, id).toContain('phone-landscape:px-s8');
             const title2 = container.querySelector('.stat-title');
-            expect(title2.className, id).toContain('text-[10px]');
-            expect(title2.className, id).not.toMatch(/phone-landscape:text-\[[0-9]px\]/);
+            expect(title2.className, id).toContain('text-note');
             const value = container.querySelector('.stat-value');
-            expect(value.className, id).toContain('phone-landscape:text-xs');
+            expect(value.className, id).toContain('phone-landscape:text-note');
         }
 
         for (const id of ['playersHostile', 'playersFaction', 'playersPassive']) {
             const heading = document.getElementById(id).firstElementChild;
-            expect(heading.className, id).toContain('phone-landscape:pb-1');
-            expect(heading.className, id).toContain('phone-landscape:mb-1');
+            expect(heading.className, id).toContain('phone-landscape:pb-s5');
+            expect(heading.className, id).toContain('phone-landscape:mb-s5');
         }
 
         for (const id of ['hostileList', 'factionList', 'passiveList']) {
             const list = document.getElementById(id);
-            expect(list.className, id).toContain('phone-landscape:gap-1');
+            expect(list.className, id).toContain('phone-landscape:gap-s5');
         }
     });
 

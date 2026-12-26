@@ -11,6 +11,7 @@
 
     <script src="/scripts/vendors/lucide.min.js"></script>
 
+    <link rel="preload" href="/styles/fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/styles/app.css">
     <link rel="stylesheet" href="/styles/components.css">
 
@@ -110,8 +111,8 @@
                 }
             },
 
-            navActive: ['text-primary', 'border-l-2', 'border-primary', '-ml-px', 'pl-2.5'],
-            navInactive: ['text-base-content/60', 'hover:text-base-content/80', 'hover:bg-base-content/[0.02]'],
+            navActive: ['text-primary', 'border-primary'],
+            navInactive: ['border-transparent', 'text-base-content/70', 'hover:text-base-content', 'hover:bg-base-content/5'],
 
             markActive(path) {
                 document.querySelectorAll('#desktop-nav a[href], #mobile-nav a[href]').forEach(link => {
@@ -136,7 +137,7 @@
             {{template "layouts/header.gohtml" .}}
 
             <main id="page-content"
-                  class="flex-1 overflow-y-auto p-2 sm:p-6 phone-landscape:p-2 bg-base-100"
+                  class="flex-1 overflow-y-auto p-s8 sm:p-s21 phone-landscape:p-s8 bg-base-100"
                   data-page="{{.Page}}"
                   data-is-host="{{.IsHost}}"
                   hx-swap="innerHTML transition:true"

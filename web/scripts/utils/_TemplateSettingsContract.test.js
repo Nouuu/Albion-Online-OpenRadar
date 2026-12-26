@@ -417,6 +417,15 @@ describe('tooltip bubbles', () => {
     });
 });
 
+describe('titles', () => {
+    test('@verified 2026-12-26: a page has one title of level 1, and no level is skipped', () => {
+        const levels = pages.filter(({name}) => !name.startsWith('layouts/')).map(({name, root}) => [name, [...root.querySelectorAll('h1, h2, h3, h4')]
+            .filter(el => !el.closest('dialog')).map(el => Number(el.tagName[1]))]);
+        expect(levels.filter(([, found]) => found.filter(level => level === 1).length !== 1 || found.some((level, i) => level > (found[i - 1] ?? 0) + 1))).toEqual([]);
+        expect(pages.filter(({name, root}) => name.startsWith('layouts/') && root.querySelector('h1, h2, h3')).map(({name}) => name)).toEqual([]);
+    });
+});
+
 describe('reduced motion', () => {
     test('@verified 2026-12-26: every animated selector is silenced under the same selector, so no rule outweighs it', () => {
         const css = readFileSync(join(ROOT, 'web/styles/app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
