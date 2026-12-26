@@ -26,6 +26,9 @@
       far. Route it once a capture holds one.
 - [ ] **HarvestFinished `[8]` is not read**. Event 61 carries the node's charge level after a harvest. The radar waits
       for event 46, which always followed with the same value in captures.
+- [ ] **Health events 95 and 96 are not routed**. They carry the health and its maximum in `[2]` and `[3]`, like event 91.
+      Captures hold 1216 of them for mobs against 9 of event 91, and they would show the health of 389 players instead
+      of 242.
 - [ ] **End-of-fishing state** and fishing zones on the radar. `fishingEnd` reads `FishingFinished` `[0]` as a spot id. No
       capture holds that event, and `[0]` of the start and cancel events is the player.
 - [ ] **Mists event routing**. Codes 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance`,
@@ -140,6 +143,10 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   now, so an adapter saved in `network.json` that is gone disappears instead of showing as unavailable.
 - **Template helpers nobody calls**. `FuncMap`, five partial structs, `WithData`, `RenderString`, `HasTemplate` and
   `ListTemplates` in `internal/templates/` have no caller outside their own tests.
+- **A picture that fails to load once stays a blue dot**. `ImageCache` keeps the failure until the page is reloaded, even
+  after a short network cut. It should try again after a few seconds.
+- **The notice for missing game data has no style**. `DatabaseLoader.js` adds it with classes no stylesheet defines, on top
+  of the toast that says the same.
 - **`components.css` is two rules**. `.scrollbar-thin` and the room icons keep before Lucide draws them. Move both to
   `app.css`, drop the file and its request.
 - **Two pictures are never drawn**. `AVALONMINIONCHEST.webp` and `EVENTEASTERCHEST1.webp` in `web/images/Resources/`.
