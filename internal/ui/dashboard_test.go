@@ -340,3 +340,25 @@ func TestFormatDuration(t *testing.T) {
 		}
 	}
 }
+
+// synthetic
+func TestSearchBoxDoesNotStopTheConsole(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, nil, nil), 100, 40)
+	d, _ = press(t, d, typed('/'))
+	d = update(t, d, LogMsg{Level: "ERROR", Tag: "T", Message: "while searching"})
+	d = update(t, d, StatsMsg{Packets: 12})
+	d = sized(t, d, 60, 30)
+
+	if !d.searching {
+		t.Error("the search box closed by itself")
+	}
+	if !strings.Contains(screen(d), "while searching") {
+		t.Error("a log that came during the search is lost")
+	}
+	if d.stats.Packets != 12 {
+		t.Errorf("packets = %d, want 12", d.stats.Packets)
+	}
+	if got := d.viewport.Width(); got != 58 {
+		t.Errorf("viewport width = %d after a resize, want 58", got)
+	}
+}

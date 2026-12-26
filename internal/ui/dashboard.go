@@ -206,7 +206,7 @@ func (d Dashboard) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds []tea.Cmd
 	)
 
-	// Handle search input mode
+	// The search box takes the keys; logs, stats and resizes go on below
 	if d.searching {
 		switch msg := msg.(type) {
 		case tea.KeyPressMsg:
@@ -222,13 +222,12 @@ func (d Dashboard) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				d.viewport.SetContent(d.renderLogs())
 			default:
 				d.searchInput, cmd = d.searchInput.Update(msg)
-				cmds = append(cmds, cmd)
 			}
+			return d, cmd
 		case tea.PasteMsg:
 			d.searchInput, cmd = d.searchInput.Update(msg)
-			cmds = append(cmds, cmd)
+			return d, cmd
 		}
-		return d, tea.Batch(cmds...)
 	}
 
 	switch msg := msg.(type) {
