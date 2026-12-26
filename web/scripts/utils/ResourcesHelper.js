@@ -41,8 +41,8 @@ export function resourceCard({key, label, tooltip}) {
     const cells = RESOURCE_CELLS[key];
     const tiers = [...new Set(cells.map(({tier}) => tier))];
     const column = tier => tiers.indexOf(tier) + 2;
-    const rows = [0, 1, 2, 3, 4].filter(enchant => cells.some(cell => cell.enchant === enchant)).map(enchant =>
-        lineBox('enchant', enchant, 1) + lineCells(key, {enchant: String(enchant)}).map(({tier}) =>
+    const rows = [...new Set(cells.map(({enchant}) => enchant))].map(enchant =>
+        lineBox('enchant', enchant, 1) + cells.filter(cell => cell.enchant === enchant).map(({tier}) =>
             `<label class="setting-cell" title="T${tier} E${enchant}" style="grid-column: ${column(tier)}"><input type="checkbox" data-tier="${tier}" data-enchant="${enchant}" aria-label="T${tier} E${enchant}">`
             + `<img src="/images/Resources/${imageName(family)}_${tier}_${enchant}.webp" alt="" loading="lazy"></label>`).join(''));
     const notes = notesOf(kind, family);

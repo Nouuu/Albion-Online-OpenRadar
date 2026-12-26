@@ -57,33 +57,17 @@ export class MobsDrawing extends DrawingUtils
                 drawHealthBar = settingsSync.getBool("settingResourcesShowHealthBars");
                 drawId = settingsSync.getBool("settingDebugResourcesTypeId");
             }
-            else if (mobOne.type >= EnemyType.Enemy && mobOne.type <= EnemyType.Boss)
+            else if (ENEMY_LOOKS[mobOne.type])
             {
-                if (!mobOne.identified) {
-                    if (settingsSync.getBool("settingDebugEnemiesUnidentified") === false) continue;
-                } else {
-                    const look = ENEMY_LOOKS[mobOne.type];
-                    if (look && !settingsSync.getBool(look.setting)) continue;
-                }
+                const {setting, image} = ENEMY_LOOKS[mobOne.type];
+                if (!settingsSync.getBool(mobOne.identified ? setting : "settingDebugEnemiesUnidentified")) continue;
 
-                if (settingsSync.getBool("settingEnemiesMinHealthFilter")) {
-                    const threshold = settingsSync.getNumber("settingEnemiesMinHealth");
-                    if ((mobOne.maxHealth ?? 0) < threshold) continue;
-                }
+                // Drones stay, whatever their health
+                if (mobOne.type !== EnemyType.Drone && settingsSync.getBool("settingEnemiesMinHealthFilter")
+                    && (mobOne.maxHealth ?? 0) < settingsSync.getNumber("settingEnemiesMinHealth")) continue;
 
-                imageName = ENEMY_LOOKS[mobOne.type]?.image;
+                imageName = image;
                 iconSize = ICON_SIZES.standard;
-
-                drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
-            }
-            else if (mobOne.type == EnemyType.Drone)
-            {
-                const drone = ENEMY_LOOKS[EnemyType.Drone];
-                if (!settingsSync.getBool(drone.setting)) continue;
-
-                imageName = drone.image;
-                iconSize = ICON_SIZES.standard;
-                drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
             else if (mobOne.type == EnemyType.MistBoss || mobOne.type == EnemyType.WorldBoss || mobOne.type == EnemyType.Treasure)
             {
@@ -91,7 +75,6 @@ export class MobsDrawing extends DrawingUtils
                 if (!marker || !settingsSync.getBool(marker.setting)) continue;
 
                 imageName = marker.icon;
-                drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
                 if (mobOne.type == EnemyType.Treasure) {
                     iconSize = ICON_SIZES.standard;
                     drawHealthBar = false;

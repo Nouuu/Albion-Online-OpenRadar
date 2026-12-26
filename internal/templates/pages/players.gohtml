@@ -67,7 +67,6 @@
     Promise.all([import('/scripts/utils/SettingControls.js'), import('/scripts/utils/AlertSound.js')])
         .then(([{registerBoundPage}, {default: alertSound}]) => registerBoundPage('players', {
             init({root, signal}) {
-                root.querySelector('[data-row="settingAlertSoundFile"] select').value = alertSound.resolve().file;
                 root.querySelector('#previewSound').addEventListener('click', () => alertSound.preview(), {signal});
             },
         }));

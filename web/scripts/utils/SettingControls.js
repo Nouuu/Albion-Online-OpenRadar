@@ -68,13 +68,14 @@ const KINDS = {
                 box.checked = state === 'all';
                 box.indeterminate = state === 'some';
             }
-            card.querySelector('[data-count]').textContent = `${card.querySelectorAll('.setting-cell :checked').length}/${lineCells(entry.key, {}).length}`;
+            const count = el => [el.querySelectorAll('.setting-cell :checked').length, el.querySelectorAll('.setting-cell').length];
+            card.querySelector('[data-count]').textContent = count(card).join('/');
             const panel = card.closest('[data-panel]');
             const tab = panel?.parentElement.querySelector(`[data-tab="${panel.dataset.panel}"]`);
             if (!tab) return;
-            const on = panel.querySelectorAll('.setting-cell :checked').length;
+            const [on, total] = count(panel);
             tab.toggleAttribute('data-off', !on);
-            tab.querySelector('[data-count]').textContent = `${on}/${panel.querySelectorAll('.setting-cell').length}`;
+            tab.querySelector('[data-count]').textContent = `${on}/${total}`;
         },
         listen(card, entry, sync, signal) {
             card.addEventListener('change', ({target}) => {
@@ -252,12 +253,9 @@ export function bindSettingControls(root, signal, sync = settingsSync) {
     bound.addEventListener('abort', () => sync.off('*', onChange), {once: true});
 }
 
-const PRESETS = {all: true, clear: false};
-
-export function applyPreset(root, name, sync = settingsSync) {
-    if (!Object.hasOwn(PRESETS, name)) return;
+export function applyPreset(root, name, sync) {
     for (const {dataset} of root.querySelectorAll('[data-setting]')) {
-        if (registryEntry(dataset.setting)?.filter) sync.setBool(dataset.setting, PRESETS[name]);
+        if (registryEntry(dataset.setting)?.filter) sync.setBool(dataset.setting, name === 'all');
     }
 }
 

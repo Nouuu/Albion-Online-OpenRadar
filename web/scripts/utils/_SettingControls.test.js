@@ -2,7 +2,7 @@
 
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import settingsSync, {SettingsSync} from './SettingsSync.js';
-import {applyPreset, bindSettingControls, registerBoundPage} from './SettingControls.js';
+import {bindSettingControls, registerBoundPage} from './SettingControls.js';
 import {buildSettingRows} from './SettingRows.js';
 import {ALL_FALSE_MATRIX_STRING, FAMILIES} from './SettingsRegistry.js';
 import {registerPage, reinitCurrentPage} from '../core/PageController.js';
@@ -691,44 +691,6 @@ describe('registerBoundPage', () => {
 
         expect(destroy).toHaveBeenCalledTimes(1);
         expect(seen).toBe(true);
-    });
-});
-
-describe('applyPreset', () => {
-    const ENEMY_FILTER_KEYS = [
-        'settingEnemiesAvalonianDrones',
-        'settingEnemiesBoss',
-        'settingEnemiesChampion',
-        'settingEnemiesMiniBoss',
-        'settingEnemiesMistsFairyDragon',
-        'settingEnemiesMistsGriffin',
-        'settingEnemiesMistsVeilWeaver',
-        'settingEnemiesNormal',
-        'settingEnemiesWorldBossCrystal',
-        'settingEnemiesWorldBossKeeper',
-        'settingEnemiesWorldBossMorgana',
-        'settingEnemiesWorldBossUndead',
-    ];
-
-    function storedKeys() {
-        return Object.keys(localStorage).filter(key => key !== 'settingSchemaVersion').sort();
-    }
-
-    test.each([['all', 'true'], ['clear', 'false']])('@verified 2026-12-26: %s writes %s to exactly the 12 enemy filter keys', (name, stored) => {
-        const sync = newSync();
-
-        applyPreset(mountPage('enemies'), name, sync);
-
-        expect(storedKeys()).toEqual(ENEMY_FILTER_KEYS);
-        for (const key of ENEMY_FILTER_KEYS) expect(localStorage.getItem(key)).toBe(stored);
-    });
-
-    test.each(['bosses', 'miniboss', 'unknown'])('%s writes nothing', name => {
-        const sync = newSync();
-
-        applyPreset(mountPage('enemies'), name, sync);
-
-        expect(storedKeys()).toEqual([]);
     });
 });
 

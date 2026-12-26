@@ -29,24 +29,13 @@ function renderAllianceBadge(allianceName) {
         : '';
 }
 
-function renderPlayerTypeBadge(effectiveType, factionCityName) {
-    if (effectiveType === 'passive') {
-        return {
-            badge: `<span class="text-note font-mono font-semibold text-success bg-success/10 px-s5 py-s3 rounded border border-success/25">Passive</span>`,
-            accent: 'bg-success'
-        };
-    } else if (effectiveType === 'faction') {
-        const cityLabel = factionCityName ? `⚔ ${factionCityName}` : 'Faction';
-        return {
-            badge: `<span class="text-note font-mono font-semibold text-info bg-info/10 px-s5 py-s3 rounded border border-info/25">${cityLabel}</span>`,
-            accent: 'bg-info'
-        };
-    }
-    return {
-        badge: `<span class="text-note font-mono font-semibold text-error bg-error/10 px-s5 py-s3 rounded border border-error/25">Hostile</span>`,
-        accent: 'bg-error'
-    };
-}
+const badge = (text, colors) => `<span class="text-note font-mono font-semibold px-s5 py-s3 rounded border ${colors}">${text}</span>`;
+
+const PLAYER_TYPES = {
+    passive: {name: 'Passive', colors: 'text-success bg-success/10 border-success/25', accent: 'bg-success'},
+    faction: {name: 'Faction', colors: 'text-info bg-info/10 border-info/25', accent: 'bg-info'},
+    hostile: {name: 'Hostile', colors: 'text-error bg-error/10 border-error/25', accent: 'bg-error'},
+};
 
 function renderPlayerCard(player, threatType = null) {
     const timeStr = formatElapsedTime(player.detectedAt);
@@ -56,7 +45,8 @@ function renderPlayerCard(player, threatType = null) {
     // Determine player type
     const factionCityName = player.isFactionPlayer?.() ? FACTION_CITIES[player.faction] : null;
     const effectiveType = threatType || (player.isPassive?.() ? 'passive' : player.isFactionPlayer?.() ? 'faction' : 'hostile');
-    const {badge: playerTypeBadge, accent} = renderPlayerTypeBadge(effectiveType, factionCityName);
+    const {name, colors, accent} = PLAYER_TYPES[effectiveType] ?? PLAYER_TYPES.hostile;
+    const playerTypeBadge = badge(effectiveType === 'faction' && factionCityName ? `⚔ ${factionCityName}` : name, colors);
 
     // Average IP badge
     const avgItemPower = player.getAverageItemPower?.();
@@ -66,7 +56,7 @@ function renderPlayerCard(player, threatType = null) {
 
     // Mounted badge
     const mountedBadge = player.mounted && window.settingsSync?.getBool('settingPlayersShowMounted')
-        ? `<span class="text-note font-mono font-semibold text-primary bg-primary/10 px-s5 py-s3 rounded border border-primary/25">Mounted</span>`
+        ? badge('Mounted', 'text-primary bg-primary/10 border-primary/25')
         : '';
 
     // Equipment section
