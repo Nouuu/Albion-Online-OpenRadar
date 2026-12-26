@@ -121,7 +121,7 @@
             @apply grid grid-cols-[repeat(auto-fill,minmax(min(max(var(--column),var(--widest)),100%),1fr))] gap-s8;
         }
         .setting-grid { --columns: 3; --column: 18rem; }
-        .setting-grid-short { --columns: 4; --column: 13rem; }
+        .setting-grid-short { --columns: 4; --column: 13.5rem; }
         .setting-grid-long { --columns: 2; --column: 24rem; }
         .setting-grid-tight { --columns: 5; --column: 11.25rem; }
         .setting-list { @apply grid grid-cols-1 gap-s8; }
@@ -232,6 +232,11 @@
             @apply grid size-s34 place-items-center;
             background: radial-gradient(closest-side, rgb(255 217 90) 50%, transparent);
             & img { @apply size-[22px]; }
+        }
+        .sample-shoal {
+            @apply relative size-s34;
+            & img { @apply absolute top-0 right-0 size-[28px]; }
+            & img + img { @apply top-auto right-auto bottom-0 left-0; }
         }
         .sample-card-health {
             @apply h-1.5 w-14 overflow-hidden rounded-full bg-base-content/5;

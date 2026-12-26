@@ -2,8 +2,8 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {installRealDatabasesOnWindow, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {defaultZonesDatabase, installRealDatabasesOnWindow, loadRealZonesDatabase, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import {LEGENDS, legendHtml} from './SettingLegends.js';
 import {FAMILIES, SETTINGS} from './SettingsRegistry.js';
@@ -17,6 +17,7 @@ import {MistsWispDrawing} from '../drawings/MistsWispDrawing.js';
 import {MobsDrawing} from '../drawings/MobsDrawing.js';
 import {WispCageDrawing} from '../drawings/WispCageDrawing.js';
 import {DungeonsHandler} from '../handlers/DungeonsHandler.js';
+import {FishingHandler} from '../handlers/FishingHandler.js';
 import {MistsDungeonHandler} from '../handlers/MistsDungeonHandler.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 
@@ -154,6 +155,53 @@ describe('legends against the drawings', () => {
     test.each(ENCHANTS)('@verified 2026-12-26: the rows of enchantment %i show everything of that level', enchant => {
         expect(images(`settingDungeonsEnchant${enchant}`)).toEqual([...paintEntrance('T5_PORTAL_ROYAL_SOLO', enchant), ...paintEntrance('T5_MORGANA', enchant)].sort());
         expect(images(`settingMistsEnchant${enchant}`)).toEqual([...paintWisp(enchant), ...paintEntrance('MISTS_SOLO_YELLOW', enchant), ...paintEntrance('MISTS_DUO_BLACK', enchant)].sort());
+    });
+
+    describe('fishing spots of a T6 zone', () => {
+        const T6_ZONE = '1203';
+        const spots = ['Fish', 'OceanFish', 'Swarm', 'OceanSwarm', 'Chest', 'OceanShark'].map((name, i) => ({0: i + 1, 1: [0, 0], 2: 1, 3: 0, 4: `FishingNode${name}`}));
+
+        beforeEach(() => {
+            defaultZonesDatabase.zones = loadRealZonesDatabase().zones;
+            window.currentMapId = T6_ZONE;
+        });
+        afterEach(() => { window.currentMapId = undefined; });
+
+        function drawSpots() {
+            const handler = new FishingHandler();
+            spots.forEach(spot => handler.newFishEvent(spot));
+            new FishingDrawing().draw(createRecordingContext(), handler.fishes);
+        }
+
+        test.each(['Single', 'Shoal', 'Chest', 'Shark'])('@verified 2026-12-26: %s shows every picture the radar paints for that kind, as many times', kind => {
+            const key = `settingResourcesFishing${kind}`;
+            on = ['settingResourcesFishing', key];
+            drawSpots();
+            const host = document.createElement('div');
+            host.innerHTML = legendHtml(LEGENDS[key]);
+            expect(painted.length).toBeGreaterThan(0);
+            expect([...host.querySelectorAll('img')].map(img => img.getAttribute('src').match(/(\w+)\.webp$/)[1])).toEqual(painted);
+        });
+
+        test('@verified 2026-12-26: the two tiles of a shoal overlap in its sample as they do on the radar', () => {
+            on = ['settingResourcesFishing', 'settingResourcesFishingShoal'];
+            drawSpots();
+            const [[, x1, y1, , , size], [, x2, y2]] = vi.mocked(DrawingUtils.prototype.DrawCustomImage).mock.calls;
+            const tile = new DrawingUtils().getScaledSize(size);
+            const [, rest, last] = readFileSync(join(WEB, 'styles', 'input.css'), 'utf8').match(/\.sample-shoal \{\s*@apply relative size-s34;\s*& img \{([^}]*)}\s*& img \+ img \{([^}]*)}/);
+            expect([rest, last].map(rule => ['top-0', 'right-0', 'bottom-0', 'left-0'].filter(side => rule.includes(side)))).toEqual([['top-0', 'right-0'], ['bottom-0', 'left-0']]);
+            expect([x1 > x2, y1 < y2]).toEqual([true, true]);
+            expect(rest.match(/size-\[(\d+)px]/)[1] / 34).toBeCloseTo(tile / (tile + x1 - x2), 1);
+        });
+
+        test('@verified 2026-12-26: Rare fish chance shows the badge the radar puts on a fish', () => {
+            on = ['settingResourcesFishing', 'settingResourcesFishingSingle', 'settingResourcesFishingRareChance'];
+            const badge = vi.spyOn(DrawingUtils.prototype, 'drawResourceCountBadge').mockImplementation(() => {});
+            drawSpots();
+            const [, , , text, , ink] = badge.mock.calls[0];
+            expect(LEGENDS.settingResourcesFishingRareChance).toEqual([{...LEGENDS.settingRadarResourceCount[0], text, ink}]);
+            expect(legendHtml(LEGENDS.settingResourcesFishingRareChance)).toContain(`color: ${ink}`);
+        });
     });
 
     test('@verified 2026-12-26: a rich deposit shows the halo of the radar around its picture, an area its own picture', () => {

@@ -210,7 +210,7 @@ describe('the pictures', () => {
         'Mists portals': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, enchant: 0, type: 0}, {...at, enchant: 4, type: 1}]),
         'the Knightfall Abbey': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey'}]),
         'fishing pools': ctx => new FishingDrawing().draw(ctx, [{...at, kind: 'Fish', sizeSpawned: 1}]),
-        'fishing spots of a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Fish', 'Swarm', 'Shark'].map(kind => ({...at, kind, sizeSpawned: 1})))),
+        'fishing spots of a T7 zone': ctx => inT7Zone(() => new FishingDrawing().draw(ctx, ['Fish', 'Swarm', 'Chest', 'Shark'].map(kind => ({...at, kind, sizeSpawned: 1})))),
         'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at, ...Object.keys(CAGE_PICTURES).map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`}))]),
         'rank markers': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_KEEPER_FANATIC_SPEAR_CHAMPION', 'T5_MOB_RD_STATUE_SECOND_PLACE', 'T5_MOB_TR_KEEPER_WITCH_BOSS')),
     };

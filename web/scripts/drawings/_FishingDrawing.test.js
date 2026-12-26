@@ -101,7 +101,7 @@ describe('what a fishing spot shows', () => {
     test.each([
         ['a single fish', 46, ['fish_7'], [['T7 1.5%', 'top-right', RARE]]],
         ['a shoal, tile drawn twice', 48, ['fish_7', 'fish_7'], [['T7 1.5%', 'top-right', RARE]]],
-        ['a chest marked with the bobber', 396, ['green', 'fish'], []],
+        ['a chest with a fish on it, without the glow of a loot chest', 396, ['fish_chest'], []],
     ])('@verified 2026-12-26: pcap-derived: in a T7 zone, %s', async (_, id, expectedPictures, expectedBadges) => {
         show('2342', await captured(id));
         expect(pictures).toEqual(expectedPictures);
@@ -139,7 +139,7 @@ describe('what a fishing spot shows', () => {
     test.each([
         ['an unknown zone', undefined],
         ['the Mists', '@MISTS@1'],
-    ])('@verified 2026-12-26: %s keeps the bobber, without a rare chance', (_, zone) => {
+    ])('@verified 2026-12-26: %s shows a plain fish, without a rare chance', (_, zone) => {
         zonesDatabase.setMistOverride('@MISTS@1', '2342');
         show(zone, spot('Fish'), spot('Swarm', 2));
         expect(pictures).toEqual(['fish', 'fish']);
@@ -147,10 +147,10 @@ describe('what a fishing spot shows', () => {
     });
 
     test.each([
-        ['settingResourcesFishingSingle', ['fish_7', 'fish_7', 'green', 'fish', 'fish_shark']],
-        ['settingResourcesFishingShoal', ['fish_7', 'green', 'fish', 'fish_shark']],
+        ['settingResourcesFishingSingle', ['fish_7', 'fish_7', 'fish_chest', 'fish_shark']],
+        ['settingResourcesFishingShoal', ['fish_7', 'fish_chest', 'fish_shark']],
         ['settingResourcesFishingChest', ['fish_7', 'fish_7', 'fish_7', 'fish_shark']],
-        ['settingResourcesFishingShark', ['fish_7', 'fish_7', 'fish_7', 'green', 'fish']],
+        ['settingResourcesFishingShark', ['fish_7', 'fish_7', 'fish_7', 'fish_chest']],
     ])('@verified 2026-12-26: %s off hides that kind only', (off, expected) => {
         settingsSync.getBool.mockImplementation(key => key !== off && key !== 'settingRadarResourceCount');
         show('2342', spot('Fish', 1), spot('Swarm', 2), spot('Chest', 3), spot('OceanShark', 4));

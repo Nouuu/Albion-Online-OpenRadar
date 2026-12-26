@@ -1,4 +1,4 @@
-import {CAGE_PICTURES, CHEST_PICTURES, COUNT_COLOR, DISTANCE_COLORS, ENEMY_LOOKS, ENTRANCES, MIST_BOSSES, RESOURCE_COLORS} from '../constants/RadarPictures.js';
+import {CAGE_PICTURES, CHEST_PICTURES, COUNT_COLOR, DISTANCE_COLORS, ENEMY_LOOKS, ENTRANCES, MIST_BOSSES, RARE_FISH_COLOR, RESOURCE_COLORS} from '../constants/RadarPictures.js';
 import {imageName} from './ResourcesHelper.js';
 import {FAMILIES} from './SettingsRegistry.js';
 
@@ -43,9 +43,10 @@ export const LEGENDS = {
     settingMistsKnightfallAbbey: pictures('mists_abbey'),
     settingResourcesFishing: pictures('fish'),
     settingResourcesFishingSingle: pictures('fish_6', 'fish_sea_6'),
-    settingResourcesFishingShoal: pictures('fish_6', 'fish_sea_6'),
-    settingResourcesFishingChest: pictures('green', 'fish'),
+    settingResourcesFishingShoal: pictures('fish_6', 'fish_sea_6').map(mark => ({...mark, sample: 'shoal', copies: 2})),
+    settingResourcesFishingChest: pictures('fish_chest'),
     settingResourcesFishingShark: pictures('fish_shark'),
+    settingResourcesFishingRareChance: [{color: COUNT_COLOR, ink: RARE_FISH_COLOR, text: 'T5 5%'}],
     ...Object.fromEntries(FAMILIES.flatMap(family => [[`rich${family}`, [{image: `${imageName(family)}_6_1`, sample: 'halo'}]],
         [`area${family}`, pictures(`area_${imageName(family)}`)]])),
     settingRadarResourceCount: [{color: COUNT_COLOR, text: '5'}],
@@ -57,9 +58,9 @@ export const LEGENDS = {
 };
 
 export function legendHtml(marks) {
-    return marks.map(({image, color, sample, text}) => {
+    return marks.map(({image, color, ink, sample, copies = 1, text}) => {
         const picture = image ? `<img src="/images/Resources/${image}.webp" alt="">` : '';
-        if (sample) return `<i class="sample-${sample}">${picture}</i>`;
-        return picture || `<i class="${text ? 'setting-badge' : 'setting-dot'}" style="background: ${color}">${text ?? ''}</i>`;
+        if (sample) return `<i class="sample-${sample}">${picture.repeat(copies)}</i>`;
+        return picture || `<i class="${text ? 'setting-badge' : 'setting-dot'}" style="background: ${color}${ink ? `; color: ${ink}` : ''}">${text ?? ''}</i>`;
     }).join('');
 }
