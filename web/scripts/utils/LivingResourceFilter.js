@@ -1,3 +1,5 @@
+import {RESOURCE_CELLS, lineState} from './ResourcesHelper.js';
+
 const LIVING_SETTINGS_KEY_BY_NAME = {
     Fiber: 'settingResourcesLivingFiber',
     Hide: 'settingResourcesLivingHide',
@@ -40,7 +42,8 @@ export function shouldRenderStaticResource(entity, getSetting) {
 }
 
 export function isStaticResourceTicked(name, getSetting) {
-    return Object.values(getSetting(STATIC_SETTINGS_KEY_BY_NAME[name]) ?? {}).flat().some(Boolean);
+    const key = STATIC_SETTINGS_KEY_BY_NAME[name];
+    return lineState(getSetting(key) ?? {}, RESOURCE_CELLS[key]) !== 'none';
 }
 
 export function shouldRenderResource(entity, isLiving, getSetting) {

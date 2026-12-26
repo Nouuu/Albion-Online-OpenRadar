@@ -302,6 +302,15 @@ describe('TreasuresDrawing', () => {
             radar.settings = {settingResourcesStaticFiber: {...none, e3: [false, false, false, false, false, true, false, false]}};
             expect(drawArea(0, 0).names).toEqual(['area_fiber']);
         });
+
+        test('@verified 2026-12-26: a box the game never fills does not show it: enchantment 4 of rock is on in every profile', () => {
+            const rock = () => paint([{area: 'Rock', posX: 192, posY: -202, hX: 0, hY: 0}], 0, 0).names;
+            const off = Object.fromEntries([0, 1, 2, 3].map(e => [`e${e}`, Array(8).fill(false)]));
+            radar.settings = {settingResourcesStaticRock: {...off, e4: [false, false, false, true, true, true, true, true]}};
+            expect(rock()).toEqual([]);
+            radar.settings = {settingResourcesStaticRock: {...off, e4: Array(8).fill(false), e3: [false, false, false, true, false, false, false, false]}};
+            expect(rock()).toEqual(['area_rock']);
+        });
     });
 
     test('@verified 2026-12-25: a radar twice as large draws the edge markers twice as large and twice as far', () => {
