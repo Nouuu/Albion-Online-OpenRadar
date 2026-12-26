@@ -30,7 +30,8 @@ const {HarvestablesDrawing} = await import('./HarvestablesDrawing.js');
 const {ChestsDrawing} = await import('./ChestsDrawing.js');
 const {DungeonsDrawing} = await import('./DungeonsDrawing.js');
 const {FishingDrawing} = await import('./FishingDrawing.js');
-const {WispCageDrawing} = await import('./WispCageDrawing.js');
+const {CAGE_PICTURES, WispCageDrawing} = await import('./WispCageDrawing.js');
+const {ENTRANCES} = await import('../handlers/DungeonsHandler.js');
 const {MistsWispDrawing} = await import('./MistsWispDrawing.js');
 const {MistsDungeonDrawing} = await import('./MistsDungeonDrawing.js');
 const {MapDrawing} = await import('./MapsDrawing.js');
@@ -217,12 +218,11 @@ describe('the pictures', () => {
         'breakable chests': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_SWAMP_CHEST', 'T8_MOB_UNDEAD_CHEST_VETERAN')),
         'power cores': ctx => new MobsDrawing().invalidate(ctx, mobs(...[0, 1, 2, 3].map(r => `MOB_UNIQUE_POWERCRYSTAL_HIDEOUT_R${r}`), 'MOB_UNIQUE_POWERCRYSTAL_WISP_BLACK_R2')),
         'loot chests': ctx => new ChestsDrawing().invalidate(ctx, [-1, 0, 1, 2, 3].map(rarity => ({...at, rarity}))),
-        'dungeons': ctx => new DungeonsDrawing().draw(ctx, ['dungeon_0', 'group_4', 'corrupt', 'hellgate', 'lair_solo', 'lair_group'].map(drawName => ({...at, drawName, settingKeys: []}))),
+        'dungeons and Mists entrances': ctx => new DungeonsDrawing().draw(ctx, Object.values(ENTRANCES).flatMap(({picture, enchants}) => (enchants ? [0, 1, 2, 3, 4] : ['']).map(e => ({...at, drawName: picture + e, settingKeys: []})))),
         'Mists portals': ctx => new MistsWispDrawing().invalidate(ctx, [{...at, enchant: 0, type: 0}, {...at, enchant: 4, type: 1}]),
         'the Knightfall Abbey': ctx => new MistsDungeonDrawing().draw(ctx, [{...at, drawName: 'mists_abbey'}]),
         'fishing pools': ctx => new FishingDrawing().draw(ctx, [{...at, sizeSpawned: 1, totalSize: 1}]),
-        'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at, ...['MOR', 'UNDEAD', 'HERETICS'].map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`}))]),
-        'Mists entrances': ctx => new DungeonsDrawing().draw(ctx, ['solo', 'duo'].flatMap(size => [0, 4].map(e => ({...at, drawName: `mistportal_${size}_${e}`, settingKeys: []})))),
+        'wisp cages': ctx => new WispCageDrawing().draw(ctx, [at, ...Object.keys(CAGE_PICTURES).map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`}))]),
         'rank markers': ctx => new MobsDrawing().invalidate(ctx, mobs('T5_MOB_ROAMING_KEEPER_FANATIC_SPEAR_CHAMPION', 'T5_MOB_RD_STATUE_SECOND_PLACE', 'T5_MOB_TR_KEEPER_WITCH_BOSS')),
     };
     const WITH_GLOW = {'loot chests': 26};
