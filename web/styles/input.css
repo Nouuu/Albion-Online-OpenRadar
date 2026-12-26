@@ -13,16 +13,6 @@
 
 /* Custom theme extending DaisyUI dark theme */
 @theme {
-    /* Tier colors for resources */
-    --color-tier-1: #a0a0a0;
-    --color-tier-2: #22c55e;
-    --color-tier-3: #3b82f6;
-    --color-tier-4: #a855f7;
-    --color-tier-5: #eab308;
-    --color-tier-6: #f97316;
-    --color-tier-7: #ef4444;
-    --color-tier-8: #ec4899;
-
     /* Spacing scale, named after the pixels at the default font size */
     --spacing-s3: 0.1875rem;
     --spacing-s5: 0.3125rem;
@@ -66,8 +56,8 @@
         }
         .page-head {
             @apply flex flex-wrap items-end justify-between gap-s13;
-            & h1 { @apply text-page font-bold; }
-            & p { @apply mt-s5 max-w-prose text-body text-base-content/70; }
+            & h1 { @apply flex flex-wrap items-center gap-s13 text-page font-bold; }
+            & p { @apply mt-s5 max-w-xl text-body text-base-content/70; }
         }
         [data-presets] {
             @apply flex min-h-8 min-w-28 gap-s8;
@@ -76,12 +66,12 @@
         .setting-section {
             @apply rounded-xl bg-base-200;
             & > h2 {
-                @apply flex min-h-0 flex-wrap items-center gap-x-s13 gap-y-s5 p-s21 pb-s13 text-section font-bold;
-                & > svg { @apply size-5; }
+                @apply flex min-h-0 items-center gap-s13 p-s21 pb-s13 text-section font-bold;
+                & > svg { @apply size-5 shrink-0; }
                 & [data-info] { @apply z-2; }
             }
             &.collapse > h2 {
-                @apply pr-s55;
+                @apply pr-s34;
                 &::after { @apply mt-s3; }
             }
             & > input { @apply p-0; }
@@ -99,16 +89,17 @@
             @apply rounded-full border border-warning/40 px-s8 text-note font-medium text-warning;
         }
         .setting-note {
-            @apply mt-s13 max-w-prose text-note text-base-content/70;
+            @apply mt-s13 max-w-120 text-note text-base-content/70;
         }
 
-        .setting-grid, .setting-grid-short, .setting-grid-long {
+        .setting-grid, .setting-grid-short, .setting-grid-long, .setting-grid-tight {
             --widest: calc((100% - (var(--columns) - 1) * var(--spacing-s8)) / var(--columns));
             @apply grid grid-cols-[repeat(auto-fill,minmax(min(max(var(--column),var(--widest)),100%),1fr))] gap-s8;
         }
         .setting-grid { --columns: 3; --column: 17rem; }
         .setting-grid-short { --columns: 4; --column: 13rem; }
         .setting-grid-long { --columns: 2; --column: 24rem; }
+        .setting-grid-tight { --columns: 5; --column: 11.25rem; }
         .setting-list { @apply grid grid-cols-1 gap-s8; }
 
         [data-row] {
@@ -122,6 +113,9 @@
             /* The whole row ticks the box */
             label&::after { @apply absolute inset-0 cursor-pointer content-['']; }
             & [data-info] { @apply z-1; }
+        }
+        .setting-name {
+            @apply flex items-center gap-s8;
         }
         .setting-control {
             @apply ml-auto flex min-w-0 items-center justify-end gap-s8;
@@ -156,6 +150,7 @@
                 padding-left: calc(1rem + var(--spacing-s8));
             }
         }
+        .setting-grid-tight [data-legend] { @apply gap-0; }
         .setting-dot {
             @apply size-[13px] rounded-full;
         }

@@ -188,6 +188,7 @@ func (s *HTTPServer) setupRoutes() {
 		"/resources":  "resources",
 		"/enemies":    "enemies",
 		"/chests":     "chests",
+		"/dungeons":   "dungeons",
 		"/ignorelist": "ignorelist",
 		"/settings":   "settings",
 	}
@@ -236,6 +237,7 @@ func (s *HTTPServer) renderPage(w http.ResponseWriter, r *http.Request, page str
 		"resources":  "Resources",
 		"enemies":    "Enemies",
 		"chests":     "Chests",
+		"dungeons":   "Dungeons & Mists",
 		"ignorelist": "Ignore List",
 		"settings":   "Settings",
 	}

@@ -32,8 +32,8 @@ function buildRow(row) {
     const entry = knownEntry(row.dataset.row);
     if (!entry) return;
     const {key, tooltip} = entry;
-    const lead = (LEGENDS[key] ? `<span data-legend="${key}"></span>` : '') + nameHtml(entry)
-        + (tooltip && `<span data-info="${tooltip}" data-setting-tip="${key}"></span>`);
+    const info = tooltip && `<span data-info="${tooltip}" data-setting-tip="${key}"></span>`;
+    const lead = `${LEGENDS[key] ? `<span data-legend="${key}"></span>` : ''}<span class="setting-name">${nameHtml(entry)}${info}</span>`;
     const gated = registryEntry(row.dataset.with);
     const value = entry.type !== 'bool' ? controlHtml(entry)
         : gated ? nameHtml(gated, true) + controlHtml(gated, `data-enabled-by="${key}"`) : '';

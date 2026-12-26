@@ -35,6 +35,7 @@ export const LEGENDS = {
     settingChestsDragons: pictures('dragon_portal_small', 'dragon_portal_medium', 'dragon_portal_big', 'DRAGONFIRE1'),
     settingChestsCrates: pictures('smuggler_crates'),
     settingChestsPowerCores: pictures('power_core_0', 'power_core_1', 'power_core_2', 'power_core_3', 'power_core_wisp'),
+    unknownChest: pictures('unknown'),
     ...entranceLegends(),
     settingMistsWispCages: pictures(...Object.values(CAGE_PICTURES)),
     settingMistsKnightfallAbbey: pictures('mists_abbey'),

@@ -5,9 +5,12 @@ import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
 import {CONVERTED} from '../__fixtures__/convertedPages.js';
 import {mountPage, templateOf, textOf} from '../__fixtures__/pageMarkup.js';
+import {applyPreset} from './SettingControls.js';
 import {registryEntry} from './SettingsRegistry.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
+
+const levels = prefix => [0, 1, 2, 3, 4].map(level => `${prefix}Enchant${level}`);
 
 // One line per section: its name, then its groups of rows. A group title comes first when it has one.
 const PAGES = {
@@ -20,6 +23,28 @@ const PAGES = {
                 ['Open world', 'settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper', 'settingEnemiesWorldBossMorgana', 'settingEnemiesWorldBossUndead'],
                 ['Mists Experimental', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver', 'settingEnemiesMistsGriffin']],
             ['Health', ['settingEnemiesShowHealthBars', 'settingEnemiesMinHealthFilter']],
+        ],
+    },
+    chests: {
+        title: 'Chests Experimental',
+        presets: 'Chests',
+        sections: [
+            ['Loot chests by rarity', ['settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple', 'settingChestsYellow']],
+            ['Treasures', ['settingChestsHiddenTreasures', 'settingChestsDragons', 'settingChestsCrates', 'settingChestsPowerCores']],
+        ],
+    },
+    dungeons: {
+        title: 'Dungeons & Mists',
+        presets: 'Dungeons & Mists',
+        sections: [
+            ['Dungeon entrances',
+                ['Show', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingDungeonsCorrupted', 'settingDungeonsHellgate',
+                    'settingDungeonsLairSolo', 'settingDungeonsLairGroup'],
+                ['Enchantment of the solo and group dungeons', ...levels('settingDungeons')]],
+            ['Mists',
+                ['Show', 'settingMistsWisps', 'settingMistsWispCages', 'settingMistsKnightfallAbbey'],
+                ['Group size of the wisps and their entrances', 'settingMistsSolo', 'settingMistsDuo'],
+                ['Enchantment of the wisps and their entrances', ...levels('settingMists')]],
         ],
     },
 };
@@ -48,6 +73,13 @@ describe.each(CONVERTED)('%s page', name => {
         expect(textOf(head.querySelector('h1'))).toBe(page.title);
         expect(textOf(head.querySelector('h1 + p')).length).toBeGreaterThan(10);
         expect(head.querySelector('[data-presets]')?.dataset.presets).toBe(page.presets);
+    });
+
+    test.runIf(page.presets)('@verified 2026-12-26: All and Clear write exactly the filters of the page', () => {
+        const rows = [...root.querySelectorAll('[data-row]')].map(row => row.dataset.row).filter(key => registryEntry(key).filter);
+        const written = [];
+        applyPreset(page.presets, 'all', {setBool: key => written.push(key)});
+        expect(written.sort()).toEqual(rows.sort());
     });
 
     test('@verified 2026-12-26: holds its sections, groups and rows in order', () => {
@@ -94,6 +126,25 @@ describe('spacing and text scale', () => {
         expect(steps).toEqual([3, 5, 8, 13, 21, 34, 55].map(px => [px, px]));
         const sizes = [...css.matchAll(/--text-(\w+): ([\d.]+)rem;/g)].map(([, name, rem]) => [name, rem * 16]);
         expect(sizes).toEqual([['note', 13], ['body', 16], ['section', 21], ['page', 34]]);
+    });
+});
+
+describe('chests page details', () => {
+    const root = mountPage('chests').cloneNode(true);
+    const [loot, treasures] = [...root.querySelectorAll('.setting-page > section')].map(section => section.lastElementChild);
+
+    test('@verified 2026-12-26: the title says what Experimental means', () => {
+        expect(root.querySelector('h1 [data-info]').dataset.tip).toBe('Chests detection is still a work in progress. Some elements may not display correctly or at all.');
+    });
+
+    test('@verified 2026-12-26: the loot chests end with the picture of an unknown chest and when it shows', () => {
+        const note = loot.lastElementChild;
+        expect(note.firstElementChild.dataset.legend).toBe('unknownChest');
+        expect(textOf(note)).toBe('Rarity not known yet: drawn as soon as one rarity is on.');
+    });
+
+    test('@verified 2026-12-26: the treasures end with what the edge of the radar shows', () => {
+        expect(textOf(treasures.lastElementChild)).toBe('Treasures announced by the zone sit on the edge of the radar while they are far, with an arrow, a distance and the time left.');
     });
 });
 
