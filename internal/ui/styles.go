@@ -72,10 +72,6 @@ var (
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(ColorBorder)
 
-	// Viewport style
-	ViewportStyle = lipgloss.NewStyle().
-			Padding(0, 1)
-
 	// Tab styles
 	TabStyle = lipgloss.NewStyle().
 			Foreground(ColorMuted).

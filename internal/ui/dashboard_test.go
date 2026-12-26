@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -31,35 +32,6 @@ func TestCaptureStateMsgUpdatesFields(t *testing.T) {
 	}
 	if out.captureStatus != "running" {
 		t.Errorf("status=%q, want running", out.captureStatus)
-	}
-	if out.lanServerURL == "" {
-		t.Error("lanServerURL not derived from first LAN address")
-	}
-}
-
-func TestCaptureStateMsgClearsLANUrlsWhenEmpty(t *testing.T) {
-	d := NewDashboard("v0", 5001, true, []string{"192.168.1.42"}, nil)
-	if d.lanServerURL == "" {
-		t.Fatal("expected non-empty lanServerURL after init with LAN address")
-	}
-	msg := CaptureStateMsg{
-		Active:       []CaptureSummary{},
-		LanAddresses: nil,
-		Status:       "awaiting_interfaces",
-	}
-	updated, _ := d.Update(msg)
-	out, ok := updated.(Dashboard)
-	if !ok {
-		t.Fatal("Update did not return Dashboard")
-	}
-	if out.lanServerURL != "" {
-		t.Errorf("lanServerURL should be cleared, got %q", out.lanServerURL)
-	}
-	if out.lanWsURL != "" {
-		t.Errorf("lanWsURL should be cleared, got %q", out.lanWsURL)
-	}
-	if out.captureStatus != "awaiting_interfaces" {
-		t.Errorf("status=%q, want awaiting_interfaces", out.captureStatus)
 	}
 }
 
@@ -119,14 +91,13 @@ func TestRenderSparkline(t *testing.T) {
 }
 
 func TestSparklineStats(t *testing.T) {
-	d := NewDashboard("v0", 5001, true, nil, nil)
-	if got := d.getSparklineStats(nil, ""); !strings.Contains(got, "No data") {
+	if got := sparklineStats([]uint64(nil), 0); !strings.Contains(got, "No data") {
 		t.Errorf("nil data = %q, want No data", got)
 	}
-	if got := d.getSparklineStats([]uint64{3, 1, 2}, "p/s"); !strings.Contains(got, "min: 1  avg: 2  max: 3 p/s") {
+	if got := sparklineStats([]uint64{3, 1, 2}, 0); !strings.Contains(got, "min: 1  avg: 2  max: 3") {
 		t.Errorf("uint64 stats = %q", got)
 	}
-	if got := d.getSparklineStatsFloat([]float64{1.5, 0.5}, "MB"); !strings.Contains(got, "min: 0.5  avg: 1.0  max: 1.5 MB") {
+	if got := sparklineStats([]float64{1.5, 0.5}, 1); !strings.Contains(got, "min: 0.5  avg: 1.0  max: 1.5") {
 		t.Errorf("float64 stats = %q", got)
 	}
 }
@@ -273,6 +244,99 @@ func TestEveryTabFitsTheWindowHeight(t *testing.T) {
 			if len(lines) > sz[1] {
 				t.Errorf("%dx%d tab %s renders %d lines, window has %d", sz[0], sz[1], tab, len(lines), sz[1])
 			}
+		}
+	}
+}
+
+func screen(d Dashboard) string { return ansi.Strip(d.View().Content) }
+
+func update(t *testing.T, d Dashboard, msg tea.Msg) Dashboard {
+	t.Helper()
+	updated, _ := d.Update(msg)
+	return updated.(Dashboard)
+}
+
+// synthetic
+func TestStatsTabShowsTotalsAndPerSecondRates(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, nil, nil), 120, 40)
+	d, _ = press(t, d, typed('2'))
+	d = update(t, d, StatsMsg{Packets: 1000, Errors: 10, WsBatches: 50, WsMessages: 100, BytesReceived: 1024, BytesSent: 2048})
+	d = update(t, d, StatsMsg{Packets: 1250, Errors: 25, WsBatches: 80, WsMessages: 200, BytesReceived: 4096, BytesSent: 10240, WsQueueSize: 7, LogEntries: 9, LogBatches: 4, LogBufferSize: 2})
+
+	out := strings.Join(strings.Fields(screen(d)), " ")
+	for _, want := range []string{
+		"Packets: 1,250", "Pkts/sec: 250", "Errors: 25", "Err rate: 2.00%",
+		"Batches: 80", "Batch/s: 30", "Messages: 200", "Avg/batch: 2.5", "Queue: 7",
+		"RX total: 4.0 KB", "RX/sec: 3.0 KB/s", "TX total: 10.0 KB", "TX/sec: 8.0 KB/s",
+		"Entries: 9", "Buffer: 2",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("stats tab misses %q", want)
+		}
+	}
+}
+
+// synthetic
+func TestHistoryKeepsTheLastMinute(t *testing.T) {
+	d := NewDashboard("t", 5001, false, nil, nil)
+	for i := range sparklineHistory + 5 {
+		d = update(t, d, StatsMsg{Packets: uint64(i * i), MemoryMB: float64(i), MemorySysMB: float64(2 * i)})
+	}
+	if len(d.packetsHistory) != sparklineHistory || len(d.memoryHistory) != sparklineHistory || len(d.memorySysHistory) != sparklineHistory {
+		t.Fatalf("history lengths = %d, %d, %d, want %d", len(d.packetsHistory), len(d.memoryHistory), len(d.memorySysHistory), sparklineHistory)
+	}
+	if first, last := d.memoryHistory[0], d.memoryHistory[sparklineHistory-1]; first != 5 || last != sparklineHistory+4 {
+		t.Errorf("memory history runs from %v to %v, want 5 to %d", first, last, sparklineHistory+4)
+	}
+}
+
+// synthetic
+func TestHeaderShowsTheFirstLANAddress(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, []string{"192.168.1.42"}, nil), 140, 40)
+	for _, want := range []string{"http://192.168.1.42:5001 (LAN)", "ws://192.168.1.42:5001/ws"} {
+		if !strings.Contains(screen(d), want) {
+			t.Errorf("header misses %q", want)
+		}
+	}
+	d = update(t, d, CaptureStateMsg{LanAddresses: []string{"10.0.0.7", "192.168.1.42"}})
+	if !strings.Contains(screen(d), "http://10.0.0.7:5001 (LAN)") {
+		t.Error("header does not follow the new first LAN address")
+	}
+	d = update(t, d, CaptureStateMsg{})
+	if strings.Contains(screen(d), "(LAN)") {
+		t.Error("header still shows a LAN address after the last one left")
+	}
+}
+
+// synthetic
+func TestFilterKeyShowsOneLevelAtATime(t *testing.T) {
+	d := sized(t, NewDashboard("t", 5001, false, nil, nil), 120, 40)
+	levels := []string{"INFO", "SUCCESS", "WARN", "ERROR"}
+	for _, l := range levels {
+		d = update(t, d, LogMsg{Level: l, Tag: "T", Message: "line-" + l})
+	}
+	for _, shown := range levels {
+		d, _ = press(t, d, typed('f'))
+		for _, l := range levels {
+			if got := strings.Contains(screen(d), "line-"+l); got != (l == shown) {
+				t.Errorf("filter %s: line-%s visible = %v", shown, l, got)
+			}
+		}
+	}
+}
+
+func TestFormatDuration(t *testing.T) {
+	for in, want := range map[time.Duration]string{
+		0:                               "0s",
+		59*time.Second + 600e6:          "1m0s",
+		61 * time.Second:                "1m1s",
+		time.Hour:                       "1h0m",
+		26*time.Hour + 3*time.Minute:    "26h3m",
+		2*time.Hour + 59*time.Second:    "2h0m",
+		59*time.Minute + 59*time.Second: "59m59s",
+	} {
+		if got := formatDuration(in); got != want {
+			t.Errorf("formatDuration(%v) = %q, want %q", in, got, want)
 		}
 	}
 }

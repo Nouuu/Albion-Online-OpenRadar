@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"runtime"
 	"runtime/metrics"
 	"sync"
 	"sync/atomic"
@@ -311,34 +310,27 @@ func (app *App) updateStats() {
 			return
 		case <-ticker.C:
 			// TODO(#91): aggregate pcap.Stats across active capturers.
-			if app.program != nil {
-				heapMB, sysMB := memoryStatsMB()
-				wsStats := app.wsHandler.Stats()
-				logStats := app.logger.GetStats()
-				app.program.Send(ui.StatsMsg{
-					Packets:       app.packetsProcessed.Load(),
-					Errors:        app.packetsErrors.Load(),
-					WsClients:     app.wsHandler.ClientCount(),
-					MemoryMB:      heapMB,
-					MemorySysMB:   sysMB,
-					Goroutines:    runtime.NumGoroutine(),
-					WsBatches:     wsStats.BatchesSent,
-					WsMessages:    wsStats.MessagesSent,
-					WsQueueSize:   wsStats.MessagesQueue,
-					BytesReceived: app.captureManager.BytesReceived(),
-					BytesSent:     wsStats.BytesSent,
-					LogEntries:    logStats.TotalEntries,
-					LogBatches:    logStats.TotalBatches,
-					LogBufferSize: logStats.BufferSize,
-				})
-
-				captureActive := len(app.captureManager.State().Active) > 0
-				app.program.Send(ui.StatusMsg{
-					HTTPRunning:    app.httpRunning.Load(),
-					WSRunning:      app.wsHandler.ClientCount() >= 0,
-					CaptureRunning: captureActive,
-				})
-			}
+			heapMB, sysMB := memoryStatsMB()
+			wsStats := app.wsHandler.Stats()
+			logStats := app.logger.GetStats()
+			app.program.Send(ui.StatsMsg{
+				HTTPRunning:    app.httpRunning.Load(),
+				WSRunning:      true,
+				CaptureRunning: len(app.captureManager.State().Active) > 0,
+				Packets:        app.packetsProcessed.Load(),
+				Errors:         app.packetsErrors.Load(),
+				WsClients:      app.wsHandler.ClientCount(),
+				MemoryMB:       heapMB,
+				MemorySysMB:    sysMB,
+				WsBatches:      wsStats.BatchesSent,
+				WsMessages:     wsStats.MessagesSent,
+				WsQueueSize:    wsStats.MessagesQueue,
+				BytesReceived:  app.captureManager.BytesReceived(),
+				BytesSent:      wsStats.BytesSent,
+				LogEntries:     logStats.TotalEntries,
+				LogBatches:     logStats.TotalBatches,
+				LogBufferSize:  logStats.BufferSize,
+			})
 		}
 	}
 }
@@ -500,9 +492,6 @@ func (app *App) startCaptureStatePoll() {
 			case <-app.ctx.Done():
 				return
 			case <-t.C:
-				if app.program == nil {
-					continue
-				}
 				s := app.captureManager.State()
 				summaries := make([]ui.CaptureSummary, 0, len(s.Active))
 				for _, a := range s.Active {
