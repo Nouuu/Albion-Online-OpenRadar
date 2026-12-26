@@ -11,8 +11,8 @@ const KIND_SETTINGS = {
 
 function fishTier()
 {
-    const zone = zonesDatabase.getZone(window.currentMapId);
-    return zone?.tier >= 3 && !/CITY|ISLAND/.test(zone.type) ? zone.tier : 0;
+    const tier = zonesDatabase.getZoneTier(window.currentMapId);
+    return tier && Math.max(tier, 2);
 }
 
 export class FishingDrawing extends DrawingUtils
@@ -36,7 +36,7 @@ export class FishingDrawing extends DrawingUtils
         if (!settingsSync.getBool("settingResourcesFishing")) return;
         const showCount = settingsSync.getBool("settingRadarResourceCount");
         const tier = fishTier();
-        const rareChance = tier && settingsSync.getBool("settingResourcesFishingRareChance") ? (tier === 8 ? '33%' : '20%') : null;
+        const rareChance = tier >= 3 && settingsSync.getBool("settingResourcesFishingRareChance") ? (tier === 8 ? '33%' : '20%') : null;
         for (const fish of fishes)
         {
             if (fish.sizeSpawned === 0 || !settingsSync.getBool(KIND_SETTINGS[fish.kind])) continue;

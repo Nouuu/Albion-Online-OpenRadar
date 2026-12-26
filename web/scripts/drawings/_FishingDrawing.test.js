@@ -126,6 +126,16 @@ describe('what a fishing spot shows', () => {
         expect(badges).toEqual([['20%', 'top-right', RARE]]);
     });
 
+    test.each([
+        ['a player island', 'ISLAND-PLAYER-0001a'],
+        ['a guild island', 'ISLAND-GUILD-0001a'],
+        ['the inside of a hideout', 'HIDEOUT-0001a'],
+    ])('@verified 2026-12-26: %s, T1 in the zone file, gives fish up to T2 and no rare one', (_, zone) => {
+        show(zone, spot('OceanSwarm'));
+        expect(pictures).toEqual(['fish_sea_2', 'fish_sea_2']);
+        expect(badges).toEqual([]);
+    });
+
     test('@verified 2026-12-26: a shark has its own tile and no rare chance', () => {
         show('2342', spot('OceanShark'));
         expect(pictures).toEqual(['fish_shark']);
@@ -134,10 +144,6 @@ describe('what a fishing spot shows', () => {
 
     test.each([
         ['an unknown zone', undefined],
-        ['a starting city', '1006'],
-        ['a T7 royal city', '3005'],
-        ['the inside of a hideout', 'HIDEOUT-0001a'],
-        ['an island', 'ISLAND-PLAYER-CAERLEON-0001e-SHOWROOM'],
         ['the Mists', '@MISTS@1'],
     ])('@verified 2026-12-26: %s keeps the bobber, without a rare chance', (_, zone) => {
         zonesDatabase.setMistOverride('@MISTS@1', '2342');
@@ -179,12 +185,12 @@ describe('what a fishing spot shows', () => {
     });
 
     test('@verified 2026-12-26: every picture exists, for each tier and water', () => {
-        const names = [3, 4, 5, 6, 7, 8].flatMap(tier => {
+        const names = [1, 2, 3, 4, 5, 6, 7, 8].flatMap(tier => {
             zonesDatabase.zones = {1: {tier, type: 'OPENPVP_RED'}};
             show('1', spot('Fish', 1), spot('OceanSwarm', 2), spot('Chest', 3), spot('OceanShark', 4));
             return pictures;
         });
-        expect(names).toContain('fish_3');
+        expect(names).toContain('fish_2');
         expect(names).toContain('fish_sea_8');
         expect(names.filter(name => !existsSync(join(import.meta.dirname, '../../images/Resources', `${name}.webp`)))).toEqual([]);
     });
