@@ -13,7 +13,6 @@ let reconnectTimeoutId = null;
 let reconnectAttempts = 0;
 let messageCallback = null;
 let isActive = false;  // Guard for cleanup during destroy
-let isGracefulDisconnect = false;  // Distinguish intentional disconnect from connection loss
 
 // Connection status tracking
 window.wsConnectionStatus = 'disconnected';
@@ -26,7 +25,7 @@ function updateConnectionStatus(status) {
     if (window.toast && previousStatus !== status) {
         if (status === 'connected') {
             window.toast.success('Connected to the radar');
-        } else if (status === 'disconnected' && previousStatus === 'connected' && !isGracefulDisconnect) {
+        } else if (status === 'disconnected' && previousStatus === 'connected' && isActive) {
             // Only show "Connection lost" for unexpected disconnects, not graceful navigation
             window.toast.error('Connection lost, trying again');
         }
@@ -97,7 +96,6 @@ function cleanupSocket() {
 
 export function connect() {
     isActive = true;
-    isGracefulDisconnect = false;  // Reset on new connection
     updateConnectionStatus('connecting');
     cleanupSocket();
 
@@ -111,7 +109,6 @@ export function connect() {
 
 export function disconnect() {
     isActive = false;
-    isGracefulDisconnect = true;  // Mark as intentional disconnect (no "Connection lost" toast)
     cleanupSocket();
     updateConnectionStatus('disconnected');
     messageCallback = null;  // Clear callback to prevent memory leaks

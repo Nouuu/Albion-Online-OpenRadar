@@ -57,7 +57,7 @@ export class WebSocketEventQueue {
 
         const queueKey = this.enableCoalescing && COALESCABLE_EVENTS.has(eventCode)
             ? `${eventCode}-${entityId}`
-            : `${eventCode}-${performance.now()}-${Math.random()}`;
+            : params;
 
         this.eventQueue.set(queueKey, { messageType, params });
         this.scheduleFlush();

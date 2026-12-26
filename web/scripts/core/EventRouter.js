@@ -90,15 +90,6 @@ function clearMistOverridePersistence() {
     }
 }
 
-function resolveMistOriginId(previousMapId) {
-    if (typeof previousMapId !== 'string' || previousMapId.length === 0) return null;
-    if (!previousMapId.startsWith('@MISTS@')) return previousMapId;
-    const prevOverride = zonesDatabase.getZone(previousMapId);
-    return prevOverride && typeof prevOverride.originZoneId === 'string'
-        ? prevOverride.originZoneId
-        : null;
-}
-
 function consumePendingMistChoice() {
     if (!pendingMistChoice) return null;
     const age = Date.now() - pendingMistChoice.ts;
@@ -136,7 +127,7 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
                 }
             }
         } else {
-            originId = resolveMistOriginId(previousMapId);
+            originId = typeof previousMapId === 'string' ? previousMapId : null;
         }
 
         if (originId && zonesDatabase.setMistOverride(newMapId, originId, forcedPvpType)) {

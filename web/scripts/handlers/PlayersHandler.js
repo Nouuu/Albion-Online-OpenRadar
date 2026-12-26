@@ -128,22 +128,11 @@ export class PlayersHandler {
 
     isPlayerThreat(faction, pvpType) {
         if (pvpType === 'safe') return false;
-        if (pvpType === 'black') return true;
-        if (pvpType === 'red' || pvpType === 'yellow') return faction === 255;
-        return faction === 255;
+        return pvpType === 'black' || faction === 255;
     }
 
     updateItems(id, Parameters) {
-        let equipment;
-        try {
-            equipment = Parameters[2];
-        } catch (error) {
-            window.logger?.warn(CATEGORIES.PLAYERS, 'UpdateItems_Failed', {
-                playerId: id,
-                error: error?.message
-            });
-            return;
-        }
+        const equipment = Parameters[2];
 
         if (!Array.isArray(equipment) || equipment.length === 0) {
             return;

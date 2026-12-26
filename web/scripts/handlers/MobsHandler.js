@@ -451,33 +451,9 @@ export class MobsHandler {
             case 'treasuredrones':
                 return EnemyType.Drone;
 
-            // Normal enemy tier - all standard/weak hostile mobs
-            case 'standard':      // mobtypecategory="standard"
-            case 'trash':         // mobtypecategory="trash"
-            case 'summon':        // mobtypecategory="summon"
-            case 'roaming':       // category="roaming"
-            case 'factionwarfare': // category="factionwarfare"
-            case 'camp':          // category="camp"
-            case 'static':        // category="static" (WARNING: includes VETERAN mobs, handled by heuristic above)
-            case 'avalon':        // category="avalon" (Avalonian mobs)
-            case 'homebase':      // category="homebase"
-            case 'hidemob':       // category="hidemob"
-            case 'territoryguards': // category="territoryguards"
-            case 'territoryinvaders': // category="territoryinvaders"
-            case 'smugglerguards': // category="smugglerguards"
-            case 'crowdcontrol':  // category="crowdcontrol"
-            case 'castle':        // category="castle"
-            case 'tracking':      // category="tracking"
+            // standard, trash, summon, roaming, camp, static and every other category
             default:
                 return EnemyType.Enemy;
-
-            // Categories ignored (non-hostile or special):
-            // - environment: Non-hostile objects
-            // - harmless: Non-hostile NPCs
-            // - vanity: Cosmetic entities
-            // - critter: Living resources (handled separately via isHarvestable)
-            // - crystalcreatures: Non-mob entities
-            // These shouldn't reach this point as they have isHarvestable=false or shouldn't be spawned
         }
     }
 
@@ -487,19 +463,7 @@ export class MobsHandler {
      * @returns {string} Type name
      */
     getEnemyTypeName(type) {
-        const names = {
-            0: "LivingHarvestable",
-            1: "LivingSkinnable",
-            2: "Enemy",
-            4: "EnchantedEnemy",
-            5: "MiniBoss",
-            6: "Boss",
-            7: "Drone",
-            8: "MistBoss",
-            10: "WorldBoss",
-            11: "Treasure"
-        };
-        return names[type] || `Unknown(${type})`;
+        return Object.keys(EnemyType).find(name => EnemyType[name] === type) ?? `Unknown(${type})`;
     }
 
     /**

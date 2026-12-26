@@ -16,11 +16,6 @@ function snap(entry, value) {
     return Number(Math.min(entry.max, Math.max(entry.min, stepped)).toFixed(decimals));
 }
 
-function writeNumber(sync, entry, value) {
-    if (entry.type === 'int') sync.setNumber(entry.key, value);
-    else sync.setFloat(entry.key, value);
-}
-
 function showValue(el, entry, value) {
     el.value = String(value);
 }
@@ -37,7 +32,7 @@ const KINDS = {
     range: {
         show: showValue,
         listen(el, entry, sync, signal) {
-            el.addEventListener('input', () => writeNumber(sync, entry, snap(entry, Number(el.value))), {signal});
+            el.addEventListener('input', () => sync.setNumber(entry.key, snap(entry, Number(el.value))), {signal});
         },
     },
     number: {
@@ -51,7 +46,7 @@ const KINDS = {
                 }
                 const value = snap(entry, typed);
                 el.value = String(value);
-                writeNumber(sync, entry, value);
+                sync.setNumber(entry.key, value);
             }, {signal});
         },
     },
@@ -219,12 +214,12 @@ function onButton(root, sync, event) {
     const entry = localEntry(button.dataset.nudge ?? button.dataset.reset);
     if (entry?.step === undefined) return;
     if (button.dataset.reset !== undefined) {
-        writeNumber(sync, entry, entry.default);
+        sync.setNumber(entry.key, entry.default);
         return;
     }
     const dir = Number(button.dataset.dir);
     if (dir !== 1 && dir !== -1) return;
-    writeNumber(sync, entry, snap(entry, sync.get(entry.key) + dir * entry.step));
+    sync.setNumber(entry.key, snap(entry, sync.get(entry.key) + dir * entry.step));
 }
 
 const bindings = new WeakMap();

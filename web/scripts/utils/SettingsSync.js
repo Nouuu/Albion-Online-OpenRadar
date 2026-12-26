@@ -89,25 +89,16 @@ export class SettingsSync {
                 this.cache.delete(data.key);
             }
 
-            const listeners = this.listeners.get(data.key) || [];
-            listeners.forEach(callback => {
-                try { callback(data.key, data.value); } catch (error) {
-                    window.logger?.error(CATEGORIES.SYSTEM, 'SettingsSyncListenerError', {
-                        key: data.key,
-                        error: error?.message || error
-                    });
-                }
-            });
-
-            const wildcardListeners = this.listeners.get('*') || [];
-            wildcardListeners.forEach(callback => {
-                try { callback(data.key, data.value); } catch (error) {
-                    window.logger?.error(CATEGORIES.SYSTEM, 'SettingsSyncWildcardListenerError', {
-                        key: data.key,
-                        error: error?.message || error
-                    });
-                }
-            });
+            for (const name of [data.key, '*']) {
+                (this.listeners.get(name) ?? []).forEach(callback => {
+                    try { callback(data.key, data.value); } catch (error) {
+                        window.logger?.error(CATEGORIES.SYSTEM, 'SettingsSyncListenerError', {
+                            key: data.key,
+                            error: error?.message || error
+                        });
+                    }
+                });
+            }
         }
     }
 
@@ -214,8 +205,6 @@ export class SettingsSync {
     setNumber(key, value) { this.broadcast(key, value.toString()); }
 
     getFloat(key) { return this.read(key); }
-
-    setFloat(key, value) { this.broadcast(key, value.toString()); }
 
     getJSON(key) { return this.read(key); }
 

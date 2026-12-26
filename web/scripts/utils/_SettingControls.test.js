@@ -271,7 +271,7 @@ describe('bindSettingControls number (change only)', () => {
 
 describe('bindSettingControls focus guard', () => {
     test.each([
-        ['slider', '<input type="range" min="0.1" max="3" step="0.1" data-setting="settingRadarZoom">', el => el.value, '1', sync => sync.setFloat('settingRadarZoom', 2), '2'],
+        ['slider', '<input type="range" min="0.1" max="3" step="0.1" data-setting="settingRadarZoom">', el => el.value, '1', sync => sync.setNumber('settingRadarZoom', 2), '2'],
         ['select', '<select data-setting="settingLogLevel"><option>WARN</option><option>DEBUG</option></select>', el => el.value, 'WARN', sync => sync.set('settingLogLevel', 'DEBUG'), 'DEBUG'],
     ])('a focused %s is not rewritten by a change elsewhere, and catches up on blur', (_, markup, read, before, write, after) => {
         const sync = newSync();
