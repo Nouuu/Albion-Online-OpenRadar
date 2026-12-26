@@ -5,8 +5,11 @@ import {buildSettingRows} from '../utils/SettingRows.js';
 
 const pagesDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'internal', 'templates', 'pages');
 
+export const templateOf = name => readFileSync(join(pagesDir, `${name}.gohtml`), 'utf8');
+export const textOf = el => el.textContent.replace(/\s+/g, ' ').trim();
+
 export function mountPage(name, {host = true} = {}) {
-    const lines = readFileSync(join(pagesDir, `${name}.gohtml`), 'utf8').split(/\r?\n/);
+    const lines = templateOf(name).split(/\r?\n/);
     const start = lines.findIndex(line => line.trim() === `{{define "pages/${name}"}}`);
     const end = lines.findIndex((line, index) => index > start && line.trim() === '{{end}}');
     if (start < 0 || end < 0) throw new Error(`No pages/${name} define in ${name}.gohtml`);

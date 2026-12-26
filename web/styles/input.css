@@ -57,98 +57,111 @@
     display: none;
 }
 
-/* In the utilities layer because the DaisyUI classes live there too */
+/* Above the DaisyUI classes, which live in the utilities layer too, and below the Tailwind utilities */
 @layer utilities {
-    .setting-page {
-        @apply flex flex-col gap-s21;
-    }
-    .page-head {
-        @apply flex flex-wrap items-end justify-between gap-s13;
-        & h1 { @apply text-page font-bold; }
-        & p { @apply mt-s5 max-w-prose text-body text-base-content/70; }
-    }
-    [data-presets] {
-        @apply flex gap-s8;
-    }
-
-    .setting-section {
-        @apply rounded-xl bg-base-200 text-body;
-        & > h2 {
-            @apply flex min-h-0 flex-wrap items-center gap-x-s13 gap-y-s5 p-s21 pb-s13 text-section font-bold;
-            & > svg { @apply size-5; }
-            & .tooltip { @apply z-2 text-body font-normal; }
+    @layer settings {
+        .setting-page {
+            @apply flex flex-col gap-s21;
+            & > section:not([data-built]) { @apply invisible; }
         }
-        &.collapse > h2 {
-            @apply pr-s55;
-            &::after { @apply mt-s3; }
+        .page-head {
+            @apply flex flex-wrap items-end justify-between gap-s13;
+            & h1 { @apply text-page font-bold; }
+            & p { @apply mt-s5 max-w-prose text-body text-base-content/70; }
         }
-        &.collapse:not(:has(> input:checked)) > h2 { @apply pb-s21; }
-        & > input { @apply p-0; }
-        & > div { @apply px-s21 pb-s21; }
-        &.collapse:not(:has(> input:checked)) > div { @apply pb-0; }
-        & h3 {
-            @apply mt-s21 mb-s8 flex flex-wrap items-center gap-s8 font-medium text-base-content/70;
-            &:first-child { @apply mt-0; }
+        [data-presets] {
+            @apply flex min-h-8 min-w-28 gap-s8;
         }
-        & .tooltip::before { @apply text-note; }
-        & .tooltip svg { @apply size-3.5 text-base-content/60; }
-    }
-    .setting-tag {
-        @apply rounded-full border border-warning/40 px-s8 text-note font-medium text-warning;
-    }
-    .setting-note {
-        @apply mt-s13 max-w-prose text-note text-base-content/70;
-    }
 
-    .setting-grid, .setting-grid-short, .setting-grid-long, .setting-list {
-        --widest: calc((100% - (var(--columns) - 1) * var(--spacing-s8)) / var(--columns));
-        @apply grid grid-cols-[repeat(auto-fill,minmax(min(max(var(--column),var(--widest)),100%),1fr))] gap-s8;
-    }
-    .setting-grid { --columns: 3; --column: 17rem; }
-    .setting-grid-short { --columns: 4; --column: 13rem; }
-    .setting-grid-long { --columns: 2; --column: 24rem; }
-    .setting-list { --columns: 1; --column: 100%; }
-
-    [data-row] {
-        @apply grid min-h-11;
-    }
-    .setting-row {
-        @apply flex flex-wrap items-center gap-s8 rounded-lg bg-base-300 px-s13 py-s5;
-        &:has(input.checkbox:not(:checked)) .setting-name { @apply text-base-content/70; }
-        & .input { @apply w-28; }
-    }
-    label.setting-row, .setting-switch {
-        @apply cursor-pointer;
-    }
-    label.setting-row:hover, .setting-row:has(.setting-switch:hover) {
-        @apply bg-base-content/5;
-    }
-    .setting-switch {
-        @apply flex min-h-11 grow items-center gap-s8;
-    }
-    .setting-row:has(.setting-switch) {
-        @apply py-0;
-        & .input { @apply my-s5; }
-    }
-
-    .setting-legend {
-        @apply inline-flex min-w-s34 flex-wrap items-center justify-center gap-s3;
-        & img { @apply size-s34 object-contain; }
-    }
-    .setting-dot {
-        @apply size-[13px] rounded-full;
-    }
-    .setting-grid-long .setting-row:has(img:nth-of-type(2)) {
-        @apply content-center py-s8;
-        & .setting-legend {
-            @apply order-1 basis-full justify-start;
-            padding-left: calc(1rem + var(--spacing-s8));
+        .setting-section {
+            @apply rounded-xl bg-base-200;
+            & > h2 {
+                @apply flex min-h-0 flex-wrap items-center gap-x-s13 gap-y-s5 p-s21 pb-s13 text-section font-bold;
+                & > svg { @apply size-5; }
+                & [data-info] { @apply z-2; }
+            }
+            &.collapse > h2 {
+                @apply pr-s55;
+                &::after { @apply mt-s3; }
+            }
+            & > input { @apply p-0; }
+            & > div { @apply px-s21 pb-s21; }
+            &.collapse:not(:has(> input:checked)) {
+                & > h2 { @apply pb-s21; }
+                & > div { @apply pb-0; }
+            }
+            & h3 {
+                @apply mt-s21 mb-s8 flex flex-wrap items-center gap-s8 text-body font-medium text-base-content/70;
+                &:first-child { @apply mt-0; }
+            }
         }
-    }
-    .setting-value {
-        @apply w-14 text-right font-mono text-note tabular-nums whitespace-nowrap text-base-content/70;
-    }
-    .sample-health {
-        @apply h-2.5 w-14 border border-black bg-linear-90 from-[#00ff00] from-60% to-black/70 to-60%;
+        .setting-tag {
+            @apply rounded-full border border-warning/40 px-s8 text-note font-medium text-warning;
+        }
+        .setting-note {
+            @apply mt-s13 max-w-prose text-note text-base-content/70;
+        }
+
+        .setting-grid, .setting-grid-short, .setting-grid-long {
+            --widest: calc((100% - (var(--columns) - 1) * var(--spacing-s8)) / var(--columns));
+            @apply grid grid-cols-[repeat(auto-fill,minmax(min(max(var(--column),var(--widest)),100%),1fr))] gap-s8;
+        }
+        .setting-grid { --columns: 3; --column: 17rem; }
+        .setting-grid-short { --columns: 4; --column: 13rem; }
+        .setting-grid-long { --columns: 2; --column: 24rem; }
+        .setting-list { @apply grid grid-cols-1 gap-s8; }
+
+        [data-row] {
+            @apply relative flex min-h-11 flex-wrap items-center gap-s8 rounded-lg bg-base-300 px-s13 py-s5 text-body;
+            &:has(> label:hover) { @apply bg-base-content/5; }
+            &:has(input.checkbox:not(:checked)) [data-setting-label] { @apply text-base-content/70; }
+            & > :not(.setting-lead) { @apply z-1; }
+        }
+        .setting-lead {
+            @apply flex flex-wrap items-center gap-s8;
+            /* The whole row ticks the box */
+            label&::after { @apply absolute inset-0 cursor-pointer content-['']; }
+            & [data-info] { @apply z-1; }
+        }
+        .setting-control {
+            @apply ml-auto flex min-w-0 items-center justify-end gap-s8;
+            &:has(.select) { @apply max-w-60 grow basis-32; }
+            &:has(.range) { @apply max-w-96 grow basis-60; }
+            & .select, & .range { @apply w-auto min-w-0 grow; }
+            & .input { @apply w-28; }
+            & .select, & .input {
+                @apply text-body;
+                &:not(:focus) { --input-color: color-mix(in oklab, var(--color-base-content) 50%, #0000); }
+            }
+        }
+        .setting-value {
+            @apply w-14 text-right font-mono text-note tabular-nums whitespace-nowrap text-base-content/70;
+        }
+
+        [data-info] {
+            @apply text-body font-normal;
+            &:is(:hover, :focus-within) { @apply z-10; }
+            &::before { @apply text-note; }
+            & svg { @apply size-3.5 text-base-content/60; }
+        }
+        [data-legend] {
+            @apply inline-flex min-w-s34 flex-wrap items-center justify-center gap-s3;
+            & img { @apply size-s34 object-contain; }
+        }
+        .setting-gallery {
+            & [data-row] { @apply py-s8; }
+            & .setting-lead { @apply w-full; }
+            & [data-legend] {
+                @apply order-1 basis-full justify-start;
+                padding-left: calc(1rem + var(--spacing-s8));
+            }
+        }
+        .setting-dot {
+            @apply size-[13px] rounded-full;
+        }
+        .sample-health {
+            @apply h-2.5 w-14 border border-white/60;
+            background: linear-gradient(90deg, #00ff00, #88ff88) 0 / 80% 100% no-repeat rgb(0 0 0 / 0.7);
+        }
     }
 }
