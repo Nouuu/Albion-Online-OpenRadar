@@ -82,7 +82,7 @@ describe('DungeonsDrawing', () => {
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
         expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(false);
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(true);
     });
 
     test('pcap-derived: settingDungeonsGroup back to true draws T7_KEEPER again with no new event', () => {
@@ -101,7 +101,7 @@ describe('DungeonsDrawing', () => {
 
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(false);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(false);
         expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(true);
     });
 
@@ -113,7 +113,7 @@ describe('DungeonsDrawing', () => {
         settingsSync.getBool.mockReturnValue(true);
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(true);
     });
 
     test('pcap-derived: settingMistsEnchant2=false drops the MISTS_DUO_BLACK image', () => {
@@ -121,7 +121,7 @@ describe('DungeonsDrawing', () => {
 
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(false);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(false);
     });
 
     test('pcap-derived: settingMistsEnchant2 back to true draws MISTS_DUO_BLACK again with no new event', () => {
@@ -132,14 +132,14 @@ describe('DungeonsDrawing', () => {
         settingsSync.getBool.mockReturnValue(true);
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(true);
     });
 
     test('@verified 2026-10-08: pcap-derived: settingDungeonsEnchant1=false drops the 5418 T7_KEEPER image, back to true draws it again with no new event', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingDungeonsEnchant1');
         drawing.draw(ctx, dungeonsHandler.dungeonList);
         expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(false);
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(true);
         ctx.calls.length = 0;
 
         settingsSync.getBool.mockReturnValue(true);
@@ -337,7 +337,7 @@ describe('synthetic dungeon type variants at draw time (message 1 with Parameter
         ['Dungeons Group enchant 0', 'T5_MORGANA', 0, ['settingDungeonsGroup', 'settingDungeonsEnchant0'], 'group_0'],
         ['Dungeons Group enchant 3', 'T5_MORGANA', 3, ['settingDungeonsGroup', 'settingDungeonsEnchant3'], 'group_3'],
         ['Dungeons Group enchant 4', 'T5_MORGANA', 4, ['settingDungeonsGroup', 'settingDungeonsEnchant4'], 'group_4'],
-        ['Mists Solo', 'MISTS_SOLO_YELLOW', 0, ['settingMistsSolo', 'settingMistsEnchant0'], 'dungeon_0'],
+        ['Mists Solo', 'MISTS_SOLO_YELLOW', 0, ['settingMistsSolo', 'settingMistsEnchant0'], 'mistportal_solo_0'],
     ].flatMap(([label, name, enchant, gateKeys, drawName]) => gateKeys.map(gateKey => [label, gateKey, name, enchant, drawName])))(
         'synthetic: %s keeps the entry and %s alone off hides it at draw time', (label, gateKey, name, enchant, drawName) => {
         handler.dungeonEvent({...baseParams, 3: name, 9: enchant});

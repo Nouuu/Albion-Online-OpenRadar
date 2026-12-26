@@ -10,9 +10,20 @@ const DungeonType =
     LairGroup: 5
 };
 
+export const ENTRANCE_PICTURES = {
+    solo: enchant => `dungeon_${enchant}`,
+    group: enchant => `group_${enchant}`,
+    corrupted: () => "corrupt",
+    hellgate: () => "hellgate",
+    lairSolo: () => "lair_solo",
+    lairGroup: () => "lair_group",
+    mistsSolo: enchant => `mistportal_solo_${enchant}`,
+    mistsDuo: enchant => `mistportal_duo_${enchant}`,
+};
+
 class Dungeon
 {
-    constructor(id, posX, posY, name, type, enchant, settingKeys)
+    constructor(id, posX, posY, name, type, enchant, settingKeys, drawName)
     {
         this.id = id;
         this.posX = posX;
@@ -23,47 +34,15 @@ class Dungeon
         this.type = type;
         this.settingKeys = settingKeys;
 
-        this.drawName = undefined
+        this.drawName = drawName;
 
         this.hY = 0;
         this.hX = 0;
         this.lastUpdateTime = Date.now();
-
-        this.setDrawNameByType();
     }
 
     touch() {
         this.lastUpdateTime = Date.now();
-    }
-
-    setDrawNameByType()
-    {
-        switch (this.type)
-        {
-            case DungeonType.Solo:
-                this.drawName = "dungeon_" + this.enchant;
-                break;
-
-            case DungeonType.Group:
-                this.drawName = "group_" + this.enchant;
-                break;
-
-            case DungeonType.Corrupted:
-                this.drawName = "corrupt";
-                break;
-
-            case DungeonType.Hellgate:
-                this.drawName = "hellgate";
-                break;
-
-            case DungeonType.LairSolo:
-                this.drawName = "lair_solo";
-                break;
-
-            case DungeonType.LairGroup:
-                this.drawName = "lair_group";
-                break;
-        }
     }
 }
 
@@ -114,6 +93,7 @@ export class DungeonsHandler
         // eslint-disable-next-line no-useless-assignment
         let dungeonType = undefined;
         let settingKeys;
+        let picture;
 
         // MISTS portals route through the Mists settings, not Dungeon settings.
         if (upperCaseName.startsWith("MISTS_"))
@@ -123,9 +103,11 @@ export class DungeonsHandler
             if (isSolo) {
                 dungeonType = DungeonType.Solo;
                 settingKeys = ["settingMistsSolo", "settingMistsEnchant" + enchant];
+                picture = ENTRANCE_PICTURES.mistsSolo;
             } else {
                 dungeonType = DungeonType.Group;
                 settingKeys = ["settingMistsDuo", "settingMistsEnchant" + enchant];
+                picture = ENTRANCE_PICTURES.mistsDuo;
             }
         }
         else if (upperCaseName.includes("_BOSSROOM_"))
@@ -133,9 +115,11 @@ export class DungeonsHandler
             if (upperCaseName.includes("SOLO")) {
                 dungeonType = DungeonType.LairSolo;
                 settingKeys = ["settingDungeonsLairSolo"];
+                picture = ENTRANCE_PICTURES.lairSolo;
             } else {
                 dungeonType = DungeonType.LairGroup;
                 settingKeys = ["settingDungeonsLairGroup"];
+                picture = ENTRANCE_PICTURES.lairGroup;
             }
         }
         // Corrupted dungeons have "solo" in their names
@@ -145,25 +129,29 @@ export class DungeonsHandler
         {
             dungeonType = DungeonType.Corrupted;
             settingKeys = ["settingDungeonsCorrupted"];
+            picture = ENTRANCE_PICTURES.corrupted;
         }
         else if (lowerCaseName.includes("solo")) // solo
         {
             dungeonType = DungeonType.Solo;
             settingKeys = ["settingDungeonsSolo", "settingDungeonsEnchant" + enchant];
+            picture = ENTRANCE_PICTURES.solo;
         }
         // "HELLGATE_2V2_NON_LETHAL"
         else if (lowerCaseName.includes("hellgate")) // hellgate
         {
             dungeonType = DungeonType.Hellgate;
             settingKeys = ["settingDungeonsHellgate"];
+            picture = ENTRANCE_PICTURES.hellgate;
         }
         else // group
         {
             dungeonType = DungeonType.Group;
             settingKeys = ["settingDungeonsGroup", "settingDungeonsEnchant" + enchant];
+            picture = ENTRANCE_PICTURES.group;
         }
 
-        const d = new Dungeon(id, posX, posY, name, dungeonType, enchant, settingKeys);
+        const d = new Dungeon(id, posX, posY, name, dungeonType, enchant, settingKeys, picture(enchant));
         this.dungeonList.push(d);
     }
 

@@ -265,15 +265,15 @@ describe('DungeonsHandler', () => {
 
             expect(handler.dungeonList).toHaveLength(1);
             expect(handler.dungeonList[0].enchant).toBe(0);
-            expect(handler.dungeonList[0].drawName).toBe('dungeon_0');
+            expect(handler.dungeonList[0].drawName).toBe('mistportal_solo_0');
         });
 
-        // @verified 2026-09-03: same MISTS_SOLO_YELLOW name with Parameters[9]=1 renders dungeon_1 (Peu commun).
-        test('MIST-6: Parameters[9]=1 with same MISTS_SOLO_YELLOW name renders dungeon_1', () => {
+        // @verified 2026-09-03: same MISTS_SOLO_YELLOW name with Parameters[9]=1 renders mistportal_solo_1 (Peu commun).
+        test('MIST-6: Parameters[9]=1 with same MISTS_SOLO_YELLOW name renders mistportal_solo_1', () => {
             handler.dungeonEvent({0: 1, 1: [0, 0], 3: 'MISTS_SOLO_YELLOW', 7: 2, 9: 1, 252: 324});
 
             expect(handler.dungeonList[0].enchant).toBe(1);
-            expect(handler.dungeonList[0].drawName).toBe('dungeon_1');
+            expect(handler.dungeonList[0].drawName).toBe('mistportal_solo_1');
         });
 
         // @verified 2026-09-03: non-MISTS dungeon also reads Parameters[9] (universal enchant source).
@@ -324,8 +324,15 @@ describe('DungeonsHandler', () => {
             expect(handler.dungeonList).toHaveLength(1);
             expect(handler.dungeonList[0].type).toBe(1);
             expect(handler.dungeonList[0].enchant).toBe(2);
-            expect(handler.dungeonList[0].drawName).toBe('group_2');
+            expect(handler.dungeonList[0].drawName).toBe('mistportal_duo_2');
         });
+
+        test.each([0, 1, 2, 3, 4].flatMap(enchant => [['MISTS_SOLO_YELLOW', 'solo', enchant], ['MISTS_DUO_BLACK', 'duo', enchant]]))(
+            '@verified 2026-12-26: synthetic: %s draws the %s Mists entrance of enchantment %i', (name, size, enchant) => {
+                handler.addDungeon(1, 0, 0, name, enchant);
+
+                expect(handler.dungeonList[0].drawName).toBe(`mistportal_${size}_${enchant}`);
+            });
 
         // @verified 2026-09-24: MISTS duo portal is kept with settingKeys=['settingMistsDuo', 'settingMistsEnchant0']; the gate moved to draw time.
         test('MIST-6: MISTS_DUO portal keeps the entry with settingKeys settingMistsDuo and settingMistsEnchant0', () => {
@@ -349,7 +356,7 @@ describe('DungeonsHandler', () => {
 
             expect(handler.dungeonList).toHaveLength(1);
             expect(handler.dungeonList[0].name).toBe('MISTS_DUNGEON_SOLO_YELLOW');
-            expect(handler.dungeonList[0].drawName).toBe('dungeon_0');
+            expect(handler.dungeonList[0].drawName).toBe('mistportal_solo_0');
         });
 
         // @verified 2026-09-03: regression guard. A standard dungeon with a populated
