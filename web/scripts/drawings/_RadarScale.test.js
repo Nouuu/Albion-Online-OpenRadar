@@ -1,6 +1,6 @@
 // synthetic
 
-import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
+import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import sharp from 'sharp';
@@ -9,9 +9,9 @@ import {
 } from '../__fixtures__/realDatabases.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 
-const radar = vi.hoisted(() => ({size: 500, zoom: 1, icon: 1, image: 100}));
+const radar = vi.hoisted(() => ({size: 500, zoom: 1, icon: 1}));
 
-vi.mock('../utils/ImageCache.js', () => ({default: {GetPreloadedImage: () => ({width: radar.image, height: radar.image}), preloadImageAndAddToList: () => Promise.resolve()}}));
+vi.mock('../utils/ImageCache.js', () => ({default: {GetPreloadedImage: () => ({width: 100, height: 100}), preloadImageAndAddToList: () => Promise.resolve()}}));
 
 vi.mock('../utils/SettingsSync.js', () => ({
     default: {
@@ -122,8 +122,6 @@ describe('the map behind', () => {
         zonesDatabase.loaded = true;
     });
 
-    afterEach(() => { radar.image = 100; });
-
     function onCanvas(zone, player, worldX, worldY) {
         const map = {id: zone, hX: 0, hY: 0};
         const drawing = new MapDrawing();
@@ -164,22 +162,6 @@ describe('the map behind', () => {
             expect(drawn.x).toBeCloseTo(spot.x, 3);
             expect(drawn.y).toBeCloseTo(spot.y, 3);
         }
-    });
-
-    test.each([
-        ['0208', 'the fiber field', [195, -215], [204, -216]],
-        ['0208', 'the faction outpost', [-90, -200], [-88, -201]],
-        ['0323', 'the Morgana dungeon', [360, 160], [373, 168]],
-        ['1307', 'the south exit', [-80, -360], [-78, -364]],
-        ['2312', 'the middle of the zone', [0, 0], [4, 4]],
-    ])('@verified 2026-12-25: old 500 px image of zone %s: %s, painted off its spot in the file, is drawn on it', (zone, _, [posX, posY], painted) => {
-        radar.image = 500;
-        const drawing = new DrawingUtils();
-        const thing = {posX, posY, hX: 0, hY: 0};
-        drawing.interpolateEntity(thing, 0, 0, 1);
-        const drawn = drawing.transformPoint(thing.hX, thing.hY);
-        const spot = onCanvas(zone, {x: 0, y: 0}, ...painted);
-        expect(Math.hypot(spot.x - drawn.x, spot.y - drawn.y) / drawing.getPixelsPerUnit()).toBeLessThan(1);
     });
 });
 

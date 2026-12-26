@@ -268,7 +268,7 @@ the fix ships as a patch release.
 - **Player positions**: Albion encrypts movement data. Players are detected and listed, but their live positions cannot
   be placed on the radar without a Photon MITM proxy, which is out of scope. See
   [PLAYER_POSITIONS_MITM.md](docs/technical/PLAYER_POSITIONS_MITM.md).
-- **Some map backgrounds**: half of the Roads of Avalon maps, and the Hellgates, Corrupted Lairs and Smuggler's Dens, have no background tile. Turn off Map background in the radar settings panel on the Radar page.
+- **No map background in the Mists and in random dungeons**: their layout changes with each instance. An island entered before the radar started has none either. Turn off Map background in the radar settings panel on the Radar page.
 - **Event 46 timing**: `HarvestableChangeState` can skip sizes or arrive late depending on server batching. The radar
   shows what the wire delivers. States the server skipped are unrecoverable.
 
@@ -319,7 +319,6 @@ make all-in-one       # both binaries + READMEs + checksums
 │   └── ao-bin-dumps/ # game data, minified JSON
 ├── tools/            # Go tools (anonymize-pcap, photon-dump, photon-strings,
 │                     # gen-eventcodes, offset-validate) + TS asset scripts
-│                     # and the map download Chrome extension
 └── docs/             # documentation
 ```
 

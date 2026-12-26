@@ -214,6 +214,12 @@ func TestLivePcap_RouterContract(t *testing.T) {
 				{"response", 41, 1, []byte{0, 253}, "ChangeCluster (new map id in Parameters[0])"},
 			},
 		},
+		{
+			fixture: "router/enter-island.pcap",
+			signals: []signal{
+				{"response", 41, 1, []byte{0, 1, 253}, "ChangeCluster to an instance (its zone in Parameters[1])"},
+			},
+		},
 	}
 
 	for _, tc := range cases {

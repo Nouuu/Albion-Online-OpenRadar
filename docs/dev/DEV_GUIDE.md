@@ -93,7 +93,7 @@ Common targets:
 | `make assets` | install deps, build CSS, copy vendors, gzip embeds |
 | `make restore-assets` | restore `web/ao-bin-dumps/*.json` from git, remove `*.gz` |
 | `make update-ao-data` | refresh game data from upstream |
-| `make refresh-assets` | refresh ao-data, icons, spells, map |
+| `make refresh-assets` | refresh ao-data, icons, spells |
 | `make gen-codes` | regenerate Go event/op code mirrors from current JS |
 | `make refresh-codes` | fetch upstream, regenerate JS and Go mirrors |
 | `make build-linux` | Linux binary via Docker |
@@ -352,13 +352,11 @@ lands, SPA lifecycle regressions are caught by the handler and renderer unit tes
 make update-ao-data       # JSON dumps from upstream
 make download-icons       # item icons
 make download-spells      # spell icons
-make download-map         # world map tiles
 make refresh-assets       # all of the above
 ```
 
-`make download-map` downloads the tiles through your everyday Chrome. One-time setup: open `chrome://extensions`,
-enable Developer mode, click **Load unpacked** and pick `tools/map-download-extension`. Tick the Cloudflare box if
-Chrome shows one.
+The zone maps in `web/images/Maps/` are committed files, no command refreshes them. One WebP per zone file, named after
+its prefix (`TNL-001.webp`), square, north down, covering the `bounds` of the zone in `zones.json`.
 
 ### Add a new HTTP API
 
@@ -412,5 +410,4 @@ Three mechanisms keep a long session from degrading:
   `requestAnimationFrame`, so a burst cannot outrun the render loop.
 - Every handler drops its listeners in `destroy()`, which is what stops the SPA leak class.
 
-Binary size, measured on 2026-08-14 with `-ldflags "-s -w"`: 12 MB of code, 61 MB shipped once assets are embedded.
-Images dominate the difference.
+Binary size, measured on 2026-12-26 with `-ldflags "-s -w"`: 232 MB, of which about 190 MB are the zone maps.

@@ -25,7 +25,7 @@ DIST := dist
 
 .PHONY: help dev run css css-watch vendors test lint lint-fix clean \
         install-tools assets restore-assets refresh-assets \
-        update-ao-data download-icons download-spells download-map \
+        update-ao-data download-icons download-spells \
         refresh-codes gen-codes \
         build-linux build-windows readmes checksums all-in-one \
         release release-dry-run
@@ -55,7 +55,6 @@ help: ## Display help
 	@echo "  update-ao-data    Update Albion Online data JSON files"
 	@echo "  download-icons    Download + optimize item icons"
 	@echo "  download-spells   Download + optimize spell icons"
-	@echo "  download-map      Download + optimize world map (Chrome + OpenRadar extension)"
 	@echo "  refresh-assets    Run all of the above sequentially"
 	@echo ""
 	@echo "Protocol codes (single source of truth):"
@@ -134,10 +133,7 @@ download-icons: ## Refresh item icons (web/images/icons/)
 download-spells: ## Refresh spell icons (web/images/spells/)
 	npx tsx tools/download-and-optimize-spell-icons.ts
 
-download-map: ## Refresh world map (web/images/map/)
-	npx tsx tools/download-and-optimize-map.ts
-
-refresh-assets: update-ao-data download-icons download-spells download-map ## Refresh all network-sourced assets
+refresh-assets: update-ao-data download-icons download-spells ## Refresh all network-sourced assets
 	@echo ""
 	@echo "All assets refreshed. Review changes with 'git status' before committing."
 

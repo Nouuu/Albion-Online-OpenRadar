@@ -436,6 +436,45 @@ describe('ZonesDatabase map image name', () => {
     });
 });
 
+// synthetic instance ids on the real zones.json
+describe('ZonesDatabase instanced zones', () => {
+    beforeEach(() => {
+        zonesDatabase.clearAllMistOverrides();
+        zonesDatabase.setInstanceZone('@ISLAND@abc', 'ISLAND-PLAYER-SWAMP-0001f');
+    });
+
+    test('an instance answers with the name, bounds and image of its zone', () => {
+        expect(zonesDatabase.getZone('@ISLAND@abc')).toBe(zonesDatabase.zones['ISLAND-PLAYER-SWAMP-0001f']);
+        expect(zonesDatabase.getMapImageName('@ISLAND@abc')).toBe('ISLAND-PLAYER-SWAMP-0001f');
+        expect(zonesDatabase.getMapAssetExtent('@ISLAND@abc')).toBe(360);
+        expect(zonesDatabase.getMapAssetCenter('@ISLAND@abc')).toEqual({x: 210, y: 110});
+    });
+
+    test('a lethal Hellgate instance is a black zone', () => {
+        const [lethal] = Object.entries(zonesDatabase.zones).find(([, z]) => z.type === 'DUNGEON_HELL_5V5_LETHAL');
+        zonesDatabase.setInstanceZone('@HELL@abc', lethal);
+        expect(zonesDatabase.isBlackZone('@HELL@abc')).toBe(true);
+    });
+
+    test('a zone sent as something other than text gives no zone instead of an error', () => {
+        zonesDatabase.setInstanceZone('@ISLAND@abc', [1, 2]);
+        expect(zonesDatabase.getZone('@ISLAND@abc')).toBeNull();
+    });
+
+    test('leaving the Mists keeps the zone of an instance', () => {
+        zonesDatabase.clearAllMistOverrides();
+        expect(zonesDatabase.getZone('@ISLAND@abc')).not.toBeNull();
+    });
+
+    test.each([['with a known origin', true], ['entered before the radar started', false]])(
+        'every Knightfall Abbey shares one map, %s', (_label, hasOrigin) => {
+            if (hasOrigin) zonesDatabase.setMistOverride('@MISTSDUNGEON@abc', '3316');
+            expect(zonesDatabase.getMapImageName('@MISTSDUNGEON@abc')).toBe('DNG-MISTS-UND-WIP-01-01');
+            expect(zonesDatabase.getMapAssetExtent('@MISTSDUNGEON@abc')).toBe(860);
+            expect(zonesDatabase.getMapAssetCenter('@MISTSDUNGEON@abc')).toEqual({x: 0, y: 100});
+        });
+});
+
 test('@verified 2026-12-25: -1, the map before the first zone, is no zone and logs no warning', () => {
     window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
     zonesDatabase.unresolved.clear();

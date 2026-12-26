@@ -1,9 +1,13 @@
 import { CATEGORIES } from "../constants/LoggerConstants.js";
 
+// Every Knightfall Abbey instance has the layout of this zone.
+const ABBEY_ZONE_ID = "DNG-MISTS-UND-WIP-01-01";
+
 export class ZonesDatabase {
   constructor() {
     this.zones = {};
     this.overrides = new Map();
+    this.instances = new Map();
     this.unresolved = new Set();
     this.loaded = false;
     this.stats = {
@@ -66,10 +70,11 @@ export class ZonesDatabase {
     const id = String(zoneId);
     if (this.overrides.has(id)) return this.overrides.get(id);
     // Try exact match first (handles TNL-XXX, YOURNAME-HIDEOUT, etc.)
-    let raw = this.zones[id];
+    const staticId = this.instances.get(id) ?? id;
+    let raw = this.zones[staticId];
     if (!raw) {
       // Fallback: try base ID for compound numeric IDs like "1234-5"
-      const baseId = id.split("-")[0];
+      const baseId = staticId.split("-")[0];
       raw = this.zones[baseId] || null;
     }
     if (!raw) this._recordUnresolved(id);
@@ -96,6 +101,11 @@ export class ZonesDatabase {
       return { ...zone, pvpType: "black" };
     }
     return zone;
+  }
+
+  // The id of an instance (@ISLAND@<guid>) is in no database: the server names its zone beside it.
+  setInstanceZone(instanceId, zoneId) {
+    this.instances.set(String(instanceId), String(zoneId));
   }
 
   setMistOverride(mistMapId, originZoneId, forcedPvpType) {
@@ -173,7 +183,7 @@ export class ZonesDatabase {
 
   // Images are saved under the file prefix (TNL-001 for road TNL-201); Mist instances have no image.
   getMapImageName(zoneId) {
-    const id = String(zoneId);
+    const id = String(this._mapZoneId(zoneId));
     if (this.overrides.has(id)) return id;
     const file = this.getZone(id)?.file;
     return file ? file.split("_")[0] : id;
@@ -191,8 +201,13 @@ export class ZonesDatabase {
     return {x: (b.min[0] + b.max[0]) / 2, y: (b.min[1] + b.max[1]) / 2};
   }
 
+  // An Abbey takes its PvP type from the Mists it was entered from, its map from its own zone.
+  _mapZoneId(zoneId) {
+    return String(zoneId).startsWith("@MISTSDUNGEON@") ? ABBEY_ZONE_ID : zoneId;
+  }
+
   _validBounds(zoneId) {
-    const b = this.getZone(zoneId)?.bounds;
+    const b = this.getZone(this._mapZoneId(zoneId))?.bounds;
     if (
       !b ||
       !Array.isArray(b.min) || !Array.isArray(b.max) ||
