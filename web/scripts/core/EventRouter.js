@@ -360,7 +360,10 @@ export function onEvent(Parameters) {
             mobsHandler.updateEnchantEvent(Parameters);
             break;
 
+        // The two combo events carry the health in the same keys, energy and mount after it: fixtures players/health and mobs/health-reset
         case EventCodes.RegenerationHealthChanged:
+        case EventCodes.RegenerationHealthEnergyComboChanged:
+        case EventCodes.RegenerationPlayerComboChanged:
             playersHandler.UpdatePlayerHealth(Parameters);
             mobsHandler.updateMobHealthRegen(Parameters);
             break;

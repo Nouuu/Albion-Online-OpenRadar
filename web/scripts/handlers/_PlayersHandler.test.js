@@ -523,7 +523,15 @@ describe('PlayersHandler', () => {
     // ---------------------------------------------------------------------------
     // Health updates (events 91 and 6)
     // ---------------------------------------------------------------------------
-    describe('UpdatePlayerHealth (event 91)', () => {
+    describe('UpdatePlayerHealth (events 91 and 96)', () => {
+        // synthetic: the values of a capture where a player goes down, at 83 of 2147, and the health is left out
+        test('@verified 2026-12-26: a health left out of the event is 0', () => {
+            handler.handleNewPlayerEvent(1, {1: 'Bob', 8: '', 53: 0, 51: null, 40: [], 43: []});
+            handler.UpdatePlayerHealth({0: 1, 2: 83, 3: 2147});
+            handler.UpdatePlayerHealth({0: 1, 3: 2147, 5: 357.8});
+            expect([handler.playersList[0].currentHealth, handler.playersList[0].initialHealth]).toEqual([0, 2147]);
+        });
+
         // @verified 2026-04-18: both currentHealth and initialHealth stored for known player.
         test('synthetic: sets currentHealth and initialHealth for known player', () => {
             handler.handleNewPlayerEvent(1, {1: 'Bob', 8: '', 53: 0, 51: null, 40: [], 43: []});

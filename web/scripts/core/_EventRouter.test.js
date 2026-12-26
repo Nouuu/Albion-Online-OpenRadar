@@ -1009,11 +1009,8 @@ describe('EventRouter', () => {
     // onEvent RegenerationHealthChanged (91)
     // -------------------------------------------------------------------------
     describe('onEvent RegenerationHealthChanged', () => {
-        // @verified 2026-04-18: health regen dispatches to both players and mobs handlers
-        test('RegenerationHealthChanged: dispatches UpdatePlayerHealth and updateMobHealthRegen', () => {
-            // synthetic: no specific regen fixture in corpus
-            const p = {0: 1001, 252: EventCodes.RegenerationHealthChanged};
-
+        test.each(['RegenerationHealthChanged', 'RegenerationHealthEnergyComboChanged', 'RegenerationPlayerComboChanged'])('@verified 2026-12-26: %s goes to the health of players and mobs', name => {
+            const p = {0: 1001, 252: EventCodes[name]};
             EventRouter.onEvent(p);
 
             expect(handlers.playersHandler.UpdatePlayerHealth).toHaveBeenCalledWith(p);

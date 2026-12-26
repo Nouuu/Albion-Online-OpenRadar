@@ -26,9 +26,8 @@
       far. Route it once a capture holds one.
 - [ ] **HarvestFinished `[8]` is not read**. Event 61 carries the node's charge level after a harvest. The radar waits
       for event 46, which always followed with the same value in captures.
-- [ ] **Health events 95 and 96 are not routed**. They carry the health and its maximum in `[2]` and `[3]`, like event 91.
-      Captures hold 1216 of them for mobs against 9 of event 91, and they would show the health of 389 players instead
-      of 242.
+- [ ] **Health of a player before their first health event**. `NewCharacter` carries it at `[22]`, and its maximum at `[23]`,
+      and the radar reads neither. `HealthUpdates` (7) is not applied to players either.
 - [ ] **End-of-fishing state** and fishing zones on the radar. `fishingEnd` reads `FishingFinished` `[0]` as a spot id. No
       capture holds that event, and `[0]` of the start and cancel events is the player.
 - [ ] **Mists event routing**. Codes 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance`,

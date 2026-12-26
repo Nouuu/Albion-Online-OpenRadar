@@ -21,7 +21,8 @@ player is ever drawn on the radar canvas. Players surface in the players list in
 | `Leave` | 1 | despawn |
 | `HealthUpdate` | 6 | current HP at `Parameters[3]` |
 | `CharacterEquipmentChanged` | 90 | equipment update |
-| `RegenerationHealthChanged` | 91 | current and max HP at `Parameters[2]` and `Parameters[3]` |
+| `RegenerationHealthChanged` | 91 | current and max HP at `Parameters[2]` (left out at 0) and `Parameters[3]` |
+| `RegenerationPlayerComboChanged` | 96 | same keys as 91 |
 | `Mounted` | 210 | mounted flag |
 | `ChangeFlaggingFinished` | 364 | faction change, id at `Parameters[0]`, new faction at `Parameters[1]` |
 

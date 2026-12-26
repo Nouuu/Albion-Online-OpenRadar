@@ -239,7 +239,8 @@ export class PlayersHandler {
 
         window.logger?.debug(CATEGORIES.PLAYERS, 'health_update_detail', {playerId: uPlayer.id, allParameters: Parameters});
 
-        uPlayer.currentHealth = Parameters[2];
+        // events 91 and 96 keys: [2] health, left out at 0, [3] maximum; fixture players/health
+        uPlayer.currentHealth = Parameters[2] ?? 0;
         uPlayer.initialHealth = Parameters[3];
         uPlayer.touch();
     }
