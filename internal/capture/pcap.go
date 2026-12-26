@@ -115,16 +115,7 @@ func (c *Capturer) Close() {
 	})
 }
 
-func (c *Capturer) Iface() NetworkInterface { return c.iface }
-
 func (c *Capturer) BytesReceived() uint64 { return c.bytesReceived.Load() }
-
-func (c *Capturer) Stats() (*pcap.Stats, error) {
-	if c.handle == nil {
-		return nil, nil
-	}
-	return c.handle.Stats()
-}
 
 // sanitizeIfaceName replaces characters not in [A-Za-z0-9_-] with underscores.
 // Returns "unknown" if the result is empty.
