@@ -53,10 +53,8 @@ func deserialize(buf *bytes.Buffer, tc byte) any {
 		return -int64(readUint16(buf))
 	case typeCustom:
 		return deserializeCustom(buf, 0)
-	case typeDictionary:
+	case typeDictionary, typeHashtable:
 		return deserializeDictionary(buf)
-	case typeHashtable:
-		return deserializeHashtable(buf)
 	case typeObjectArray:
 		return deserializeObjectArray(buf)
 	case typeOperationRequest:
@@ -92,14 +90,7 @@ func deserialize(buf *bytes.Buffer, tc byte) any {
 }
 
 func isComparable(v any) bool {
-	switch v.(type) {
-	case nil, bool, byte, int16, int32, int64, float32, float64, string:
-		return true
-	case ByteArray, []any, []bool, []byte, []int16, []int32, []int64, []float32, []float64, []string,
-		map[any]any, map[byte]any:
-		return false
-	}
-	return reflect.TypeOf(v).Comparable()
+	return v == nil || reflect.TypeOf(v).Comparable()
 }
 
 func deserializeCustom(buf *bytes.Buffer, gpType byte) any {
@@ -159,9 +150,6 @@ func deserializeDictionary(buf *bytes.Buffer) Hashtable {
 	return out
 }
 
-func deserializeHashtable(buf *bytes.Buffer) Hashtable {
-	return deserializeDictionary(buf)
-}
 func deserializeObjectArray(buf *bytes.Buffer) any {
 	size := int(readCount(buf))
 	if size < 0 || size > maxArraySize || size > buf.Len() {
@@ -205,6 +193,7 @@ func deserializeOperationResponseInner(buf *bytes.Buffer) any {
 		"parameters":    params,
 	}
 }
+
 func deserializeEventDataInner(buf *bytes.Buffer) any {
 	code, _ := buf.ReadByte()
 	params := readParameterTable(buf)
@@ -286,6 +275,7 @@ func DeserializeResponse(data []byte) (*OperationResponse, error) {
 		Parameters:    params,
 	}, nil
 }
+
 func deserializeNestedArray(buf *bytes.Buffer) any {
 	size := int(readCount(buf))
 	if size < 0 || size > maxArraySize || size > buf.Len() {
@@ -300,6 +290,14 @@ func deserializeNestedArray(buf *bytes.Buffer) any {
 		result[i] = deserialize(buf, tc)
 	}
 	return result
+}
+
+func readSlice[T any](buf *bytes.Buffer, size int, read func(*bytes.Buffer) T) []T {
+	out := make([]T, size)
+	for i := range out {
+		out[i] = read(buf)
+	}
+	return out
 }
 
 func deserializeTypedArray(buf *bytes.Buffer, elemType byte) any {
@@ -322,53 +320,17 @@ func deserializeTypedArray(buf *bytes.Buffer, elemType byte) any {
 		_, _ = buf.Read(data)
 		return data
 	case typeShort:
-		result := make([]int16, size)
-		for i := range result {
-			result[i] = readInt16(buf)
-		}
-		return result
+		return readSlice(buf, size, readInt16)
 	case typeFloat:
-		result := make([]float32, size)
-		for i := range result {
-			result[i] = readFloat32(buf)
-		}
-		return result
+		return readSlice(buf, size, readFloat32)
 	case typeDouble:
-		result := make([]float64, size)
-		for i := range result {
-			result[i] = readFloat64(buf)
-		}
-		return result
+		return readSlice(buf, size, readFloat64)
 	case typeString:
-		result := make([]string, size)
-		for i := range result {
-			result[i] = readString(buf)
-		}
-		return result
+		return readSlice(buf, size, readString)
 	case typeCompressedInt:
-		result := make([]int32, size)
-		for i := range result {
-			result[i] = readCompressedInt32(buf)
-		}
-		return result
+		return readSlice(buf, size, readCompressedInt32)
 	case typeCompressedLong:
-		result := make([]int64, size)
-		for i := range result {
-			result[i] = readCompressedInt64(buf)
-		}
-		return result
-	case typeDictionary:
-		result := make([]any, size)
-		for i := range result {
-			result[i] = deserializeDictionary(buf)
-		}
-		return result
-	case typeHashtable:
-		result := make([]any, size)
-		for i := range result {
-			result[i] = deserializeHashtable(buf)
-		}
-		return result
+		return readSlice(buf, size, readCompressedInt64)
 	case typeCustom:
 		// Shared customTypeID for all elements (read once, then N sized payloads).
 		if _, err := buf.ReadByte(); err != nil {

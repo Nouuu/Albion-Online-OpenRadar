@@ -59,11 +59,7 @@ func readCount(buf *bytes.Buffer) uint32 {
 }
 
 func readInt16(buf *bytes.Buffer) int16 {
-	b := buf.Next(2)
-	if len(b) < 2 {
-		return 0
-	}
-	return int16(binary.LittleEndian.Uint16(b))
+	return int16(readUint16(buf))
 }
 
 func readUint16(buf *bytes.Buffer) uint16 {
@@ -95,7 +91,5 @@ func readString(buf *bytes.Buffer) string {
 	if length <= 0 || length > buf.Len() {
 		return ""
 	}
-	b := make([]byte, length)
-	_, _ = buf.Read(b)
-	return string(b)
+	return string(buf.Next(length))
 }

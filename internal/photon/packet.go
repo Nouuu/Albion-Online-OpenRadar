@@ -15,7 +15,6 @@ const (
 )
 
 const (
-	cmdDisconnect     = byte(4)
 	cmdSendReliable   = byte(6)
 	cmdSendUnreliable = byte(7)
 	cmdSendFragment   = byte(8)
@@ -99,59 +98,41 @@ func (p *PhotonParser) handleCommand(src []byte, offset int) (int, bool) {
 	if !available(src, offset, commandHeaderLength) {
 		return offset, false
 	}
+	// cmdType(1), channelId(1), commandFlags(1), reserved(1), length(4), reliableSequenceNumber(4)
 	cmdType := src[offset]
-	offset += 4 // cmdType, channelId, commandFlags, reserved
-	cmdLen := int(binary.BigEndian.Uint32(src[offset:]))
-	offset += 4
-	offset += 4 // reliableSequenceNumber
-	cmdLen -= commandHeaderLength
-	if cmdLen < 0 || !available(src, offset, cmdLen) {
+	bodyLen := int(binary.BigEndian.Uint32(src[offset+4:])) - commandHeaderLength
+	offset += commandHeaderLength
+	if !available(src, offset, bodyLen) {
 		return offset, false
 	}
+	body := src[offset : offset+bodyLen]
+	offset += bodyLen
 
 	switch cmdType {
-	case cmdDisconnect:
-		return offset + cmdLen, true
 	case cmdSendUnreliable:
-		if cmdLen < 4 {
-			return offset + cmdLen, false
+		if len(body) < 4 {
+			return offset, false
 		}
-		offset += 4
-		cmdLen -= 4
-		return p.handleSendReliable(src, offset, cmdLen), true
+		p.handleSendReliable(body[4:])
 	case cmdSendReliable:
-		return p.handleSendReliable(src, offset, cmdLen), true
+		p.handleSendReliable(body)
 	case cmdSendFragment:
-		return p.handleSendFragment(src, offset, cmdLen), true
-	default:
-		return offset + cmdLen, true
+		p.handleSendFragment(body)
 	}
+	return offset, true
 }
 
-func (p *PhotonParser) handleSendReliable(src []byte, offset, cmdLen int) int {
-	if cmdLen < 2 || !available(src, offset, cmdLen) {
-		return offset + cmdLen
+func (p *PhotonParser) handleSendReliable(body []byte) {
+	if len(body) < 2 {
+		return
 	}
-	offset++ // signalByte
-	msgType := src[offset]
-	offset++
-	cmdLen -= 2
+	msgType, data := body[1], body[2:] // body[0] is the signal byte
 
-	if !available(src, offset, cmdLen) {
-		return offset + cmdLen
-	}
-
-	if msgType == msgEncrypted {
+	switch msgType {
+	case msgEncrypted:
 		if p.OnEncrypted != nil {
 			p.OnEncrypted()
 		}
-		return offset + cmdLen
-	}
-
-	data := src[offset : offset+cmdLen]
-	offset += cmdLen
-
-	switch msgType {
 	case msgRequest:
 		if req, err := DeserializeRequest(data); err == nil && p.OnRequest != nil {
 			p.OnRequest(req)
@@ -165,32 +146,19 @@ func (p *PhotonParser) handleSendReliable(src []byte, offset, cmdLen int) int {
 			p.OnEvent(ev)
 		}
 	}
-	return offset
 }
 
-func (p *PhotonParser) handleSendFragment(src []byte, offset, cmdLen int) int {
-	if cmdLen < fragmentHeaderLength || !available(src, offset, fragmentHeaderLength) {
-		return offset + cmdLen
+func (p *PhotonParser) handleSendFragment(body []byte) {
+	if len(body) < fragmentHeaderLength {
+		return
 	}
-
-	startSeq := binary.BigEndian.Uint32(src[offset:])
-	offset += 4
-	cmdLen -= 4
-	offset += 4 // fragmentCount
-	cmdLen -= 4
-	offset += 4 // fragmentNumber
-	cmdLen -= 4
-	totalLen := int(binary.BigEndian.Uint32(src[offset:]))
-	offset += 4
-	cmdLen -= 4
-	fragOffset := int(binary.BigEndian.Uint32(src[offset:]))
-	offset += 4
-	cmdLen -= 4
-
-	fragLen := cmdLen
-	if fragLen < 0 || !available(src, offset, fragLen) ||
-		totalLen < 0 || totalLen > maxArraySize*16 {
-		return offset + fragLen
+	// startSeq(4), fragmentCount(4), fragmentNumber(4), totalLength(4), fragmentOffset(4)
+	startSeq := binary.BigEndian.Uint32(body)
+	totalLen := int(binary.BigEndian.Uint32(body[12:]))
+	fragOffset := int(binary.BigEndian.Uint32(body[16:]))
+	data := body[fragmentHeaderLength:]
+	if totalLen < 0 || totalLen > maxArraySize*16 {
+		return
 	}
 
 	seg, ok := p.pendingSegments[startSeq]
@@ -205,19 +173,17 @@ func (p *PhotonParser) handleSendFragment(src []byte, offset, cmdLen int) int {
 		p.pendingSegments[startSeq] = seg
 	}
 
-	end := fragOffset + fragLen
+	end := fragOffset + len(data)
 	if _, dup := seg.seenOffsets[fragOffset]; !dup && fragOffset >= 0 && end <= len(seg.payload) {
-		copy(seg.payload[fragOffset:end], src[offset:offset+fragLen])
-		seg.bytesWritten += fragLen
+		copy(seg.payload[fragOffset:end], data)
+		seg.bytesWritten += len(data)
 		seg.seenOffsets[fragOffset] = struct{}{}
 	}
-	offset += fragLen
 
 	if seg.bytesWritten >= seg.totalLength {
 		delete(p.pendingSegments, startSeq)
-		p.handleSendReliable(seg.payload, 0, len(seg.payload))
+		p.handleSendReliable(seg.payload)
 	}
-	return offset
 }
 
 func (p *PhotonParser) evictIfFull() {
