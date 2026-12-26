@@ -4,12 +4,10 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
 import {CONVERTED} from '../__fixtures__/convertedPages.js';
-import {mountPage} from '../__fixtures__/pageMarkup.js';
-import {registryDefault, registryEntry} from './SettingsRegistry.js';
+import {mountPage, templateOf, textOf} from '../__fixtures__/pageMarkup.js';
+import {registryEntry} from './SettingsRegistry.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
-const templateOf = name => readFileSync(join(ROOT, 'internal/templates/pages', `${name}.gohtml`), 'utf8');
-const text = el => el.textContent.replace(/\s+/g, ' ').trim();
 
 // One line per section: its name, then its groups of rows. A group title comes first when it has one.
 const PAGES = {
@@ -28,12 +26,16 @@ const PAGES = {
 
 function outline(section) {
     const groups = [];
+    let title = [];
     for (const child of section.lastElementChild.children) {
         const keys = [...child.querySelectorAll('[data-row]')].map(row => row.dataset.row);
-        if (child.matches('h3')) groups.push([text(child)]);
-        else if (keys.length) groups.at(-1)?.length === 1 ? groups.at(-1).push(...keys) : groups.push(keys);
+        if (child.matches('h3')) title = [textOf(child)];
+        else if (keys.length) {
+            groups.push([...title, ...keys]);
+            title = [];
+        }
     }
-    return [text(section.querySelector('h2 [data-setting-label], h2')), ...groups];
+    return [textOf(section.querySelector('h2')), ...groups];
 }
 
 describe.each(CONVERTED)('%s page', name => {
@@ -43,8 +45,8 @@ describe.each(CONVERTED)('%s page', name => {
 
     test('@verified 2026-12-26: has its title, a line on what it holds, and its presets', () => {
         const head = root.querySelector('.setting-page > header.page-head');
-        expect(text(head.querySelector('h1'))).toBe(page.title);
-        expect(text(head.querySelector('h1 + p')).length).toBeGreaterThan(10);
+        expect(textOf(head.querySelector('h1'))).toBe(page.title);
+        expect(textOf(head.querySelector('h1 + p')).length).toBeGreaterThan(10);
         expect(head.querySelector('[data-presets]')?.dataset.presets).toBe(page.presets);
     });
 
@@ -100,12 +102,6 @@ describe('enemies page details', () => {
 
     test('@verified 2026-12-26: Health ends with links to the Logging and Debug sections of Settings', () => {
         const links = [...root.querySelector('.setting-page > section:last-child').lastElementChild.querySelectorAll('.setting-note a')];
-        expect(links.map(a => [a.getAttribute('href'), text(a)])).toEqual([['/settings', 'Settings > Logging'], ['/settings', 'Settings > Debug']]);
-    });
-
-    test('@verified 2026-12-26: the minimum HP sits in the row of its switch', () => {
-        const field = root.querySelector('[data-setting="settingEnemiesMinHealth"]');
-        expect(field.closest('[data-row]').dataset.row).toBe('settingEnemiesMinHealthFilter');
-        expect(registryDefault('settingEnemiesMinHealthFilter')).toBe(false);
+        expect(links.map(a => [a.getAttribute('href'), textOf(a)])).toEqual([['/settings', 'Settings > Logging'], ['/settings', 'Settings > Debug']]);
     });
 });

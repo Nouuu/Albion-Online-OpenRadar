@@ -2,6 +2,7 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {buildSettingRows} from './SettingRows.js';
 import {SETTINGS, registryEntry} from './SettingsRegistry.js';
+import {textOf} from '../__fixtures__/pageMarkup.js';
 
 function build(html) {
     document.body.innerHTML = `<main id="page-content">${html}</main>`;
@@ -11,7 +12,6 @@ function build(html) {
 }
 
 const row = (key, attrs = '', inside = '') => build(`<div data-row="${key}"${attrs}>${inside}</div>`).querySelector('[data-row]');
-const text = el => el.textContent.replace(/\s+/g, ' ').trim();
 
 beforeEach(() => {
     window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
@@ -27,21 +27,11 @@ describe('setting rows', () => {
         expect(kinds.filter(([, got, expected]) => got !== expected)).toEqual([]);
     });
 
-    test('@verified 2026-12-26: a boolean row is one label: control, legend, name, tooltip', () => {
-        const el = row('settingEnemiesChampion');
-        const label = el.firstElementChild;
+    test('@verified 2026-12-26: a boolean row leads with one label: control, legend, name, info', () => {
+        const label = row('settingEnemiesChampion').firstElementChild;
         expect(label.tagName).toBe('LABEL');
-        expect([...label.children].map(child => child.tagName === 'INPUT' ? 'control' : child.matches('[data-legend]') ? 'legend'
-            : child.matches('[data-setting-label]') ? 'name' : child.matches('.tooltip') ? 'tooltip' : child.tagName)).toEqual(['control', 'legend', 'name', 'tooltip']);
-        const input = label.querySelector('input');
-        expect(input.dataset.setting).toBe('settingEnemiesChampion');
-        expect(input.getAttribute('aria-labelledby')).toBe('label-settingEnemiesChampion');
-        expect(text(el.querySelector('#label-settingEnemiesChampion'))).toBe(registryEntry('settingEnemiesChampion').label);
-        const tip = el.querySelector('.tooltip');
-        expect(tip.dataset.settingTip).toBe('settingEnemiesChampion');
-        expect(tip.dataset.tip).toBe(registryEntry('settingEnemiesChampion').tooltip);
-        const icon = tip.querySelector('[tabindex]');
-        expect([icon.getAttribute('tabindex'), icon.getAttribute('role'), icon.getAttribute('aria-label')]).toEqual(['0', 'img', tip.dataset.tip]);
+        expect(label.children).toHaveLength(4);
+        ['input', '[data-legend]', '[data-setting-label]', '[data-setting-tip]'].forEach((selector, i) => expect(label.children[i].matches(selector), selector).toBe(true));
     });
 
     test('@verified 2026-12-26: a setting without a tooltip or a legend shows neither', () => {
@@ -65,6 +55,14 @@ describe('setting rows', () => {
         }
     });
 
+    test('@verified 2026-12-26: the parts of a control stay together, after the name', () => {
+        const parts = el => [...el.children[1].children].map(child => child.dataset.dir ?? child.type ?? (textOf(child) || 'value'));
+        expect(parts(row('settingRadarZoom'))).toEqual(['-1', 'range', '1', 'value', 'button']);
+        expect(parts(row('settingLogLevel'))).toEqual(['select-one']);
+        expect(parts(row('settingPlayersMaxDisplayed'))).toEqual(['number']);
+        expect(parts(row('settingEnemiesMinHealthFilter', ' data-with="settingEnemiesMinHealth"'))).toEqual(['Minimum HP', 'number', 'HP']);
+    });
+
     test('@verified 2026-12-26: a number without a unit is a field with the registry bounds, an enum a select', () => {
         const field = row('settingPlayersMaxDisplayed').querySelector('input');
         expect([field.type, field.min, field.max, field.step]).toEqual(['number', '1', '100', '1']);
@@ -79,13 +77,14 @@ describe('setting rows', () => {
         const field = el.querySelector('input[type="number"]');
         expect(field.dataset.enabledBy).toBe('settingEnemiesMinHealthFilter');
         expect(field.closest('label')).toBeNull();
-        expect(text(el.querySelector('#label-settingEnemiesMinHealth'))).toBe('Minimum HP');
-        expect(text(el)).toMatch(/HP$/);
+        expect(field.getAttribute('aria-labelledby')).toBe('label-settingEnemiesMinHealth');
     });
 
-    test('@verified 2026-12-26: what the template puts in a row stays, after the built part', () => {
-        const el = row('settingAlertSoundFile', '', '<button id="previewSound">Play</button>');
-        expect(el.querySelector('select').compareDocumentPosition(el.querySelector('#previewSound')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    test('@verified 2026-12-26: what the template puts in a row stays, after the built part and outside the label', () => {
+        for (const key of ['settingAlertSoundFile', 'settingAlertSound']) {
+            const own = row(key, '', '<button id="previewSound">Play</button>').lastElementChild;
+            expect(own.id, key).toBe('previewSound');
+        }
     });
 
     test('@verified 2026-12-26: no control carries a default value', () => {
@@ -111,30 +110,57 @@ describe('setting rows', () => {
 });
 
 describe('sections and presets', () => {
-    test('@verified 2026-12-26: a folding section is a collapse: toggle, title with icon, name and tag, then its content', () => {
-        const root = build('<section data-section="settingUiEnemiesClassicOpen" data-icon="swords" data-tag="Experimental" data-tag-tip="Still a work in progress."><p>Inside</p></section>');
-        const section = root.querySelector('section');
-        expect(section.classList.contains('collapse')).toBe(true);
+    test('@verified 2026-12-26: a section named by an open key folds: toggle, title with icon and name, then its content', () => {
+        const section = build('<section data-section="settingUiEnemiesClassicOpen" data-icon="swords"><p>Inside</p></section>').querySelector('section');
+        expect(section.matches('.collapse.setting-section')).toBe(true);
         const [toggle, title, content] = section.children;
         expect([toggle.type, toggle.dataset.setting, toggle.getAttribute('aria-labelledby')]).toEqual(['checkbox', 'settingUiEnemiesClassicOpen', 'label-settingUiEnemiesClassicOpen']);
+        expect(title.matches('h2.collapse-title')).toBe(true);
         expect(title.firstElementChild.dataset.lucide).toBe('swords');
-        expect(text(title.querySelector('[data-setting-label]'))).toBe(registryEntry('settingUiEnemiesClassicOpen').label);
-        expect(text(title)).toContain('Experimental');
-        expect(title.querySelector('.tooltip').dataset.tip).toBe('Still a work in progress.');
+        expect(textOf(title.querySelector('[data-setting-label="settingUiEnemiesClassicOpen"]'))).toBe(registryEntry('settingUiEnemiesClassicOpen').label);
         expect(content.classList.contains('collapse-content')).toBe(true);
-        expect(text(content)).toBe('Inside');
+        expect(textOf(content)).toBe('Inside');
     });
 
-    test('@verified 2026-12-26: a section with a title in place of a key does not fold', () => {
-        const section = build('<section data-section-title="Ignored names" data-icon="user-x"><p>Inside</p></section>').querySelector('section');
-        expect(section.classList.contains('collapse')).toBe(false);
+    test('@verified 2026-12-26: a section named by another key does not fold', () => {
+        const section = build('<section data-section="settingIgnoreList" data-icon="user-x"><p>Inside</p></section>').querySelector('section');
+        expect(section.matches('.setting-section:not(.collapse)')).toBe(true);
         expect(section.querySelector('input')).toBeNull();
-        expect(text(section.querySelector('h2'))).toBe('Ignored names');
+        expect(textOf(section.querySelector('h2 > #label-settingIgnoreList'))).toBe('Ignored names');
+        expect(textOf(section.lastElementChild)).toBe('Inside');
     });
 
-    test('@verified 2026-12-26: presets are the All and Clear buttons of a page', () => {
-        const buttons = [...build('<div data-presets="Enemies"></div>').querySelectorAll('[data-presets] button')];
-        expect(buttons.map(button => [button.type, button.dataset.preset, text(button)])).toEqual([['button', 'all', 'All'], ['button', 'clear', 'Clear']]);
+    test('@verified 2026-12-26: what the template marks for the head of a section goes after its name', () => {
+        const [, title, content] = build('<section data-section="settingUiEnemiesClassicOpen" data-icon="swords"><span data-head>Experimental</span><p>Inside</p></section>')
+            .querySelector('section').children;
+        expect([...title.children].map(textOf)).toEqual(['', 'Mobs', 'Experimental']);
+        expect(textOf(content)).toBe('Inside');
+    });
+
+    test('@verified 2026-12-26: a section with a key outside the registry keeps its content and logs an error', () => {
+        const root = build('<section data-section="settingNope"><div data-row="settingEnemiesBoss"></div></section>');
+        expect(root.querySelector('[data-setting="settingEnemiesBoss"]')).not.toBeNull();
+        expect(window.logger.error).toHaveBeenCalledWith(expect.any(String), 'SettingRowUnknownKey', {key: 'settingNope'});
+    });
+
+    test('@verified 2026-12-26: an info text becomes a tooltip with one focusable icon, wherever it stands', () => {
+        const tip = build('<h1>Chests <span data-info="Still a work in progress."></span></h1>').querySelector('[data-info]');
+        expect([tip.classList.contains('tooltip'), tip.dataset.tip]).toEqual([true, 'Still a work in progress.']);
+        const [icon] = tip.children;
+        expect([icon.getAttribute('tabindex'), icon.getAttribute('role'), icon.getAttribute('aria-label')]).toEqual(['0', 'img', 'Still a work in progress.']);
+    });
+
+    test('@verified 2026-12-26: a legend shows the marks of its setting wherever it stands, hidden from assistive technology', () => {
+        const legend = build('<p><span data-legend="settingChestsGreen"></span></p>').querySelector('[data-legend]');
+        expect(legend.getAttribute('aria-hidden')).toBe('true');
+        expect(legend.querySelector('img').getAttribute('src')).toBe('/images/Resources/green.webp');
+    });
+
+    test('@verified 2026-12-26: presets are the All and Clear buttons of a page, read as one group', () => {
+        const presets = build('<div data-presets="Enemies"></div>').querySelector('[data-presets]');
+        expect([presets.getAttribute('role'), presets.getAttribute('aria-label')]).toEqual(['group', 'All filters']);
+        const buttons = [...presets.children];
+        expect(buttons.map(button => [button.type, button.dataset.preset, textOf(button)])).toEqual([['button', 'all', 'All'], ['button', 'clear', 'Clear']]);
     });
 
     test('@verified 2026-12-26: registry texts hold no character to escape', () => {

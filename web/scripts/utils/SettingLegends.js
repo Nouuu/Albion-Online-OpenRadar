@@ -43,9 +43,8 @@ export const LEGENDS = {
 };
 
 export function legendHtml(marks) {
-    const parts = marks.map(({image, color, sample}) => {
+    return marks.map(({image, color, sample}) => {
         if (image) return `<img src="/images/Resources/${image}.webp" alt="">`;
         return color ? `<i class="setting-dot" style="background: ${color}"></i>` : `<i class="sample-${sample}"></i>`;
-    });
-    return `<span class="setting-legend" data-legend aria-hidden="true">${parts.join('')}</span>`;
+    }).join('');
 }

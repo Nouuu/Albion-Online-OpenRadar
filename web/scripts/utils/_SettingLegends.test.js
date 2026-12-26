@@ -1,9 +1,10 @@
 // synthetic: legends compared with the shipped game data, the files on disk and what the drawings paint.
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {installRealDatabasesOnWindow, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
+import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import {LEGENDS, legendHtml} from './SettingLegends.js';
 import {SETTINGS} from './SettingsRegistry.js';
 import settingsSync from './SettingsSync.js';
@@ -19,12 +20,25 @@ import {DungeonsHandler} from '../handlers/DungeonsHandler.js';
 import {MistsDungeonHandler} from '../handlers/MistsDungeonHandler.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 
-const IMAGES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', 'Resources');
+const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const IMAGES = join(WEB, 'images', 'Resources');
 const images = key => LEGENDS[key].map(mark => mark.image).filter(Boolean).sort();
 const ENCHANTS = [0, 1, 2, 3, 4];
 const at = {hX: 0, hY: 0};
 
 describe('legend marks', () => {
+    test('@verified 2026-12-26: a settings page loads its legends without the handlers and drawings of the radar', () => {
+        const loaded = new Set();
+        const load = file => {
+            if (loaded.has(file)) return;
+            loaded.add(file);
+            for (const [, path] of readFileSync(file, 'utf8').matchAll(/^(?:import|export)\b[^;]*?from ['"](\.[^'"]+)['"]/gm)) load(join(dirname(file), path));
+        };
+        load(join(WEB, 'scripts', 'utils', 'SettingControls.js'));
+        expect(loaded.size).toBeGreaterThan(5);
+        expect([...loaded].filter(file => /[\\/](handlers|drawings)[\\/]/.test(file))).toEqual([]);
+    });
+
     test('@verified 2026-12-26: every filter except the log areas has a legend, and every legend belongs to a setting', () => {
         const keys = new Set(SETTINGS.map(entry => entry.key));
         expect(SETTINGS.filter(entry => entry.filter && !entry.key.startsWith('settingLogCategory') && !LEGENDS[entry.key]).map(entry => entry.key)).toEqual([]);
@@ -36,43 +50,12 @@ describe('legend marks', () => {
         expect(missing).toEqual([]);
     });
 
-    test('@verified 2026-12-26: a legend is hidden from assistive technology and leaves no broken frame', () => {
+    test('@verified 2026-12-26: a picture of a legend has an empty text, so a missing file leaves no broken frame', () => {
         const host = document.createElement('div');
         host.innerHTML = legendHtml([{image: 'green'}, {color: '#00FF00'}]);
-        expect(host.querySelector('[data-legend]').getAttribute('aria-hidden')).toBe('true');
         expect(host.querySelector('img').getAttribute('alt')).toBe('');
         expect(host.querySelector('img').getAttribute('src')).toBe('/images/Resources/green.webp');
         expect(host.querySelectorAll('img, i')).toHaveLength(2);
-    });
-});
-
-describe('legends from the game data', () => {
-    const mobs = readJSON('mobs.min.json');
-
-    test.each([
-        ['settingEnemiesWorldBossCrystal', 'crystalspider'],
-        ['settingEnemiesWorldBossKeeper', 'keeper'],
-        ['settingEnemiesWorldBossMorgana', 'morgana'],
-        ['settingEnemiesWorldBossUndead', 'undead'],
-    ])('@verified 2026-12-26: %s shows every portrait of the %s family', (key, family) => {
-        const portraits = new Set(mobs.filter(mob => mob.wb === family && !mob.u.endsWith('_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS')).map(mob => mob.avatar));
-        expect(images(key)).toEqual([...portraits].sort());
-    });
-
-    test('@verified 2026-12-26: Hidden treasures shows every breakable chest', () => {
-        const portraits = new Set(mobs.filter(mob => mob.c === 'chest').map(mob => mob.avatar));
-        expect(images('settingChestsHiddenTreasures')).toEqual([...portraits].sort());
-    });
-
-    test('@verified 2026-12-26: Dragons, Smuggler crates and Power cores show every picture the zone list and the mobs give', () => {
-        const listed = [...new Set(readJSON('treasures.min.json').map(type => type?.i).filter(Boolean))];
-        const dragon = mobs.find(mob => mob.u.endsWith('_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS')).avatar;
-        const cores = mobs.flatMap(mob => mob.u.match(/_POWERCRYSTAL_(HIDEOUT|WISP)\w*_R(\d)$/) ? [mob.u] : [])
-            .map(name => name.includes('_WISP') ? 'power_core_wisp' : `power_core_${name.at(-1)}`);
-        const expected = [...new Set([...listed, dragon, ...cores])].sort();
-        expect([...images('settingChestsDragons'), ...images('settingChestsCrates'), ...images('settingChestsPowerCores')].sort()).toEqual(expected);
-        expect(images('settingChestsCrates')).toEqual(['smuggler_crates']);
-        expect(images('settingChestsPowerCores').every(image => image.startsWith('power_core_'))).toBe(true);
     });
 });
 
@@ -94,11 +77,32 @@ describe('legends against the drawings', () => {
         vi.spyOn(settingsSync, 'getBool').mockImplementation(key => on === null ? !['settingEnemiesMinHealthFilter'].includes(key) && !key.startsWith('settingDebug') : on.includes(key));
     });
 
-    function paintedMobs(...names) {
+    function paint(draw) {
+        painted = [];
+        draw();
+        return [...new Set(painted)].sort();
+    }
+
+    function paintMobs(...names) {
         const handler = new MobsHandler();
         names.forEach((name, i) => handler.NewMobEvent(newMobParams(name, i + 1)));
-        new MobsDrawing().invalidate({measureText: () => ({width: 1})}, handler.getMobList().map(mob => Object.assign(mob, at)));
+        return paint(() => new MobsDrawing().invalidate(createRecordingContext(), handler.getMobList().map(mob => Object.assign(mob, at))));
     }
+
+    test.each([
+        'settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper', 'settingEnemiesWorldBossMorgana', 'settingEnemiesWorldBossUndead',
+        'settingChestsHiddenTreasures', 'settingChestsPowerCores',
+    ])('@verified 2026-12-26: %s shows every picture it lets through', key => {
+        on = [key];
+        const special = readJSON('mobs.min.json').filter(mob => mob.wb || mob.c === 'chest' || mob.u.includes('_POWERCRYSTAL_'));
+        expect(images(key)).toEqual(paintMobs(...special.map(mob => mob.u)));
+    });
+
+    test('@verified 2026-12-26: Dragons, Smuggler crates and Power cores show every picture the zone list gives', () => {
+        const listed = readJSON('treasures.min.json').map(type => type?.i).filter(Boolean);
+        expect([...images('settingChestsDragons'), ...images('settingChestsCrates'), ...images('settingChestsPowerCores')].sort()).toEqual([...new Set(listed)].sort());
+        expect(images('settingChestsCrates')).toEqual(['smuggler_crates']);
+    });
 
     test.each([
         ['settingEnemiesNormal', 'T5_MOB_ROAMING_MORGANA_CROSSBOWMAN'],
@@ -110,57 +114,60 @@ describe('legends against the drawings', () => {
         ['settingEnemiesMistsVeilWeaver', 'T8_MOB_MISTS_SPIDER'],
         ['settingEnemiesMistsGriffin', 'T8_MOB_MISTS_GRIFFIN'],
     ])('@verified 2026-12-26: %s shows what the radar paints for %s', (key, name) => {
-        paintedMobs(name);
-        expect(LEGENDS[key]).toEqual([...painted.map(image => ({image})), ...dots.map(color => ({color}))]);
+        expect(LEGENDS[key]).toEqual([...paintMobs(name).map(image => ({image})), ...dots.map(color => ({color}))]);
     });
+
+    test.each(['settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple', 'settingChestsYellow'])('@verified 2026-12-26: %s shows the only chest it lets through', key => {
+        on = [key];
+        expect(images(key)).toEqual(paint(() => new ChestsDrawing().invalidate({}, [0, 1, 2, 3].map(rarity => ({...at, rarity})))));
+    });
+
+    const paintEntrance = (name, enchant) => paint(() => {
+        const handler = new DungeonsHandler();
+        handler.addDungeon(1, 0, 0, name, enchant);
+        new DungeonsDrawing().draw({}, handler.dungeonList);
+    });
+    const paintWisp = enchant => paint(() => new MistsWispDrawing().invalidate({}, [{...at, enchant, type: 0}]));
 
     test.each([
-        ['settingChestsGreen', 0], ['settingChestsBlue', 1], ['settingChestsPurple', 2], ['settingChestsYellow', 3],
-    ])('@verified 2026-12-26: %s shows the chest of rarity %i', (key, rarity) => {
-        on = [key];
-        new ChestsDrawing().invalidate({}, [0, 1, 2, 3].map(value => ({...at, rarity: value})));
-        expect(painted).toEqual(images(key));
-        expect(rarity).toBeGreaterThanOrEqual(0);
+        ['settingDungeonsSolo', 'T5_PORTAL_ROYAL_SOLO'],
+        ['settingDungeonsGroup', 'T5_MORGANA'],
+        ['settingDungeonsCorrupted', 'CORRUPTED_SOLO_NONLETHAL'],
+        ['settingDungeonsHellgate', 'HELLGATE_2V2_NON_LETHAL'],
+        ['settingDungeonsLairSolo', 'T6_MORGANA_BOSSROOM_SOLO'],
+        ['settingDungeonsLairGroup', 'T6_MORGANA_BOSSROOM_VETERAN'],
+    ])('@verified 2026-12-26: %s shows the entrance of %s', (key, name) => {
+        expect(images(key)).toEqual(paintEntrance(name, 0));
     });
 
-    test('@verified 2026-12-26: dungeons and Mists entrances: the size rows show enchantment 0, the enchantment rows show every variant', () => {
-        const names = {
-            settingDungeonsSolo: 'T5_PORTAL_ROYAL_SOLO', settingDungeonsGroup: 'T5_MORGANA', settingDungeonsCorrupted: 'CORRUPTED_SOLO_NONLETHAL',
-            settingDungeonsHellgate: 'HELLGATE_2V2_NON_LETHAL', settingMistsSolo: 'MISTS_SOLO_YELLOW', settingMistsDuo: 'MISTS_DUO_BLACK',
-        };
-        const paint = (name, enchant) => {
-            painted = [];
-            const handler = new DungeonsHandler();
-            handler.addDungeon(1, 0, 0, name, enchant);
-            new DungeonsDrawing().draw({}, handler.dungeonList);
-            return painted;
-        };
-        for (const [key, name] of Object.entries(names)) expect(images(key), key).toEqual(expect.arrayContaining(paint(name, 0)));
-        for (const enchant of ENCHANTS) {
-            expect(images(`settingDungeonsEnchant${enchant}`)).toEqual([...paint(names.settingDungeonsSolo, enchant), ...paint(names.settingDungeonsGroup, enchant)].sort());
-            expect(images(`settingMistsEnchant${enchant}`)).toEqual(expect.arrayContaining([...paint(names.settingMistsSolo, enchant), ...paint(names.settingMistsDuo, enchant)]));
-        }
+    test('@verified 2026-12-26: Solo and Duo Mists show the wisp and the entrance it opens', () => {
+        expect(images('settingMistsSolo')).toEqual([...paintWisp(0), ...paintEntrance('MISTS_SOLO_YELLOW', 0)].sort());
+        expect(images('settingMistsDuo')).toEqual([...paintWisp(0), ...paintEntrance('MISTS_DUO_BLACK', 0)].sort());
+        expect(images('settingMistsWisps')).toEqual(paintWisp(0));
     });
 
-    test('@verified 2026-12-26: wisps, cages, the abbey and fishing pools show what their drawing paints', () => {
-        for (const enchant of ENCHANTS) {
-            painted = [];
-            new MistsWispDrawing().invalidate({}, [{...at, enchant, type: 0}]);
-            expect(images(`settingMistsEnchant${enchant}`)).toEqual(expect.arrayContaining(painted));
-            if (enchant === 0) expect(images('settingMistsWisps')).toEqual(painted);
-        }
-        painted = [];
-        new WispCageDrawing().draw({}, ['MOR', 'UNDEAD', 'HERETICS'].map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`})));
-        expect(images('settingMistsWispCages')).toEqual([...painted].sort());
+    test.each(ENCHANTS)('@verified 2026-12-26: the rows of enchantment %i show everything of that level', enchant => {
+        expect(images(`settingDungeonsEnchant${enchant}`)).toEqual([...paintEntrance('T5_PORTAL_ROYAL_SOLO', enchant), ...paintEntrance('T5_MORGANA', enchant)].sort());
+        expect(images(`settingMistsEnchant${enchant}`)).toEqual([...paintWisp(enchant), ...paintEntrance('MISTS_SOLO_YELLOW', enchant), ...paintEntrance('MISTS_DUO_BLACK', enchant)].sort());
+    });
 
-        painted = [];
+    test('@verified 2026-12-26: the health sample is filled like the bar of a healthy enemy', () => {
+        vi.mocked(DrawingUtils.prototype.drawHealthBar).mockRestore();
+        const stops = [];
+        new MobsDrawing().drawHealthBar({...createRecordingContext(), createLinearGradient: () => ({addColorStop: (at, color) => stops.push(color)})}, 0, 0, 80, 100);
+        const sample = readFileSync(join(WEB, 'styles', 'input.css'), 'utf8').match(/\.sample-health \{([^}]*)}/)[1];
+        expect(stops).toHaveLength(2);
+        for (const color of stops) expect(sample.toUpperCase()).toContain(color);
+    });
+
+    test('@verified 2026-12-26: cages, the abbey and fishing pools show what their drawing paints', () => {
+        const cages = ['MOR', 'UNDEAD', 'HERETICS'].map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`}));
+        expect(images('settingMistsWispCages')).toEqual(paint(() => new WispCageDrawing().draw({}, cages)));
+
         const abbey = new MistsDungeonHandler();
         abbey.addPortal(1, 0, 0, 'MISTS_DUNGEON_SOLO_YELLOW');
-        new MistsDungeonDrawing().draw({}, abbey.portalList);
-        expect(images('settingMistsKnightfallAbbey')).toEqual(painted);
+        expect(images('settingMistsKnightfallAbbey')).toEqual(paint(() => new MistsDungeonDrawing().draw({}, abbey.portalList)));
 
-        painted = [];
-        new FishingDrawing().draw({}, [{...at, sizeSpawned: 1, totalSize: 1}]);
-        expect(images('settingResourcesFishing')).toEqual(painted);
+        expect(images('settingResourcesFishing')).toEqual(paint(() => new FishingDrawing().draw({}, [{...at, sizeSpawned: 1, totalSize: 1}])));
     });
 });

@@ -33,6 +33,10 @@
 
 input[type="checkbox"]:checked { animation: checkmark 0.15s ease-out; }
 
+@media (prefers-reduced-motion: reduce) {
+    .animate-in, .stagger > *, input[type="checkbox"]:checked { animation: none; }
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: #0a0a0f; }

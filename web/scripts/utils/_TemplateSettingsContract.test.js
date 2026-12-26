@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
 import {MIGRATION_ROWS, SETTINGS, registryDefault, registryEntry} from './SettingsRegistry.js';
 import {CONVERTED} from '../__fixtures__/convertedPages.js';
-import {mountPage} from '../__fixtures__/pageMarkup.js';
+import {mountPage, templateOf, textOf as normalized} from '../__fixtures__/pageMarkup.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
 const PAGES_DIR = join(ROOT, 'internal/templates/pages');
@@ -39,9 +39,6 @@ const LABELS = {
     settingEnemiesWorldBossKeeper: 'Keeper',
     settingEnemiesWorldBossMorgana: 'Morgana',
     settingEnemiesWorldBossUndead: 'Undead',
-    settingUiEnemiesClassicOpen: 'Mobs',
-    settingUiEnemiesWorldBossesOpen: 'Named bosses',
-    settingUiEnemiesDisplayOpen: 'Health',
     settingEnemiesMiniBoss: 'Mini-boss',
     settingEnemiesAvalonianDrones: 'Avalonian drones',
     settingEnemiesMinHealthFilter: 'Hide mobs below',
@@ -110,10 +107,6 @@ const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', '
     'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo', 'settingMistsWispCages', 'settingMistsWisps',
     'settingMistsKnightfallAbbey', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingLogToConsole', 'settingDebugPlayersIds'];
 
-function templateOf(name) {
-    return readFileSync(join(PAGES_DIR, `${name}.gohtml`), 'utf8');
-}
-
 function pageNames() {
     return readdirSync(PAGES_DIR).filter(file => file.endsWith('.gohtml')).map(file => file.replace('.gohtml', ''));
 }
@@ -145,10 +138,6 @@ function all(selector) {
 
 function oldAll(selector) {
     return all(selector).filter(({page}) => !CONVERTED.includes(page));
-}
-
-function normalized(el) {
-    return el.textContent.replace(/\s+/g, ' ').trim();
 }
 
 const controls = all('[data-setting]');
@@ -189,13 +178,13 @@ describe('template settings contract', () => {
     });
 
     test('every tooltip icon takes keyboard focus and is named by its tip', () => {
-        const drift = all('[data-setting-tip]').flatMap(({page, el}) => {
+        const drift = all('.tooltip[data-tip]').flatMap(({page, el}) => {
             const focusables = el.querySelectorAll('[tabindex]');
             const target = focusables[0];
             const ok = focusables.length === 1 && target.getAttribute('tabindex') === '0'
                 && target.getAttribute('role') === 'img' && target.getAttribute('aria-label') === el.dataset.tip
                 && target.querySelector('i') !== null && !el.hasAttribute('tabindex');
-            return ok ? [] : [`${page}: ${el.dataset.settingTip}`];
+            return ok ? [] : [`${page}: ${el.dataset.tip}`];
         });
         expect(drift).toEqual([]);
     });
@@ -204,7 +193,7 @@ describe('template settings contract', () => {
     test('every tooltip carries data-setting-tip, so the registry and focus checks reach it', () => {
         const tooltips = all('.tooltip[data-tip]');
         expect(tooltips.length).toBeGreaterThan(30);
-        expect(tooltips.filter(({el}) => !el.hasAttribute('data-setting-tip') && !el.hasAttribute('data-note-tip')).map(({page, el}) => `${page}: ${el.dataset.tip}`)).toEqual([]);
+        expect(tooltips.filter(({el}) => !el.hasAttribute('data-setting-tip') && !el.hasAttribute('data-info')).map(({page, el}) => `${page}: ${el.dataset.tip}`)).toEqual([]);
     });
 
     test('a control whose label holds a tooltip is named by its label text only', () => {

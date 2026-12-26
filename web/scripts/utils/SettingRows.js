@@ -2,91 +2,96 @@ import {CATEGORIES} from '../constants/LoggerConstants.js';
 import {LEGENDS, legendHtml} from './SettingLegends.js';
 import {registryEntry} from './SettingsRegistry.js';
 
-function tipHtml(tip, key) {
-    if (!tip) return '';
-    return `<div class="tooltip" ${key ? `data-setting-tip="${key}"` : 'data-note-tip'} data-tip="${tip}">
-        <span tabindex="0" role="img" aria-label="${tip}"><i data-lucide="info"></i></span></div>`;
-}
-
-function nameHtml({key, label}, extra = 'setting-name') {
-    return `<span id="label-${key}" data-setting-label="${key}" class="${extra}">${label}</span>`;
-}
+const nameHtml = ({key, label}, hidden) => `<span id="label-${key}" data-setting-label="${key}"${hidden ? ' class="sr-only"' : ''}>${label}</span>`;
 
 function buttonHtml(attributes, icon, title) {
     return `<button type="button" ${attributes} aria-label="${title}" title="${title}" class="btn btn-ghost btn-xs btn-square"><i data-lucide="${icon}"></i></button>`;
 }
 
-function controlHtml(entry, attributes = '') {
-    const {key, label, min, max, step} = entry;
+function controlHtml({key, label, type, filter, min, max, step, unit, suffix}, attributes = '') {
     const named = `data-setting="${key}" aria-labelledby="label-${key}" ${attributes}`;
-    if (entry.type === 'bool') {
-        return `<input type="checkbox" ${named} class="${entry.filter ? 'checkbox checkbox-primary checkbox-xs' : 'toggle toggle-primary toggle-sm'}">`;
-    }
-    if (entry.type === 'enum') return `<select ${named} class="select select-sm"></select>`;
-    if (!entry.unit) {
-        return `<input type="number" ${named} min="${min}" max="${max}" step="${step}" class="input input-sm">${entry.suffix ? `<span>${entry.suffix}</span>` : ''}`;
-    }
+    if (type === 'bool') return `<input type="checkbox" ${named} class="${filter ? 'checkbox checkbox-primary checkbox-xs' : 'toggle toggle-primary toggle-sm'}">`;
+    if (type === 'enum') return `<select ${named} class="select select-sm"></select>`;
+    const bounds = `min="${min}" max="${max}" step="${step}"`;
+    if (!unit) return `<input type="number" ${named} ${bounds} class="input input-sm">${suffix ? `<span>${suffix}</span>` : ''}`;
     const noun = label.toLowerCase();
     return buttonHtml(`data-nudge="${key}" data-dir="-1"`, 'minus', `Decrease ${noun}`)
-        + `<input type="range" ${named} min="${min}" max="${max}" step="${step}" class="range range-primary range-xs">`
+        + `<input type="range" ${named} ${bounds} class="range range-primary range-xs">`
         + buttonHtml(`data-nudge="${key}" data-dir="1"`, 'plus', `Increase ${noun}`)
         + `<span data-value-for="${key}" class="setting-value"></span>`
         + buttonHtml(`data-reset="${key}"`, 'rotate-ccw', `Reset ${noun}`);
 }
 
-function rowHtml(entry, gated) {
-    const legend = LEGENDS[entry.key] ? legendHtml(LEGENDS[entry.key]) : '';
-    const tip = tipHtml(entry.tooltip, entry.key);
-    if (entry.type !== 'bool') return `<div class="setting-row">${nameHtml(entry)}${tip}${controlHtml(entry)}</div>`;
-    const parts = controlHtml(entry) + legend + nameHtml(entry) + tip;
-    if (!gated) return `<label class="setting-row">${parts}</label>`;
-    return `<div class="setting-row"><label class="setting-switch">${parts}</label>${nameHtml(gated, 'sr-only')}${
-        controlHtml(gated, `data-enabled-by="${entry.key}"`)}</div>`;
+function knownEntry(key) {
+    const entry = registryEntry(key);
+    if (!entry) window.logger?.error(CATEGORIES.SYSTEM, 'SettingRowUnknownKey', {key});
+    return entry;
 }
 
 function buildRow(row) {
-    const entry = registryEntry(row.dataset.row);
-    if (!entry) {
-        window.logger?.error(CATEGORIES.SYSTEM, 'SettingRowUnknownKey', {key: row.dataset.row});
-        return;
-    }
-    const own = [...row.children];
-    row.innerHTML = rowHtml(entry, registryEntry(row.dataset.with));
-    row.firstElementChild.append(...own);
+    const entry = knownEntry(row.dataset.row);
+    if (!entry) return;
+    const {key, tooltip} = entry;
+    const lead = (LEGENDS[key] ? `<span data-legend="${key}"></span>` : '') + nameHtml(entry)
+        + (tooltip && `<span data-info="${tooltip}" data-setting-tip="${key}"></span>`);
+    const gated = registryEntry(row.dataset.with);
+    const value = entry.type !== 'bool' ? controlHtml(entry)
+        : gated ? nameHtml(gated, true) + controlHtml(gated, `data-enabled-by="${key}"`) : '';
+    const own = [...row.childNodes];
+    row.innerHTML = (entry.type === 'bool' ? `<label class="setting-lead">${controlHtml(entry)}${lead}</label>` : `<span class="setting-lead">${lead}</span>`)
+        + (value && `<span class="setting-control">${value}</span>`);
+    row.append(...own);
 }
 
 function buildSection(section) {
-    const {section: key, sectionTitle, icon, tag, tagTip} = section.dataset;
+    const entry = knownEntry(section.dataset.section);
+    if (!entry) return;
+    const folds = entry.scope === 'ui';
+    const inHead = section.querySelectorAll(':scope > [data-head]');
     const content = document.createElement('div');
     content.append(...section.childNodes);
-    const name = key ? nameHtml(registryEntry(key), '') : sectionTitle;
-    const head = `<h2><i data-lucide="${icon}"></i>${name}${tag ? `<span class="setting-tag">${tag}</span>` : ''}${tipHtml(tagTip)}</h2>`;
-    section.innerHTML = key ? `<input type="checkbox" data-setting="${key}" aria-labelledby="label-${key}">${head}` : head;
+    section.innerHTML = (folds ? `<input type="checkbox" data-setting="${entry.key}" aria-labelledby="label-${entry.key}">` : '')
+        + `<h2><i data-lucide="${section.dataset.icon}"></i>${nameHtml(entry)}</h2>`;
+    section.lastElementChild.append(...inHead);
     section.classList.add('setting-section');
-    if (key) {
+    if (folds) {
         section.classList.add('collapse', 'collapse-arrow');
-        section.querySelector('h2').classList.add('collapse-title');
+        section.lastElementChild.className = 'collapse-title';
         content.className = 'collapse-content';
     }
     section.append(content);
 }
 
 function buildPresets(presets) {
-    presets.innerHTML = '<button type="button" data-preset="all" class="btn btn-primary btn-sm">All</button>'
-        + '<button type="button" data-preset="clear" class="btn btn-ghost btn-sm">Clear</button>';
+    presets.setAttribute('role', 'group');
+    presets.setAttribute('aria-label', 'All filters');
+    presets.innerHTML = '<button type="button" data-preset="all" class="btn btn-primary btn-sm text-note">All</button>'
+        + '<button type="button" data-preset="clear" class="btn btn-ghost btn-sm text-note">Clear</button>';
 }
 
-const BUILDERS = [['[data-section], [data-section-title]', buildSection], ['[data-row]', buildRow], ['[data-presets]', buildPresets]];
+function buildInfo(info) {
+    const text = info.dataset.info;
+    info.classList.add('tooltip');
+    info.dataset.tip = text;
+    info.innerHTML = `<span tabindex="0" role="img" aria-label="${text}"><i data-lucide="info"></i></span>`;
+}
+
+function buildLegend(legend) {
+    legend.setAttribute('aria-hidden', 'true');
+    legend.innerHTML = legendHtml(LEGENDS[legend.dataset.legend]);
+}
+
+// Rows come before the info icons and the legends, which they hold
+const BUILDERS = {section: buildSection, row: buildRow, presets: buildPresets, info: buildInfo, legend: buildLegend};
 
 export function buildSettingRows(root) {
-    let built = 0;
-    for (const [selector, build] of BUILDERS) {
-        for (const el of root.querySelectorAll(selector)) {
-            if ('built' in el.dataset) continue;
+    let built = false;
+    for (const [name, build] of Object.entries(BUILDERS)) {
+        for (const el of root.querySelectorAll(`[data-${name}]:not([data-built])`)) {
             build(el);
             el.dataset.built = '';
-            built++;
+            built = true;
         }
     }
-    if (built) window.lucide?.createIcons();
+    if (built) window.lucide?.createIcons({root});
 }
