@@ -77,7 +77,6 @@ function cleanupSocket() {
         clearTimeout(reconnectTimeoutId);
         reconnectTimeoutId = null;
     }
-    reconnectAttempts = 0;
 
     if (socket) {
         // Remove listeners BEFORE closing to prevent callbacks
@@ -109,6 +108,7 @@ export function connect() {
 
 export function disconnect() {
     isActive = false;
+    reconnectAttempts = 0;
     cleanupSocket();
     updateConnectionStatus('disconnected');
     messageCallback = null;  // Clear callback to prevent memory leaks
