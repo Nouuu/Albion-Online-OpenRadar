@@ -37,8 +37,18 @@ func TestEveryMenuPathServesItsOwnPage(t *testing.T) {
 		if n := strings.Count(partial, "registerBoundPage('"+page+"'"); n != 1 || strings.Count(partial, "registerBoundPage('") != 1 {
 			t.Errorf("%s registers the page %q %d times", item.Path, page, n)
 		}
+		if s.tmpl.HasTemplate("scripts/"+page) && !strings.Contains(partial, "registerBoundPage('"+page+"', {") {
+			t.Errorf("%s has a script of its own that the page never runs", item.Path)
+		}
 		if page != "radar" && strings.Contains(partial, `id="radarLayout"`) {
 			t.Errorf("%s falls back to the radar content", item.Path)
 		}
+	}
+}
+
+func TestHomeIsTheRadar(t *testing.T) {
+	s := newTestServer(t, "2.2.3", false)
+	if home := do(s, http.MethodGet, "/home", nil); !strings.Contains(home.Body.String(), `<title id="page-title">OpenRadar - Radar</title>`) {
+		t.Errorf("/home does not serve the radar, status %d", home.Code)
 	}
 }
