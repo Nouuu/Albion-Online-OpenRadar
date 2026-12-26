@@ -135,7 +135,7 @@ const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', '
     ...SETTINGS.filter(entry => entry.key.startsWith('settingLogCategory')).map(entry => entry.key)];
 
 function loadPages() {
-    const pages = pageNames().map(name => ({name, root: mountPage(name).cloneNode(true)}));
+    const pages = pageNames().map(name => ({name, root: mountPage(name)}));
     for (const file of readdirSync(LAYOUTS_DIR)) {
         const root = document.createElement('div');
         root.innerHTML = readFileSync(join(LAYOUTS_DIR, file), 'utf8');
@@ -159,17 +159,18 @@ function controlCount(key) {
 
 describe('template settings contract', () => {
     test('every label element shows the registry label', () => {
-        const drift = all('[data-setting-label]').flatMap(({page, el}) => el.dataset.settingLabel.split(' ').flatMap(key => {
+        const drift = all('[data-setting-label]').flatMap(({page, el}) => {
+            const {settingLabel: key} = el.dataset;
             const label = registryEntry(key)?.label;
             return label && normalized(el) === label ? [] : [`${page}: ${key} "${normalized(el)}" vs "${label}"`];
-        }));
+        });
         expect(drift).toEqual([]);
     });
 
     test('every bound control outside a matrix has its label on the same page', () => {
         const missing = controls.filter(({page, el}) => registryEntry(el.dataset.setting)?.shape !== 'matrix'
             && el.getAttribute('aria-label') !== registryEntry(el.dataset.setting)?.label
-            && !all(`[data-setting-label~="${el.dataset.setting}"]`).some(label => label.page === page))
+            && !all(`[data-setting-label="${el.dataset.setting}"]`).some(label => label.page === page))
             .map(({page, el}) => `${page}: ${el.dataset.setting}`);
         expect(missing).toEqual([]);
     });
@@ -180,20 +181,13 @@ describe('template settings contract', () => {
         expect(tooltips.filter(({el}) => !el.hasAttribute('data-info')).map(({page, el}) => `${page}: ${el.dataset.tip}`)).toEqual([]);
     });
 
-    test('every bound input or select is named by a label element, inside a label or not', () => {
+    test('@verified 2026-12-26: every bound input or select is named by the label of its setting, a control without a key by its own text', () => {
         const drift = pages.flatMap(({name, root}) => [...root.querySelectorAll('input, select')]
-            .filter(el => el.closest('[data-setting]') && !el.closest('[data-matrix]')).flatMap(el => {
+            .filter(el => el.closest('[data-setting]') && !el.closest('[data-matrix]')).filter(el => {
                 const key = el.dataset.setting;
-                const isLabel = label => label?.matches('[data-setting-label]') === true && normalized(label) !== ''
-                    && (!key || label.dataset.settingLabel.split(' ').includes(key));
-                const id = el.getAttribute('aria-labelledby');
-                const wrapper = el.closest('label') ?? (el.id ? root.querySelector(`label[for="${el.id}"]`) : null);
-                const own = key ? root.querySelector(`[data-setting-label~="${key}"]`) : null;
-                const ok = id ? isLabel(root.querySelector(`[id="${id}"]`))
-                    : el.hasAttribute('aria-label') ? (!key && el.getAttribute('aria-label').trim() !== '') || (isLabel(own) && el.getAttribute('aria-label') === normalized(own))
-                        : isLabel(wrapper?.matches('[data-setting-label]') ? wrapper : wrapper?.querySelector('[data-setting-label]'));
-                return ok ? [] : [`${name}: ${key ?? el.outerHTML.slice(0, 60)}`];
-            }));
+                const label = root.querySelector(`[id="${el.getAttribute('aria-labelledby')}"]`);
+                return key ? label?.dataset.settingLabel !== key || !normalized(label) : !el.getAttribute('aria-label')?.trim();
+            }).map(el => `${name}: ${el.dataset.setting ?? el.outerHTML.slice(0, 60)}`));
         expect(drift).toEqual([]);
     });
 

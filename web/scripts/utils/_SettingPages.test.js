@@ -3,14 +3,17 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
-import {mountPage, templateOf, textOf} from '../__fixtures__/pageMarkup.js';
+import {layoutOf, mountPage, pageNames, templateOf, textOf} from '../__fixtures__/pageMarkup.js';
 import {applyPreset} from './SettingControls.js';
-import {FAMILIES, registryEntry} from './SettingsRegistry.js';
+import {FAMILIES, SETTINGS, registryEntry} from './SettingsRegistry.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
 
-const sources = (dir, extension, options) => readdirSync(join(ROOT, dir), options).map(String)
-    .filter(file => file.endsWith(extension) && !/(^|[\\/])(_|vendors)/.test(file)).map(file => join(dir, file));
+const sources = (dir, extension) => readdirSync(join(ROOT, dir), {recursive: true}).map(file => `${dir}/${file.replaceAll('\\', '/')}`)
+    .filter(file => file.endsWith(extension) && !/\/(_|vendors)/.test(file)).map(file => [file, readFileSync(join(ROOT, file), 'utf8')]);
+const TEMPLATES = sources('internal/templates', '.gohtml');
+const SCRIPTS = sources('web/scripts', '.js');
+const CSS = readFileSync(join(ROOT, 'web/styles/input.css'), 'utf8');
 
 const levels = prefix => [0, 1, 2, 3, 4].map(level => `${prefix}Enchant${level}`);
 
@@ -100,7 +103,7 @@ function outline(section) {
 }
 
 describe.each(Object.keys(PAGES))('%s page', name => {
-    const root = mountPage(name).cloneNode(true);
+    const root = mountPage(name);
     const page = PAGES[name];
     const sections = [...root.querySelectorAll('.setting-page > section')];
 
@@ -146,15 +149,14 @@ describe('spacing and text scale', () => {
     const classesOf = source => [...source.matchAll(/class(?:Name)?\s*=\s*["'`]([^"'`]*)["'`]/g)].flatMap(([, list]) => list.split(/\s+/))
         .map(name => name.replace(/^(?:[^[\]:]+:|\[[^\]]*]:)+/, ''));
 
-    const markup = [...sources('internal/templates', '.gohtml', {recursive: true}), ...sources('web/scripts', '.js', {recursive: true})]
-        .map(file => [file.replaceAll('\\', '/'), classesOf(readFileSync(join(ROOT, file), 'utf8'))]).filter(([, classes]) => classes.length);
+    const markup = [...TEMPLATES, ...SCRIPTS].map(([file, source]) => [file, classesOf(source)]).filter(([, classes]) => classes.length);
 
     test.each(markup)('@verified 2026-12-26: %s uses the named steps only', (_, classes) => {
         expect(classes.filter(className => SPACING.test(className) || TEXT.test(className))).toEqual([]);
     });
 
     test('@verified 2026-12-26: no script assembles a color class from pieces: the style build only keeps names it reads whole', () => {
-        const pieced = sources('web/scripts', '.js', {recursive: true}).flatMap(file => readFileSync(join(ROOT, file), 'utf8').match(/\b(?:bg|text|border|btn|badge|status)-\$\{[^}]*}/g)?.map(found => `${file}: ${found}`) ?? []);
+        const pieced = SCRIPTS.flatMap(([file, source]) => source.match(/\b(?:bg|text|border|btn|badge|status)-\$\{[^}]*}/g)?.map(found => `${file}: ${found}`) ?? []);
         expect(pieced).toEqual([]);
     });
 
@@ -164,23 +166,40 @@ describe('spacing and text scale', () => {
     });
 
     test('@verified 2026-12-26: the setting styles use the named steps only', () => {
-        const css = readFileSync(join(ROOT, 'web/styles/input.css'), 'utf8').split('@layer utilities {')[1];
-        const classes = [...css.matchAll(/@apply ([^;]+);/g)].flatMap(([, list]) => list.split(/\s+/));
+        const classes = [...CSS.split('@layer utilities {')[1].matchAll(/@apply ([^;]+);/g)].flatMap(([, list]) => list.split(/\s+/));
         expect(classes.length).toBeGreaterThan(50);
         expect(classes.filter(className => SPACING.test(className) || TEXT.test(className))).toEqual([]);
     });
 
     test('@verified 2026-12-26: the theme holds the seven spacing steps and the four text sizes, in rem', () => {
-        const css = readFileSync(join(ROOT, 'web/styles/input.css'), 'utf8');
-        const steps = [...css.matchAll(/--spacing-s(\d+): ([\d.]+)rem;/g)].map(([, name, rem]) => [Number(name), rem * 16]);
+        const steps = [...CSS.matchAll(/--spacing-s(\d+): ([\d.]+)rem;/g)].map(([, name, rem]) => [Number(name), rem * 16]);
         expect(steps).toEqual([3, 5, 8, 13, 21, 34, 55].map(px => [px, px]));
-        const sizes = [...css.matchAll(/--text-(\w+): ([\d.]+)rem;/g)].map(([, name, rem]) => [name, rem * 16]);
+        const sizes = [...CSS.matchAll(/--text-(\w+): ([\d.]+)rem;/g)].map(([, name, rem]) => [name, rem * 16]);
         expect(sizes).toEqual([['note', 13], ['body', 16], ['section', 21], ['page', 34]]);
     });
 });
 
+describe('every page', () => {
+    test('@verified 2026-12-26: is held to the outline of this file: the radar panel has its own, further down', () => {
+        expect([...Object.keys(PAGES), 'radar'].sort()).toEqual(pageNames().sort());
+    });
+
+    test('@verified 2026-12-26: a group holds filters only or switches only, so its boxes look alike', () => {
+        const mixed = pageNames().flatMap(name => [...mountPage(name).querySelectorAll('.setting-list, [class^="setting-grid"]')]
+            .map(group => [...group.querySelectorAll('[data-row]')].map(row => registryEntry(row.dataset.row)).filter(({type}) => type === 'bool'))
+            .filter(rows => new Set(rows.map(({filter}) => filter)).size > 1).map(rows => rows.map(({key}) => key)));
+        expect(mixed).toEqual([]);
+    });
+
+    test('@verified 2026-12-26: every setting is read by some code, a switch that changes nothing is a lie', () => {
+        const code = SCRIPTS.filter(([file]) => !/Setting(sRegistry|Legends)\.js$/.test(file)).map(([, source]) => source).join('\n');
+        const unread = SETTINGS.filter(({key, scope}) => scope === 'setting' && !new RegExp(`['"\`]${key.replace(/\d$/, '')}['"\`$]`).test(code)).map(({key}) => key);
+        expect(unread).toEqual([]);
+    });
+});
+
 describe('one layout for the rows', () => {
-    test.each([...Object.keys(PAGES), 'radar'])('@verified 2026-12-26: on the %s page, settings of one group sit in a grid, a list is for a row on its own', name => {
+    test.each(pageNames())('@verified 2026-12-26: on the %s page, settings of one group sit in a grid, a list is for a row on its own', name => {
         const groups = [...mountPage(name).querySelectorAll('.setting-list, [class^="setting-grid"]')]
             .map(group => [group.classList[0], [...group.querySelectorAll('[data-row]')].map(row => row.dataset.row)]).filter(([, rows]) => rows.length);
         expect(groups.filter(([layout, rows]) => (layout === 'setting-list') !== (rows.length === 1))).toEqual([]);
@@ -189,26 +208,26 @@ describe('one layout for the rows', () => {
 
 describe('one size for buttons and fields', () => {
     test('@verified 2026-12-26: every button that shows a word, on a page, in the header or in a script, is the small one', () => {
-        const sizes = [...sources('internal/templates', '.gohtml', {recursive: true}), ...sources('web/scripts', '.js', {recursive: true})]
-            .flatMap(file => [...readFileSync(join(ROOT, file), 'utf8').matchAll(/class="(btn [^"]*)"/g)].map(([, classes]) => [file, classes.split(' ')]))
+        const sizes = [...TEMPLATES, ...SCRIPTS]
+            .flatMap(([file, source]) => [...source.matchAll(/class="(btn [^"]*)"/g)].map(([, classes]) => [file, classes.split(' ')]))
             .filter(([, classes]) => !classes.includes('btn-square'));
         expect(sizes.length).toBeGreaterThan(8);
         expect(sizes.filter(([, classes]) => !classes.includes('btn-sm') || !classes.includes('text-note'))).toEqual([]);
     });
 
-    test.each([...Object.keys(PAGES), 'radar'])('@verified 2026-12-26: every field and list of the %s page is the small one', name => {
+    test.each(pageNames())('@verified 2026-12-26: every field and list of the %s page is the small one', name => {
         const fields = [...mountPage(name).querySelectorAll('.input, .select')].filter(el => !el.matches('.input-sm, .select-sm')).map(el => el.outerHTML.slice(0, 80));
         expect(fields).toEqual([]);
     });
 });
 
 describe('one primary color', () => {
-    test.each([...Object.keys(PAGES), 'radar'])('@verified 2026-12-26: the %s page has one primary button at most', name => {
+    test.each(pageNames())('@verified 2026-12-26: the %s page has one primary button at most', name => {
         expect(mountPage(name).querySelectorAll('.btn-primary').length).toBeLessThanOrEqual(1);
     });
 
     test('@verified 2026-12-26: the header buttons are plain, picture in picture turns primary only while it is on', () => {
-        const header = readFileSync(join(ROOT, 'internal/templates/layouts/header.gohtml'), 'utf8');
+        const header = layoutOf('header');
         expect([...header.matchAll(/<button id="(\w+)" class="([^"]*)"/g)].map(([, id, classes]) => [id, classes.includes('btn-primary')]))
             .toEqual([['pipToggleBtn', false], ['fullscreenToggleBtn', false]]);
         expect(header).toContain("pipBtn.classList.toggle('btn-primary', isActive)");
@@ -216,7 +235,7 @@ describe('one primary color', () => {
 });
 
 describe('radar settings panel', () => {
-    const root = mountPage('radar').cloneNode(true);
+    const root = mountPage('radar');
     const panel = root.querySelector('#radarSettingsPanel');
 
     test('@verified 2026-12-26: holds View, Map and Resources on the map, under the canvas and inside its card', () => {
@@ -252,7 +271,7 @@ describe('radar settings panel', () => {
 });
 
 describe('resources page details', () => {
-    const root = mountPage('resources').cloneNode(true);
+    const root = mountPage('resources');
 
     test('@verified 2026-12-26: each family tab opens its static and its living card, which do not fold', () => {
         const panels = [...root.querySelectorAll('[data-panel]')].map(panel => [panel.dataset.panel, ...[...panel.children].map(card => card.dataset.matrix)]);
@@ -263,7 +282,7 @@ describe('resources page details', () => {
 });
 
 describe('ignore list page details', () => {
-    const root = mountPage('ignorelist').cloneNode(true);
+    const root = mountPage('ignorelist');
 
     test('@verified 2026-12-26: one card holds the field, then the names', () => {
         const card = root.querySelector('section[data-setting="settingIgnoreList"]');
@@ -278,7 +297,7 @@ describe('settings page details', () => {
     const PC_ONLY = ['settingDebugBackendLogs', 'settingDebugPcapRecording'];
 
     test.each([['the radar PC', true], ['a device of the network', false]])('@verified 2026-12-26: on %s, what only the radar PC may change is locked accordingly', (_, host) => {
-        const root = mountPage('settings', {host}).cloneNode(true);
+        const root = mountPage('settings', {host});
         for (const key of PC_ONLY) {
             const row = root.querySelector(`[data-row="${key}"]`);
             expect([row.querySelector('input').disabled, textOf(row).includes(REASON)], key).toEqual([!host, !host]);
@@ -289,7 +308,7 @@ describe('settings page details', () => {
     });
 
     test('@verified 2026-12-26: the eight log areas share one info icon, on their title', () => {
-        const root = mountPage('settings').cloneNode(true);
+        const root = mountPage('settings');
         const title = [...root.querySelectorAll('h3')].find(h3 => textOf(h3) === 'Areas kept in DEBUG and INFO');
         expect(title.querySelector('[data-info]').dataset.tip).toBe('Keep DEBUG and INFO entries of these areas. WARN and above ignore this filter.');
         expect(title.nextElementSibling.querySelectorAll('[data-info]')).toHaveLength(0);
@@ -297,7 +316,7 @@ describe('settings page details', () => {
 });
 
 describe('players page details', () => {
-    const root = mountPage('players').cloneNode(true);
+    const root = mountPage('players');
 
     test('@verified 2026-12-26: says why players are not on the map, with a link that opens apart', () => {
         const note = root.querySelector('.setting-callout');
@@ -314,7 +333,7 @@ describe('players page details', () => {
 });
 
 describe('chests page details', () => {
-    const root = mountPage('chests').cloneNode(true);
+    const root = mountPage('chests');
     const [loot, treasures] = [...root.querySelectorAll('.setting-page > section')].map(section => section.lastElementChild);
 
     test('@verified 2026-12-26: the title says what Experimental means', () => {

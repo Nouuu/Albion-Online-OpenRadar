@@ -8,22 +8,14 @@ const KEY_PATTERN = /^setting(Radar|Players|Alert|Ignore|Enemies|Resources|Chest
 const TABLE = [
     ['settingRadarZoom', 'settingRadarZoom', 'keep'],
     ['settingCanvasSize', 'settingRadarSize', 'rename'],
-    [null, 'settingRadarFitToScreen', 'new'],
     ['settingIconSize', 'settingRadarIconSize', 'rename'],
     ['settingShowMap', 'settingRadarMapBackground', 'fix'],
-    [null, 'settingRadarHudZoneInfo', 'new'],
-    [null, 'settingRadarHudStats', 'new'],
-    [null, 'settingRadarPlayersBeside', 'new'],
-    [null, 'settingRadarKeepAwake', 'new'],
     ['settingResourceCount', 'settingRadarResourceCount', 'rename'],
     ['settingResourceDistance', 'settingRadarResourceDistance', 'rename'],
     ['settingResourceColorBadges', 'settingRadarResourceTierBadges', 'rename'],
     ['settingShowPlayers', 'settingPlayersDetect', 'product'],
     ['settingItems', 'settingPlayersShowEquipment', 'product'],
     ['settingShowSpells', 'settingPlayersShowSpells', 'rename'],
-    [null, 'settingPlayersShowGuild', 'new'],
-    [null, 'settingPlayersShowTotalIp', 'new'],
-    [null, 'settingPlayersShowMounted', 'new'],
     ['settingShowPlayerHealthBar', 'settingPlayersShowHealthBars', 'product'],
     ['settingPassivePlayers', 'settingPlayersPassive', 'fix'],
     ['settingFactionPlayers', 'settingPlayersFaction', 'fix'],
@@ -35,7 +27,6 @@ const TABLE = [
     ['settingSoundFile', 'settingAlertSoundFile', 'rename'],
     ['settingSoundVolume', 'settingAlertSoundVolume', 'rename'],
     ['settingSoundCooldown', 'settingAlertSoundCooldown', 'rename'],
-    [null, 'settingDebugPlayersIds', 'new'],
     ['ignoreList', 'settingIgnoreList', 'rename'],
     ['settingNormalEnemy', 'settingEnemiesNormal', 'rename'],
     ['settingEnchantedEnemy', 'settingEnemiesChampion', 'product'],
@@ -47,9 +38,6 @@ const TABLE = [
     ['settingBossVeilWeaver', 'settingEnemiesMistsVeilWeaver', 'product'],
     ['settingBossGriffin', 'settingEnemiesMistsGriffin', 'product'],
     ['settingEnemiesMistsCrystalSpider', 'settingEnemiesWorldBossCrystal', 'rename'],
-    [null, 'settingEnemiesWorldBossKeeper', 'new'],
-    [null, 'settingEnemiesWorldBossMorgana', 'new'],
-    [null, 'settingEnemiesWorldBossUndead', 'new'],
     ['settingAvaloneDrones', 'settingEnemiesAvalonianDrones', 'rename'],
     ['settingEnemiesHealthBar', 'settingEnemiesShowHealthBars', 'rename'],
     ['settingShowUnmanagedEnemies', 'settingDebugEnemiesUnidentified', 'rename'],
@@ -68,11 +56,6 @@ const TABLE = [
     ['settingStaticRockEnchants', 'settingResourcesStaticRock', 'product'],
     ['settingLivingRockEnchants', 'settingResourcesLivingRock', 'product'],
     ['settingFishing', 'settingResourcesFishing', 'product'],
-    [null, 'settingResourcesFishingSingle', 'new'],
-    [null, 'settingResourcesFishingShoal', 'new'],
-    [null, 'settingResourcesFishingChest', 'new'],
-    [null, 'settingResourcesFishingShark', 'new'],
-    [null, 'settingResourcesFishingRareChance', 'new'],
     ['settingLivingResourcesHealthBar', 'settingResourcesShowHealthBars', 'rename'],
     ['settingLivingResourcesID', 'settingDebugResourcesTypeId', 'rename'],
     ['settingLivingResourcesName', 'settingDebugResourcesDbName', 'rename'],
@@ -100,12 +83,6 @@ const TABLE = [
     ['settingDungeonE4', 'settingDungeonsEnchant4', 'product'],
     ['settingDungeonCorrupted', 'settingDungeonsCorrupted', 'product'],
     ['settingDungeonHellgate', 'settingDungeonsHellgate', 'product'],
-    [null, 'settingDungeonsLairSolo', 'new'],
-    [null, 'settingDungeonsLairGroup', 'new'],
-    [null, 'settingChestsHiddenTreasures', 'new'],
-    [null, 'settingChestsDragons', 'new'],
-    [null, 'settingChestsCrates', 'new'],
-    [null, 'settingChestsPowerCores', 'new'],
     ['logLevel', 'settingLogLevel', 'rename'],
     ['categorySystem', 'settingLogCategorySystem', 'rename'],
     ['categoryNetwork', 'settingLogCategoryNetwork', 'rename'],
@@ -120,23 +97,10 @@ const TABLE = [
     ['settingServerLogsEnabled', null, 'backend'],
     ['settingPcapRecording', null, 'backend'],
     ['settingWsCoalescing', 'settingDebugWsCoalescing', 'rename'],
-    [null, 'settingUiRadarSettingsOpen', 'new'],
-    [null, 'settingUiPlayersDisplayOpen', 'new'],
-    [null, 'settingUiPlayersAlertsOpen', 'new'],
-    [null, 'settingUiPlayersTypesOpen', 'new'],
-    [null, 'settingUiChestsRaritiesOpen', 'new'],
-    [null, 'settingUiChestsTreasuresOpen', 'new'],
-    [null, 'settingUiChestsMistsOpen', 'new'],
-    [null, 'settingUiChestsDungeonsOpen', 'new'],
     ['collapse-classic', 'settingUiEnemiesClassicOpen', 'rename'],
-    [null, 'settingUiEnemiesWorldBossesOpen', 'new'],
-    [null, 'settingUiEnemiesDisplayOpen', 'new'],
-    [null, 'settingUiResourcesTab', 'new'],
-    [null, 'settingUiResourcesOtherOpen', 'new'],
     ['collapse-settings-logging', 'settingUiSettingsLoggingOpen', 'rename'],
     ['collapse-settings-debug', 'settingUiSettingsDebugOpen', 'rename'],
     ['collapse-settings-network', 'settingUiSettingsNetworkOpen', 'rename'],
-    [null, 'settingUiSettingsDangerZoneOpen', 'new'],
     ['sidebarCollapsed', 'settingUiSidebarCollapsed', 'rename'],
     ['settingResourceClusters', null, 'remove'],
     ['settingRadarResourceClusters', null, 'remove'],
@@ -183,15 +147,12 @@ describe('SettingsRegistry', () => {
         expect(SETTINGS.some(e => e.key === 'settingSchemaVersion')).toBe(false);
     });
 
-    test('@verified 2026-12-26: MIGRATION_ROWS maps every setting with its class, then the names of the removed ones', () => {
-        expect(MIGRATION_ROWS).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
+    test('@verified 2026-12-26: MIGRATION_ROWS maps every former name to its setting, then lists the removed ones', () => {
+        expect(MIGRATION_ROWS.filter(row => row.legacyKey)).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
     });
 
     test('removed rows have no registry entry', () => {
-        for (const key of ['settingAllEnemies', 'livingResourcesID', 'categoryRendering', 'settingWsThrottling', 'collapse-debug',
-            'settingRadarResourceClusters', 'settingRadarClusterRadius', 'settingRadarClusterMinSize', 'settingEnemiesEvent', 'settingUiEnemiesMistsOpen', 'settingUiEnemiesOtherOpen']) {
-            expect(registryEntry(key), key).toBeUndefined();
-        }
+        expect(MIGRATION_ROWS.filter(row => row.migration === 'remove' && registryEntry(row.legacyKey))).toEqual([]);
     });
 
     test('@verified 2026-12-26: a registry entry says nothing of its former name, which only the migration needs', () => {

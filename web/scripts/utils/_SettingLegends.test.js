@@ -212,7 +212,7 @@ describe('legends against the drawings', () => {
         const [r, g, b] = stops[0].match(/\d+/g);
         expect(sample).toContain(`rgb(${r} ${g} ${b})`);
         expect(LEGENDS.richWood).toEqual([{image: 'log_6_1', sample: 'halo'}]);
-        const areas = [...new Set(Object.values(window.zonesDatabase?.zones ?? readJSON('zones.json')).flatMap(zone => zone.areas ?? []).map(([name]) => `area_${name.toLowerCase()}`))];
+        const areas = [...new Set(Object.values(readJSON('zones.json')).flatMap(zone => zone.areas ?? []).map(([name]) => `area_${name.toLowerCase()}`))];
         expect(FAMILIES.flatMap(family => images(`area${family}`)).sort()).toEqual(areas.sort());
     });
 

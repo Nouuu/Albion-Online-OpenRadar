@@ -1,8 +1,6 @@
 // synthetic: drives the PictureInPictureManager singleton directly, and the button of the page header it reports to.
-import {readFileSync} from 'node:fs';
-import {dirname, join} from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {afterEach, beforeEach, describe, expect, test} from 'vitest';
+import {layoutOf} from '../__fixtures__/pageMarkup.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import pictureInPictureManager from './PictureInPictureManager.js';
 
@@ -83,7 +81,7 @@ describe('PictureInPictureManager.createVideoElement', () => {
 });
 
 describe('Picture in Picture button of the header', () => {
-    const HEADER = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../internal/templates/layouts/header.gohtml'), 'utf8');
+    const HEADER = layoutOf('header');
     let button;
 
     beforeEach(() => {

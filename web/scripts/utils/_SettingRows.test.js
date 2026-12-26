@@ -1,7 +1,7 @@
 // synthetic: rows, section heads and presets built from the settings registry.
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {buildSettingRows} from './SettingRows.js';
-import {SETTINGS, registryEntry} from './SettingsRegistry.js';
+import {FAMILIES, SETTINGS, registryEntry} from './SettingsRegistry.js';
 import {textOf} from '../__fixtures__/pageMarkup.js';
 
 function build(html) {
@@ -172,12 +172,12 @@ describe('sections and presets', () => {
     });
 
     test('@verified 2026-12-26: family tabs follow the tab list pattern, each with the picture of its family and its panel', () => {
-        const panels = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(family => `<div data-panel="${family}"></div>`).join('');
+        const panels = FAMILIES.map(family => `<div data-panel="${family}"></div>`).join('');
         const root = build(`<div data-tabs="settingUiResourcesTab"></div>${panels}`);
         const list = root.querySelector('[data-tabs]');
         expect([list.getAttribute('role'), list.getAttribute('aria-label'), list.dataset.setting]).toEqual(['tablist', 'Resource family', 'settingUiResourcesTab']);
         const tabs = [...list.children];
-        expect(tabs.map(tab => [tab.getAttribute('role'), tab.type, textOf(tab)])).toEqual(['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'].map(family => ['tab', 'button', family]));
+        expect(tabs.map(tab => [tab.getAttribute('role'), tab.type, textOf(tab)])).toEqual(FAMILIES.map(family => ['tab', 'button', family]));
         expect(tabs[2].querySelector('img').getAttribute('src')).toBe('/images/Resources/log_4_0.webp');
         for (const tab of tabs) {
             const panel = root.querySelector(`#${tab.getAttribute('aria-controls')}`);
