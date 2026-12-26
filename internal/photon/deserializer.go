@@ -55,7 +55,7 @@ func deserialize(buf *bytes.Buffer, tc byte) any {
 		return deserializeCustom(buf, 0)
 	case typeDictionary, typeHashtable:
 		return deserializeDictionary(buf)
-	case typeObjectArray:
+	case typeObjectArray, typeArray: // typeArray: an array of arrays, each with its own type
 		return deserializeObjectArray(buf)
 	case typeOperationRequest:
 		return deserializeOperationRequestInner(buf)
@@ -79,8 +79,6 @@ func deserialize(buf *bytes.Buffer, tc byte) any {
 		return float64(0)
 	case typeByteZero:
 		return byte(0)
-	case typeArray:
-		return deserializeNestedArray(buf)
 	default:
 		if tc&typeArray == typeArray {
 			return deserializeTypedArray(buf, tc&^typeArray)
@@ -274,22 +272,6 @@ func DeserializeResponse(data []byte) (*OperationResponse, error) {
 		DebugMessage:  debug,
 		Parameters:    params,
 	}, nil
-}
-
-func deserializeNestedArray(buf *bytes.Buffer) any {
-	size := int(readCount(buf))
-	if size < 0 || size > maxArraySize || size > buf.Len() {
-		return nil
-	}
-	tc, err := buf.ReadByte()
-	if err != nil {
-		return nil
-	}
-	result := make([]any, size)
-	for i := range result {
-		result[i] = deserialize(buf, tc)
-	}
-	return result
 }
 
 func readSlice[T any](buf *bytes.Buffer, size int, read func(*bytes.Buffer) T) []T {

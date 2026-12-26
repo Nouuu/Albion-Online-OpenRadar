@@ -3,9 +3,16 @@ package photon
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/google/gopacket"
+	"github.com/google/gopacket/layers"
+	"github.com/google/gopacket/pcapgo"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
 )
 
 func TestDeserialize_Primitives(t *testing.T) {
@@ -71,11 +78,40 @@ func TestDeserialize_ObjectArray(t *testing.T) {
 	require.Equal(t, int16(0x1234), got[1])
 }
 
-func TestDeserialize_NestedArray(t *testing.T) {
-	payload := []byte{0x03, typeByte, 0x0a, 0x0b, 0x0c}
+func TestDeserialize_NestedArray_EachElementCarriesItsType(t *testing.T) {
+	payload := []byte{0x02, typeArray | typeByte, 0x02, 0x0a, 0x0b, typeArray | typeBoolean, 0x01, 0x01}
 	buf := bytes.NewBuffer(payload)
-	got := deserialize(buf, typeArray).([]any)
-	require.Equal(t, []any{byte(0x0a), byte(0x0b), byte(0x0c)}, got)
+	require.Equal(t, []any{ByteArray{0x0a, 0x0b}, []bool{true}}, deserialize(buf, typeArray))
+	require.Zero(t, buf.Len())
+}
+
+// pcap-derived: the chat settings, one list of channels per tab
+func TestDeserialize_NestedArray_OfARealCapture(t *testing.T) {
+	f, err := os.Open(filepath.Join("testdata", "nested_array.pcap"))
+	require.NoError(t, err)
+	defer f.Close()
+	reader, err := pcapgo.NewReader(f)
+	require.NoError(t, err)
+	data, _, err := reader.ReadPacketData()
+	require.NoError(t, err)
+	udp, ok := gopacket.NewPacket(data, reader.LinkType(), gopacket.Default).Layer(layers.LayerTypeUDP).(*layers.UDP)
+	require.True(t, ok)
+
+	var settings *EventData
+	NewPhotonParser(func(e *EventData) {
+		if e.Parameters[252] == int16(eventcodes.UpdateChatSettings) {
+			settings = e
+		}
+	}, nil, nil).ReceivePacket(udp.Payload)
+
+	require.NotNil(t, settings, "the event keeps its code, sent after the nested array")
+	require.Len(t, settings.Parameters[0], 7, "tabs")
+	channels, ok := settings.Parameters[1].([]any)
+	require.True(t, ok)
+	require.Len(t, channels, 7)
+	require.Equal(t, []int32{5, 28, 33}, channels[1])
+	require.Equal(t, []int32{29, 30, 28, 33}, channels[6])
+	require.Equal(t, []bool{true, true, true, false, true, true, true}, settings.Parameters[3])
 }
 
 func TestDeserialize_TypedArray_Byte(t *testing.T) {
