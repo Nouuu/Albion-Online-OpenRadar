@@ -83,6 +83,8 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **Enchant of a listed treasure animal** (#212). The radar reads `[3]` of event 284 as the enchant of deposits and of
   animals. Captures prove it for deposits only: the one listed animal, `[3]` = 1, was never seen up close. Needs a
   capture of a treasure animal listed, then met.
+- **Griffin and Veil Weaver never seen in a capture**. The Fairy Dragon of the Mists is confirmed by one (2026-09-03). The
+  other two come from the same list of names, next to it. Confirm them on the next capture of the Mists that holds one.
 - **Feu follet rarity slot**. Every fixture sample is Common (`Parameters[33]=0`). Live play shows an Uncommon portal
   labelled as such in game, so the rarity is carried somewhere. Needs a multi-rarity capture.
 - **Smuggler cages on the wisp cage layer**. `NewCagedObject` also announces `SHARED_CAGED_SMUGGLER` (seen with

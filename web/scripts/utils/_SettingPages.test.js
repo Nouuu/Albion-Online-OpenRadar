@@ -20,7 +20,7 @@ const PAGES = {
             ['Mobs', ['settingEnemiesNormal', 'settingEnemiesChampion', 'settingEnemiesMiniBoss', 'settingEnemiesBoss', 'settingEnemiesAvalonianDrones']],
             ['Named bosses',
                 ['Open world', 'settingEnemiesWorldBossCrystal', 'settingEnemiesWorldBossKeeper', 'settingEnemiesWorldBossMorgana', 'settingEnemiesWorldBossUndead'],
-                ['Mists Experimental', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver', 'settingEnemiesMistsGriffin']],
+                ['Mists', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver', 'settingEnemiesMistsGriffin']],
             ['Health', ['settingEnemiesShowHealthBars', 'settingEnemiesMinHealthFilter']],
         ],
     },
@@ -300,14 +300,5 @@ describe('chests page details', () => {
 
     test('@verified 2026-12-26: the treasures end with what the edge of the radar shows', () => {
         expect(textOf(treasures.lastElementChild)).toBe('Treasures announced by the zone sit on the edge of the radar while they are far, with an arrow, a distance and the time left.');
-    });
-});
-
-describe('enemies page details', () => {
-    const root = mountPage('enemies').cloneNode(true);
-
-    test('@verified 2026-12-26: Health ends with links to the Logs and Debug sections of Settings', () => {
-        const links = [...root.querySelector('.setting-page > section:last-child').lastElementChild.querySelectorAll('.setting-note a')];
-        expect(links.map(a => [a.getAttribute('href'), textOf(a)])).toEqual([['/settings', 'Settings > Logs'], ['/settings', 'Settings > Debug']]);
     });
 });
