@@ -485,3 +485,33 @@ func TestSettingsLogging_PostStartFailureReportsPersistFailure(t *testing.T) {
 		t.Errorf("body must carry the start error and the persist failure: %s", rr.Body.String())
 	}
 }
+
+// synthetic
+func TestAPI_RefusesWritesFromAnotherSite(t *testing.T) {
+	s := newTestServer(t, "2.2.3", false)
+
+	for _, tc := range []struct {
+		name    string
+		headers map[string]string
+		want    int
+	}{
+		{"another site", map[string]string{"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"}, http.StatusForbidden},
+		{"another site, browser without Sec-Fetch-Site", map[string]string{"Origin": "https://evil.example"}, http.StatusForbidden},
+		{"the radar page", map[string]string{"Origin": "http://example.com", "Sec-Fetch-Site": "same-origin"}, http.StatusOK},
+		{"the radar page on a phone, plain http", map[string]string{"Origin": "http://example.com"}, http.StatusOK},
+		{"a script on the PC", nil, http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/settings/logging", strings.NewReader(`{}`))
+			req.RemoteAddr = "127.0.0.1:50000"
+			for k, v := range tc.headers {
+				req.Header.Set(k, v)
+			}
+			rec := httptest.NewRecorder()
+			s.mux.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Errorf("status = %d, want %d", rec.Code, tc.want)
+			}
+		})
+	}
+}

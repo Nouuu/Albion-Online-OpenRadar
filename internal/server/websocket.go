@@ -77,11 +77,6 @@ func NewWebSocketHandler(log *logger.Logger) *WebSocketHandler {
 		logger:      log,
 		batchBuffer: make([]any, 0, MaxBatchSize),
 		stopBatch:   make(chan struct{}),
-		upgrader: websocket.Upgrader{
-			CheckOrigin: func(r *http.Request) bool {
-				return true
-			},
-		},
 	}
 	ws.startBatchTicker()
 	return ws

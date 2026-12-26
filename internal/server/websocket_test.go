@@ -1,6 +1,7 @@
 package server
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -116,4 +117,34 @@ func TestNewPage_GetsNothingBeforeTheFirstList(t *testing.T) {
 	require.NoError(t, conn.SetReadDeadline(time.Now().Add(50*time.Millisecond)))
 	_, _, err := conn.ReadMessage()
 	require.Error(t, err)
+}
+
+// synthetic
+func TestWebSocket_OnlyAcceptsPagesOfTheRadar(t *testing.T) {
+	ws := NewWebSocketHandler(nil)
+	t.Cleanup(ws.CloseAllClients)
+	server := httptest.NewServer(ws)
+	t.Cleanup(server.Close)
+	host := strings.TrimPrefix(server.URL, "http://")
+
+	for origin, wantOpen := range map[string]bool{
+		"":                          true, // not a browser
+		"http://" + host:            true, // the radar page, on the PC or a phone
+		"https://evil.example":      false,
+		"http://localhost.evil.com": false,
+		"null":                      false, // a sandboxed frame or a local file
+	} {
+		header := http.Header{}
+		if origin != "" {
+			header.Set("Origin", origin)
+		}
+		conn, resp, err := websocket.DefaultDialer.Dial("ws://"+host, header)
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		if conn != nil {
+			_ = conn.Close()
+		}
+		require.Equal(t, wantOpen, err == nil, "origin %q: %v", origin, err)
+	}
 }

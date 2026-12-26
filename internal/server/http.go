@@ -211,7 +211,8 @@ func (s *HTTPServer) setupRoutes() {
 	if s.networkAPI != nil {
 		s.networkAPI.Register(apiMux)
 	}
-	s.mux.Handle("/api/", noStore(apiMux))
+	// Any page open on this PC reaches the API from localhost, so other sites are refused by origin.
+	s.mux.Handle("/api/", noStore(http.NewCrossOriginProtection().Handler(apiMux)))
 }
 
 func noStore(h http.Handler) http.Handler {
