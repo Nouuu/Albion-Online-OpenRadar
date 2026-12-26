@@ -167,4 +167,14 @@ function scheduleLoggerReconnect() {
     reconnectTimeoutId = setTimeout(connectLoggerWebSocket, delay);
 }
 
-connectLoggerWebSocket();
+// The server sends all the game traffic to every connection, so this one is open only while it is needed
+function followSaveOption() {
+    if (settingsSync.getBool('settingLogToServer')) return connectLoggerWebSocket();
+    globalLogger.flush();
+    cleanupLoggerSocket();
+    socketConnected = false;
+    globalLogger.wsClient = null;
+}
+
+settingsSync.on('settingLogToServer', followSaveOption);
+followSaveOption();
