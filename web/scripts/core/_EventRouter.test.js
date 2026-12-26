@@ -105,11 +105,11 @@ describe('EventRouter', () => {
             expect(EventRouter.getLocalPlayerPosition()).toEqual({x: 10.5, y: 20.5});
         });
 
-        // @verified 2026-04-18: opcode 21 still accepted for backward compat with pre-Protocol18 captures
-        test('opcode 21 still works for backward compat', () => {
-            EventRouter.onRequest({253: 21, 1: [1.5, 2.5]});
+        // synthetic: no capture holds one. 21 is GetShopTilesForCategory.
+        test('@verified 2026-12-26: browsing a shop does not move the player', () => {
+            EventRouter.onRequest({253: 21, 0: 1, 1: [1.5, 2.5]});
 
-            expect(handlers.playersHandler.updateLocalPlayerPosition).toHaveBeenCalledWith(1.5, 2.5);
+            expect(handlers.playersHandler.updateLocalPlayerPosition).not.toHaveBeenCalled();
         });
 
         // @verified 2026-04-18: opcode 22 with pcap-derived float array from move-request fixture
@@ -694,21 +694,15 @@ describe('EventRouter', () => {
     // -------------------------------------------------------------------------
     // onResponse legacy map change (opcode 35)
     // -------------------------------------------------------------------------
-    describe('onResponse legacy map change (opcode 35)', () => {
-        // @characterization 2026-04-18: current code does debounce + same-id guard for opcode 35
-        test('opcode 35 updates map id when debounce window has elapsed', () => {
-            // synthetic: no pcap fixture; legacy path not observed in corpus
-            map.id = 'old-map';
-            EventRouter.onResponse({253: 35, 0: 'new-map'}, clearHandlers);
+    describe('onResponse for an operation that is not a zone change', () => {
+        // synthetic: no capture holds one. 35 is InventoryStack.
+        test.each([[{253: 35}], [{253: 35, 0: '0317'}]])('@verified 2026-12-26: stacking items leaves the zone alone: %o', params => {
+            map.id = '0208';
+            window.currentMapId = '0208';
+            EventRouter.onResponse(params, clearHandlers);
 
-            expect(map.id).toBe('new-map');
-        });
-
-        // @characterization 2026-04-18: same map id is silently skipped
-        test('opcode 35 skips update when map id is already the same', () => {
-            map.id = 'same-map';
-            EventRouter.onResponse({253: 35, 0: 'same-map'}, clearHandlers);
-
+            expect(map.id).toBe('0208');
+            expect(window.currentMapId).toBe('0208');
             expect(radarRenderer.setMap).not.toHaveBeenCalled();
         });
 

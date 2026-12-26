@@ -12,10 +12,7 @@ function syncMapIsBZ() {
     map.isBZ = zonesDatabase.isBlackZone(map.id);
 }
 
-// Map change debouncing
-const MAP_CHANGE_DEBOUNCE_MS = 4000;
 const MIST_CHOICE_TTL_MS = 30000;
-let lastMapChangeTime = 0;
 let pendingMistChoice = null;
 
 // Sanctuary chain tracking
@@ -103,7 +100,6 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     map.id = newMapId;
     map.mistClosesAt = null;
     window.currentMapId = map.id;
-    lastMapChangeTime = Date.now();
 
     if (isPlainMistId(newMapId)) {
         const choice = consumePendingMistChoice();
@@ -193,22 +189,6 @@ function handleChangeClusterResponse(Parameters, clearHandlersCallback) {
     }
     applyMapChange(newMapId, 'ChangeClusterResponse');
     clearHandlersCallback();
-}
-
-function handleLegacyMapChangeResponse(Parameters) {
-    const newMapId = Parameters[0];
-    const now = Date.now();
-    const timeSinceLastChange = now - lastMapChangeTime;
-    if (timeSinceLastChange < MAP_CHANGE_DEBOUNCE_MS && map.id !== -1) {
-        window.logger?.debug(CATEGORIES.MAP, 'MapChangeDebounced', {
-            currentMapId: map.id,
-            newMapId,
-            timeSinceLastChange
-        });
-        return;
-    }
-    if (newMapId === map.id) return;
-    applyMapChange(newMapId, 'MapChanged');
 }
 
 function handleJoinResponse(Parameters, clearHandlersCallback) {
@@ -475,13 +455,12 @@ export function onEvent(Parameters) {
 }
 
 export function onRequest(Parameters) {
-    // 22 = OperationCodes.Move. 21 = legacy pre-Protocol18 Move (upstream 21 is now GetShopTilesForCategory).
-    if (Parameters[253] == 21 || Parameters[253] == OperationCodes.Move) {
+    if (Parameters[253] == OperationCodes.Move) {
         if (Array.isArray(Parameters[1]) && Parameters[1].length === 2) {
             updateLocalPlayerPosition(Parameters[1][0], Parameters[1][1]);
             // Move [0]: server time, ticks of 100 ns.
             if (Parameters[0]) syncClock(Parameters[0]);
-            window.logger?.debug(CATEGORIES.PLAYERS, 'Operation21_LocalPlayer', {lpX, lpY});
+            window.logger?.debug(CATEGORIES.PLAYERS, 'LocalPlayerMoved', {lpX, lpY});
         }
         // Legacy Buffer handling
         else if (Parameters[1] && Parameters[1].type === 'Buffer') {
@@ -513,11 +492,6 @@ export function onResponse(Parameters, clearHandlersCallback) {
         handleChangeClusterResponse(Parameters, clearHandlersCallback);
         return;
     }
-    // upstream 35 = InventoryStack; this branch treats it as a map-change response, semantics diverge.
-    if (Parameters[253] == 35) {
-        handleLegacyMapChangeResponse(Parameters);
-        return;
-    }
     if (Parameters[253] == OperationCodes.Join) {
         handleJoinResponse(Parameters, clearHandlersCallback);
     }
@@ -528,7 +502,6 @@ export function reset() {
     lpY = 0.0;
     window.lpX = 0;
     window.lpY = 0;
-    lastMapChangeTime = 0;
     pendingMistChoice = null;
     lastActiveMistOverride = null;
 

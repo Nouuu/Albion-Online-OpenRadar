@@ -102,9 +102,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **Alert gate on unknown zones** (#65, closed but the behaviour stands). `zonesDatabase.getPvpType` falls back to
   `safe` for a zone it does not know, and `isPlayerThreat` returns false for `safe`, so a hostile in an unmapped zone
   fires nothing. Asserted as current behaviour in `_PlayersHandler.test.js`.
-- **Opcode semantics drift**. Four call sites in `EventRouter.js` treat an upstream opcode differently from its
-  upstream name: event 590 logged as `key_sync`, request 21 kept as a pre-Protocol18 Move fallback, response 35 handled
-  as a map change with debounce, response 137 a probably-dead character-stats branch. Each needs a capture to settle.
 - **`Parameters[103]` hashtable parse** (#57, closed). `map.isBZ` now derives from `zonesDatabase`, which is the right
   long-term path. The raw hashtable at `Parameters[103]` is still not parsed, in case something later needs the value.
 - **`getAverageItemPower` slot filter**. It keeps `index <= 4 || index === 8`. Slot 8 is the potion slot, verified
