@@ -14,12 +14,12 @@
             <span id="wsStatusText" class="text-note text-base-content/70 hidden sm:inline">Connecting...</span>
         </div>
 
-        <button id="pipToggleBtn" class="btn btn-primary btn-sm text-note" disabled style="display:none;">
+        <button id="pipToggleBtn" class="btn btn-sm text-note" disabled style="display:none;">
             <i id="pipIcon" data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
             <span id="pipText" class="hidden sm:inline">PiP Mode</span>
         </button>
 
-        <button id="fullscreenToggleBtn" class="btn btn-primary btn-sm text-note" style="display:none;">
+        <button id="fullscreenToggleBtn" class="btn btn-sm text-note" style="display:none;">
             <i data-lucide="maximize" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Fullscreen</span>
         </button>
@@ -91,17 +91,9 @@
     function updatePipButton(isActive) {
         if (!pipBtn || !pipIcon || !pipText) return;
 
-        if (isActive) {
-            pipBtn.classList.remove('btn-primary');
-            pipBtn.classList.add('btn-secondary');
-            pipIcon.setAttribute('data-lucide', 'picture-in-picture');
-            pipText.textContent = 'Exit PiP';
-        } else {
-            pipBtn.classList.remove('btn-secondary');
-            pipBtn.classList.add('btn-primary');
-            pipIcon.setAttribute('data-lucide', 'picture-in-picture-2');
-            pipText.textContent = 'PiP Mode';
-        }
+        pipBtn.classList.toggle('btn-primary', isActive);
+        pipIcon.setAttribute('data-lucide', isActive ? 'picture-in-picture' : 'picture-in-picture-2');
+        pipText.textContent = isActive ? 'Exit PiP' : 'PiP Mode';
         // Re-render lucide icon
         if (window.lucide) window.lucide.createIcons();
     }

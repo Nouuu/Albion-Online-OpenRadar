@@ -60,6 +60,18 @@ describe('NetworkSettingsHandler', () => {
         expect(vpnRow.querySelector('input[type="checkbox"]').checked).toBe(false);
     });
 
+    test('@verified 2026-12-26: a row reads as its kind in plain words, its name, then its address', async () => {
+        const kinds = ['wifi', 'ethernet', 'exitlag', 'vpn', 'virtual', 'other', 'unheard of'];
+        globalThis.fetch
+            .mockResolvedValueOnce({ok: true, json: async () => kinds.map(category => ({name: category, description: 'Card', address: '10.0.0.1', category, isAvailable: true}))})
+            .mockResolvedValueOnce({ok: true, json: async () => ({captureInterfaces: [], lanAddresses: [], status: 'running'})});
+
+        await new NetworkSettingsHandler(container).load();
+
+        const rows = [...container.querySelectorAll('[data-iface]')].map(row => [...row.querySelectorAll('span')].map(el => el.textContent.trim()));
+        expect(rows).toEqual(['WiFi', 'Ethernet', 'ExitLag', 'VPN', 'Virtual', 'Other', 'Other'].map(kind => [kind, 'Card', '10.0.0.1']));
+    });
+
     test('apply submits selected names to backend and refetches state', async () => {
         globalThis.fetch
             .mockResolvedValueOnce({
