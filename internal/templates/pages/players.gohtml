@@ -44,25 +44,19 @@
     </section>
 
     <section data-section="settingUiPlayersAlertsOpen" data-icon="bell">
-        <div class="setting-columns">
-            <div>
-                <h3>Screen</h3>
-                <div class="setting-list">
-                    <div data-row="settingAlertFlash"></div>
-                    <div data-row="settingAlertBorder"></div>
-                </div>
+        <h3>Screen</h3>
+        <div class="setting-grid-long">
+            <div data-row="settingAlertFlash"></div>
+            <div data-row="settingAlertBorder"></div>
+        </div>
+        <h3>Sound</h3>
+        <div class="setting-grid-long">
+            <div data-row="settingAlertSound"></div>
+            <div data-row="settingAlertSoundFile">
+                <button id="previewSound" type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Play the selected alert sound" title="Play the selected alert sound"><i data-lucide="play"></i></button>
             </div>
-            <div>
-                <h3>Sound</h3>
-                <div class="setting-list">
-                    <div data-row="settingAlertSound"></div>
-                    <div data-row="settingAlertSoundFile">
-                        <button id="previewSound" type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Play the selected alert sound" title="Play the selected alert sound"><i data-lucide="play"></i></button>
-                    </div>
-                    <div data-row="settingAlertSoundVolume"></div>
-                    <div data-row="settingAlertSoundCooldown"></div>
-                </div>
-            </div>
+            <div data-row="settingAlertSoundVolume"></div>
+            <div data-row="settingAlertSoundCooldown"></div>
         </div>
     </section>
 </div>

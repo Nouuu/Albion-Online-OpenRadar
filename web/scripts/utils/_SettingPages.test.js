@@ -9,6 +9,9 @@ import {FAMILIES, registryEntry} from './SettingsRegistry.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
 
+const sources = (dir, extension, options) => readdirSync(join(ROOT, dir), options).map(String)
+    .filter(file => file.endsWith(extension) && !/(^|[\\/])(_|vendors)/.test(file)).map(file => join(dir, file));
+
 const levels = prefix => [0, 1, 2, 3, 4].map(level => `${prefix}Enchant${level}`);
 
 // One line per section: its name, then its groups of rows. A group title comes first when it has one.
@@ -138,8 +141,6 @@ describe('spacing and text scale', () => {
     const classesOf = source => [...source.matchAll(/class(?:Name)?\s*=\s*["'`]([^"'`]*)["'`]/g)].flatMap(([, list]) => list.split(/\s+/))
         .map(name => name.replace(/^(?:[^[\]:]+:|\[[^\]]*]:)+/, ''));
 
-    const sources = (dir, extension, options) => readdirSync(join(ROOT, dir), options).map(String)
-        .filter(file => file.endsWith(extension) && !/(^|[\\/])(_|vendors)/.test(file)).map(file => join(dir, file));
     const markup = [...sources('internal/templates', '.gohtml', {recursive: true}), ...sources('web/scripts', '.js', {recursive: true})]
         .map(file => [file.replaceAll('\\', '/'), classesOf(readFileSync(join(ROOT, file), 'utf8'))]).filter(([, classes]) => classes.length);
 
@@ -170,6 +171,29 @@ describe('spacing and text scale', () => {
         expect(steps).toEqual([3, 5, 8, 13, 21, 34, 55].map(px => [px, px]));
         const sizes = [...css.matchAll(/--text-(\w+): ([\d.]+)rem;/g)].map(([, name, rem]) => [name, rem * 16]);
         expect(sizes).toEqual([['note', 13], ['body', 16], ['section', 21], ['page', 34]]);
+    });
+});
+
+describe('one layout for the rows', () => {
+    test.each([...Object.keys(PAGES), 'radar'])('@verified 2026-12-26: on the %s page, settings of one group sit in a grid, a list is for a row on its own', name => {
+        const groups = [...mountPage(name).querySelectorAll('.setting-list, [class^="setting-grid"]')]
+            .map(group => [group.classList[0], [...group.querySelectorAll('[data-row]')].map(row => row.dataset.row)]).filter(([, rows]) => rows.length);
+        expect(groups.filter(([layout, rows]) => (layout === 'setting-list') !== (rows.length === 1))).toEqual([]);
+    });
+});
+
+describe('one size for buttons and fields', () => {
+    test('@verified 2026-12-26: every button that shows a word, on a page, in the header or in a script, is the small one', () => {
+        const sizes = [...sources('internal/templates', '.gohtml', {recursive: true}), ...sources('web/scripts', '.js', {recursive: true})]
+            .flatMap(file => [...readFileSync(join(ROOT, file), 'utf8').matchAll(/class="(btn [^"]*)"/g)].map(([, classes]) => [file, classes.split(' ')]))
+            .filter(([, classes]) => !classes.includes('btn-square'));
+        expect(sizes.length).toBeGreaterThan(8);
+        expect(sizes.filter(([, classes]) => !classes.includes('btn-sm') || !classes.includes('text-note'))).toEqual([]);
+    });
+
+    test.each([...Object.keys(PAGES), 'radar'])('@verified 2026-12-26: every field and list of the %s page is the small one', name => {
+        const fields = [...mountPage(name).querySelectorAll('.input, .select')].filter(el => !el.matches('.input-sm, .select-sm')).map(el => el.outerHTML.slice(0, 80));
+        expect(fields).toEqual([]);
     });
 });
 
