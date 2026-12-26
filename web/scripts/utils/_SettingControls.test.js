@@ -271,7 +271,6 @@ describe('bindSettingControls number (change only)', () => {
 describe('bindSettingControls focus guard', () => {
     test.each([
         ['slider', '<input type="range" min="0.1" max="3" step="0.1" data-setting="settingRadarZoom">', el => el.value, '1', sync => sync.setFloat('settingRadarZoom', 2), '2'],
-        ['checkbox', '<input type="checkbox" data-setting="settingEnemiesNormal">', el => el.checked, false, sync => sync.setBool('settingEnemiesNormal', true), true],
         ['select', '<select data-setting="settingLogLevel"></select>', el => el.value, 'WARN', sync => sync.set('settingLogLevel', 'DEBUG'), 'DEBUG'],
     ])('a focused %s is not rewritten by a change elsewhere, and catches up on blur', (_, markup, read, before, write, after) => {
         const sync = newSync();
@@ -285,6 +284,18 @@ describe('bindSettingControls focus guard', () => {
 
         el.blur();
         expect(read(el)).toBe(after);
+    });
+
+    test('@verified 2026-12-26: a focused checkbox follows a change made elsewhere at once, nothing is being typed in it', () => {
+        const sync = newSync();
+        const root = mount('<input type="checkbox" data-setting="settingEnemiesNormal">');
+        bind(root, sync);
+        const box = root.querySelector('input');
+        box.focus();
+
+        sync.setBool('settingEnemiesNormal', true);
+        expect(document.activeElement).toBe(box);
+        expect(box.checked).toBe(true);
     });
 
     test('a focused number field catches up on blur', () => {
