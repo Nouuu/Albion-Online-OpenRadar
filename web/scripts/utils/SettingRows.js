@@ -9,10 +9,10 @@ function buttonHtml(attributes, icon, title) {
     return `<button type="button" ${attributes} aria-label="${title}" title="${title}" class="btn btn-ghost btn-xs btn-square"><i data-lucide="${icon}"></i></button>`;
 }
 
-function controlHtml({key, label, type, filter, min, max, step, unit, suffix}, attributes = '') {
+function controlHtml({key, label, type, filter, options, min, max, step, unit, suffix}, attributes = '') {
     const named = `data-setting="${key}" aria-labelledby="label-${key}" ${attributes}`;
     if (type === 'bool') return `<input type="checkbox" ${named} class="${filter ? 'checkbox checkbox-primary checkbox-xs' : 'toggle toggle-primary toggle-sm'}">`;
-    if (type === 'enum') return `<select ${named} class="select select-sm"></select>`;
+    if (type === 'enum') return `<select ${named} class="select select-sm">${options.map(([value, text]) => `<option value="${value}">${text}</option>`).join('')}</select>`;
     const bounds = `min="${min}" max="${max}" step="${step}"`;
     if (!unit) return `<input type="number" ${named} ${bounds} class="input input-sm">${suffix ? `<span>${suffix}</span>` : ''}`;
     const noun = label.toLowerCase();
@@ -36,11 +36,13 @@ function buildRow(row) {
     const info = tooltip && `<span data-info="${tooltip}" data-setting-tip="${key}"></span>`;
     const lead = `${LEGENDS[key] ? `<span data-legend="${key}"></span>` : ''}<span class="setting-name">${nameHtml(entry)}${info}</span>`;
     const gated = registryEntry(row.dataset.with);
+    const locked = entry.scope === 'backend' && row.closest('[data-is-host="false"]');
     const value = entry.type !== 'bool' ? controlHtml(entry)
         : gated ? nameHtml(gated, true) + controlHtml(gated, `data-enabled-by="${key}"`) : '';
     const own = [...row.childNodes];
-    row.innerHTML = (entry.type === 'bool' ? `<label class="setting-lead">${controlHtml(entry)}${lead}</label>` : `<span class="setting-lead">${lead}</span>`)
-        + (value && `<span class="setting-control">${value}</span>`);
+    row.innerHTML = (entry.type === 'bool' ? `<label class="setting-lead">${controlHtml(entry, locked ? 'disabled' : '')}${lead}</label>` : `<span class="setting-lead">${lead}</span>`)
+        + (value && `<span class="setting-control">${value}</span>`)
+        + (locked ? '<span class="setting-reason">Only the PC running the radar can change this.</span>' : '');
     row.append(...own);
 }
 
@@ -59,6 +61,8 @@ function buildSection(section) {
         section.classList.add('collapse', 'collapse-arrow');
         section.lastElementChild.className = 'collapse-title';
         content.className = 'collapse-content';
+    } else {
+        section.dataset.setting = entry.key;
     }
     section.append(content);
 }

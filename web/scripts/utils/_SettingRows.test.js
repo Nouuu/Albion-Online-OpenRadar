@@ -72,6 +72,9 @@ describe('setting rows', () => {
         const select = row('settingLogLevel').querySelector('select');
         expect(select.dataset.setting).toBe('settingLogLevel');
         expect(select.getAttribute('aria-labelledby')).toBe('label-settingLogLevel');
+        for (const key of ['settingLogLevel', 'settingAlertSoundFile']) {
+            expect([...row(key).querySelectorAll('option')].map(option => [option.value, option.textContent]), key).toEqual(registryEntry(key).options);
+        }
     });
 
     test('@verified 2026-12-26: a gated number sits in the row of its switch, with its suffix, outside the label of the switch', () => {
@@ -92,7 +95,7 @@ describe('setting rows', () => {
     test('@verified 2026-12-26: no control carries a default value', () => {
         const html = SETTINGS.filter(entry => entry.scope !== 'ui' && !entry.shape).map(entry => `<div data-row="${entry.key}"></div>`).join('');
         const root = build(html);
-        expect(root.querySelectorAll('[value], [checked], [selected]')).toHaveLength(0);
+        expect(root.querySelectorAll('[value]:not(option), [checked], [selected]')).toHaveLength(0);
         expect([...root.querySelectorAll('[data-value-for]')].filter(el => el.textContent !== '')).toEqual([]);
     });
 
@@ -124,10 +127,11 @@ describe('sections and presets', () => {
         expect(textOf(content)).toBe('Inside');
     });
 
-    test('@verified 2026-12-26: a section named by another key does not fold', () => {
+    test('@verified 2026-12-26: a section named by another key does not fold and is bound to it', () => {
         const section = build('<section data-section="settingIgnoreList" data-icon="user-x"><p>Inside</p></section>').querySelector('section');
         expect(section.matches('.setting-section:not(.collapse)')).toBe(true);
         expect(section.querySelector('input')).toBeNull();
+        expect(section.dataset.setting).toBe('settingIgnoreList');
         expect(textOf(section.querySelector('h2 > #label-settingIgnoreList'))).toBe('Ignored names');
         expect(textOf(section.lastElementChild)).toBe('Inside');
     });

@@ -272,7 +272,7 @@ describe('bindSettingControls number (change only)', () => {
 describe('bindSettingControls focus guard', () => {
     test.each([
         ['slider', '<input type="range" min="0.1" max="3" step="0.1" data-setting="settingRadarZoom">', el => el.value, '1', sync => sync.setFloat('settingRadarZoom', 2), '2'],
-        ['select', '<select data-setting="settingLogLevel"></select>', el => el.value, 'WARN', sync => sync.set('settingLogLevel', 'DEBUG'), 'DEBUG'],
+        ['select', '<select data-setting="settingLogLevel"><option>WARN</option><option>DEBUG</option></select>', el => el.value, 'WARN', sync => sync.set('settingLogLevel', 'DEBUG'), 'DEBUG'],
     ])('a focused %s is not rewritten by a change elsewhere, and catches up on blur', (_, markup, read, before, write, after) => {
         const sync = newSync();
         const root = mount(markup);
@@ -314,9 +314,10 @@ describe('bindSettingControls focus guard', () => {
 });
 
 describe('bindSettingControls select', () => {
-    test('select fills options from the registry and writes on change', () => {
+    test('select shows the stored option and writes on change', () => {
         const sync = newSync();
-        const root = mount('<select data-setting="settingAlertSoundFile"></select>');
+        const root = mount('<div data-row="settingAlertSoundFile"></div>');
+        buildSettingRows(root);
         bind(root, sync);
         const select = root.querySelector('select');
 
@@ -330,8 +331,9 @@ describe('bindSettingControls select', () => {
         expect(localStorage.getItem('settingAlertSoundFile')).toBe('coin.wav');
     });
 
-    test('select without registry options lists the values', () => {
-        const root = mount('<select data-setting="settingLogLevel"></select>');
+    test('the log level lists its five levels', () => {
+        const root = mount('<div data-row="settingLogLevel"></div>');
+        buildSettingRows(root);
         bind(root, newSync());
         const select = root.querySelector('select');
 
@@ -810,6 +812,13 @@ describe('bindSettingControls ignore list', () => {
         expect(localStorage.getItem(KEY)).toBeNull();
     });
 
+    test('@verified 2026-12-26: each name has a button that says what it removes, shown without hovering', () => {
+        const {root} = mountList(['Alpha']);
+        const button = root.querySelector('[data-ignore-items] button');
+        expect(button.getAttribute('aria-label')).toBe('Remove Alpha');
+        expect(button.className).not.toMatch(/opacity-0/);
+    });
+
     test('rows render names as text, never as markup', () => {
         const {root} = mountList(['<img src=x onerror=alert(1)>']);
 
@@ -839,8 +848,7 @@ describe('ignorelist page', () => {
         expect(text).toContain('Names on this list never trigger the alert sound, the screen flash or the red border. Ignored players still appear in the player list.');
         expect(text).not.toContain("Manage players that won't trigger alerts or be shown on radar.");
         expect(text).not.toContain('A player name, a guild name or an alliance name all work.');
-        expect(root.querySelector('[data-setting-label="settingUiIgnoreListAddNameOpen"]').textContent.trim()).toBe('Add name');
-        expect(root.querySelector('[data-setting-label~="settingUiIgnoreListIgnoredNamesOpen"]').textContent.trim()).toBe('Ignored names');
+        expect(root.querySelector('h2 [data-setting-label="settingIgnoreList"]').textContent.trim()).toBe('Ignored names');
         expect(root.querySelector('[data-ignore-add]').textContent.trim()).toBe('Add name');
         expect(root.querySelector('[data-ignore-input]').placeholder).toBe('Player, guild or alliance name');
         expect(root.querySelector('[data-ignore-empty]').textContent.trim()).toBe('The ignore list is empty');

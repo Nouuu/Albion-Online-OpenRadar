@@ -28,7 +28,7 @@ describe('alert sound ui contract', () => {
     test('the picker and its preview button are labelled and keyboard safe', () => {
         const root = mountPage('players');
         const select = root.querySelector('select[data-setting="settingAlertSoundFile"]');
-        expect(root.querySelector(`label[for="${select.id}"]`)).not.toBeNull();
+        expect(root.querySelector(`#${select.getAttribute('aria-labelledby')}`).textContent).toBe('Sound');
         expect(root.querySelector('#previewSound').getAttribute('aria-label')).toBe('Play the selected alert sound');
         expect(playersTemplate).toContain("querySelector('#previewSound').addEventListener('click', () => alertSound.preview()");
         expect(playersTemplate).not.toMatch(/'change',\s*\(\)\s*=>\s*alertSound\.preview/);
