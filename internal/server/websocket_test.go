@@ -120,6 +120,34 @@ func TestNewPage_GetsNothingBeforeTheFirstList(t *testing.T) {
 }
 
 // synthetic
+func TestWebSocket_ClosesOnAMessageOverTheLimit(t *testing.T) {
+	ws := newQuietHandler()
+	conn := openPage(t, ws)
+
+	require.NoError(t, conn.WriteMessage(websocket.TextMessage, make([]byte, maxClientMessage+1)))
+
+	require.NoError(t, conn.SetReadDeadline(time.Now().Add(2*time.Second)))
+	_, _, err := conn.ReadMessage()
+	require.True(t, websocket.IsCloseError(err, websocket.CloseMessageTooBig), "got %v", err)
+	require.Eventually(t, func() bool { return ws.ClientCount() == 0 }, 2*time.Second, 5*time.Millisecond)
+}
+
+// synthetic: the heaviest real batch is 200 log lines and about 170 KB
+func TestWebSocket_KeepsAPageThatSendsAHeavyLogBatch(t *testing.T) {
+	ws := newQuietHandler()
+	conn := openPage(t, ws)
+	line := `{"level":"DEBUG","data":"` + strings.Repeat("x", 4000) + `"}`
+
+	require.NoError(t, conn.WriteMessage(websocket.TextMessage,
+		[]byte(`{"type":"logs","logs":[`+strings.Repeat(line+",", 199)+line+`]}`)))
+	require.NoError(t, conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"ping"}`)))
+	ws.BroadcastEvent(zoneTreasures(20731))
+	ws.flushBatch()
+
+	require.Contains(t, nextMessage(t, conn), `20731`)
+}
+
+// synthetic
 func TestWebSocket_OnlyAcceptsPagesOfTheRadar(t *testing.T) {
 	ws := NewWebSocketHandler(nil)
 	t.Cleanup(ws.CloseAllClients)

@@ -19,6 +19,9 @@ const (
 	MaxWebSocketClients = 100
 	BatchInterval       = 16 * time.Millisecond // ~60 fps
 	MaxBatchSize        = 100
+
+	// Pages only send their logs: 200 lines, about 170 KB at worst.
+	maxClientMessage = 1 << 20
 )
 
 // WSBatchMessage represents a batch of messages
@@ -172,6 +175,8 @@ func (ws *WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		logger.PrintError("WS", "Upgrade error: %v", err)
 		return
 	}
+
+	conn.SetReadLimit(maxClientMessage)
 
 	// Check limit AND register atomically to fix race condition
 	ws.clientsMu.Lock()
