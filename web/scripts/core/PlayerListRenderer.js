@@ -1,6 +1,8 @@
 // PlayerListRenderer.js - Player list UI rendering
 // Extracted from Utils.js during Phase 1B refactor
 
+import {escapeHTML} from '../utils/escapeHTML.js';
+
 // What each card was drawn from; goes with the card
 const drawnFrom = new WeakMap();
 
@@ -19,13 +21,13 @@ function formatElapsedTime(detectedAt) {
 
 function renderGuildBadge(guildName) {
     return guildName
-        ? `<span class="text-note font-mono font-medium text-warning bg-warning/10 px-s5 py-s3 rounded border border-warning/20">[${guildName}]</span>`
+        ? `<span class="text-note font-mono font-medium text-warning bg-warning/10 px-s5 py-s3 rounded border border-warning/20">[${escapeHTML(guildName)}]</span>`
         : '<span class="text-note text-base-content/70 italic">No guild</span>';
 }
 
 function renderAllianceBadge(allianceName) {
     return allianceName
-        ? `<span class="text-note font-mono font-medium text-purple-400 bg-purple-400/10 px-s5 py-s3 rounded border border-purple-400/20">&lt;${allianceName}&gt;</span>`
+        ? `<span class="text-note font-mono font-medium text-purple-400 bg-purple-400/10 px-s5 py-s3 rounded border border-purple-400/20">&lt;${escapeHTML(allianceName)}&gt;</span>`
         : '';
 }
 
@@ -120,7 +122,7 @@ function renderPlayerCard(player, threatType = null) {
         ? `<div class="text-note font-mono text-base-content/70 mt-s13 pt-s8 border-t border-base-content/[0.03] phone-landscape:mt-s5 phone-landscape:pt-s5">ID: ${player.id}</div>`
         : '';
 
-    return `<div class="group relative p-s13 pl-s21 bg-gradient-to-br from-base-300 to-base-200 rounded-lg transition-all duration-200 hover:from-base-300/90 hover:to-base-200/90 hover:translate-x-0.5 phone-landscape:p-s5 phone-landscape:pl-s8" data-player-id="${player.id}"><div class="absolute left-0 top-0 bottom-0 w-[3px] ${accent} opacity-90 group-hover:opacity-100 group-hover:w-1 transition-all"></div><div class="flex justify-between items-start gap-s13"><div class="flex-1 min-w-0"><span class="block text-body font-semibold text-base-content truncate">${player.nickname}</span><div class="flex flex-wrap items-center gap-s5 mt-s5 wrap-anywhere phone-landscape:mt-s3">${guildBadge}${allianceBadge}</div></div><div class="flex flex-col items-end gap-s5 shrink-0">${playerTypeBadge}<span data-time class="text-note font-mono text-base-content/70">${timeStr}</span></div></div><div class="flex flex-wrap items-center gap-s5 mt-s8 phone-landscape:mt-0">${ipBadge}${mountedBadge}</div>${equipHtml}${spellsHtml}${healthHtml}${idStr}</div>`;
+    return `<div class="group relative p-s13 pl-s21 bg-gradient-to-br from-base-300 to-base-200 rounded-lg transition-all duration-200 hover:from-base-300/90 hover:to-base-200/90 hover:translate-x-0.5 phone-landscape:p-s5 phone-landscape:pl-s8" data-player-id="${player.id}"><div class="absolute left-0 top-0 bottom-0 w-[3px] ${accent} opacity-90 group-hover:opacity-100 group-hover:w-1 transition-all"></div><div class="flex justify-between items-start gap-s13"><div class="flex-1 min-w-0"><span class="block text-body font-semibold text-base-content truncate">${escapeHTML(player.nickname)}</span><div class="flex flex-wrap items-center gap-s5 mt-s5 wrap-anywhere phone-landscape:mt-s3">${guildBadge}${allianceBadge}</div></div><div class="flex flex-col items-end gap-s5 shrink-0">${playerTypeBadge}<span data-time class="text-note font-mono text-base-content/70">${timeStr}</span></div></div><div class="flex flex-wrap items-center gap-s5 mt-s8 phone-landscape:mt-0">${ipBadge}${mountedBadge}</div>${equipHtml}${spellsHtml}${healthHtml}${idStr}</div>`;
 }
 
 function computeCardKey(player) {

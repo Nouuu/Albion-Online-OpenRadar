@@ -401,3 +401,23 @@ describe('player card refreshes on a display setting change without a new spawn'
         expect(document.body.innerHTML).toContain(text);
     });
 });
+
+describe('names on a player card', () => {
+    // synthetic: names the game would not allow, sent by a forged message
+    test('@verified 2026-12-26: a name that holds markup is shown as text', async () => {
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        window.settingsSync = {getBool: () => true};
+        document.body.innerHTML = '<div id="playersList"></div><div id="playersHostile"><div id="hostileList"></div></div>';
+        const {reset, update} = await import('./PlayerListRenderer.js');
+        reset();
+        const names = {nickname: '<img src=x onerror="1">', guildName: '<b>guild</b>', allianceName: '"><i>tag</i>'};
+        const handler = new PlayersHandler();
+        handler.handleNewPlayerEvent(7, {1: names.nickname, 8: names.guildName, 51: names.allianceName, 53: 255});
+        update({getPlayersByType: () => ({hostile: handler.playersList, faction: [], passive: []})});
+        await new Promise(resolve => requestAnimationFrame(resolve));
+
+        const card = document.querySelector('[data-player-id="7"]');
+        for (const name of Object.values(names)) expect(card.textContent).toContain(name);
+        expect(card.querySelectorAll('img, b, i')).toHaveLength(0);
+    });
+});
