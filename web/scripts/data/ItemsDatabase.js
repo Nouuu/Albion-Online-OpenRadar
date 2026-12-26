@@ -6,43 +6,18 @@
  * Index in array = real Albion item id
  */
 
-import {CATEGORIES} from '../constants/LoggerConstants.js';
-
 export class ItemsDatabase {
     constructor() {
         /** @type {Map<number, {name: string, tier: number, itempower: number, enchant: number}>} */
         this.items = new Map();
-        this.isLoaded = false;
     }
 
-    /**
-     * Load and parse items.min.json
-     * @param {string} jsonPath - Path to items.min.json file
-     */
     async load(jsonPath) {
-        try {
-            window.logger?.info(CATEGORIES.SYSTEM, 'ItemsLoading', {path: jsonPath});
-
-            const response = await fetch(jsonPath, {cache: 'no-cache'});
-            if (!response.ok) {
-                throw new Error(`Failed to fetch items.min.json: ${response.status}`);
-            }
-
-            const items = await response.json();
-
-            if (!Array.isArray(items)) {
-                throw new Error('Invalid items.min.json structure: expected array');
-            }
-
-            this._parseItems(items);
-
-            this.isLoaded = true;
-            window.logger?.info(CATEGORIES.SYSTEM, 'ItemsLoaded', {count: this.items.size});
-
-        } catch (error) {
-            window.logger?.error(CATEGORIES.SYSTEM, 'ItemsLoadError', {error: error.message});
-            throw error;
-        }
+        const response = await fetch(jsonPath, {cache: 'no-cache'});
+        if (!response.ok) throw new Error(`Failed to fetch items.min.json: ${response.status}`);
+        const items = await response.json();
+        if (!Array.isArray(items)) throw new Error('Invalid items.min.json structure: expected array');
+        this._parseItems(items);
     }
 
     /**

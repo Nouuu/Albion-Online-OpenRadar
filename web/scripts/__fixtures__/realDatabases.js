@@ -19,21 +19,18 @@ export function readJSON(name) {
 export function loadRealHarvestablesDatabase() {
     const db = new HarvestablesDatabase();
     db._parseHarvestables(readJSON('harvestables.min.json'));
-    db.isLoaded = true;
     return db;
 }
 
 export function loadRealMobsDatabase() {
     const db = new MobsDatabase();
     db._parseMobs(readJSON('mobs.min.json'));
-    db.isLoaded = true;
     return db;
 }
 
 export function loadRealItemsDatabase() {
     const db = new ItemsDatabase();
     db._parseItems(readJSON('items.min.json'));
-    db.isLoaded = true;
     return db;
 }
 
@@ -52,7 +49,6 @@ export async function loadRealSpellsDatabase() {
 export function loadRealZonesDatabase() {
     const db = new ZonesDatabase();
     db.zones = readJSON('zones.json');
-    db.loaded = true;
     return db;
 }
 

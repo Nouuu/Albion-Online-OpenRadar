@@ -1,3 +1,5 @@
+import {escapeHTML} from '../utils/escapeHTML.js';
+
 const KINDS = {
     wifi: 'WiFi', ethernet: 'Ethernet', exitlag: 'ExitLag', vpn: 'VPN', virtual: 'Virtual', other: 'Other',
 };
@@ -155,8 +157,4 @@ export class NetworkSettingsHandler {
             window.toast?.error?.(`Could not refresh the list: ${err.message ?? err}`);
         }
     }
-}
-
-function escapeHTML(s) {
-    return String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 }

@@ -20,10 +20,10 @@ import {loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
-vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
+vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
 vi.mock('../core/DatabaseLoader.js', () => ({load: vi.fn()}));
 vi.mock('../core/WebSocketManager.js', () => ({
-    connect: vi.fn(), disconnect: vi.fn(), setMessageCallback: vi.fn(), getStatus: vi.fn(),
+    connect: vi.fn(), disconnect: vi.fn(), setMessageCallback: vi.fn(),
 }));
 vi.mock('../core/PlayerListRenderer.js', async importOriginal => {
     const actual = await importOriginal();
@@ -77,7 +77,7 @@ function playersHidden() {
 }
 
 beforeAll(() => {
-    window.onGlobalsReady = () => {};
+    window.onGlobalsReady = callback => callback();
     registerBoundPage('radar', {init: initRadarPage, destroy: destroyRadarPage});
     page = registerPage.mock.calls.find(([name]) => name === 'radar')[1];
 });
@@ -247,6 +247,38 @@ describe('radar page entry', () => {
         await page.destroy();
 
         expect(document.exitFullscreen).not.toHaveBeenCalled();
+    });
+});
+
+describe('leaving the radar page while its data loads', () => {
+    let loaded;
+
+    beforeEach(() => {
+        WebSocketManager.connect.mockClear();
+        DatabaseLoader.load.mockImplementation(() => new Promise(resolve => { loaded = resolve; }));
+    });
+
+    test('@verified 2026-12-26: nothing starts behind the next page', async () => {
+        const starting = page.init();
+        await page.destroy();
+        loaded();
+        await starting;
+        expect(WebSocketManager.connect).not.toHaveBeenCalled();
+        expect(window.radarRenderer).toBeFalsy();
+    });
+
+    test('@verified 2026-12-26: the radar starts once when the player comes back', async () => {
+        const contexts = installRecordingContext();
+        const first = page.init();
+        await page.destroy();
+        const firstLoaded = loaded;
+        const second = page.init();
+        firstLoaded();
+        loaded();
+        await Promise.all([first, second]);
+        expect(WebSocketManager.connect).toHaveBeenCalledTimes(1);
+        expect(window.radarRenderer).toBeTruthy();
+        contexts.mockRestore();
     });
 });
 
@@ -432,7 +464,7 @@ describe('resource areas of a zone', () => {
 });
 
 describe('static entity cleanup', () => {
-    // pcap-derived: dungeons/spawn.json message[0] (dungeon), message[2] (Knightfall portal via mistsDungeon.addPortal),
+    // pcap-derived: dungeons/spawn.json message[0] (dungeon), message[2] (Knightfall portal),
     // chests/spawn.json message[0] via addChestEvent (fixture 252=391, current NewLootChest=392, code drift),
     // wispcage/spawn.json message[0].
     test('@verified 2026-09-24: clearHandlers after router/change-cluster.json empties dungeon, chest, cage and Knightfall lists', async () => {
@@ -440,8 +472,7 @@ describe('static entity cleanup', () => {
 
         const dungeonFix = await loadFixture('dungeons', 'spawn');
         window.handlers.dungeons.dungeonEvent(normalizeParams(dungeonFix.messages[0].parameters));
-        const portal = normalizeParams(dungeonFix.messages[2].parameters);
-        window.handlers.mistsDungeon.addPortal(portal[0], portal[1][0], portal[1][1], portal[16]);
+        window.handlers.dungeons.dungeonEvent(normalizeParams(dungeonFix.messages[2].parameters));
 
         const chestFix = await loadFixture('chests', 'spawn');
         window.handlers.chests.addChestEvent(normalizeParams(chestFix.messages[0].parameters));
@@ -449,33 +480,17 @@ describe('static entity cleanup', () => {
         const cageFix = await loadFixture('wispcage', 'spawn');
         window.handlers.wispCage.newCageEvent(normalizeParams(cageFix.messages[0].parameters));
 
-        expect(window.handlers.dungeons.dungeonList).toHaveLength(1);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(1);
+        expect(window.handlers.dungeons.dungeonList).toHaveLength(2);
         expect(window.handlers.chests.chestsList).toHaveLength(1);
         expect(window.handlers.wispCage.cages).toHaveLength(1);
 
         const clusterFix = await loadFixture('router', 'change-cluster');
         const p = normalizeParams(clusterFix.messages[1].parameters);
-        EventRouter.onResponse(p, () => clearHandlers(true));
+        EventRouter.onResponse(p, clearHandlers);
 
         expect(window.handlers.dungeons.dungeonList).toHaveLength(0);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(0);
         expect(window.handlers.chests.chestsList).toHaveLength(0);
         expect(window.handlers.wispCage.cages).toHaveLength(0);
-    });
-
-    // synthetic: idle age crossing the 30 minute static-entity threshold, no fixture carries elapsed time.
-    test('@verified 2026-09-24: a Knightfall portal idle 10 minutes stays, idle 31 minutes is removed by cleanupStaleEntities', async () => {
-        vi.useFakeTimers({toFake: ['setInterval', 'clearInterval', 'Date']});
-        await page.init();
-
-        window.handlers.mistsDungeon.addPortal(2579, 205, 225, 'MISTS_DUNGEON_SOLO_YELLOW');
-
-        await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(1);
-
-        await vi.advanceTimersByTimeAsync(21 * 60 * 1000);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(0);
     });
 
     // pcap-derived: dungeons/spawn.json, chests/spawn.json (via addChestEvent) and wispcage/spawn.json message[0];

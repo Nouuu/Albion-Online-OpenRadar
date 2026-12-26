@@ -49,7 +49,6 @@ describe('harvestable detection flow', () => {
 
     beforeAll(() => {
         defaultZonesDatabase.zones = loadRealZonesDatabase().zones;
-        defaultZonesDatabase.loaded = true;
     });
 
     beforeEach(() => {

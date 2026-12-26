@@ -9,7 +9,6 @@ const zonesJsonPath = join(here, '..', '..', 'ao-bin-dumps', 'zones.json');
 
 beforeAll(() => {
     zonesDatabase.zones = JSON.parse(readFileSync(zonesJsonPath, 'utf8'));
-    zonesDatabase.loaded = true;
 });
 
 describe('ZonesDatabase mist overrides', () => {

@@ -12,13 +12,11 @@ import {DrawingUtils} from './DrawingUtils.js';
 import {ChestsDrawing} from '../drawings/ChestsDrawing.js';
 import {DungeonsDrawing} from '../drawings/DungeonsDrawing.js';
 import {FishingDrawing} from '../drawings/FishingDrawing.js';
-import {MistsDungeonDrawing} from '../drawings/MistsDungeonDrawing.js';
 import {MistsWispDrawing} from '../drawings/MistsWispDrawing.js';
 import {MobsDrawing} from '../drawings/MobsDrawing.js';
 import {WispCageDrawing} from '../drawings/WispCageDrawing.js';
 import {DungeonsHandler} from '../handlers/DungeonsHandler.js';
 import {FishingHandler} from '../handlers/FishingHandler.js';
-import {MistsDungeonHandler} from '../handlers/MistsDungeonHandler.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -251,9 +249,9 @@ describe('legends against the drawings', () => {
         const cages = ['MOR', 'UNDEAD', 'HERETICS'].map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`}));
         expect(images('settingMistsWispCages')).toEqual(paint(() => new WispCageDrawing().draw({}, cages)));
 
-        const abbey = new MistsDungeonHandler();
-        abbey.addPortal(1, 0, 0, 'MISTS_DUNGEON_SOLO_YELLOW');
-        expect(images('settingMistsKnightfallAbbey')).toEqual(paint(() => new MistsDungeonDrawing().draw({}, abbey.portalList)));
+        const abbey = new DungeonsHandler();
+        abbey.addDungeon(1, 0, 0, 'MISTS_DUNGEON_SOLO_YELLOW', 0);
+        expect(images('settingMistsKnightfallAbbey')).toEqual(paint(() => new DungeonsDrawing().draw({}, abbey.dungeonList)));
 
         expect(images('settingResourcesFishing')).toEqual(paint(() => new FishingDrawing().draw(createRecordingContext(), [{...at, kind: 'Fish', sizeSpawned: 1}])));
     });

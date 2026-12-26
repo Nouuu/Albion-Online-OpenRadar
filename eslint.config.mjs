@@ -11,7 +11,6 @@ const browserGlobals = {
     lucide: "readonly",
     htmx: "readonly",
     // App globals exposed in base.gohtml
-    CATEGORIES: "readonly",
     settingsSync: "readonly",
     logger: "readonly"
 };

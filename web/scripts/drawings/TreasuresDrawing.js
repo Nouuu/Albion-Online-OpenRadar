@@ -58,10 +58,6 @@ export function formatTime(ms) {
 }
 
 export class TreasuresDrawing extends DrawingUtils {
-    interpolate(treasures, lpX, lpY, t) {
-        for (const treasure of treasures) this.interpolateEntity(treasure, lpX, lpY, t);
-    }
-
     draw(ctx, treasures, near) {
         const shown = [];
         for (const treasure of treasures) {

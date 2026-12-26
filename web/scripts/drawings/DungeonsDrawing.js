@@ -6,15 +6,6 @@ const enabled = key => settingsSync.getBool(key);
 
 export class DungeonsDrawing extends DrawingUtils
 {
-
-    interpolate(dungeons, lpX, lpY, t)
-    {
-        for (const dungoenOne of dungeons)
-        {
-            this.interpolateEntity(dungoenOne, lpX, lpY, t);
-        }
-    }
-
     draw(ctx, dungeons)
     {
         for (const dungeonOne of dungeons)

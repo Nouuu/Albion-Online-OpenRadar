@@ -57,19 +57,7 @@ export class ChestsHandler {
 
     addChestEvent(Parameters)
     {
-        // Ultra-detailed debug: Log ALL parameters to identify patterns
-        const allParams = {};
-        for (let key in Parameters) {
-            if (Parameters.hasOwnProperty(key)) {
-                allParams[`param[${key}]`] = Parameters[key];
-            }
-        }
-        window.logger?.debug(CATEGORIES.DUNGEONS, 'new_chest_all_params', {
-            chestId: Parameters[0],
-            position: Parameters[7],
-            allParameters: allParams,
-            parameterCount: Object.keys(Parameters).length
-        });
+        window.logger?.debug(CATEGORIES.DUNGEONS, 'new_chest_all_params', {allParameters: Parameters});
 
         const chestId = Parameters[0];
         const chestsPosition = Parameters[1];

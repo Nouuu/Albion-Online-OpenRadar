@@ -2,21 +2,10 @@ import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 import {isLivingNode, shouldRenderResource} from '../utils/LivingResourceFilter.js';
 
-const ICON_FAMILY = new Map([
-    ['log', 'log'], ['wood', 'log'], ['logs', 'log'],
-    ['rock', 'rock'], ['fiber', 'fiber'], ['hide', 'hide'], ['ore', 'ore'],
-]);
-
 export class HarvestablesDrawing extends DrawingUtils  {
     constructor() {
         super();
         this.lastVisibleCount = 0;
-    }
-
-    interpolate(harvestables, lpX, lpY, t) {
-        for (const harvestableOne of harvestables) {
-            this.interpolateEntity(harvestableOne, lpX, lpY, t);
-        }
     }
 
     drawEntryName(ctx, point, harvestable) {
@@ -24,19 +13,12 @@ export class HarvestablesDrawing extends DrawingUtils  {
         const entryName = window.harvestablesDatabase?.entryAt(harvestable.position)?.name;
         if (!entryName) return;
         const text = `T${harvestable.tier}_${entryName}${harvestable.rareState > 0 ? `@${harvestable.rareState}` : ''}`;
-        const fontSize = `${this.getScaledSize(9)}px`;
-        ctx.font = `${fontSize} ${this.fontFamily}`;
-        const width = ctx.measureText(text).width;
-        this.drawTextItems(point.x - width / 2, point.y + this.getScaledSize(32), text, ctx, fontSize, '#FFD700');
+        this.drawCenteredText(ctx, point.x, point.y + this.getScaledSize(32), text, `${this.getScaledSize(9)}px`, '#FFD700');
     }
 
     drawPositionText(ctx, point, harvestable) {
         if (!settingsSync.getBool('settingDebugResourcesTypeId')) return;
-        const text = harvestable.position.toString();
-        const fontSize = `${this.getScaledSize(10)}px`;
-        ctx.font = `${fontSize} ${this.fontFamily}`;
-        const width = ctx.measureText(text).width;
-        this.drawTextItems(point.x - width / 2, point.y + this.getScaledSize(20), text, ctx, fontSize, '#CCCCCC');
+        this.drawCenteredText(ctx, point.x, point.y + this.getScaledSize(20), harvestable.position.toString(), `${this.getScaledSize(10)}px`, '#CCCCCC');
     }
 
     drawOverlays(ctx, point, harvestable) {
@@ -52,11 +34,6 @@ export class HarvestablesDrawing extends DrawingUtils  {
 
         if (settingsSync.getBool('settingRadarResourceCount'))
             this.drawResourceCountBadge(ctx, point.x, point.y, harvestable.count);
-    }
-
-    iconName(harvestable) {
-        const family = ICON_FAMILY.get(harvestable.stringType?.toLowerCase());
-        return family && `${family}_${harvestable.tier}_${harvestable.rareState}`;
     }
 
     invalidate(ctx, harvestables)
@@ -76,12 +53,6 @@ export class HarvestablesDrawing extends DrawingUtils  {
                 continue;
             }
 
-            const draw = this.iconName(harvestableOne);
-
-            if (!draw) {
-                continue;
-            }
-
             const point = this.transformPoint(harvestableOne.hX, harvestableOne.hY);
 
             this.lastVisibleCount++;
@@ -96,7 +67,8 @@ export class HarvestablesDrawing extends DrawingUtils  {
                     category, harvestableOne.tier, harvestableOne.rareState, false
                 );
             } else {
-                this.DrawCustomImage(ctx, point.x, point.y, draw, "Resources", ICON_SIZES.padded);
+                const picture = `${harvestableOne.stringType.toLowerCase()}_${harvestableOne.tier}_${harvestableOne.rareState}`;
+                this.DrawCustomImage(ctx, point.x, point.y, picture, "Resources", ICON_SIZES.padded);
             }
 
             this.drawOverlays(ctx, point, harvestableOne);

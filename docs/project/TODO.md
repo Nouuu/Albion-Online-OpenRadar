@@ -26,6 +26,8 @@
       far. Route it once a capture holds one.
 - [ ] **HarvestFinished `[8]` is not read**. Event 61 carries the node's charge level after a harvest. The radar waits
       for event 46, which always followed with the same value in captures.
+- [ ] **Health of a player before their first health event**. `NewCharacter` carries it at `[22]`, and its maximum at `[23]`,
+      and the radar reads neither. `HealthUpdates` (7) is not applied to players either.
 - [ ] **End-of-fishing state** and fishing zones on the radar. `fishingEnd` reads `FishingFinished` `[0]` as a spot id. No
       capture holds that event, and `[0]` of the start and cancel events is the player.
 - [ ] **Mists event routing**. Codes 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance`,
@@ -102,9 +104,6 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
 - **Alert gate on unknown zones** (#65, closed but the behaviour stands). `zonesDatabase.getPvpType` falls back to
   `safe` for a zone it does not know, and `isPlayerThreat` returns false for `safe`, so a hostile in an unmapped zone
   fires nothing. Asserted as current behaviour in `_PlayersHandler.test.js`.
-- **Opcode semantics drift**. Four call sites in `EventRouter.js` treat an upstream opcode differently from its
-  upstream name: event 590 logged as `key_sync`, request 21 kept as a pre-Protocol18 Move fallback, response 35 handled
-  as a map change with debounce, response 137 a probably-dead character-stats branch. Each needs a capture to settle.
 - **`Parameters[103]` hashtable parse** (#57, closed). `map.isBZ` now derives from `zonesDatabase`, which is the right
   long-term path. The raw hashtable at `Parameters[103]` is still not parsed, in case something later needs the value.
 - **`getAverageItemPower` slot filter**. It keeps `index <= 4 || index === 8`. Slot 8 is the potion slot, verified
@@ -118,45 +117,17 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   `cmd/radar/main.go` as `TODO(#91)`. Useful for diagnosing capture loss in the field.
 - **TUI banner for the awaiting state**. When every interface fails to open at boot, a warn log is the only signal.
   The settings page shows the state, the terminal dashboard does not.
-- **`alreadyIgnoredPlayers`**. Dead field on `PlayersHandler`, nothing populates it. The ignore gate reads the setting
-  the page actually writes (#161). Remove the field.
 - **Players page init is inline**. `players.gohtml` passes an inline `init` to `registerBoundPage` that fills the alert
   sound field and binds its preview button. Page logic should live in a module, like `initSettingsPage`.
-- **Two owners for page arrival init**. `registerBoundPage` calls `reinitCurrentPage()` while `PageController` also
-  inits on `DOMContentLoaded` and `htmx:afterSettle`. Every page now goes through `registerBoundPage`, which aborts the
-  previous activation before it binds again, so listeners no longer double: the players preview button fires once per
-  click after three SPA round trips. The init callback can still run twice on a full load, which only matters for init
-  code with effects outside the abort signal. Radar `initRadar` is guarded by `isInitialized`. The reported "first click
-  on the radar settings collapse does not stick" did not reproduce: it came from writing `localStorage` directly past
-  the `settingsSync` cache, or from clicking during the HTMX swap before the binder ran. Fix is still one owner for
-  the arrival init.
 - **`/api/settings/server-logs`**. Replaced by `/api/settings/logging` in 2.2. The old path returns 404 with no
   compatibility shim. Noted in case an old bug report mentions it.
-- **An event that makes a handler throw is replayed on every frame**. `WebSocketEventQueue.flush()` empties the queue only
-  after its loop, so a throw leaves every event of the frame in place and the next flush delivers them again. Read in the
-  code, no such event seen in the captures.
-- **Dead PiP resize listener**. `PictureInPictureManager.js` listens for `canvasSizeChanged` on `document`, while
-  `RadarSettingsPanel.js` dispatches it on `window`. Harmless because `compositeFrame` resyncs the size every frame.
-  Delete the listener.
 - **`NetworkSettingsHandler.load()` has no try/catch**. Its two fetches are not guarded, so an unreachable backend
   throws an unhandled `TypeError` on every 5 s poll tick. `apply()` and `refresh()` already wrap their fetch in
   try/catch, `load()` does not.
-- **`initRadar` concurrent re-entry**. `isInitialized` (`Utils.js`) is set true only after the `DatabaseLoader.load()`
-  await resolves. Two overlapping calls to `initRadar` both pass the guard and run the setup twice, leaking the first
-  call's intervals.
-- **`Utils.js` binds a `#button` click handler that nothing renders**. No template defines an element with that id, so
-  the listener is dead code.
-- **Player card health label and colour go stale**. When the card key is unchanged, `updateSectionPlayers` only
-  resizes the health bar, so the `%` text and the bar colour keep their first-render values.
-- **`PlayersHandler.enforceMaxSize` has no caller**. The list is already capped at spawn time in
-  `handleNewPlayerEvent`; the method is exercised only by its own test. Same for `MobsHandler.enforceMaxSize`.
 - **Stale comments in `HarvestablesHandler.js`**. Several still talk about size changes and about event 38 on the event
-  39 path, where the log is also named `Event38_BatchSpawn`. The `HarvestablesDatabase.js` header still says it
-  validates resource types.
-- **`HarvestablesHandler` keeps `mobsHandler` and `stats`**. Nothing reads either. Remove both.
+  39 path, where the log is also named `Event38_BatchSpawn`.
 - **Resource debug tooltips describe the old model**. ID says "internal type ID" and DB name "mapped from the
   wire type ID". They draw the node's position and its `harvestables.xml` entry name. Needs the settings change loop.
-- **Function above CRAP 10**. `cleanupStaleEntities` (34) in `Utils.js`.
 - **Radar canvases ignore `devicePixelRatio`**. `RadarSettingsPanel.js` sets each canvas backing store to its CSS size,
   so the radar is blurry on HiDPI screens and under Windows display scaling.
 - **`MapsDrawing` background fill reads `ctx.width`**. A 2D context has no `width`, so the dark fill behind the map
@@ -165,18 +136,16 @@ Findings from PR cycles that need pcap-backed investigation before anyone can fi
   `htmx:afterSwap` hook in `base.gohtml` and `Toast.js` fall back to `document` and rescan the whole page.
 - **Unidentified mobs never reach their colour branch**. A mob with no database entry keeps `EnemyType.Enemy`, so
   `getEnemyColor` paints it green like a Normal enemy. The royal blue "unknown" default is never used for them.
-- **Knightfall handler test covers a path the router never takes**. `_DungeonsHandler.test.js` feeds the abbey
-  entrance (`MISTS_DUNGEON_SOLO_YELLOW` at `Parameters[16]`) to `dungeonEvent`, while `EventRouter` sends every
-  `MISTS_DUNGEON` tag to `mistsDungeonHandler.addPortal`.
 - **A missing saved adapter is not listed**. `GET /api/network/interfaces` builds its rows from the interfaces present
   now, so an adapter saved in `network.json` that is gone disappears instead of showing as unavailable.
 - **Template helpers nobody calls**. `FuncMap`, five partial structs, `WithData`, `RenderString`, `HasTemplate` and
   `ListTemplates` in `internal/templates/` have no caller outside their own tests.
-- **Small duplicates in the frontend**. `setFloat` and `setNumber` have the same body in `SettingsSync.js`.
-  `DrawingUtils.js` draws the same rounded rectangle by hand twice, `ctx.roundRect` does it. `MobsDrawing.js` reads
-  `settingDebugEnemiesTypeId` again in three branches that already hold it.
-- **`components.css` is one rule**. Only `.scrollbar-thin` is still used. Move it to `app.css`, drop the file and its
-  request.
+- **A picture that fails to load once stays a blue dot**. `ImageCache` keeps the failure until the page is reloaded, even
+  after a short network cut. It should try again after a few seconds.
+- **The notice for missing game data has no style**. `DatabaseLoader.js` adds it with classes no stylesheet defines, on top
+  of the toast that says the same.
+- **`components.css` is two rules**. `.scrollbar-thin` and the room icons keep before Lucide draws them. Move both to
+  `app.css`, drop the file and its request.
 - **Two pictures are never drawn**. `AVALONMINIONCHEST.webp` and `EVENTEASTERCHEST1.webp` in `web/images/Resources/`.
 
 ## Permanent limitations

@@ -47,7 +47,7 @@ export class WebSocketEventQueue {
         if (messageType !== 'event') {
             const operation = messageType === 'response' ? params[253] : null;
             if (operation === CONNECTION_OPENED) this.holdUntilJoin();
-            this.processImmediately(messageType, params);
+            this.deliver(messageType, params);
             if (operation === OperationCodes.Join) this.release();
             return;
         }
@@ -57,14 +57,21 @@ export class WebSocketEventQueue {
 
         const queueKey = this.enableCoalescing && COALESCABLE_EVENTS.has(eventCode)
             ? `${eventCode}-${entityId}`
-            : `${eventCode}-${performance.now()}-${Math.random()}`;
+            : params;
 
         this.eventQueue.set(queueKey, { messageType, params });
         this.scheduleFlush();
     }
 
-    processImmediately(messageType, params) {
-        if (this.flushCallback) this.flushCallback(messageType, params);
+    // One message the handlers cannot read must not stop the ones after it
+    deliver(messageType, params) {
+        try {
+            this.flushCallback?.(messageType, params);
+        } catch (error) {
+            window.logger?.error(CATEGORIES.NETWORK, 'MessageHandlerFailed', {
+                messageType, code: params[252] ?? params[253], error: error?.message
+            });
+        }
     }
 
     holdUntilJoin() {
@@ -79,6 +86,8 @@ export class WebSocketEventQueue {
     }
 
     scheduleFlush() {
+        // A hidden tab gets no animation frame: alerts would wait and events pile up
+        if (document.hidden) return this.flush();
         if (this.flushScheduled) return;
         this.flushScheduled = true;
         this.rafId = requestAnimationFrame(() => this.flush());
@@ -92,10 +101,9 @@ export class WebSocketEventQueue {
         // Guard: Don't flush if callback was cleared (destroyed)
         if (!this.flushCallback) return;
 
-        for (const [, event] of this.eventQueue) {
-            this.flushCallback(event.messageType, event.params);
-        }
+        const events = [...this.eventQueue.values()];
         this.eventQueue.clear();
+        for (const {messageType, params} of events) this.deliver(messageType, params);
     }
 
     destroy() {

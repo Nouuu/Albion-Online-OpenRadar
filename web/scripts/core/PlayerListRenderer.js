@@ -1,8 +1,10 @@
 // PlayerListRenderer.js - Player list UI rendering
 // Extracted from Utils.js during Phase 1B refactor
 
-// Render cache for incremental updates
-let lastRenderedPlayerIds = new Map();
+import {escapeHTML} from '../utils/escapeHTML.js';
+
+// What each card was drawn from; goes with the card
+const drawnFrom = new WeakMap();
 
 // Cached DOM references
 let _playerElements = null;
@@ -19,13 +21,13 @@ function formatElapsedTime(detectedAt) {
 
 function renderGuildBadge(guildName) {
     return guildName
-        ? `<span class="text-note font-mono font-medium text-warning bg-warning/10 px-s5 py-s3 rounded border border-warning/20">[${guildName}]</span>`
+        ? `<span class="text-note font-mono font-medium text-warning bg-warning/10 px-s5 py-s3 rounded border border-warning/20">[${escapeHTML(guildName)}]</span>`
         : '<span class="text-note text-base-content/70 italic">No guild</span>';
 }
 
 function renderAllianceBadge(allianceName) {
     return allianceName
-        ? `<span class="text-note font-mono font-medium text-purple-400 bg-purple-400/10 px-s5 py-s3 rounded border border-purple-400/20">&lt;${allianceName}&gt;</span>`
+        ? `<span class="text-note font-mono font-medium text-purple-400 bg-purple-400/10 px-s5 py-s3 rounded border border-purple-400/20">&lt;${escapeHTML(allianceName)}&gt;</span>`
         : '';
 }
 
@@ -36,6 +38,15 @@ const PLAYER_TYPES = {
     faction: {name: 'Faction', colors: 'text-info bg-info/10 border-info/25', accent: 'bg-info'},
     hostile: {name: 'Hostile', colors: 'text-error bg-error/10 border-error/25', accent: 'bg-error'},
 };
+
+const healthPercent = player => Math.round((player.currentHealth / player.initialHealth) * 100);
+
+function healthBarClass(pct) {
+    const color = pct > 60 ? 'bg-gradient-to-r from-success to-green-500'
+        : pct > 30 ? 'bg-gradient-to-r from-warning to-amber-500'
+            : 'bg-gradient-to-r from-error to-red-500 animate-pulse';
+    return `h-full rounded-full transition-all duration-300 ${color}`;
+}
 
 function renderPlayerCard(player, threatType = null) {
     const timeStr = formatElapsedTime(player.detectedAt);
@@ -108,11 +119,8 @@ function renderPlayerCard(player, threatType = null) {
     // Health bar
     let healthHtml = '';
     if (window.settingsSync?.getBool('settingPlayersShowHealthBars') && player.currentHealth > 0 && player.initialHealth > 0) {
-        const pct = Math.round((player.currentHealth / player.initialHealth) * 100);
-        const colorClass = pct > 60 ? 'bg-gradient-to-r from-success to-green-500'
-            : pct > 30 ? 'bg-gradient-to-r from-warning to-amber-500'
-                : 'bg-gradient-to-r from-error to-red-500 animate-pulse';
-        healthHtml = `<div class="flex items-center gap-s8 mt-s13 phone-landscape:mt-s5"><div class="flex-1 h-1.5 bg-base-content/5 rounded-full overflow-hidden"><div data-health-bar class="h-full rounded-full transition-all duration-300 ${colorClass}" style="width: ${pct}%;"></div></div><span class="text-note font-mono text-base-content/70 min-w-[2.5rem] text-right">${pct}%</span></div>`;
+        const pct = healthPercent(player);
+        healthHtml = `<div class="flex items-center gap-s8 mt-s13 phone-landscape:mt-s5"><div class="flex-1 h-1.5 bg-base-content/5 rounded-full overflow-hidden"><div data-health-bar class="${healthBarClass(pct)}" style="width: ${pct}%;"></div></div><span data-health-text class="text-note font-mono text-base-content/70 min-w-[2.5rem] text-right">${pct}%</span></div>`;
     }
 
     // ID display
@@ -120,7 +128,7 @@ function renderPlayerCard(player, threatType = null) {
         ? `<div class="text-note font-mono text-base-content/70 mt-s13 pt-s8 border-t border-base-content/[0.03] phone-landscape:mt-s5 phone-landscape:pt-s5">ID: ${player.id}</div>`
         : '';
 
-    return `<div class="group relative p-s13 pl-s21 bg-gradient-to-br from-base-300 to-base-200 rounded-lg transition-all duration-200 hover:from-base-300/90 hover:to-base-200/90 hover:translate-x-0.5 phone-landscape:p-s5 phone-landscape:pl-s8" data-player-id="${player.id}"><div class="absolute left-0 top-0 bottom-0 w-[3px] ${accent} opacity-90 group-hover:opacity-100 group-hover:w-1 transition-all"></div><div class="flex justify-between items-start gap-s13"><div class="flex-1 min-w-0"><span class="block text-body font-semibold text-base-content truncate">${player.nickname}</span><div class="flex flex-wrap items-center gap-s5 mt-s5 wrap-anywhere phone-landscape:mt-s3">${guildBadge}${allianceBadge}</div></div><div class="flex flex-col items-end gap-s5 shrink-0">${playerTypeBadge}<span data-time class="text-note font-mono text-base-content/70">${timeStr}</span></div></div><div class="flex flex-wrap items-center gap-s5 mt-s8 phone-landscape:mt-0">${ipBadge}${mountedBadge}</div>${equipHtml}${spellsHtml}${healthHtml}${idStr}</div>`;
+    return `<div class="group relative p-s13 pl-s21 bg-gradient-to-br from-base-300 to-base-200 rounded-lg transition-all duration-200 hover:from-base-300/90 hover:to-base-200/90 hover:translate-x-0.5 phone-landscape:p-s5 phone-landscape:pl-s8" data-player-id="${player.id}"><div class="absolute left-0 top-0 bottom-0 w-[3px] ${accent} opacity-90 group-hover:opacity-100 group-hover:w-1 transition-all"></div><div class="flex justify-between items-start gap-s13"><div class="flex-1 min-w-0"><span class="block text-body font-semibold text-base-content truncate">${escapeHTML(player.nickname)}</span><div class="flex flex-wrap items-center gap-s5 mt-s5 wrap-anywhere phone-landscape:mt-s3">${guildBadge}${allianceBadge}</div></div><div class="flex flex-col items-end gap-s5 shrink-0">${playerTypeBadge}<span data-time class="text-note font-mono text-base-content/70">${timeStr}</span></div></div><div class="flex flex-wrap items-center gap-s5 mt-s8 phone-landscape:mt-0">${ipBadge}${mountedBadge}</div>${equipHtml}${spellsHtml}${healthHtml}${idStr}</div>`;
 }
 
 function computeCardKey(player) {
@@ -158,7 +166,6 @@ function updateSectionPlayers(listContainer, players, threatType) {
     for (const [id, card] of existingCards) {
         if (!currentIds.has(id)) {
             toRemove.push(card);
-            lastRenderedPlayerIds.delete(id);
         }
     }
 
@@ -167,32 +174,35 @@ function updateSectionPlayers(listContainer, players, threatType) {
 
     for (const player of players) {
         const existingCard = existingCards.get(player.id);
-        const lastRender = lastRenderedPlayerIds.get(player.id);
+        const lastRender = drawnFrom.get(existingCard);
+        let card = existingCard;
         const key = computeCardKey(player);
 
-        if (existingCard && lastRender && lastRender.key === key) {
+        if (lastRender?.key === key) {
             // Update existing card - minimal DOM operations
             const timeEl = existingCard.querySelector('[data-time]');
             if (timeEl) {
                 timeEl.textContent = formatElapsedTime(player.detectedAt);
             }
 
-            if (player.currentHealth !== lastRender.health) {
-                const healthBar = existingCard.querySelector('[data-health-bar]');
-                if (healthBar && player.initialHealth > 0) {
-                    const pct = Math.round((player.currentHealth / player.initialHealth) * 100);
-                    healthBar.style.width = `${pct}%`;
-                }
+            const healthBar = existingCard.querySelector('[data-health-bar]');
+            const pct = healthPercent(player);
+            if (healthBar && pct !== lastRender.pct) {
+                healthBar.style.width = `${pct}%`;
+                healthBar.className = healthBarClass(pct);
+                existingCard.querySelector('[data-health-text]').textContent = `${pct}%`;
             }
         } else if (existingCard) {
             // Card key changed (a drawn field or a display setting) - rebuild in place
-            existingCard.replaceWith(buildCardElement(player, threatType));
+            card = buildCardElement(player, threatType);
+            existingCard.replaceWith(card);
         } else {
             // Create new card in fragment (off-DOM)
-            fragment.appendChild(buildCardElement(player, threatType));
+            card = buildCardElement(player, threatType);
+            fragment.appendChild(card);
         }
 
-        lastRenderedPlayerIds.set(player.id, {health: player.currentHealth, key});
+        drawnFrom.set(card, {pct: healthPercent(player), key});
     }
 
     // 4. Batch DOM operations: removals first, then single append
@@ -295,11 +305,6 @@ export function update(playersHandler) {
     updateSection(els.hostileSection, els.hostileList, els.hostileCount, playersByType.hostile, 'hostile');
     updateSection(els.factionSection, els.factionList, els.factionCount, playersByType.faction, 'faction');
     updateSection(els.passiveSection, els.passiveList, els.passiveCount, playersByType.passive, 'passive');
-
-    // Clear render cache if no players
-    if (total === 0 && lastRenderedPlayerIds.size > 0) {
-        lastRenderedPlayerIds.clear();
-    }
 }
 
 export function reset() {
@@ -312,16 +317,4 @@ export function reset() {
 
     _playerElements = null;
     _lastPlayerCounts = {hostile: -1, faction: -1, passive: -1};
-    lastRenderedPlayerIds.clear();
-}
-
-export function cleanupStaleCache(activePlayerIds) {
-    let cleaned = 0;
-    for (const id of lastRenderedPlayerIds.keys()) {
-        if (!activePlayerIds.has(id)) {
-            lastRenderedPlayerIds.delete(id);
-            cleaned++;
-        }
-    }
-    return cleaned;
 }

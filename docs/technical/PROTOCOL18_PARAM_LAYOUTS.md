@@ -56,8 +56,10 @@ Representative layouts observed:
 | 30        | ?                            | `params[5]` string, `params[8]` ByteArray, `params[9]` `[]int16`/ByteArray |
 | 39        | NewSimpleHarvestableObjectList | `params[0]` `[]int16` batch ids, `params[3]` `[]float32` batch positions |
 | 40        | NewHarvestableObject         | `params[5]` typeNumber, `params[6]` mobileTypeId, `params[7]` tier, `params[8]` **`[]float32`** packed X/Y, `params[10]` size, `params[11]` enchant |
-| 91        | ?                            | `params[2..3,5]` float32, `params[6]` int64 |
-| 123       | NewMob                       | `params[1]` typeId, `params[7]` `[]float32` X/Y, `params[13]` max HP, `params[19]` rarity, `params[31]` server name (Mists creatures carry a `MISTS_` prefix), `params[33]` portal tag string on wisps only, `params[34]` enchant |
+| 91        | RegenerationHealthChanged    | `params[2]` HP (left out at 0), `params[3]` max HP, `params[5]` float32, `params[6]` int64 |
+| 95        | RegenerationHealthEnergyComboChanged | on mobs: `params[2..3]` like 91 |
+| 96        | RegenerationPlayerComboChanged | on players: `params[2..3]` like 91 |
+| 123       | NewMob                       | `params[1]` typeId, `params[2]` PvP flag (255 hostile, other values on city guards), `params[7]` `[]float32` X/Y, `params[13]` HP (left out at 0), `params[14]` max HP, `params[19]` rarity, `params[31]` server name (Mists creatures carry a `MISTS_` prefix), `params[33]` portal tag string on wisps only, `params[34]` enchant |
 | 284       | LocalTreasuresUpdate         | whole list of the zone's treasures, arrays share one index: `params[1]` guids of 16 bytes, `params[2]` type, `params[3]` enchant of deposits and animals, `params[4]` object ids, `params[5]` `[]float32` X/Y pairs, `params[6]` start time and `params[7]` unlock time in ticks of 100 ns, `params[8]` group names |
 | 324       | NewRandomDungeonExit         | `params[1]` `[]float32` X/Y, `params[3]` name, `params[4]` template on random dungeons only, `params[6]` template, `params[7]` variant, `params[9]` enchant, `params[16]` `MISTS_*` tag and `params[19]` closing time in ticks of 100 ns on Mists entrances |
 | 393       | UpdateLootChest              | `params[0]` chest id, `params[1]` state (6 unlocked, 7 open, 8 empty), `params[16]` second state, `params[13]` rarity, left out when it is 0 |

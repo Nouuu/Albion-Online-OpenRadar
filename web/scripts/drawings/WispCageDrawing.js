@@ -9,19 +9,6 @@ function cagePicture(name) {
 
 export class WispCageDrawing extends DrawingUtils
 {
-    constructor(Settings)
-    {
-        super(Settings);
-    }
-
-    interpolate(cages, lpX, lpY, t)
-    {
-        for (const cage of cages)
-        {
-            this.interpolateEntity(cage, lpX, lpY, t);
-        }
-    }
-
     draw(ctx, cages)
     {
         if (!settingsSync.getBool('settingMistsWispCages')) return;

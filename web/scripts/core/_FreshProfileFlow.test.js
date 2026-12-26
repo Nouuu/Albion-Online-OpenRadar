@@ -20,11 +20,10 @@ const {DungeonsDrawing} = await import('../drawings/DungeonsDrawing.js');
 
 beforeAll(() => {
     defaultZonesDatabase.zones = loadRealZonesDatabase().zones;
-    defaultZonesDatabase.loaded = true;
 });
 
 describe('fresh profile full flow', () => {
-    test('@verified 2026-10-08: with no setting changed, zone 0317 lists the 8 players, draws 5418 and 41517 and stores the chest', async () => {
+    test('@verified 2026-10-08: with no setting changed, zone 0317 lists the 8 players, draws 5418, 41517 and the abbey 2579, and stores the chest', async () => {
         localStorage.clear();
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
         window.settingsSync = settingsSync;
@@ -57,9 +56,9 @@ describe('fresh profile full flow', () => {
 
         expect(window.currentMapId).toBe('0317');
         expect(document.querySelectorAll('#hostileList [data-player-id]')).toHaveLength(8);
-        expect(dungeonsHandler.dungeonList.map(d => d.id)).toEqual([5418, 41517]);
+        expect(dungeonsHandler.dungeonList.map(d => d.id)).toEqual([5418, 41517, 2579]);
         expect(ctx.calls.filter(c => c[0] === 'drawImage').map(c => c[1].src))
-            .toEqual([expect.stringContaining('group_1.webp'), expect.stringContaining('mistportal_duo_2.webp')]);
+            .toEqual(['group_1', 'mistportal_duo_2', 'mists_abbey'].map(picture => expect.stringContaining(`${picture}.webp`)));
         expect(chestsHandler.chestsList.map(c => c.id)).toEqual([chests.messages[0].parameters['0']]);
         expect(window.logger.error).not.toHaveBeenCalled();
     });

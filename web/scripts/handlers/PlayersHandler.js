@@ -9,8 +9,6 @@ class Player {
     constructor(posX, posY, id, nickname, guildName1, faction, allianceName, equipments, spells) {
         this.posX = posX;
         this.posY = posY;
-        this.oldPosX = posX;
-        this.oldPosY = posY;
         this.id = id;
         this.nickname = nickname;
         this.guildName = guildName1;
@@ -130,22 +128,11 @@ export class PlayersHandler {
 
     isPlayerThreat(faction, pvpType) {
         if (pvpType === 'safe') return false;
-        if (pvpType === 'black') return true;
-        if (pvpType === 'red' || pvpType === 'yellow') return faction === 255;
-        return faction === 255;
+        return pvpType === 'black' || faction === 255;
     }
 
     updateItems(id, Parameters) {
-        let equipment;
-        try {
-            equipment = Parameters[2];
-        } catch (error) {
-            window.logger?.warn(CATEGORIES.PLAYERS, 'UpdateItems_Failed', {
-                playerId: id,
-                error: error?.message
-            });
-            return;
-        }
+        const equipment = Parameters[2];
 
         if (!Array.isArray(equipment) || equipment.length === 0) {
             return;
@@ -228,11 +215,6 @@ export class PlayersHandler {
         }
     }
 
-    updateLocalPlayerNextPosition(_posX, _posY) {
-        // TODO: Implement update local player next position
-        throw new Error('Not implemented');
-    }
-
     updatePlayerMounted(id, mounted) {
         const player = this.playersList.find(p => p.id === id);
         if (player) {
@@ -251,28 +233,14 @@ export class PlayersHandler {
     }
 
     UpdatePlayerHealth(Parameters) {
-        // 🐛 DEBUG: Log player health updates
-        const allParams = {};
-        for (let key in Parameters) {
-            if (Parameters.hasOwnProperty(key)) {
-                allParams[`param[${key}]`] = Parameters[key];
-            }
-        }
-
-        window.logger?.debug(CATEGORIES.PLAYERS, 'health_update_detail', {
-            playerId: Parameters[0],
-            params2_currentHP: Parameters[2],
-            params3_maxHP: Parameters[3],
-            hpPercentage: Parameters[3] ? Math.round((Parameters[2] / Parameters[3]) * 100) + '%' : 'N/A',
-            allParameters: allParams,
-            parameterCount: Object.keys(Parameters).length
-        });
-
         const uPlayer = this.playersList.find(player => player.id === Parameters[0]);
 
         if (!uPlayer) return;
 
-        uPlayer.currentHealth = Parameters[2];
+        window.logger?.debug(CATEGORIES.PLAYERS, 'health_update_detail', {playerId: uPlayer.id, allParameters: Parameters});
+
+        // events 91 and 96 keys: [2] health, left out at 0, [3] maximum; fixture players/health
+        uPlayer.currentHealth = Parameters[2] ?? 0;
         uPlayer.initialHealth = Parameters[3];
         uPlayer.touch();
     }
@@ -288,7 +256,6 @@ export class PlayersHandler {
 
     Clear() {
         this.playersList = [];
-        this.alreadyIgnoredPlayers = [];
     }
 
     updatePlayerFaction(id, newFaction) {
@@ -352,23 +319,6 @@ export class PlayersHandler {
     }
 
     /**
-     * Enforce maximum list size (already enforced in handleNewPlayerEvent, but this is explicit)
-     * @param {number} maxSize - Maximum players (default: 50)
-     * @returns {number} - Number of players removed
-     */
-    enforceMaxSize(maxSize = 50) {
-        if (this.playersList.length <= maxSize) return 0;
-
-        // Sort by lastUpdateTime (oldest first) and keep newest
-        this.playersList.sort((a, b) => b.lastUpdateTime - a.lastUpdateTime);
-        const removed = this.playersList.length - maxSize;
-        this.playersList = this.playersList.slice(0, maxSize);
-
-        window.logger?.debug(CATEGORIES.PLAYERS, 'max_size_enforced', {removed});
-        return removed;
-    }
-
-    /**
      * Get current list size for monitoring
      * @returns {number}
      */
@@ -402,23 +352,21 @@ export class PlayersHandler {
     }
 
     getPlayersByType() {
-        const filtered = this.getFilteredPlayers().slice(0, settingsSync.getNumber('settingPlayersMaxDisplayed'));
-        const pvpType = zonesDatabase.getPvpType(window.currentMapId);
-
-        // In blackzone, ALL players are threats
-        if (pvpType === 'black') {
-            return {
-                hostile: filtered,
-                faction: [],
-                passive: []
-            };
-        }
-
-        return {
-            hostile: filtered.filter(p => p.isHostile()),
-            faction: filtered.filter(p => p.isFactionPlayer()),
-            passive: filtered.filter(p => p.isPassive())
+        const players = this.getFilteredPlayers();
+        const inBlackZone = zonesDatabase.getPvpType(window.currentMapId) === 'black';
+        const groups = {
+            hostile: inBlackZone ? players : players.filter(p => p.isHostile()),
+            faction: inBlackZone ? [] : players.filter(p => p.isFactionPlayer()),
+            passive: inBlackZone ? [] : players.filter(p => p.isPassive())
         };
+
+        // A full list leaves out passive players first, then factions
+        let room = settingsSync.getNumber('settingPlayersMaxDisplayed');
+        for (const type of ['hostile', 'faction', 'passive']) {
+            groups[type] = groups[type].slice(0, room);
+            room -= groups[type].length;
+        }
+        return groups;
     }
 
     getThreatPlayers() {

@@ -100,7 +100,7 @@ The mob key (`Parameters[6]` of event 40) splits the two origins. `isLivingNode(
 
 ## Living resource tier
 
-A living resource (Fiber critter, Hide mob, Wood, Rock or Ore critter) arrives as a mob through NewMob (event 123), not through event 40. Its tier comes from the mob database. `getLivingHarvestTier` in `web/scripts/utils/LivingResourceTier.js` returns the mob's tier (`mob?.t ?? 0`), and `MobsHandler.AddEnemy` stores it as `mob.tier`.
+A living resource (Fiber critter, Hide mob, Wood, Rock or Ore critter) arrives as a mob through NewMob (event 123), not through event 40. Its tier is the `t` of its entry in the mob database, which `MobsHandler.AddEnemy` stores as `mob.tier`.
 
 A node left by a mob arrives through event 40 and takes its tier from `Parameters[7]`.
 
@@ -154,5 +154,4 @@ Canvas (drawCanvas layer)
 | `web/scripts/drawings/HarvestablesDrawing.js` | node rendering, count badge, debug overlays |
 | `web/scripts/drawings/MobsDrawing.js` | living resource and mob rendering |
 | `web/scripts/utils/LivingResourceFilter.js` | `isLivingNode`, per-frame settings gate (static and living) |
-| `web/scripts/utils/LivingResourceTier.js` | living mob tier |
 | `tools/update-ao-data.ts` | `minifyHarvestables`, `diffHarvestablePositions` |

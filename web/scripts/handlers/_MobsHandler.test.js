@@ -18,6 +18,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
 
 const {MobsHandler} = await import('./MobsHandler.js');
 const {EnemyType} = await import('../constants/RadarPictures.js');
+const {EventCodes} = await import('../utils/EventCodes.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
 const allTrueSettings = {
@@ -384,14 +385,19 @@ describe('MobsHandler', () => {
             expect(mobs[0].type).toBe(EnemyType.Enemy);
         });
 
-        // @verified 2026-04-18: low healthNormalized < 10 is clamped to 255 at spawn.
-        test('synthetic: spawn with parameters[2] < 10 clamps health to 255', () => {
-            // synthetic: typeId 9999 is out of range; tests the fortNPC low-HP-spawn fix branch.
-            const p = normalizeParams({'0': 8002, '1': 9999, '2': 5, '7': [0, 0], '13': 500, '33': 0});
-            handler.NewMobEvent(p);
-            const mobs = handler.getMobList();
-            expect(mobs).toHaveLength(1);
-            expect(mobs[0].health).toBe(255);
+        test('@verified 2026-12-26: pcap-derived spawn: a mob met wounded keeps its health and its maximum apart', async () => {
+            const fx = await loadFixture('mobs', 'spawn');
+            for (const message of fx.messages) handler.NewMobEvent(normalizeParams(message.parameters));
+            const healthOf = id => handler.getMobList().filter(mob => mob.id === id).map(mob => [mob.getCurrentHP(), mob.maxHealth])[0];
+            expect(healthOf(5997)).toEqual([949, 1852]);
+            expect(healthOf(12790)).toEqual([996, 3704]);
+        });
+
+        // synthetic: [2] is the PvP flag, 5 on the guards of a Swamp city; a health of 0 is left out of the message
+        test.each([[{'2': 5, '13': 500, '14': 500}, 500], [{'2': 255, '14': 500}, 0]])('@verified 2026-12-26: spawn %o has %i health', (health, expected) => {
+            handler.NewMobEvent(normalizeParams({'0': 8002, '1': 9999, '7': [0, 0], '33': 0, ...health}));
+            expect(handler.getMobList()[0].getCurrentHP()).toBe(expected);
+            expect(handler.getMobList()[0].maxHealth).toBe(500);
         });
 
         // @verified 2026-04-18: duplicate id second NewMobEvent is a no-op (first wins).
@@ -915,16 +921,14 @@ describe('MobsHandler', () => {
         function addMob(id, maxHealth = 500) {
             // synthetic typeIds in range 5001+ are out of range in real DB -> null -> unmanaged Enemy.
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': maxHealth, '33': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': maxHealth, '14': maxHealth, '33': 0}));
         }
 
-        // @verified 2026-04-18: valid currentHP normalizes health proportionally.
-        test('synthetic: valid currentHP normalizes health to (currentHP/maxHealth)*255', () => {
-            // synthetic: direct test of the HP normalization formula.
+        test('@verified 2026-12-26: synthetic: a hit leaves the health the event carries', () => {
             addMob(2001, 500);
             handler.updateMobHealth({'0': 2001, '2': -100, '3': 250});
             const mobs = handler.getMobList();
-            expect(mobs[0].health).toBe(Math.round((250 / 500) * 255));
+            expect([mobs[0].getCurrentHP(), mobs[0].maxHealth]).toEqual([250, 500]);
         });
 
         // @verified 2026-04-18: currentHP=undefined removes mob (death path).
@@ -952,18 +956,17 @@ describe('MobsHandler', () => {
     });
 
     describe('updateMobHealthRegen (event 91)', () => {
-        function addMob(id) {
-            vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
-        }
-
-        // @verified 2026-04-18: sets mob.health directly to parameters[2].
-        test('synthetic: sets mob.health = parameters[2] directly', () => {
-            // synthetic: regen event writes normalized HP value directly.
-            addMob(3001);
-            handler.updateMobHealthRegen({'0': 3001, '2': 128, '3': 255});
-            const mobs = handler.getMobList();
-            expect(mobs[0].health).toBe(128);
+        test('@verified 2026-12-26: pcap-derived health: hits and regeneration of one mob, whose maximum changes on the way', async () => {
+            const fx = await loadFixture('mobs', 'health');
+            const seen = fx.messages.map(message => {
+                const p = normalizeParams(message.parameters);
+                if (p[252] === EventCodes.NewMob) handler.NewMobEvent(p);
+                else if (p[252] === EventCodes.HealthUpdate) handler.updateMobHealth(p);
+                else handler.updateMobHealthRegen(p);
+                const [mob] = handler.getMobList();
+                return [mob.getCurrentHP(), mob.maxHealth];
+            });
+            expect(seen).toEqual([[1107, 1107], [941, 1107], [922, 1107], [812, 974], [695, 974]]);
         });
 
         // @verified 2026-04-18: unknown id is a no-op.
@@ -977,7 +980,7 @@ describe('MobsHandler', () => {
     describe('updateMobHealthBulk (event 7)', () => {
         function addMob(id, maxHealth = 500) {
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': maxHealth, '33': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': maxHealth, '14': maxHealth, '33': 0}));
         }
 
         // @characterization 2026-04-18: bulk update uses parameters[0] as the single mob id for all entries.
@@ -986,7 +989,7 @@ describe('MobsHandler', () => {
             addMob(4001, 500);
             handler.updateMobHealthBulk({'0': 4001, '1': [1000], '2': [-50], '3': [400]});
             const mobs = handler.getMobList();
-            expect(mobs[0].health).toBe(Math.round((400 / 500) * 255));
+            expect(mobs[0].getCurrentHP()).toBe(400);
         });
 
         // @verified 2026-04-18: non-array parameters[3] causes early return (no crash, no change).
@@ -1014,7 +1017,7 @@ describe('MobsHandler', () => {
     describe('position updates', () => {
         function addMob(id) {
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': 500, '14': 500, '33': 0}));
         }
 
         function addMist(id) {
@@ -1064,11 +1067,7 @@ describe('MobsHandler', () => {
     describe('enchant updates', () => {
         function addMob(id) {
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
-        }
-
-        function addMist(id) {
-            handler.NewMobEvent(normalizeParams({'0': id, '1': 94, '2': 255, '7': [0, 0], '13': 1, '33': 'MISTS_SOLO_YELLOW', '34': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': 500, '14': 500, '33': 0}));
         }
 
         // @verified 2026-04-18: updateEnchantEvent sets enchantmentLevel on the mob.
@@ -1086,21 +1085,6 @@ describe('MobsHandler', () => {
             handler.updateEnchantEvent({'0': 9999, '1': 2});
             expect(handler.getMobList()).toHaveLength(0);
         });
-
-        // @verified 2026-04-18: updateMistEnchantmentLevel sets mist.enchant.
-        test('synthetic: updateMistEnchantmentLevel sets enchant on mist', () => {
-            // synthetic: mist enchant update path.
-            addMist(6002);
-            handler.updateMistEnchantmentLevel(6002, 2);
-            expect(handler.mistList[0].enchant).toBe(2);
-        });
-
-        // @verified 2026-04-18: updateMistEnchantmentLevel with unknown id is a no-op.
-        test('synthetic: updateMistEnchantmentLevel with unknown id is a no-op', () => {
-            // synthetic: guard path when mist not found.
-            handler.updateMistEnchantmentLevel(9999, 1);
-            expect(handler.getSize().mists).toBe(0);
-        });
     });
 
     // -------------------------------------------------------------------------
@@ -1110,7 +1094,7 @@ describe('MobsHandler', () => {
     describe('lifecycle', () => {
         function addMob(id) {
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': 500, '14': 500, '33': 0}));
         }
 
         function addMist(id) {
@@ -1187,7 +1171,7 @@ describe('MobsHandler', () => {
     describe('cleanupStaleEntities', () => {
         function addMob(id) {
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': 500, '14': 500, '33': 0}));
         }
 
         function addMist(id) {
@@ -1222,46 +1206,6 @@ describe('MobsHandler', () => {
             addMob(8005);
             const removed = handler.cleanupStaleEntities(120000);
             expect(removed).toBe(0);
-        });
-    });
-
-    // -------------------------------------------------------------------------
-    // enforceMaxSize
-    // -------------------------------------------------------------------------
-
-    describe('enforceMaxSize', () => {
-        // @verified 2026-04-18: enforceMaxSize trims mobsList to maxMobs keeping newest entries.
-        test('synthetic: enforceMaxSize trims mobs to maxMobs, keeping newest', () => {
-            // synthetic: adds 5 mobs then trims to 3; typeIds 9100-9104 are out of range in real DB.
-            for (let i = 0; i < 5; i++) {
-                vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-                handler.NewMobEvent(normalizeParams({'0': 9100 + i, '1': 9100 + i, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
-                handler.mobsList[i].lastUpdateTime = Date.now() + i * 1000;
-            }
-            const removed = handler.enforceMaxSize(3, 50);
-            expect(removed).toBe(2);
-            expect(handler.getMobList()).toHaveLength(3);
-        });
-
-        // @verified 2026-04-18: enforceMaxSize trims mistList to maxMists keeping newest entries.
-        test('synthetic: enforceMaxSize trims mists to maxMists, keeping newest', () => {
-            // synthetic: adds 4 mists then trims to 2.
-            const names = ['MISTS_SOLO_YELLOW', 'MISTS_GROUP_RED', 'MISTS_SOLO_BLUE', 'MISTS_GROUP_GREEN'];
-            for (let i = 0; i < 4; i++) {
-                handler.NewMobEvent(normalizeParams({'0': 9200 + i, '1': 94, '2': 255, '7': [0, 0], '13': 1, '33': names[i], '34': 0}));
-                handler.mistList[i].lastUpdateTime = Date.now() + i * 1000;
-            }
-            const removed = handler.enforceMaxSize(500, 2);
-            expect(removed).toBe(2);
-            expect(handler.getSize().mists).toBe(2);
-        });
-
-        // @verified 2026-04-18: enforceMaxSize returns 0 when under limits.
-        test('synthetic: enforceMaxSize returns 0 when counts are under limits', () => {
-            // synthetic: happy path - nothing trimmed; typeId 9300 is out of range.
-            vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': 9300, '1': 9300, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
-            expect(handler.enforceMaxSize(500, 50)).toBe(0);
         });
     });
 

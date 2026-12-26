@@ -344,7 +344,20 @@ describe('DungeonsHandler', () => {
 
             expect(handler.dungeonList).toHaveLength(1);
             expect(handler.dungeonList[0].name).toBe('MISTS_DUNGEON_SOLO_YELLOW');
-            expect(handler.dungeonList[0].drawName).toBe('mistportal_solo_0');
+            expect(handler.dungeonList[0].drawName).toBe('mists_abbey');
+            expect(handler.dungeonList[0].settingKeys).toEqual(['settingMistsKnightfallAbbey']);
+            expect(handler.dungeonList[0].closesAt).toBeCloseTo(Date.parse('2026-09-03T19:36:08.790Z'), 0);
+        });
+
+        // synthetic: names seen in captures, one per size and zone color
+        test.each(['MISTS_DUNGEON_SOLO_YELLOW', 'MISTS_DUNGEON_SOLO_BLACK', 'MISTS_DUNGEON_DUO_BLACK'])('@verified 2026-12-26: %s is the abbey, not a Mists entrance', name => {
+            handler.addDungeon(1, 0, 0, name, 0);
+            expect(handler.dungeonList[0]).toMatchObject({drawName: 'mists_abbey', settingKeys: ['settingMistsKnightfallAbbey']});
+        });
+
+        test('@verified 2026-12-26: synthetic: an entrance without a position is left out', () => {
+            handler.dungeonEvent({0: 1, 16: 'MISTS_DUNGEON_SOLO_BLACK'});
+            expect(handler.dungeonList).toHaveLength(0);
         });
 
         // @verified 2026-09-03: regression guard. A standard dungeon with a populated

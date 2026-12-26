@@ -29,29 +29,16 @@ export class DungeonsHandler
 {
     constructor()
     {
-        // Import constants once in constructor
         this.dungeonList = [];
     }
 
     dungeonEvent(parameters)
     {
-        // Ultra-detailed debug: Log ALL parameters to identify patterns
-        const allParams = {};
-        for (let key in parameters) {
-            if (parameters.hasOwnProperty(key)) {
-                allParams[`param[${key}]`] = parameters[key];
-            }
-        }
-
-        window.logger?.debug(CATEGORIES.DUNGEONS, 'new_dungeon_all_params', {
-            dungeonId: parameters[0],
-            position: parameters[7],
-            allParameters: allParams,
-            parameterCount: Object.keys(parameters).length
-        });
+        window.logger?.debug(CATEGORIES.DUNGEONS, 'new_dungeon_all_params', {allParameters: parameters});
 
         const id = parameters[0];
         const position = parameters[1];
+        if (!Array.isArray(position)) return;
         // Knightfall moved the Mist portal name from [3] to [15]; Dragonfire shifted it to [16].
         const name = parameters[3] || parameters[16] || '';
         // Parameters[9] is the enchant (0-4) since Dragonfire; Parameters[7] is a type/variant id.
@@ -73,7 +60,8 @@ export class DungeonsHandler
         let entrance;
 
         // MISTS portals route through the Mists settings, not Dungeon settings.
-        if (upperCaseName.startsWith("MISTS_"))
+        if (upperCaseName.startsWith("MISTS_DUNGEON")) entrance = ENTRANCES.abbey;
+        else if (upperCaseName.startsWith("MISTS_"))
         {
             entrance = upperCaseName.includes("_SOLO_") ? ENTRANCES.mistsSolo : ENTRANCES.mistsDuo;
         }

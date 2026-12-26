@@ -1,5 +1,5 @@
 import settingsSync from './SettingsSync.js';
-import {registerPage, reinitCurrentPage} from '../core/PageController.js';
+import {registerPage} from '../core/PageController.js';
 import {SETTINGS, registryEntry} from './SettingsRegistry.js';
 import {buildSettingRows} from './SettingRows.js';
 import {lineCells, lineState} from './ResourcesHelper.js';
@@ -14,11 +14,6 @@ function snap(entry, value) {
     const decimals = (String(entry.step).split('.')[1] ?? '').length;
     const stepped = entry.min + Math.round((value - entry.min) / entry.step) * entry.step;
     return Number(Math.min(entry.max, Math.max(entry.min, stepped)).toFixed(decimals));
-}
-
-function writeNumber(sync, entry, value) {
-    if (entry.type === 'int') sync.setNumber(entry.key, value);
-    else sync.setFloat(entry.key, value);
 }
 
 function showValue(el, entry, value) {
@@ -37,7 +32,7 @@ const KINDS = {
     range: {
         show: showValue,
         listen(el, entry, sync, signal) {
-            el.addEventListener('input', () => writeNumber(sync, entry, snap(entry, Number(el.value))), {signal});
+            el.addEventListener('input', () => sync.setNumber(entry.key, snap(entry, Number(el.value))), {signal});
         },
     },
     number: {
@@ -51,7 +46,7 @@ const KINDS = {
                 }
                 const value = snap(entry, typed);
                 el.value = String(value);
-                writeNumber(sync, entry, value);
+                sync.setNumber(entry.key, value);
             }, {signal});
         },
     },
@@ -219,12 +214,12 @@ function onButton(root, sync, event) {
     const entry = localEntry(button.dataset.nudge ?? button.dataset.reset);
     if (entry?.step === undefined) return;
     if (button.dataset.reset !== undefined) {
-        writeNumber(sync, entry, entry.default);
+        sync.setNumber(entry.key, entry.default);
         return;
     }
     const dir = Number(button.dataset.dir);
     if (dir !== 1 && dir !== -1) return;
-    writeNumber(sync, entry, snap(entry, sync.get(entry.key) + dir * entry.step));
+    sync.setNumber(entry.key, snap(entry, sync.get(entry.key) + dir * entry.step));
 }
 
 const bindings = new WeakMap();
@@ -259,34 +254,28 @@ export function applyPreset(root, name, sync) {
     }
 }
 
-const registeredPages = new Set();
-
 export function registerBoundPage(name, {init, destroy} = {}) {
     const page = document.getElementById('page-content');
     if (page) {
         buildSettingRows(page);
         renderAll(page, settingsSync);
     }
-    if (!registeredPages.has(name)) {
-        registeredPages.add(name);
-        let activation = null;
-        registerPage(name, {
-            async init() {
-                activation?.abort();
-                activation = new AbortController();
-                const {signal} = activation;
-                const root = document.getElementById('page-content');
-                bindSettingControls(root, signal);
-                await init?.({root, signal});
-            },
-            async destroy() {
-                activation?.abort();
-                activation = null;
-                await destroy?.();
-            },
-        });
-    }
-    window.onGlobalsReady(() => reinitCurrentPage());
+    let activation = null;
+    window.onGlobalsReady(() => registerPage(name, {
+        async init() {
+            activation?.abort();
+            activation = new AbortController();
+            const {signal} = activation;
+            const root = document.getElementById('page-content');
+            bindSettingControls(root, signal);
+            await init?.({root, signal});
+        },
+        async destroy() {
+            activation?.abort();
+            activation = null;
+            await destroy?.();
+        },
+    }));
 }
 
 function exportableEntries() {

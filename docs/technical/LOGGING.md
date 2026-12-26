@@ -101,7 +101,7 @@ The frontend log call site:
 window.logger?.debug(CATEGORIES.PLAYERS, 'EquipmentUpdated', { playerId, nickname, slotCount });
 ```
 
-`Logger.shouldLog(level, category)` in `web/scripts/logger.js` is the single filtering point. `settingLogLevel` sets the minimum level; below it, everything is dropped except CRITICAL, and at level OFF CRITICAL is dropped too. DEBUG and INFO also need their category enabled through `settingLogCategory<Area>`, read live off `settingsSync` (no cache). A passing entry is printed to the console when `settingLogToConsole` is on, and queued for `logs/debug/` when `settingLogToServer` is on. The queue flushes over the logger's own WebSocket connection, every 5 seconds or at 200 buffered entries, whichever comes first.
+`Logger.shouldLog(level, category)` in `web/scripts/logger.js` is the single filtering point. `settingLogLevel` sets the minimum level; below it, everything is dropped except CRITICAL, and at level OFF CRITICAL is dropped too. DEBUG and INFO also need their category enabled through `settingLogCategory<Area>`, read live off `settingsSync` (no cache). A passing entry is printed to the console when `settingLogToConsole` is on, and queued for `logs/debug/` when `settingLogToServer` is on. The queue flushes over the logger's own WebSocket connection, open only while `settingLogToServer` is on, every 5 seconds or at 200 buffered entries, whichever comes first.
 
 ## Operational notes
 

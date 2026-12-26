@@ -5,10 +5,10 @@ import settingsSync, {SettingsSync} from './SettingsSync.js';
 import {bindSettingControls, registerBoundPage} from './SettingControls.js';
 import {buildSettingRows} from './SettingRows.js';
 import {ALL_FALSE_MATRIX_STRING, FAMILIES} from './SettingsRegistry.js';
-import {registerPage, reinitCurrentPage} from '../core/PageController.js';
+import {registerPage} from '../core/PageController.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 
-vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
+vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
 
 let syncs = [];
 let controller = null;
@@ -271,7 +271,7 @@ describe('bindSettingControls number (change only)', () => {
 
 describe('bindSettingControls focus guard', () => {
     test.each([
-        ['slider', '<input type="range" min="0.1" max="3" step="0.1" data-setting="settingRadarZoom">', el => el.value, '1', sync => sync.setFloat('settingRadarZoom', 2), '2'],
+        ['slider', '<input type="range" min="0.1" max="3" step="0.1" data-setting="settingRadarZoom">', el => el.value, '1', sync => sync.setNumber('settingRadarZoom', 2), '2'],
         ['select', '<select data-setting="settingLogLevel"><option>WARN</option><option>DEBUG</option></select>', el => el.value, 'WARN', sync => sync.set('settingLogLevel', 'DEBUG'), 'DEBUG'],
     ])('a focused %s is not rewritten by a change elsewhere, and catches up on blur', (_, markup, read, before, write, after) => {
         const sync = newSync();
@@ -596,7 +596,6 @@ describe('bindSettingControls reflection and teardown', () => {
 describe('registerBoundPage', () => {
     beforeEach(() => {
         vi.mocked(registerPage).mockClear();
-        vi.mocked(reinitCurrentPage).mockClear();
         window.onGlobalsReady = callback => callback();
     });
 
@@ -608,12 +607,11 @@ describe('registerBoundPage', () => {
         return vi.mocked(registerPage).mock.calls.find(([pageName]) => pageName === name)[1];
     }
 
-    test('registers once per name, reinits the current page on every call', () => {
-        registerBoundPage('once');
-        registerBoundPage('once');
+    test('@verified 2026-12-26: each visit registers its page', () => {
+        registerBoundPage('visited');
+        registerBoundPage('visited');
 
-        expect(vi.mocked(registerPage).mock.calls.filter(([pageName]) => pageName === 'once')).toHaveLength(1);
-        expect(reinitCurrentPage).toHaveBeenCalledTimes(2);
+        expect(vi.mocked(registerPage).mock.calls.map(([pageName]) => pageName)).toEqual(['visited', 'visited']);
     });
 
     test('@verified 2026-12-26: rows show the stored values as soon as they are built, before the binding', () => {
@@ -634,15 +632,17 @@ describe('registerBoundPage', () => {
     });
 
     test('@verified 2026-12-26: rows are built at once, before the globals are ready, and show the value stored since', async () => {
-        window.onGlobalsReady = vi.fn();
+        let ready;
+        window.onGlobalsReady = callback => { ready = callback; };
         const root = mount('<div data-row="settingEnemiesBoss"></div>');
 
         registerBoundPage('early');
 
         const input = root.querySelector('[data-setting="settingEnemiesBoss"]');
         expect(input).not.toBeNull();
-        expect(reinitCurrentPage).not.toHaveBeenCalled();
+        expect(registerPage).not.toHaveBeenCalled();
         settingsSync.setBool('settingEnemiesBoss', false);
+        ready();
         await handlersOf('early').init();
         expect(root.querySelector('[data-setting="settingEnemiesBoss"]')).toBe(input);
         expect(input.checked).toBe(false);
