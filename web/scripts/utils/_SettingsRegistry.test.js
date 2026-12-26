@@ -325,6 +325,23 @@ describe('SettingsRegistry', () => {
     });
 });
 
+describe('SettingsRegistry filters', () => {
+    test('@verified 2026-12-26: a filter picks what the radar, the player list or the log shows', () => {
+        const levels = [0, 1, 2, 3, 4];
+        const expected = [
+            ...['Hostile', 'Faction', 'Passive'].map(name => `settingPlayers${name}`),
+            ...['Normal', 'Champion', 'MiniBoss', 'Boss', 'AvalonianDrones', 'MistsFairyDragon', 'MistsVeilWeaver', 'MistsGriffin',
+                'WorldBossCrystal', 'WorldBossKeeper', 'WorldBossMorgana', 'WorldBossUndead'].map(name => `settingEnemies${name}`),
+            ...['Green', 'Blue', 'Purple', 'Yellow', 'HiddenTreasures', 'Dragons', 'Crates', 'PowerCores'].map(name => `settingChests${name}`),
+            ...['Solo', 'Group', 'Corrupted', 'Hellgate', 'LairSolo', 'LairGroup', ...levels.map(e => `Enchant${e}`)].map(name => `settingDungeons${name}`),
+            ...['Solo', 'Duo', 'Wisps', 'WispCages', 'KnightfallAbbey', ...levels.map(e => `Enchant${e}`)].map(name => `settingMists${name}`),
+            ...['System', 'Network', 'Map', 'Players', 'Mobs', 'Resources', 'Dungeons', 'Fishing'].map(name => `settingLogCategory${name}`),
+        ];
+        expect(SETTINGS.filter(entry => entry.filter).map(entry => entry.key).sort()).toEqual(expected.sort());
+        expect(expected).toHaveLength(52);
+    });
+});
+
 describe('SettingsRegistry control location', () => {
     test('every entry has a page', () => {
         expect(SETTINGS.filter(entry => !entry.page).map(entry => entry.key)).toEqual([]);

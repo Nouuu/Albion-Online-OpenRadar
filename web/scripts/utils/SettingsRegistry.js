@@ -54,7 +54,7 @@ const ROWS = [
     ['settingEnemiesMiniBoss', 'bool', true, 'settingMiniBossEnemy', 'product'],
     ['settingEnemiesBoss', 'bool', true, 'settingBossEnemy', 'product'],
     ['settingEnemiesMinHealthFilter', 'bool', false, 'settingShowMinimumHealthEnemies', 'rename'],
-    ['settingEnemiesMinHealth', 'int', 2100, 'settingTextMinimumHealthEnemies', 'rename', {min: 100, max: 1000000, step: 100}],
+    ['settingEnemiesMinHealth', 'int', 2100, 'settingTextMinimumHealthEnemies', 'rename', {min: 100, max: 1000000, step: 100, suffix: 'HP'}],
     ['settingEnemiesMistsFairyDragon', 'bool', true, 'settingBossFairyDragon', 'product'],
     ['settingEnemiesMistsVeilWeaver', 'bool', true, 'settingBossVeilWeaver', 'product'],
     ['settingEnemiesMistsGriffin', 'bool', true, 'settingBossGriffin', 'product'],
@@ -348,6 +348,7 @@ export function deepFreeze(value) {
 }
 
 const REMOVED = new Set(['remove', 'backend']);
+const FILTER = /^setting(Chests|Dungeons|Mists|LogCategory|Players(Hostile|Faction|Passive)$|Enemies(?!MinHealth|ShowHealthBars))/;
 
 export const SETTINGS = deepFreeze(ROWS.filter(row => row[4] !== 'remove').map(([key, type, def, legacyKey, migration, extra = {}]) => ({
     key,
@@ -358,6 +359,7 @@ export const SETTINGS = deepFreeze(ROWS.filter(row => row[4] !== 'remove').map((
     ...placeOf(key),
     ...structuredClone(extra),
     scope: scopeOf(key, legacyKey, migration),
+    filter: FILTER.test(key),
     migration,
     legacyKey,
 })));

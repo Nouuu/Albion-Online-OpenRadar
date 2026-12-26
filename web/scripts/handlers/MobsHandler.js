@@ -17,7 +17,7 @@ export const EnemyType =
 
 const MIST_PORTAL_NAME_PREFIX = 'MISTS_';
 
-const MIST_BOSSES = [
+export const MIST_BOSSES = [
     {match: '_MOB_MISTS_FAIRYDRAGON', icon: 'FAIRYDRAGON', setting: 'settingEnemiesMistsFairyDragon'},
     {match: '_MOB_MISTS_GRIFFIN', icon: 'GRIFFIN', setting: 'settingEnemiesMistsGriffin'},
     {match: '_MOB_MISTS_SPIDER', icon: 'VEILWEAVER', setting: 'settingEnemiesMistsVeilWeaver'},
