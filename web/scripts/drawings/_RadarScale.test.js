@@ -244,7 +244,7 @@ describe('the pictures', () => {
 
     test.each([
         ...['T8_MOB_MISTS_FAIRYDRAGON', 'T8_MOB_MISTS_GRIFFIN', 'T8_MOB_MISTS_SPIDER'].map(name => findMistBoss(name).icon),
-        ...new Set(readJSON('mobs.min.json').filter(m => m.wb || m.c === 'chest').map(m => m.avatar)),
+        ...new Set(readJSON('mobs.min.json').filter(m => m.wb || m.c === 'chest' || m.c === 'treasuredrones').map(m => m.avatar)),
         'DRAGONFIRE1',
     ])('@verified 2026-12-25: %s fills its image, no empty margin shrinks it on the radar', async (name) => {
         expect(await visibleSize(name, 1)).toBeGreaterThanOrEqual(0.95);

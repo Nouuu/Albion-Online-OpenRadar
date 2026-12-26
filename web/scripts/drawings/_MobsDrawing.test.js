@@ -6,7 +6,7 @@ import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {installRealDatabasesOnWindow, newMobParams} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
 
 const {registryDefault} = await vi.hoisted(() => import('../utils/SettingsRegistry.js'));
 
@@ -303,7 +303,7 @@ describe('MobsDrawing DEAD critter routing (user live-test 2026-04-24: dead crit
         mobsHandler.NewMobEvent(normalizeParams({'0': 97000, '1': typeId, '2': 255, '7': [0, 0], '13': 1113, '34': 0}));
         drawing.invalidate(ctx, mobsHandler.getMobList(), []);
 
-        expect(drawing.drawFilledCircle).toHaveBeenCalledTimes(1);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(1);
     });
 
     test('full-flow: treasure drone is skipped when settingEnemiesAvalonianDrones is off and Normal is on', () => {
@@ -615,13 +615,15 @@ describe('MobsDrawing enemy ranks', () => {
         expect(dots()).toEqual([]);
     });
 
-    test('@verified 2026-12-26: synthetic: an Avalonian drone keeps its cyan dot', () => {
-        mobsHandler.NewMobEvent(newMobParams('T6_MOB_ROAMING_AVALON_TREASURE_MINION_RARE'));
+    test('@verified 2026-12-26: synthetic: every Avalonian drone of the mob data draws its portrait', () => {
+        const drones = readJSON('mobs.min.json').filter(mob => mob.c === 'treasuredrones');
+        expect(drones.length).toBeGreaterThan(0);
+        drones.forEach((drone, i) => mobsHandler.NewMobEvent(newMobParams(drone.u, i + 1)));
 
         drawing.invalidate(ctx, mobsHandler.getMobList());
 
-        expect(pictures()).toEqual([]);
-        expect(dots()).toEqual(['#00FFFF']);
+        expect(pictures()).toEqual(drones.map(drone => [drone.avatar, 'Resources', 22]));
+        expect(dots()).toEqual([]);
     });
 
     test('@verified 2026-12-26: synthetic: a mob missing from the mob data draws a green dot', () => {

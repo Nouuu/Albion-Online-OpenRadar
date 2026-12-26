@@ -9,7 +9,7 @@ export const ENEMY_LOOKS = {
     [EnemyType.EnchantedEnemy]: {setting: "settingEnemiesChampion", image: "rank_champion"},
     [EnemyType.MiniBoss]: {setting: "settingEnemiesMiniBoss", image: "rank_miniboss"},
     [EnemyType.Boss]: {setting: "settingEnemiesBoss", image: "rank_boss"},
-    [EnemyType.Drone]: {setting: "settingEnemiesAvalonianDrones", color: "#00FFFF"},
+    [EnemyType.Drone]: {setting: "settingEnemiesAvalonianDrones", image: "AVALONMINION6"},
 };
 
 export class MobsDrawing extends DrawingUtils
@@ -86,11 +86,11 @@ export class MobsDrawing extends DrawingUtils
             }
             else if (mobOne.type == EnemyType.Drone)
             {
-                if (!settingsSync.getBool(ENEMY_LOOKS[EnemyType.Drone].setting)) continue;
+                const drone = ENEMY_LOOKS[EnemyType.Drone];
+                if (!settingsSync.getBool(drone.setting)) continue;
 
-                // Use color-coded circles for drones (not images)
-                // imageName stays undefined to trigger the colored circle rendering below
-
+                imageName = drone.image;
+                iconSize = ICON_SIZES.standard;
                 drawId = settingsSync.getBool("settingDebugEnemiesTypeId");
             }
             else if (mobOne.type == EnemyType.MistBoss || mobOne.type == EnemyType.WorldBoss || mobOne.type == EnemyType.Treasure)
