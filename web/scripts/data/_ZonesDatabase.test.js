@@ -17,8 +17,8 @@ describe('ZonesDatabase mist overrides', () => {
     });
 
     // @verified 2026-04-29: source: session log 2026-04-26T14-33-25.jsonl event 519
-    // @MISTS@9f9a62f3-... Parameters[4]="3316" (Battlebrae Flatland, BZ T5). Tier intentionally
-    // dropped (0) because the Mist instance tier is not derivable from any captured event.
+    // @MISTS@9f9a62f3-... Parameters[4]="3316" (Battlebrae Flatland, BZ T5). The tier of the origin is
+    // dropped (0): the Mist has its own, read from its mobs.
     test('setMistOverride from BZ origin synthesizes a black-zone clone without tier', () => {
         const ok = zonesDatabase.setMistOverride('@MISTS@9f9a62f3-c9a8-418c-9ad0-440580332ab5', '3316');
 

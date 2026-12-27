@@ -134,6 +134,21 @@ describe('RadarRenderer HUD gates and zone guard', () => {
         expect(ctx.calls.some(c => c[0] === 'strokeRect' && c[2] === 10 && c[1] !== 10)).toBe(true);
     });
 
+    test('@verified 2026-12-27: synthetic: the zone box of a Mist gives its tier once known', () => {
+        zonesDatabase.setMistOverride('@MISTS@x', '0220');
+        renderer.setMap({id: '@MISTS@x'});
+        mockSettings();
+        const box = () => {
+            ctx.calls.length = 0;
+            renderer.renderUI();
+            return ctx.calls.filter(c => c[0] === 'fillText').map(c => String(c[1])).find(text => text.startsWith('Mist of'));
+        };
+
+        expect(box()).not.toContain('(T');
+        zonesDatabase.setMistTier('@MISTS@x', 5);
+        expect(box()).toContain('Mist of Falsestep Marsh (T5)');
+    });
+
     // @verified 2026-10-10: zone info off draws no zone name text, the counters stay.
     test('zone info off draws no zone name fillText', () => {
         renderer.setMap({id: '0317'});

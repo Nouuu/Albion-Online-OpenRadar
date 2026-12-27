@@ -41,6 +41,7 @@ export class MobsDatabase {
                 uniqueName,
                 category,
                 worldBossFamily: mob.wb || null,
+                mistTier: /_MOB_(ROAMING|CAMP)_MISTS_/.test(uniqueName) ? tier : null,
                 avatar: mob.avatar || null,
                 isHarvestable: !!resourceType,
                 isRichDeposit: !!mob.l?.endsWith('_TREASURE'),

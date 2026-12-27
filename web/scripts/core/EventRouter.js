@@ -63,6 +63,7 @@ function persistMapToSession() {
             isBZ: map.isBZ,
             mistClosesAt: map.mistClosesAt,
             instanceZone: zonesDatabase.instances.get(map.id),
+            mistTier: zonesDatabase.mistTiers.get(map.id),
             timestamp: Date.now()
         }));
     } catch (e) {
@@ -162,6 +163,14 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
         newMapId: map.id,
         ...extraLogFields
     });
+}
+
+function readMistTier(mobTypeId) {
+    if (!isPlainMistId(map.id) || zonesDatabase.mistTiers.has(map.id)) return;
+    const tier = window.mobsDatabase?.getMobInfo(mobTypeId)?.mistTier;
+    if (!tier) return;
+    zonesDatabase.setMistTier(map.id, tier);
+    persistMapToSession();
 }
 
 function decodeJoinPosition(p9) {
@@ -275,6 +284,7 @@ export function restoreMapFromSession() {
                 map.hY = data.hY || 0;
                 map.mistClosesAt = data.mistClosesAt;
                 if (data.instanceZone) zonesDatabase.setInstanceZone(map.id, data.instanceZone);
+                if (data.mistTier) zonesDatabase.setMistTier(map.id, data.mistTier);
                 syncMapIsBZ();
                 window.currentMapId = map.id;
 
@@ -388,6 +398,7 @@ export function onEvent(Parameters) {
 
         case EventCodes.NewMob:
             mobsHandler.NewMobEvent(Parameters);
+            readMistTier(Parameters[1]);
             break;
 
         case EventCodes.Mounted:

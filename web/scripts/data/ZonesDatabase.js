@@ -8,6 +8,7 @@ export class ZonesDatabase {
     this.zones = {};
     this.overrides = new Map();
     this.instances = new Map();
+    this.mistTiers = new Map();
     this.unresolved = new Set();
   }
 
@@ -83,12 +84,18 @@ export class ZonesDatabase {
     return true;
   }
 
+  // The server never gives the tier of a Mist in clear: it is read from its mobs.
+  setMistTier(mistMapId, tier) {
+    this.mistTiers.set(String(mistMapId), tier);
+  }
+
   clearMistOverride(mapId) {
     this.overrides.delete(String(mapId));
   }
 
   clearAllMistOverrides() {
     this.overrides.clear();
+    this.mistTiers.clear();
   }
 
   getPvpType(zoneId) {
@@ -112,7 +119,7 @@ export class ZonesDatabase {
   }
 
   getZoneTier(zoneId) {
-    return this.getZone(zoneId)?.tier || 0;
+    return this.mistTiers.get(String(zoneId)) ?? (this.getZone(zoneId)?.tier || 0);
   }
 
   getZoneFile(zoneId) {

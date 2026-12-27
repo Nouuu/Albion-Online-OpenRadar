@@ -266,6 +266,67 @@ describe('EventRouter', () => {
         });
     });
 
+    describe('Tier of a Mist', () => {
+        const MIST = '@MISTS@x';
+        const join = id => EventRouter.onResponse({253: OperationCodes.Join, 8: id, 9: [0, 0]}, clearHandlers);
+        const mobs = async () => (await loadFixture('mists', 'faction-mobs')).messages.map(m => normalizeParams(m.parameters));
+
+        beforeEach(() => {
+            sessionStorage.clear();
+            zonesDatabase.clearAllMistOverrides();
+            installRealDatabasesOnWindow();
+            join('0220');
+        });
+
+        // pcap-derived: one mob of five Mists, then a summon of tier 6 met in a tier 5 Mist
+        test.each([[0, 5], [1, 6], [2, 6], [3, 7], [4, 8], [5, 0]])('@verified 2026-12-27: mob %i of the fixture gives tier %i', async (index, tier) => {
+            join(MIST);
+
+            EventRouter.onEvent((await mobs())[index]);
+
+            expect(zonesDatabase.getZoneTier(MIST)).toBe(tier);
+            expect(zonesDatabase.getZone(MIST).name).toBe('Mist of Falsestep Marsh');
+        });
+
+        test('@verified 2026-12-27: synthetic: a summon met later does not change the tier', async () => {
+            join(MIST);
+            const list = await mobs();
+
+            EventRouter.onEvent(list[0]);
+            EventRouter.onEvent(list[5]);
+
+            expect(zonesDatabase.getZoneTier(MIST)).toBe(5);
+        });
+
+        test('@verified 2026-12-27: synthetic: the tier is known with an unknown origin', async () => {
+            map.id = -1;
+            join(MIST);
+
+            EventRouter.onEvent((await mobs())[3]);
+
+            expect(zonesDatabase.getZoneTier(MIST)).toBe(7);
+        });
+
+        test('@verified 2026-12-27: synthetic: the same mob outside a Mist leaves the tier of the zone alone', async () => {
+            join('5100');
+
+            EventRouter.onEvent((await mobs())[4]);
+
+            expect(zonesDatabase.getZoneTier('5100')).toBe(6);
+        });
+
+        test('@verified 2026-12-27: synthetic: a reload of the page keeps the tier', async () => {
+            join(MIST);
+            EventRouter.onEvent((await mobs())[3]);
+            zonesDatabase.clearAllMistOverrides();
+            expect(zonesDatabase.getZoneTier(MIST)).toBe(0);
+
+            EventRouter.restoreMapFromSession();
+
+            expect(zonesDatabase.getZoneTier(MIST)).toBe(7);
+        });
+    });
+
     // -------------------------------------------------------------------------
     // Mist override lifecycle (#90)
     // -------------------------------------------------------------------------
