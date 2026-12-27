@@ -183,9 +183,9 @@ func waitForInterrupt() {
 
 // Config holds command-line configuration
 type Config struct {
-	devMode       bool
-	showVersion   bool
-	ipAddr        string
+	devMode        bool
+	showVersion    bool
+	ipAddr         string
 	mobilePcapAddr string
 }
 
