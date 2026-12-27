@@ -243,6 +243,7 @@ all-in-one: ## Full release artifacts (both binaries + READMEs + checksums)
 	$(MAKE) assets && \
 	$(MAKE) build-linux ASSETS_READY=1 && \
 	$(MAKE) build-windows && \
+	$(MAKE) build-apk RELEASE=1 && \
 	$(MAKE) readmes && \
 	$(MAKE) checksums
 	@echo ""
