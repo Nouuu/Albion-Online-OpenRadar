@@ -191,15 +191,6 @@ describe('legends against the drawings', () => {
             expect([x1 > x2, y1 < y2]).toEqual([true, true]);
             expect(rest.match(/size-\[(\d+)px]/)[1] / 34).toBeCloseTo(tile / (tile + x1 - x2), 1);
         });
-
-        test('@verified 2026-12-26: Rare fish chance shows the badge the radar puts on a fish', () => {
-            on = ['settingResourcesFishing', 'settingResourcesFishingSingle', 'settingResourcesFishingRareChance'];
-            const badge = vi.spyOn(DrawingUtils.prototype, 'drawResourceCountBadge').mockImplementation(() => {});
-            drawSpots();
-            const [, , , text, , ink] = badge.mock.calls[0];
-            expect(LEGENDS.settingResourcesFishingRareChance).toEqual([{...LEGENDS.settingRadarResourceCount[0], text, ink}]);
-            expect(legendHtml(LEGENDS.settingResourcesFishingRareChance)).toContain(`color: ${ink}`);
-        });
     });
 
     test('@verified 2026-12-26: a rich deposit shows the halo of the radar around its picture, an area its own picture', () => {

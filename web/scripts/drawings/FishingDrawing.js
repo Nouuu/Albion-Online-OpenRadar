@@ -1,6 +1,8 @@
 import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
+import {fishOnHook, waitingFish, zoneFish} from "../data/FishOdds.js";
+import {FLOAT_STATES} from "../handlers/FishingHandler.js";
 import {RARE_FISH_COLOR} from "../constants/RadarPictures.js";
 
 const KIND_SETTINGS = {
@@ -10,25 +12,204 @@ const KIND_SETTINGS = {
     Shark: 'settingResourcesFishingShark',
 };
 
-const BEST_RARE = {3: 'T3 20%', 4: 'T3 20%', 5: 'T5 5%', 6: 'T5 5%', 7: 'T7 1.5%', 8: 'T7 2.5%'};
+const DRAWN_SIZE = 500;
+const BAND = {left: 10, right: 490, bottom: 490, height: 88, heightWithoutFish: 27};
+const CALM_COLOR = '#cbd5e1';
+const DETAIL_COLOR = '#94a3b8';
+const BITE_COLOR = '#22d3ee';
+const BITE_SECONDS = 3;
+const POOL_NAMES = {Fish: 'Single fish', Swarm: 'Shoal', Chest: 'Chest', Shark: 'Shark'};
+
+const SHORE_POINTS = 360;
+const CORNER = 50;
+const SIDE = DRAWN_SIZE - 2 * CORNER;
+const WAVES = [
+    {water: 'rgba(14, 116, 144, 0.38)', crest: 'rgba(165, 243, 252, 0.35)', width: 1, depth: 13.5, swell: 7, count: 26, speed: 1.2, phase: 0},
+    {water: 'rgba(34, 211, 238, 0.34)', crest: 'rgba(207, 250, 254, 0.6)', width: 1.2, depth: 10.35, swell: 5.95, count: 23, speed: -1.7, phase: 2.1},
+    {water: 'rgba(103, 232, 249, 0.38)', crest: 'rgba(255, 255, 255, 0.95)', width: 2, depth: 6.3, swell: 5.25, count: 20, speed: 2.4, phase: 4.2},
+];
+
+const secondsSince = time => (Date.now() - time) / 1000;
+
+const poolText = pool => pool ? `${POOL_NAMES[pool.kind]}, ${pool.sizeSpawned} left` : 'Open water';
+
+const chanceText = chance => `${Number(chance.toFixed(chance < 10 ? 1 : 0))}%`;
+
+function possibleFish({pool, atSea, hookValues})
+{
+    if (pool?.kind === 'Chest' || pool?.kind === 'Shark') return [];
+    const fish = zoneFish(window.currentMapId, atSea);
+    return hookValues ? fishOnHook(fish, hookValues) : waitingFish(fish);
+}
+
+function hookTitle(pool, fish)
+{
+    if (pool?.kind === 'Chest') return 'CHEST';
+    const families = new Set(fish.map(({rare}) => rare ? 'RARE' : 'COMMON'));
+    return families.size === 1 ? [...families][0] : 'HOOKED';
+}
+
+const waitingBand = ({stateSince, pool}) => ({
+    title: `WAITING ${secondsSince(stateSince).toFixed(1)} s`,
+    color: CALM_COLOR,
+    detail: poolText(pool),
+    detailColor: DETAIL_COLOR,
+});
+
+function bitingBand({stateSince})
+{
+    const secondsLeft = Math.max(0, BITE_SECONDS - secondsSince(stateSince));
+    return {
+        title: 'BITE!',
+        strong: true,
+        color: BITE_COLOR,
+        detail: `${secondsLeft.toFixed(1)} s`,
+        detailColor: BITE_COLOR,
+        timeLeft: secondsLeft / BITE_SECONDS,
+    };
+}
+
+function hookedBand({pool}, fish)
+{
+    const title = hookTitle(pool, fish);
+    const rare = title === 'RARE';
+    return {
+        title,
+        strong: rare,
+        color: rare ? RARE_FISH_COLOR : CALM_COLOR,
+        detail: poolText(pool),
+        detailColor: DETAIL_COLOR,
+    };
+}
+
+const BAND_BY_STATE = {
+    [FLOAT_STATES.WAITING]: waitingBand,
+    [FLOAT_STATES.BITING]: bitingBand,
+    [FLOAT_STATES.HOOKED]: hookedBand,
+};
+
+function waterDepth({depth, swell, count, speed, phase}, lap, seconds)
+{
+    const angle = lap * 2 * Math.PI;
+    const crest = ((Math.sin(angle * count + seconds * speed * 2 + phase) + 1) / 2) ** 1.6;
+    const drift = 0.35 * Math.sin(angle * 5 - seconds * speed + phase);
+    return depth + swell * (crest + drift);
+}
+
+function shorePoint(lap, depth)
+{
+    const quarters = lap * 4;
+    const along = (quarters % 1) * (SIDE + CORNER * Math.PI / 2);
+    const bend = Math.max(0, along - SIDE) / CORNER;
+    const across = Math.min(along, SIDE) - SIDE / 2 + Math.sin(bend) * (CORNER - depth);
+    const out = SIDE / 2 + Math.cos(bend) * (CORNER - depth);
+    const heading = Math.floor(quarters) * Math.PI / 2;
+    const [cos, sin] = [Math.cos(heading), Math.sin(heading)];
+    return [DRAWN_SIZE / 2 + across * cos + out * sin, DRAWN_SIZE / 2 + across * sin - out * cos];
+}
+
+function traceShore(ctx, [first, ...others])
+{
+    ctx.moveTo(...first);
+    for (const point of others) ctx.lineTo(...point);
+    ctx.closePath();
+}
 
 export class FishingDrawing extends DrawingUtils
 {
+    drawOwnCast(ctx, ownFloat)
+    {
+        const biting = ownFloat.state === FLOAT_STATES.BITING;
+        if (biting && settingsSync.getBool("settingResourcesFishingBiteWaves")) this.drawBiteWaves(ctx, ownFloat);
+        if (settingsSync.getBool("settingResourcesFishingOdds")) this.drawFishingBand(ctx, ownFloat);
+    }
+
+    drawBiteWaves(ctx, {stateSince})
+    {
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const seconds = still ? 0 : secondsSince(stateSince);
+
+        ctx.save();
+        ctx.scale(ctx.canvas.width / DRAWN_SIZE, ctx.canvas.width / DRAWN_SIZE);
+        for (const wave of WAVES)
+        {
+            const laps = Array.from({length: SHORE_POINTS}, (_, index) => index / SHORE_POINTS);
+            const shore = laps.map(lap => shorePoint(lap, waterDepth(wave, lap, seconds)));
+
+            ctx.beginPath();
+            ctx.rect(0, 0, DRAWN_SIZE, DRAWN_SIZE);
+            traceShore(ctx, shore);
+            ctx.fillStyle = wave.water;
+            ctx.fill('evenodd');
+
+            ctx.beginPath();
+            traceShore(ctx, shore);
+            ctx.strokeStyle = wave.crest;
+            ctx.lineWidth = wave.width;
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    drawFishingBand(ctx, ownFloat)
+    {
+        const describeBand = BAND_BY_STATE[ownFloat.state];
+        if (!describeBand) return;
+
+        const fish = possibleFish(ownFloat);
+        const {title, strong, color, detail, detailColor, timeLeft} = describeBand(ownFloat, fish);
+        const height = fish.length ? BAND.height : BAND.heightWithoutFish;
+        const width = BAND.right - BAND.left;
+        const top = BAND.bottom - height;
+        const scale = ctx.canvas.width / DRAWN_SIZE;
+
+        ctx.save();
+        ctx.scale(scale, scale);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.fillRect(BAND.left, top, width, height);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = (strong ? 2 : 1) / scale;
+        ctx.strokeRect(BAND.left, top, width, height);
+
+        this.drawBandText(ctx, title, BAND.left + 8, top + 13, {align: 'left', size: strong ? 16 : 13, color});
+        this.drawBandText(ctx, detail, BAND.right - 8, top + 13, {align: 'right', size: 12, color: detailColor});
+        if (timeLeft !== undefined)
+        {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.fillRect(BAND.left, top + 24, width, 3);
+            ctx.fillStyle = color;
+            ctx.fillRect(BAND.left, top + 24, width * timeLeft, 3);
+        }
+        fish.forEach(({picture, rare, chance}, index) =>
+        {
+            const x = DRAWN_SIZE / 2 + 76 * (index - (fish.length - 1) / 2);
+            this.DrawCustomImage(ctx, x, top + 48, picture, "Resources", 40 / this.getScaledSize(1));
+            this.drawBandText(ctx, chanceText(chance), x, top + 78, {align: 'center', size: 13, color: rare ? RARE_FISH_COLOR : '#ffffff'});
+        });
+        ctx.restore();
+    }
+
+    drawBandText(ctx, text, x, y, {align, size, color})
+    {
+        const readableSize = 9 * DRAWN_SIZE / ctx.canvas.width;
+        ctx.font = `bold ${Math.max(size, readableSize)}px monospace`;
+        ctx.textAlign = align;
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+    }
+
     draw(ctx, fishes)
     {
         if (!settingsSync.getBool("settingResourcesFishing")) return;
         const showCount = settingsSync.getBool("settingRadarResourceCount");
         const tier = zonesDatabase.getZoneTier(window.currentMapId);
-        const bestRare = settingsSync.getBool("settingResourcesFishingRareChance") && BEST_RARE[tier];
         for (const fish of fishes)
         {
             if (fish.sizeSpawned === 0 || !settingsSync.getBool(KIND_SETTINGS[fish.kind])) continue;
             const point = this.transformPoint(fish.hX, fish.hY);
 
             this.drawSpot(ctx, point, fish, tier);
-            if (bestRare && (fish.kind === 'Fish' || fish.kind === 'Swarm')) {
-                this.drawResourceCountBadge(ctx, point.x, point.y, bestRare, 'top-right', RARE_FISH_COLOR);
-            }
             if (showCount) this.drawResourceCountBadge(ctx, point.x, point.y, fish.sizeSpawned);
         }
     }

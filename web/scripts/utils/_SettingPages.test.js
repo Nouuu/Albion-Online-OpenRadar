@@ -59,7 +59,7 @@ const PAGES = {
         title: 'Resources',
         sections: [
             ['Fishing and health bars',
-                ['Fishing', 'settingResourcesFishing', 'settingResourcesFishingRareChance'],
+                ['Fishing', 'settingResourcesFishing', 'settingResourcesFishingOdds', 'settingResourcesFishingBiteWaves'],
                 ['Kinds of fishing pools', 'settingResourcesFishingSingle', 'settingResourcesFishingShoal', 'settingResourcesFishingChest', 'settingResourcesFishingShark'],
                 ['Bite sound', 'settingResourcesFishingBiteSound', 'settingResourcesFishingBiteSoundFile', 'settingResourcesFishingBiteSoundVolume'],
                 ['Living creatures', 'settingResourcesShowHealthBars']],

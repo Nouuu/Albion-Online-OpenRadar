@@ -51,7 +51,7 @@ export class FishingHandler
         const [castX, castY] = this.castPoint ?? [];
         if (x !== castX || y !== castY) return;
 
-        this.ownFloat ??= {id, pool: this.poolAt(x, y)};
+        this.ownFloat ??= this.landFloat(id, x, y);
         this.ownFloat.state = state;
         this.ownFloat.stateSince = Date.now();
         if (state === FLOAT_STATES.BITING) this.soundBite();
@@ -62,6 +62,13 @@ export class FishingHandler
         if (!settingsSync.getBool('settingResourcesFishingBiteSound')) return;
         if (Date.now() - threatSound.playedAt < THREAT_SOUND_MS) return;
         biteSound.play();
+    }
+
+    landFloat(id, x, y)
+    {
+        const pool = this.poolAt(x, y);
+        const atSea = pool?.ocean ?? this.fishes.some(({ocean}) => ocean);
+        return {id, pool, atSea};
     }
 
     hookFish({3: pullSpeed, 5: releaseSpeed})

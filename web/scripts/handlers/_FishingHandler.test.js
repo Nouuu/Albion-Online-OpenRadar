@@ -3,7 +3,7 @@
 
 import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import * as EventRouter from '../core/EventRouter.js';
+import {loadCast, receive, routeFishingMessages} from '../__fixtures__/fishingCast.js';
 
 vi.mock('../utils/SettingsSync.js', () => ({
     default: {
@@ -170,27 +170,6 @@ describe('FishingHandler', () => {
     describe('own cast', () => {
         const {WAITING, BITING, HOOKED, CAUGHT, ESCAPED} = FLOAT_STATES;
 
-        const routeFishingMessages = () => EventRouter.init({
-            handlers: {
-                fishingHandler: handler,
-                playersHandler: {removePlayer: vi.fn()},
-                mobsHandler: {removeMist: vi.fn(), removeMob: vi.fn()},
-                dungeonsHandler: {removeDungeon: vi.fn()},
-                chestsHandler: {removeChest: vi.fn()},
-                wispCageHandler: {removeCage: vi.fn()},
-                harvestablesHandler: {removeHarvestable: vi.fn()},
-            },
-            map: {id: -1},
-        });
-
-        const loadCast = async scenario => (await loadFixture('fishing', `cast-${scenario}`)).messages
-            .map(({kind, parameters}) => ({kind, parameters: normalizeParams(parameters)}));
-
-        const receive = ({kind, parameters}) => {
-            if (kind === 'request') EventRouter.onRequest(parameters);
-            else EventRouter.onEvent(parameters);
-        };
-
         const statesAfterEach = messages => messages.map(message => {
             receive(message);
             return handler.ownFloat?.state;
@@ -203,7 +182,7 @@ describe('FishingHandler', () => {
             }
         };
 
-        beforeEach(routeFishingMessages);
+        beforeEach(() => routeFishingMessages(handler));
 
         test.each(['win-t1', 'win-t3', 'win-t5', 'win-t3-rare', 'win-t5-rare', 'win-chest'])(
             '@verified 2026-12-27: pcap-derived: the float of a won cast is followed until it leaves (%s)', async scenario => {
@@ -301,6 +280,20 @@ describe('FishingHandler', () => {
 
             expect(handler.poolAt(10, 10 + radius)?.id).toBe(1);
             expect(handler.poolAt(10, 10.1 + radius)).toBeUndefined();
+        });
+
+        test.each([
+            ['on a sea shoal', ['OceanSwarm'], true],
+            ['on a freshwater shoal, with a sea shoal elsewhere', ['Swarm', 'OceanSwarm'], false],
+            ['in open water, with a sea shoal elsewhere', [null, 'OceanSwarm'], true],
+            ['in open water, with a freshwater shoal elsewhere', [null, 'Swarm'], false],
+        ])('synthetic: the water under a float %s', (_, [here, elsewhere], atSea) => {
+            if (here) handler.newFishEvent({0: 1, 1: [0, 0], 2: 1, 3: 0, 4: `FishingNode${here}`});
+            if (elsewhere) handler.newFishEvent({0: 2, 1: [90, 90], 2: 1, 3: 0, 4: `FishingNode${elsewhere}`});
+            handler.castLine({1: [0, 0]});
+            handler.updateFloat({0: 3, 1: [0, 0], 4: WAITING});
+
+            expect(handler.ownFloat.atSea).toBe(atSea);
         });
 
         test('@verified 2026-12-27: pcap-derived: the clock starts again at each change of the float', async () => {

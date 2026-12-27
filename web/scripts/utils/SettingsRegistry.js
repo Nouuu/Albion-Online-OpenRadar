@@ -75,7 +75,8 @@ const ROWS = [
     ['settingResourcesFishingShoal', 'filter', true, null, 'new'],
     ['settingResourcesFishingChest', 'filter', true, null, 'new'],
     ['settingResourcesFishingShark', 'filter', true, null, 'new'],
-    ['settingResourcesFishingRareChance', 'bool', true, null, 'new'],
+    ['settingResourcesFishingOdds', 'bool', true, null, 'new'],
+    ['settingResourcesFishingBiteWaves', 'bool', true, null, 'new'],
     ['settingResourcesFishingBiteSound', 'bool', false, null, 'new'],
     ['settingResourcesFishingBiteSoundFile', 'enum', 'pop.wav', null, 'new', SOUND_CHOICES],
     ['settingResourcesFishingBiteSoundVolume', 'float', 1, null, 'new', VOLUME_BOUNDS],
@@ -153,7 +154,7 @@ const REMOVED_KEYS = [
     'settingRadarClusterMinSize', 'settingAllEnemies', 'settingShowEventEnemies', 'settingEnemiesEvent', 'livingResourcesID',
     'categoryRendering', 'settingWsThrottling', 'settingUiPlayersLimitsOpen', 'settingUiIgnoreListAddNameOpen',
     'settingUiIgnoreListIgnoredNamesOpen', 'collapse-mists', 'settingUiEnemiesMistsOpen', 'collapse-other', 'settingUiEnemiesOtherOpen',
-    'collapse-debug', 'settingUiResourcesDisplayOpen',
+    'collapse-debug', 'settingUiResourcesDisplayOpen', 'settingResourcesFishingRareChance',
     ...FAMILIES.flatMap(family => [`collapse-${family.toLowerCase()}`, `settingUiResources${family}Open`]),
 ];
 
@@ -223,7 +224,8 @@ const TEXTS = {
     settingResourcesFishingShoal: ['Shoals'],
     settingResourcesFishingChest: ['Fishing chests'],
     settingResourcesFishingShark: ['Sharks'],
-    settingResourcesFishingRareChance: ['Rare fish chance', 'Best rare fish for the tier of the zone, and the odds of catching it. This comes from game data: the game never says which pool has one.'],
+    settingResourcesFishingOdds: ['Fish odds', 'At the bottom of the radar while you fish: what can bite, then what is on the hook.'],
+    settingResourcesFishingBiteWaves: ['Bite waves', 'Water rises around the radar when a fish bites. You have 3 seconds to pull.'],
     settingResourcesFishingBiteSound: ['Sound alert', 'Played on the radar PC when a fish bites.'],
     settingResourcesFishingBiteSoundFile: ['Sound'],
     settingResourcesFishingBiteSoundVolume: ['Volume'],
