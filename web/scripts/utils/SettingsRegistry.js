@@ -205,7 +205,7 @@ const TEXTS = {
     settingEnemiesWorldBossKeeper: ['Keeper', 'Earthmother, Seer and the event Keeper bosses.'],
     settingEnemiesWorldBossMorgana: ['Morgana', 'Demon Prince and Knight.'],
     settingEnemiesWorldBossUndead: ['Undead', 'General and Harvester.'],
-    settingEnemiesAvalonianDrones: ['Avalonian drones', 'Not confirmed in game yet.'],
+    settingEnemiesAvalonianDrones: ['Avalonian drones'],
     settingEnemiesShowHealthBars: ['Health bars'],
     settingDebugEnemiesUnidentified: ['Unidentified enemies', 'Mobs the radar does not know, usually new ones after a game update. The type filters do not apply to them.'],
     settingDebugEnemiesTypeId: ['ID'],

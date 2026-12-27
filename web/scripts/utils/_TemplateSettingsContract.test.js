@@ -101,7 +101,6 @@ const TOOLTIPS = {
     settingAlertSoundCooldown: 'Shortest time between two sounds. At zero, every alert plays one.',
     settingEnemiesChampion: 'Also covers the solo mobs of random dungeons.',
     settingEnemiesMinHealthFilter: 'Goes by max HP, for unidentified mobs too. Drones, named bosses and living resources always stay.',
-    settingEnemiesAvalonianDrones: 'Not confirmed in game yet.',
     settingMistsWisps: 'Catch one and it opens an entrance to the Mists.',
     settingMistsWispCages: 'Each type has its own picture: Morgana, Undead or Heretic.',
     settingDungeonsLairSolo: 'Boss lair opened with a Lair Map, in a monster camp.',
@@ -127,7 +126,7 @@ const TOOLTIPS = {
 
 const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowMounted',
     'settingEnemiesNormal', 'settingEnemiesMiniBoss',
-    'settingEnemiesBoss', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver',
+    'settingEnemiesBoss', 'settingEnemiesAvalonianDrones', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver',
     'settingEnemiesMistsGriffin', 'settingResourcesFishing', 'settingResourcesFishingSingle', 'settingResourcesFishingShoal',
     'settingResourcesFishingChest', 'settingResourcesFishingShark', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
     'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo',
