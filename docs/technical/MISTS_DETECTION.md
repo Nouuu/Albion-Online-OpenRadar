@@ -99,7 +99,7 @@ A Mist is one of the 15 plans of the game data, turned by 0 to 3 quarters. The p
 
 `tools/update-ao-data.ts` writes each plan in `zones.json` as a zone, `MISTS-001` to `MISTS-015`, with its `bounds`, its `landmarks` and its `slots` (see below). Its picture is `web/images/Maps/MISTS-0xx.webp`.
 
-`ZonesDatabase.addMistLandmark` counts, for each of the 60 cases (15 plans, 4 turns), the positions received that are one of its landmarks. The case with the most is the plan: `getMapImageName`, `getMapAssetCenter` and `getMapTurns` answer with it and `MapsDrawing` turns the picture. While two cases are level, the Mist has no map. It does not ask for every position to fit, because one camp has four wisps of its own, on no plan. In the captures, 47 Mists of 47 got their plan, 43 of them from the first landmark.
+`ZonesDatabase.addMistLandmark` counts, for each of the 60 cases (15 plans, 4 turns), the positions received that are one of its landmarks. The case with the most is the plan: `getMapImageName`, `getMapAssetCenter` and `getMapTurns` answer with it and `MapsDrawing` turns the picture. While two cases are level, the Mist has no map. It does not ask for every position to fit, because one camp has four wisps of its own, on no plan.
 
 ## Camps of a Mist
 
@@ -109,7 +109,7 @@ A template has fixed points too: nodes, mobs and chest. `zones.json` holds them 
 
 `getMapCamps` lists the known camps and `MapsDrawing` draws each one over the plan. The ground changes colour with its height, so a camp has one picture per height, the number that ends its name: `MISTS-S-PVE-UND-CAMP-01-8.webp`.
 
-The server sends what stands within 50 units of the player on each axis. A camp shows up about 30 units before its edge. Until then the picture of the plan shows plain woods. In the captures, 29 slots of the 30 entered got their camp, and none of the 2,184 steps of the player inside the known ones falls on a wall.
+The server sends what stands within 50 units of the player on each axis. A camp shows up about 30 units before its edge. Until then the picture of the plan shows plain woods.
 
 The idea to know the plan by its wisps and exits comes from [AFMDataClientCore](https://github.com/JPCodeCraft/AFMDataClientCore).
 
@@ -117,7 +117,7 @@ The idea to know the plan by its wisps and exits comes from [AFMDataClientCore](
 
 The creatures of the Mists carry it: a mob whose name holds `_MOB_ROAMING_MISTS_` or `_MOB_CAMP_MISTS_` only lives in the Mists of its own tier. The spawn table of the game data (`randomspawnbehaviors.xml`) says so for the 376 of them. `MobsDatabase` gives them a `mistTier`, and the first one received sets the tier of the Mist (`readMistTier` in `EventRouter.js`).
 
-In the captures, 47 Mists of 47 held creatures of one tier only, received with the zone. Other mobs are ignored: a summoned one can be of the next tier.
+They come with the zone. Other mobs are ignored: a summoned one can be of the next tier.
 
 The plan, the camps and the tier are saved with the current map, so a page reload keeps them. Entering a world zone forgets them.
 
