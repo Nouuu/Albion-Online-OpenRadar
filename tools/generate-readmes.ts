@@ -313,7 +313,7 @@ touches the game client.
 
 3. **Run** (packet capture needs root on macOS)
 
-     sudo ./dist/OpenRadar-darwin-amd64
+     sudo ./${exeName}
 
    or, on Apple Silicon:
 
@@ -343,9 +343,9 @@ the radar in a browser and go to Settings -> Network.
 
 ## Command-line Options
 
-  ./OpenRadar-darwin-<arch> -version     Show version information
-  ./OpenRadar-darwin-<arch> -ip X.X.X.X  Capture on the interface with this IP, this run only
-  ./OpenRadar-darwin-<arch> -dev         For contributors: read the web files from the source code
+  ./${exeName} -version     Show version information
+  ./${exeName} -ip X.X.X.X  Capture on the interface with this IP, this run only
+  ./${exeName} -dev         For contributors: read the web files from the source code
 
 ## Nothing is detected
 
@@ -367,7 +367,7 @@ alerts work from that.
 This binary was built from open source code via GitHub Actions CI/CD.
 Verify the integrity using the checksums file:
 
-  sha256sum ./OpenRadar-darwin-<arch>
+  sha256sum ./${exeName}
 
 Compare with checksums-sha256.txt from the release.
 
