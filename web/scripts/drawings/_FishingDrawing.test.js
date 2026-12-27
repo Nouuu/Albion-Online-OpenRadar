@@ -131,12 +131,20 @@ describe('what a fishing spot shows', () => {
 
     test.each([
         ['an unknown zone', undefined],
-        ['the Mists', '@MISTS@1'],
+        ['a Mist of unknown tier', '@MISTS@1'],
     ])('@verified 2026-12-26: %s shows a plain fish, without a rare chance', (_, zone) => {
         zonesDatabase.setMistOverride('@MISTS@1', '2342');
         show(zone, spot('Fish'), spot('Swarm', 2));
         expect(pictures).toEqual(['fish', 'fish']);
         expect(badges).toEqual([]);
+    });
+
+    test('@verified 2026-12-27: a Mist of known tier shows its fish and its best rare', () => {
+        zonesDatabase.setMistOverride('@MISTS@1', '2342');
+        zonesDatabase.setMistTier('@MISTS@1', 5);
+        show('@MISTS@1', spot('Fish'));
+        expect(pictures).toEqual(['fish_5']);
+        expect(badges).toEqual([['T5 5%', 'top-right', RARE]]);
     });
 
     test.each([

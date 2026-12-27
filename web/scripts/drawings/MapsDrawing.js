@@ -27,9 +27,9 @@ export class MapDrawing extends DrawingUtils
         const size = extent * scaleFactor;
         const adjX = (curr_map.hX - center.x) * scaleFactor;
         const adjY = (curr_map.hY + center.y) * scaleFactor;
-        this.DrawImageMap(ctx, adjX, adjY, zonesDatabase.getMapImageName(id), size, size);
+        this.DrawImageMap(ctx, adjX, adjY, zonesDatabase.getMapImageName(id), size, size, zonesDatabase.getMapTurns(id), zonesDatabase.getMapCamps(id));
     }
-    DrawImageMap(ctx, x, y, imageName, drawWidth, drawHeight)
+    DrawImageMap(ctx, x, y, imageName, drawWidth, drawHeight, turns, camps)
     {
         // Fill background => if no map image or corner to prevent glitch textures
         ctx.fillStyle = '#1a1c23';
@@ -39,11 +39,7 @@ export class MapDrawing extends DrawingUtils
 
         if (!imageName) return;
 
-        const src = "/images/Maps/" + imageName + ".webp";
-
-        const preloadedImage = imageCache.GetPreloadedImage(src, "Maps");
-
-        if (preloadedImage === null) return;
+        const preloadedImage = this.mapImage(imageName);
 
         if (preloadedImage)
         {
@@ -55,11 +51,32 @@ export class MapDrawing extends DrawingUtils
 
             ctx.rotate(-0.785398);
             ctx.translate(-x, y);
+            ctx.rotate(turns * Math.PI / 2);
 
             ctx.drawImage(preloadedImage, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+            for (const camp of camps) this.drawCamp(ctx, camp);
             ctx.restore();
         }
-        else
+    }
+
+    drawCamp(ctx, {imageName, x, y, side, turns})
+    {
+        const image = this.mapImage(imageName);
+        if (!image) return;
+
+        const scale = this.getPixelsPerUnit();
+        ctx.save();
+        ctx.translate(x * scale, y * scale);
+        ctx.rotate(turns * Math.PI / 2);
+        ctx.drawImage(image, -side * scale / 2, -side * scale / 2, side * scale, side * scale);
+        ctx.restore();
+    }
+
+    mapImage(imageName)
+    {
+        const src = "/images/Maps/" + imageName + ".webp";
+        const image = imageCache.GetPreloadedImage(src, "Maps");
+        if (image === undefined)
         {
             imageCache.preloadImageAndAddToList(src, "Maps")
             .then(() => {
@@ -69,5 +86,6 @@ export class MapDrawing extends DrawingUtils
                 window.logger?.warn(CATEGORIES.MAP, 'map_load_failed', {src: src, error: error?.message});
             });
         }
+        return image;
     }
 }

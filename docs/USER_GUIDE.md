@@ -60,7 +60,7 @@ Four examples:
   </tr>
   <tr>
     <td><strong>Treasures of the zone.</strong> At the lower left, a dragon portal 233 m away opens in 28 minutes, next to smuggler crates. At the lower right, a chest opens in under two minutes.</td>
-    <td><strong>Inside a Mist.</strong> The zone box shows how long it has left. You can see a wisp cage, fishing spots, and what a turbulent Mists release left on the ground.</td>
+    <td><strong>Inside a Mist.</strong> The zone box shows its tier and how long it has left. You can see a wisp cage, fishing spots, and what a turbulent Mists release left on the ground.</td>
   </tr>
   <tr>
     <td><img src="images/deposits.png" alt="Rich deposits and a loot chest"></td>
@@ -213,6 +213,27 @@ The first part is for dungeon entrances and boss lairs.
 The second is for wisps, wisp cages, the Knightfall Abbey and the entrances to the Mists.
 
 Each checkbox shows the picture you will see on the radar.
+
+</td>
+</tr>
+</table>
+
+### Inside a Mist
+
+<table>
+<tr>
+<td width="58%">
+
+![A river crossing, a camp and its pond, a heretic camp, the exit to the Roads of Avalon](images/mists_map.webp)
+
+</td>
+<td valign="top">
+
+The zone box gives the tier of the Mist, and the map shows up most often as you arrive.
+
+Every Mist draws its own camps, ponds and special exits. The radar shows plain woods in their place until you come close, then the real thing with its walls and its ways in.
+
+The spots on the water follow the tier: the fish and the odds are those of the Mist.
 
 </td>
 </tr>

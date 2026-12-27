@@ -63,6 +63,7 @@ function persistMapToSession() {
             isBZ: map.isBZ,
             mistClosesAt: map.mistClosesAt,
             instanceZone: zonesDatabase.instances.get(map.id),
+            mist: zonesDatabase.mists.get(map.id),
             timestamp: Date.now()
         }));
     } catch (e) {
@@ -162,6 +163,28 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
         newMapId: map.id,
         ...extraLogFields
     });
+}
+
+function readMistTier(mobTypeId) {
+    if (!isPlainMistId(map.id) || zonesDatabase.mists.get(map.id)?.tier) return;
+    const tier = window.mobsDatabase?.getMobInfo(mobTypeId)?.mistTier;
+    if (!tier) return;
+    zonesDatabase.setMistTier(map.id, tier);
+    persistMapToSession();
+}
+
+function readMistLandmark(position) {
+    if (!isPlainMistId(map.id) || !Array.isArray(position)) return;
+    zonesDatabase.addMistLandmark(map.id, position);
+    persistMapToSession();
+}
+
+function readMistObjects(coordinates) {
+    if (!isPlainMistId(map.id) || !Array.isArray(coordinates)) return;
+    const positions = [];
+    for (let i = 0; i < coordinates.length; i += 2) positions.push([coordinates[i], coordinates[i + 1]]);
+    zonesDatabase.addMistObjects(map.id, positions);
+    persistMapToSession();
 }
 
 function decodeJoinPosition(p9) {
@@ -275,6 +298,7 @@ export function restoreMapFromSession() {
                 map.hY = data.hY || 0;
                 map.mistClosesAt = data.mistClosesAt;
                 if (data.instanceZone) zonesDatabase.setInstanceZone(map.id, data.instanceZone);
+                if (data.mist) zonesDatabase.mists.set(map.id, data.mist);
                 syncMapIsBZ();
                 window.currentMapId = map.id;
 
@@ -331,6 +355,8 @@ export function onEvent(Parameters) {
 
         case EventCodes.NewSimpleHarvestableObjectList:
             harvestablesHandler.newSimpleHarvestableObject(Parameters);
+            // 39 [3]: x, y of each node, fixture mists/camp
+            readMistObjects(Parameters[3]);
             break;
 
         case EventCodes.NewHarvestableObject:
@@ -388,6 +414,15 @@ export function onEvent(Parameters) {
 
         case EventCodes.NewMob:
             mobsHandler.NewMobEvent(Parameters);
+            // 123 [1]: type id, [7]: position, fixture mists/camp
+            readMistTier(Parameters[1]);
+            readMistObjects(Parameters[7]);
+            break;
+
+        case EventCodes.NewMistsWispSpawn:
+        case EventCodes.NewMistsBorderExit:
+            // 525 [1], 537 [1]: position, fixture mists/landmarks
+            readMistLandmark(Parameters[1]);
             break;
 
         case EventCodes.Mounted:
@@ -400,6 +435,8 @@ export function onEvent(Parameters) {
 
         case EventCodes.NewLootChest:
             chestsHandler.addChestEvent(Parameters);
+            // 392 [1]: position, fixture mists/camp
+            readMistObjects(Parameters[1]);
             break;
 
         case EventCodes.UpdateLootChest:

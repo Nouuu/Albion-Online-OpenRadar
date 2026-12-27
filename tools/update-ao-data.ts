@@ -17,6 +17,8 @@ interface ZoneInfo {
     file: string;
     bounds?: {min: [number, number], max: [number, number]};
     areas?: [string, number, number][];
+    landmarks?: [number, number][];
+    slots?: [number, number, number, number][];
 }
 
 // ============================================================================
@@ -449,6 +451,80 @@ export function resourceAreas(cluster: any): ZoneInfo['areas'] {
     return areas.length > 0 ? areas : undefined;
 }
 
+type Point = [number, number];
+interface Tile {
+    name: string;
+    layer?: string;
+    at: Point;
+}
+
+function tileAt(attrs: string): Point {
+    const [x, , y] = xmlAttr(attrs, 'pos')!.split(' ').map(Number);
+    return [x, y];
+}
+
+export function compoundTiles(xml: string): Map<string, Tile[]> {
+    const compounds = new Map<string, Tile[]>();
+    for (const [, name, content] of xml.matchAll(/<compoundtile name="(_MISTS_GREEN_[^"]*)">([\s\S]*?)<\/compoundtile>/g)) {
+        const tiles: Tile[] = [];
+        let layer: string | undefined;
+        for (const [, closing, tag, attrs] of content.matchAll(XML_TOKEN)) {
+            if (tag === 'layer') layer = closing ? undefined : xmlAttr(attrs, 'id');
+            else if (tag === 'tile' && !closing) tiles.push({name: xmlAttr(attrs, 'name')!, layer, at: tileAt(attrs)});
+        }
+        compounds.set(name, tiles);
+    }
+    return compounds;
+}
+
+export function tilePositions(template: string, compounds: Map<string, Tile[]>, wanted: RegExp): Point[] {
+    const positions = new Map<string, Point>();
+    for (const [, closing, tag, attrs] of template.matchAll(XML_TOKEN)) {
+        if (closing || (tag !== 'tile' && tag !== 'compoundtile')) continue;
+        const name = xmlAttr(attrs, 'name')!;
+        const active = xmlAttr(attrs, 'activelayers')?.split(' ') ?? [];
+        const tiles = tag === 'tile' ? [{name, at: [0, 0]} as Tile] : compounds.get(name) ?? [];
+        const [x, y] = tileAt(attrs);
+        for (const tile of tiles) {
+            if (!wanted.test(tile.name) || (tile.layer && !active.includes(tile.layer))) continue;
+            let [dx, dy] = tile.at;
+            for (let turn = Math.round(Number(xmlAttr(attrs, 'roty') ?? 0) / 90); turn > 0; turn--) [dx, dy] = [dy, -dx];
+            const position: Point = [Math.round((x + dx) * 10) / 10, Math.round((y + dy) * 10) / 10];
+            positions.set(String(position), position);
+        }
+    }
+    return [...positions.values()];
+}
+
+const SLOT_HALF_SIZE: Record<string, number> = {Small: 40, Medium: 80};
+
+// MISTS_1xx and MISTS_2xx, the resource Mists, are left out: no capture holds one
+async function mistZones(): Promise<Record<string, ZoneInfo>> {
+    const compounds = compoundTiles(await fetchText('cluster/tiles.xml'));
+    const zones: Record<string, ZoneInfo> = {};
+    const add = async (name: string, file: string, [min, max]: Point[], landmarks: RegExp) => zones[file] = {
+        name, type: 'MISTS', pvpType: 'black', tier: 0, file, bounds: {min, max},
+        landmarks: tilePositions(await fetchText(`templates/GREEN/${name}.template.xml`), compounds, landmarks),
+    };
+    let plan: ZoneInfo | undefined;
+    for (const [, closing, tag, attrs] of (await fetchText('miststemplatemetadata.xml')).matchAll(XML_TOKEN)) {
+        if (closing) continue;
+        const name = xmlAttr(attrs ?? '', 'name') ?? '';
+        const half = SLOT_HALF_SIZE[xmlAttr(attrs ?? '', 'size') ?? ''];
+        if (tag === 'master') {
+            const corners = ['minimapBoundsMin', 'minimapBoundsMax'].map(corner => xmlAttr(attrs, corner)!.split(' ').map(Number) as Point);
+            plan = name.startsWith('MISTS_0') ? await add(name, name.split('_', 2).join('-'), corners, /^MistsBorderExit$|_WISP_SPAWN_/) : undefined;
+            if (plan) plan.slots = [];
+        } else if (tag === 'slot') {
+            const [x, height, y] = xmlAttr(attrs, 'pos')!.split(' ').map(value => Math.round(Number(value)));
+            plan?.slots?.push([x, y, height, half]);
+        } else if (tag === 'template') {
+            await add(name, name.replaceAll('_', '-'), [[-half, -half], [half, half]], /^SpawnPoint_|_NODE$|^MISTS_GREEN_T\d_/);
+        }
+    }
+    return zones;
+}
+
 async function processWorldJson(): Promise<{ success: boolean, zonesCount: number }> {
     const worldJsonUrl = `${GITHUB_RAW_BASE}/cluster/world.json`;
     const outputPath = path.join(OUTPUT_DIR, 'zones.json');
@@ -508,6 +584,7 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
             zone.areas = resourceAreas(cluster);
             zones[id] = zone;
         }
+        Object.assign(zones, await mistZones());
 
         fs.writeFileSync(outputPath, JSON.stringify(zones));
         console.log(`💾 Generated zones.json with ${Object.keys(zones).length} zones`);

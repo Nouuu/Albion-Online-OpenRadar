@@ -224,7 +224,7 @@ export class RadarRenderer {
 
         const zone = zonesDatabase.getZone(this.map.id);
         const zoneName = zone?.name || this.map.id;
-        const tier = zone?.tier ? `T${zone.tier}` : '';
+        const tier = zonesDatabase.getZoneTier(this.map.id);
         const pvpType = zone?.pvpType || 'safe';
 
         const pvpStyles = {
@@ -240,7 +240,7 @@ export class RadarRenderer {
         const boxH = Math.round(22 * scale) + 4;
         const left = this.map.mistClosesAt - serverNow();
         const timer = left > 0 ? ` ⏳ ${formatTime(left)}` : '';
-        const zoneText = `${zoneName}${tier ? ` (${tier})` : ''} ${style.icon}${timer}`;
+        const zoneText = `${zoneName}${tier ? ` (T${tier})` : ''} ${style.icon}${timer}`;
         ctx.font = `bold ${fontPx}px monospace`;
         const textWidth = ctx.measureText(zoneText).width;
 

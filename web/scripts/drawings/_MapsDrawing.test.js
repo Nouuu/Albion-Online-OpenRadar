@@ -25,6 +25,8 @@ vi.mock('../data/ZonesDatabase.js', () => ({
         getMapAssetExtent: vi.fn(() => 825),
         getMapAssetCenter: vi.fn(() => ({x: 0, y: 0})),
         getMapImageName: vi.fn((id) => id),
+        getMapTurns: vi.fn(() => 0),
+        getMapCamps: vi.fn(() => []),
     },
 }));
 

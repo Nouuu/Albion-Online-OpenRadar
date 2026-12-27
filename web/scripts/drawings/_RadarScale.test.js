@@ -11,7 +11,7 @@ import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 
 const radar = vi.hoisted(() => ({size: 500, zoom: 1, icon: 1}));
 
-vi.mock('../utils/ImageCache.js', () => ({default: {GetPreloadedImage: () => ({width: 100, height: 100}), preloadImageAndAddToList: () => Promise.resolve()}}));
+vi.mock('../utils/ImageCache.js', () => ({default: {GetPreloadedImage: src => ({width: 100, height: 100, src}), preloadImageAndAddToList: () => Promise.resolve()}}));
 
 vi.mock('../utils/SettingsSync.js', () => ({
     default: {
@@ -127,29 +127,44 @@ describe('the icon size', () => {
 describe('the map behind', () => {
     beforeEach(() => {
         zonesDatabase.zones = loadRealZonesDatabase().zones;
+        zonesDatabase.clearAllMistOverrides();
     });
 
-    function onCanvas(zone, player, worldX, worldY) {
+    function onCanvas(zone, player, imageX, imageY, name = zonesDatabase.getMapImageName(zone)) {
         const map = {id: zone, hX: 0, hY: 0};
         const drawing = new MapDrawing();
         drawing.interpolate(map, player.x, player.y, 1);
         let m = [1, 0, 0, 1, 0, 0];
+        const saved = [];
         const mul = ([a, b, c, d, e, f]) => { m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
         let spot;
         drawing.draw({
-            save() {}, restore() {}, fillRect() {},
+            save: () => saved.push(m), restore: () => { m = saved.pop(); }, fillRect() {},
             scale: (x, y) => mul([x, 0, 0, y, 0, 0]),
             translate: (x, y) => mul([1, 0, 0, 1, x, y]),
             rotate: r => mul([Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]),
             drawImage(image, x, y, width, height) {
-                const extent = zonesDatabase.getMapAssetExtent(zone);
-                const center = zonesDatabase.getMapAssetCenter(zone);
-                const u = x + width * (0.5 + (worldX - center.x) / extent);
-                const v = y + height * (0.5 + (worldY - center.y) / extent);
+                if (image.src !== `/images/Maps/${name}.webp`) return;
+                const {min, max} = (zonesDatabase.zones[name] ?? zonesDatabase.zones[name.replace(/-\d+$/, '')]).bounds;
+                const u = x + width * (imageX - min[0]) / (max[0] - min[0]);
+                const v = y + height * (imageY - min[1]) / (max[1] - min[1]);
                 spot = {x: m[0] * u + m[2] * v + m[4], y: m[1] * u + m[3] * v + m[5]};
             },
         }, map);
         return spot;
+    }
+
+    function expectOnItsSpot(zone, player, [posX, posY], onImage, name) {
+        for (const settings of [{}, {size: 1000}, {size: 300, zoom: 0.5}, {zoom: 2, icon: 2}]) {
+            Object.assign(radar, {size: 500, zoom: 1, icon: 1}, settings);
+            const drawing = new DrawingUtils();
+            const thing = {posX, posY, hX: 0, hY: 0};
+            drawing.interpolateEntity(thing, player.x, player.y, 1);
+            const spot = onCanvas(zone, player, ...onImage, name);
+            const drawn = drawing.transformPoint(thing.hX, thing.hY);
+            expect(drawn.x).toBeCloseTo(spot.x, 3);
+            expect(drawn.y).toBeCloseTo(spot.y, 3);
+        }
     }
 
     test.each([
@@ -158,17 +173,29 @@ describe('the map behind', () => {
         ['1355', {x: 210, y: -40}, [180, -75]],
         ['5000', {x: 12, y: 30}, [60, -8]],
         ['1006', {x: 100, y: 120}, [130, 95]],
-    ])('@verified 2026-12-25: in zone %s a thing is drawn on its own spot of the map', (zone, player, [posX, posY]) => {
-        for (const settings of [{}, {size: 1000}, {size: 300, zoom: 0.5}, {zoom: 2, icon: 2}]) {
-            Object.assign(radar, {size: 500, zoom: 1, icon: 1}, settings);
-            const drawing = new DrawingUtils();
-            const thing = {posX, posY, hX: 0, hY: 0};
-            drawing.interpolateEntity(thing, player.x, player.y, 1);
-            const spot = onCanvas(zone, player, posX, posY);
-            const drawn = drawing.transformPoint(thing.hX, thing.hY);
-            expect(drawn.x).toBeCloseTo(spot.x, 3);
-            expect(drawn.y).toBeCloseTo(spot.y, 3);
-        }
+    ])('@verified 2026-12-25: in zone %s a thing is drawn on its own spot of the map', (zone, player, thing) => {
+        expectOnItsSpot(zone, player, thing, thing);
+    });
+
+    // pcap-derived
+    test.each([
+        ['MISTS-007', 0, [-30.5, -102.5], [-30.5, -102.5]],
+        ['MISTS-006', 1, [-332.5, 79.5], [79.5, 332.5]],
+        ['MISTS-001', 2, [-52.5, 94.5], [52.5, -94.5]],
+        ['MISTS-015', 3, [-22.5, 190.5], [-190.5, -22.5]],
+    ])('@verified 2026-12-27: in a Mist on plan %s, %i quarter turns, a landmark is drawn on its own spot of the map', (_plan, _turns, landmark, onImage) => {
+        zonesDatabase.addMistLandmark('@MISTS@x', landmark);
+        expectOnItsSpot('@MISTS@x', {x: -10, y: 60}, landmark, onImage);
+    });
+
+    // pcap-derived, then synthetic
+    test.each([
+        ['MISTS-M-PVE-UND-CAMP-03-16', [287.5, -59.5], [-27.5, 4.5], [0.5, -12.5]],
+        ['MISTS-M-PVE-UND-CAMP-03-8', [-22.5, 190.5], [-174.5, 152.5], [0.5, -12.5]],
+    ])('@verified 2026-12-27: what stands in camp %s is drawn on its own spot of the camp', (name, landmark, position, onImage) => {
+        zonesDatabase.addMistLandmark('@MISTS@x', landmark);
+        zonesDatabase.addMistObjects('@MISTS@x', [position]);
+        expectOnItsSpot('@MISTS@x', {x: -40, y: 20}, position, onImage, name);
     });
 });
 

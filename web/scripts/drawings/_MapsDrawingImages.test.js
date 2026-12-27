@@ -6,12 +6,16 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import sharp from 'sharp';
+import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
+import {OperationCodes} from '../utils/OperationCodes.js';
 
 vi.mock('../utils/SettingsSync.js', () => ({
     default: {
         getBool: vi.fn(() => true),
         getFloat: vi.fn(() => null),
         getNumber: vi.fn(() => 500),
+        getJSON: vi.fn(() => null),
     },
 }));
 
@@ -25,6 +29,10 @@ vi.mock('../utils/ImageCache.js', () => ({
 const {MapDrawing} = await import('./MapsDrawing.js');
 const zonesDatabase = (await import('../data/ZonesDatabase.js')).default;
 const imageCache = (await import('../utils/ImageCache.js')).default;
+const EventRouter = await import('../core/EventRouter.js');
+const {MobsHandler} = await import('../handlers/MobsHandler.js');
+const {HarvestablesHandler} = await import('../handlers/HarvestablesHandler.js');
+const {ChestsHandler} = await import('../handlers/ChestsHandler.js');
 
 const here = dirname(fileURLToPath(import.meta.url));
 const webRoot = join(here, '..', '..');
@@ -80,7 +88,7 @@ describe('MapsDrawing requests the image shipped on disk', () => {
     });
 
     test.each([
-        ['Mists with a known origin', '@MISTS@abc', '3316'],
+        ['Mists with a known origin, before their first landmark', '@MISTS@abc', '3316'],
         ['Mists entered before the radar started', '@MISTS@def', null],
         ['random dungeon', '@RANDOMDUNGEON@abc', null],
         ['island entered before the radar started', '@ISLAND@abc', null],
@@ -95,7 +103,10 @@ describe('MapsDrawing requests the image shipped on disk', () => {
     });
 
     test('every zone but one test zone has its image, and every image has its zone', () => {
-        const wanted = new Set(Object.keys(zonesDatabase.zones).map(id => `${zonesDatabase.getMapImageName(id)}.webp`));
+        const slots = Object.values(zonesDatabase.zones).flatMap(zone => zone.slots ?? []);
+        const heights = zone => [...new Set(slots.filter(([, , , half]) => half === zone.bounds.max[0]).map(([, , height]) => height))];
+        const wanted = new Set(Object.entries(zonesDatabase.zones).flatMap(([id, zone]) => zone.landmarks && !zone.slots
+            ? heights(zone).map(height => `${id}-${height}.webp`) : [`${zonesDatabase.getMapImageName(id)}.webp`]));
         const shipped = new Set(readdirSync(join(webRoot, 'images', 'Maps')));
 
         expect([...wanted].filter(name => !shipped.has(name))).toEqual(['1900-DynamicTest.webp']);
@@ -108,6 +119,23 @@ describe('MapsDrawing requests the image shipped on disk', () => {
 
         expect(sizes.filter(({width, height}) => width !== height).map(({name}) => name)).toEqual([]);
     });
+});
+
+// pcap-derived
+test('@verified 2026-12-27: the messages of a Mist draw its plan, then its camp over it', async () => {
+    installRealDatabasesOnWindow();
+    const map = {id: '0220', hX: 0, hY: 0};
+    const mobsHandler = new MobsHandler();
+    EventRouter.init({handlers: {mobsHandler, harvestablesHandler: new HarvestablesHandler(mobsHandler), chestsHandler: new ChestsHandler()}, map});
+    EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@x', 9: [0, 0]}, vi.fn());
+
+    const {messages} = await loadFixture('mists', 'camp');
+    messages.forEach(({parameters}) => EventRouter.onEvent(normalizeParams(parameters)));
+    const ctx = drawAt(map.id, 0, 0);
+
+    expect(mobsHandler.mobsList).toHaveLength(1);
+    expect(imageCache.GetPreloadedImage.mock.calls.map(([src]) => src)).toEqual(['/images/Maps/MISTS-013.webp', '/images/Maps/MISTS-M-PVE-UND-CAMP-03-16.webp']);
+    expect(ctx.drawImage).toHaveBeenCalledTimes(2);
 });
 
 describe('MapsDrawing puts the player on the right pixel', () => {
