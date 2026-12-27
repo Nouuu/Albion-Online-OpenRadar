@@ -1,8 +1,9 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 
 // Normalized chest rarity range: 0 = Common, 1 = Uncommon, 2 = Rare,
-// 3 = Epic, 4 = Legendary. Raw Parameters[5] is not consistent across chest
+// 3 = Epic, 4 = Legendary. Raw values are not consistent across chest
 // types: Mists treasure carries 4, while Faction Warfare carries 8.
+// Negative values mean "not yet unlocked" (e.g. -1) and are preserved.
 // See backlog item #29 ("Chest rarity on the radar").
 
 function normalizeRarity(rawRarity) {
@@ -13,8 +14,11 @@ function normalizeRarity(rawRarity) {
     // Already in the 0-4 normalized range.
     if (rarity >= 0 && rarity <= 4) return rarity;
 
+    // Negative values (e.g. -1 = not yet unlocked) are meaningful.
+    if (rarity < 0) return rarity;
+
     // Out-of-range raw values clamp to Legendary (4).
-    // Faction Warfare sends raw 8, Mists treasure sends raw 4 (already in range).
+    // Faction Warfare sends raw 8; Mists treasure sends raw 4 (already in range).
     return 4;
 }
 
@@ -25,6 +29,8 @@ class Chest {
         this.posY = posY;
         this.chestName = name;
         this.rarity = rarity;
+        this.state = null;
+        this.secondState = null;
         this.hX = 0;
         this.hY = 0;
         this.lastUpdateTime = Date.now();
@@ -73,30 +79,37 @@ export class ChestsHandler {
 
     addChestEvent(Parameters)
     {
-        // Ultra-detailed debug: Log ALL parameters to identify patterns
-        const allParams = {};
-        for (let key in Parameters) {
-            if (Parameters.hasOwnProperty(key)) {
-                allParams[`param[${key}]`] = Parameters[key];
-            }
-        }
-        window.logger?.debug(CATEGORIES.DUNGEONS, 'new_chest_all_params', {
-            chestId: Parameters[0],
-            position: Parameters[7],
-            allParameters: allParams,
-            parameterCount: Object.keys(Parameters).length
-        });
+        window.logger?.debug(CATEGORIES.DUNGEONS, 'new_chest_all_params', {allParameters: Parameters});
 
         const chestId = Parameters[0];
         const chestsPosition = Parameters[1];
         let chestName = Parameters[3];
-        const rawRarity = Parameters[5] ?? null;
+// NewLootChest [5] state, [23] second state, [21] rarity (-1 until unlock), [20] guid: chests/states.json
+        // Legacy events without [21] but with [5] are treated as unknown (-1);
+        // an event with neither leaves the rarity null.
+        const rawRarity = Parameters[21] !== undefined
+            ? Parameters[21]
+            : Parameters[5] !== undefined ? -1 : null;
+        const rarity = normalizeRarity(rawRarity);
 
         if (typeof chestName === 'string' && chestName.toLowerCase().includes("mist")) {
             chestName = Parameters[4];
         }
-
-        const rarity = normalizeRarity(rawRarity);
         this.addChest(chestId, chestsPosition[0], chestsPosition[1], chestName, rarity);
+        const chest = this.chestsList.find(c => c.id === chestId);
+        chest.rarity = rarity;
+        chest.state = Parameters[5] ?? null;
+        chest.secondState = Parameters[23] ?? null;
+        chest.guid = Parameters[20];
+    }
+
+    updateChestEvent(Parameters) {
+        const chest = this.chestsList.find(c => c.id === Parameters[0]);
+        if (!chest) return;
+        // UpdateLootChest [1] state, [16] second state, [13] rarity (left out when 0): chests/update.json
+        chest.state = Parameters[1];
+        chest.secondState = Parameters[16];
+        chest.rarity = normalizeRarity(Parameters[13] ?? 0);
+        chest.touch();
     }
 }

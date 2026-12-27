@@ -1,6 +1,9 @@
 // pcap-derived fixture: web/scripts/__fixtures__/ws/dungeons/spawn.json
 // synthetic: inline parameter objects
 
+import {existsSync} from 'node:fs';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 
@@ -9,6 +12,8 @@ vi.mock('../utils/SettingsSync.js', () => ({
         getBool: vi.fn(() => true),
     },
 }));
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
 
 const {DungeonsHandler} = await import('./DungeonsHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
@@ -40,12 +45,12 @@ describe('DungeonsHandler', () => {
             expect(handler.dungeonList[0].posX).toBe(p[1][0]);
             expect(handler.dungeonList[0].posY).toBe(p[1][1]);
             expect(handler.dungeonList[0].name).toBe('T7_KEEPER');
-            expect(handler.dungeonList[0].enchant).toBe(1);
+            expect(handler.dungeonList[0].drawName).toBe('group_1');
         });
 
         // @verified 2026-09-03: pcap-derived, same capture. The portal a wisp opens arrives with
         // param[6]="SHARED_MIST_WISP_PORTAL_MOB", MISTS_DUO_BLACK at [3] and [16], enchant 2 at [9]. It is a
-        // Mists group entrance: DungeonType.Group, gated by settingMistsDuo and settingMistsEnchant2.
+        // Mists group entrance: duo entrance picture, gated by settingMistsDuo and settingMistsEnchant2.
         test('pcap-derived spawn: MISTS_DUO_BLACK wisp portal maps to a Mists Group entrance with enchant 2', async () => {
             const fx = await loadFixture('dungeons', 'spawn');
             const msg = fx.messages.find(m => m.parameters['6'] === 'SHARED_MIST_WISP_PORTAL_MOB');
@@ -57,8 +62,7 @@ describe('DungeonsHandler', () => {
             expect(handler.dungeonList).toHaveLength(1);
             const d = handler.dungeonList[0];
             expect(d.name).toBe('MISTS_DUO_BLACK');
-            expect(d.type).toBe(1); // DungeonType.Group
-            expect(d.enchant).toBe(2);
+            expect(d.drawName).toBe('mistportal_duo_2');
             expect(d.settingKeys).toEqual(['settingMistsDuo', 'settingMistsEnchant2']);
         });
 
@@ -81,25 +85,97 @@ describe('DungeonsHandler', () => {
             handler.addDungeon(1, 0, 0, 'CORRUPTED_SOLO', 0);
 
             expect(handler.dungeonList).toHaveLength(1);
-            expect(handler.dungeonList[0].type).toBe(2); // DungeonType.Corrupted
+            expect(handler.dungeonList[0].drawName).toBe('corrupt');
         });
 
-        // @verified 2026-04-18: name containing "hellgate" maps to Hellgate type (DungeonType.Hellgate=3). drawName = "hellgate".
-        test('synthetic: "HELLGATE_2V2_NON_LETHAL" matches Hellgate type with drawName "hellgate"', () => {
+        // @verified 2026-04-18: name containing "hellgate" has drawName "hellgate".
+        test('synthetic: "HELLGATE_2V2_NON_LETHAL" has drawName "hellgate"', () => {
             handler.addDungeon(2, 0, 0, 'HELLGATE_2V2_NON_LETHAL', 0);
 
             expect(handler.dungeonList).toHaveLength(1);
             const d = handler.dungeonList[0];
-            expect(d.type).toBe(3); // DungeonType.Hellgate
             expect(d.drawName).toBe('hellgate');
         });
 
-        // @verified 2026-04-18: unknown name falls through to Group type (DungeonType.Group=1).
-        test('synthetic: unknown name falls through to Group type', () => {
+        // @verified 2026-04-18: unknown name falls through to a group dungeon.
+        test('synthetic: unknown name falls through to a group dungeon', () => {
             handler.addDungeon(3, 0, 0, 'T5_UNKNOWN_MOB', 0);
 
             expect(handler.dungeonList).toHaveLength(1);
-            expect(handler.dungeonList[0].type).toBe(1); // DungeonType.Group
+            expect(handler.dungeonList[0].drawName).toBe('group_0');
+        });
+    });
+
+    describe('boss lair portals', () => {
+        test('@verified 2026-12-05: pcap-derived: every lair of the capture is typed by its name suffix with its lair drawName and no enchant key', async () => {
+            const fx = await loadFixture('dungeons', 'lair');
+            expect(fx.messages.length).toBeGreaterThan(0);
+
+            for (const msg of fx.messages) {
+                handler.dungeonEvent(normalizeParams(msg.parameters));
+            }
+
+            expect(handler.dungeonList).toHaveLength(fx.messages.length);
+            for (const d of handler.dungeonList) {
+                const solo = d.name.includes('SOLO');
+                expect(d.drawName).toBe(solo ? 'lair_solo' : 'lair_group');
+                expect(d.settingKeys).toEqual([solo ? 'settingDungeonsLairSolo' : 'settingDungeonsLairGroup']);
+            }
+        });
+
+        test.each([
+            ['T6_MORGANA_BOSSROOM_SOLO', 'lair_solo'],
+            ['T5_KEEPER_BOSSROOM_SOLO', 'lair_solo'],
+            ['T7_UNDEAD_BOSSROOM_SOLO', 'lair_solo'],
+            ['T8_MORGANA_BOSSROOM_SOLO', 'lair_solo'],
+            ['T7_UNDEAD_BOSSROOM_VETERAN', 'lair_group'],
+            ['T5_KEEPER_BOSSROOM_VETERAN', 'lair_group'],
+            ['T6_MORGANA_BOSSROOM_VETERAN', 'lair_group'],
+            ['T8_MORGANA_BOSSROOM_VETERAN', 'lair_group'],
+        ])('@verified 2026-12-05: synthetic: %s draws %s whatever the enchant, with only its own setting key', (name, picture) => {
+            for (const enchant of [0, 2]) {
+                handler.Clear();
+                handler.addDungeon(1, 0, 0, name, enchant);
+
+                const d = handler.dungeonList[0];
+                expect(d.drawName).toBe(picture);
+                expect(d.settingKeys).toEqual([picture === 'lair_solo' ? 'settingDungeonsLairSolo' : 'settingDungeonsLairGroup']);
+            }
+        });
+
+        test('@verified 2026-12-05: synthetic: a bossroom name without SOLO (T6_MORGANA_BOSSROOM_ELITE) is a LairGroup', () => {
+            handler.addDungeon(1, 0, 0, 'T6_MORGANA_BOSSROOM_ELITE', 0);
+
+            expect(handler.dungeonList[0].drawName).toBe('lair_group');
+        });
+
+        test('@verified 2026-12-05: synthetic: a lower case bossroom solo name is a LairSolo', () => {
+            handler.addDungeon(1, 0, 0, 't5_keeper_bossroom_solo', 0);
+
+            expect(handler.dungeonList[0].drawName).toBe('lair_solo');
+        });
+
+        test('@verified 2026-12-05: synthetic: every drawName the handler gives a lair has an image in web/images/Resources', () => {
+            handler.addDungeon(1, 0, 0, 'T5_KEEPER_BOSSROOM_SOLO', 0);
+            handler.addDungeon(2, 0, 0, 'T6_MORGANA_BOSSROOM_VETERAN', 0);
+
+            expect(handler.dungeonList).toHaveLength(2);
+            for (const d of handler.dungeonList) {
+                expect(existsSync(join(ROOT, 'web/images/Resources', `${d.drawName}.webp`))).toBe(true);
+            }
+        });
+
+        test.each([
+            ['T5_PORTAL_SOLO', 'dungeon_0', ['settingDungeonsSolo', 'settingDungeonsEnchant0']],
+            ['T7_KEEPER', 'group_0', ['settingDungeonsGroup', 'settingDungeonsEnchant0']],
+            ['CORRUPTED_SOLO_LETHAL', 'corrupt', ['settingDungeonsCorrupted']],
+            ['HELLGATE_2V2_NON_LETHAL', 'hellgate', ['settingDungeonsHellgate']],
+            ['MISTS_SOLO_BLACK', 'mistportal_solo_0', ['settingMistsSolo', 'settingMistsEnchant0']],
+        ])('@verified 2026-12-05: synthetic: %s is not a lair and draws %s with its keys', (name, picture, keys) => {
+            handler.addDungeon(1, 0, 0, name, 0);
+
+            expect(handler.dungeonList[0].drawName).toBe(picture);
+            expect(handler.dungeonList[0].settingKeys).toEqual(keys);
         });
     });
 
@@ -182,23 +258,20 @@ describe('DungeonsHandler', () => {
             handler.dungeonEvent({0: 1, 1: [0, 0], 3: 'MISTS_SOLO_YELLOW', 7: 2, 9: 0, 252: 324});
 
             expect(handler.dungeonList).toHaveLength(1);
-            expect(handler.dungeonList[0].enchant).toBe(0);
-            expect(handler.dungeonList[0].drawName).toBe('dungeon_0');
+            expect(handler.dungeonList[0].drawName).toBe('mistportal_solo_0');
         });
 
-        // @verified 2026-09-03: same MISTS_SOLO_YELLOW name with Parameters[9]=1 renders dungeon_1 (Peu commun).
-        test('MIST-6: Parameters[9]=1 with same MISTS_SOLO_YELLOW name renders dungeon_1', () => {
+        // @verified 2026-09-03: same MISTS_SOLO_YELLOW name with Parameters[9]=1 renders mistportal_solo_1 (Peu commun).
+        test('Parameters[9]=1 with same MISTS_SOLO_YELLOW name renders mistportal_solo_1', () => {
             handler.dungeonEvent({0: 1, 1: [0, 0], 3: 'MISTS_SOLO_YELLOW', 7: 2, 9: 1, 252: 324});
 
-            expect(handler.dungeonList[0].enchant).toBe(1);
-            expect(handler.dungeonList[0].drawName).toBe('dungeon_1');
+            expect(handler.dungeonList[0].drawName).toBe('mistportal_solo_1');
         });
 
         // @verified 2026-09-03: non-MISTS dungeon also reads Parameters[9] (universal enchant source).
         test('MIST-6: non-MISTS dungeon also uses Parameters[9] as enchant (ignoring Parameters[7] variant id)', () => {
             handler.dungeonEvent({0: 2, 1: [0, 0], 3: 'T5_PORTAL_ROYAL_SOLO', 7: 229, 9: 0, 252: 324});
 
-            expect(handler.dungeonList[0].enchant).toBe(0);
             expect(handler.dungeonList[0].drawName).toBe('dungeon_0');
         });
 
@@ -231,19 +304,23 @@ describe('DungeonsHandler', () => {
             handler.dungeonEvent({0: 5199, 1: [87, 7], 3: 'T6_MORGANA', 7: 327, 9: 2, 252: 324});
 
             expect(handler.dungeonList).toHaveLength(1);
-            expect(handler.dungeonList[0].enchant).toBe(2);
             expect(handler.dungeonList[0].drawName).toBe('group_2');
         });
 
-        // @verified 2026-04-23: MISTS_DUO_<TYPE> maps to Group type (DungeonType.Group=1); settingMistsDuo now applies at draw time.
-        test('MIST-6: MISTS_DUO_YELLOW routes to Group type with settingKeys settingMistsDuo and settingMistsEnchant2', () => {
+        // @verified 2026-04-23: MISTS_DUO_<TYPE> draws a duo entrance; settingMistsDuo now applies at draw time.
+        test('MISTS_DUO_YELLOW draws a duo entrance with settingKeys settingMistsDuo and settingMistsEnchant2', () => {
             handler.addDungeon(1, 0, 0, 'MISTS_DUO_YELLOW', 2);
 
             expect(handler.dungeonList).toHaveLength(1);
-            expect(handler.dungeonList[0].type).toBe(1);
-            expect(handler.dungeonList[0].enchant).toBe(2);
-            expect(handler.dungeonList[0].drawName).toBe('group_2');
+            expect(handler.dungeonList[0].drawName).toBe('mistportal_duo_2');
         });
+
+        test.each([0, 1, 2, 3, 4].flatMap(enchant => [['MISTS_SOLO_YELLOW', 'solo', enchant], ['MISTS_DUO_BLACK', 'duo', enchant]]))(
+            '@verified 2026-12-26: synthetic: %s draws the %s Mists entrance of enchantment %i', (name, size, enchant) => {
+                handler.addDungeon(1, 0, 0, name, enchant);
+
+                expect(handler.dungeonList[0].drawName).toBe(`mistportal_${size}_${enchant}`);
+            });
 
         // @verified 2026-09-24: MISTS duo portal is kept with settingKeys=['settingMistsDuo', 'settingMistsEnchant0']; the gate moved to draw time.
         test('MIST-6: MISTS_DUO portal keeps the entry with settingKeys settingMistsDuo and settingMistsEnchant0', () => {
@@ -267,7 +344,20 @@ describe('DungeonsHandler', () => {
 
             expect(handler.dungeonList).toHaveLength(1);
             expect(handler.dungeonList[0].name).toBe('MISTS_DUNGEON_SOLO_YELLOW');
-            expect(handler.dungeonList[0].drawName).toBe('dungeon_0');
+            expect(handler.dungeonList[0].drawName).toBe('mists_abbey');
+            expect(handler.dungeonList[0].settingKeys).toEqual(['settingMistsKnightfallAbbey']);
+            expect(handler.dungeonList[0].closesAt).toBeCloseTo(Date.parse('2026-09-03T19:36:08.790Z'), 0);
+        });
+
+        // synthetic: names seen in captures, one per size and zone color
+        test.each(['MISTS_DUNGEON_SOLO_YELLOW', 'MISTS_DUNGEON_SOLO_BLACK', 'MISTS_DUNGEON_DUO_BLACK'])('@verified 2026-12-26: %s is the abbey, not a Mists entrance', name => {
+            handler.addDungeon(1, 0, 0, name, 0);
+            expect(handler.dungeonList[0]).toMatchObject({drawName: 'mists_abbey', settingKeys: ['settingMistsKnightfallAbbey']});
+        });
+
+        test('@verified 2026-12-26: synthetic: an entrance without a position is left out', () => {
+            handler.dungeonEvent({0: 1, 16: 'MISTS_DUNGEON_SOLO_BLACK'});
+            expect(handler.dungeonList).toHaveLength(0);
         });
 
         // @verified 2026-09-03: regression guard. A standard dungeon with a populated

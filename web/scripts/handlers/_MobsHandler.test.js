@@ -1,6 +1,9 @@
+import {existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {dirname, join} from 'node:path';
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
+import {installRealDatabasesOnWindow, newMobParams, readJSON} from '../__fixtures__/realDatabases.js';
 
 // pcap-derived: fixture corpus from the 2026-07-05 Mists capture (post 2026-06-29 patch)
 // synthetic: constructed parameters with no pcap origin; wire ids derived by uniqueName
@@ -13,7 +16,9 @@ vi.mock('../utils/SettingsSync.js', () => ({
     },
 }));
 
-const {MobsHandler, EnemyType} = await import('./MobsHandler.js');
+const {MobsHandler} = await import('./MobsHandler.js');
+const {EnemyType} = await import('../constants/RadarPictures.js');
+const {EventCodes} = await import('../utils/EventCodes.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
 const allTrueSettings = {
@@ -84,7 +89,7 @@ describe('MobsHandler', () => {
         });
 
         // @verified 2026-09-03: pcap-derived, 2026-09-03 Mists capture, wire 416. The fairy dragon is one of the
-        // four Mists bosses the enemies page lists; it classifies as MistBoss with its icon and setting attached.
+        // three Mists bosses the enemies page lists; it classifies as MistBoss with its icon and setting attached.
         test('pcap-derived mist-boss: fairy dragon classifies as MistBoss with icon FAIRYDRAGON', async () => {
             const fx = await loadFixture('mobs', 'mist-boss-spawn');
             const msg = fx.messages.find(m => m.parameters['1'] === 416);
@@ -97,13 +102,11 @@ describe('MobsHandler', () => {
             expect(mob.mistBoss).toMatchObject({icon: 'FAIRYDRAGON', setting: 'settingEnemiesMistsFairyDragon'});
         });
 
-        // @verified 2026-09-03: name-derived wire ids for the three bosses not yet observed in the corpus. The
-        // Mists spider is the Veil Weaver; the crystal spider keeps MistBoss over its _BOSS suffix.
+        // @verified 2026-12-13: name-derived wire ids for the two Mists bosses not yet observed in the corpus. The
+        // Mists spider is the Veil Weaver.
         test.each([
             ['T7_MOB_MISTS_GRIFFIN', 'GRIFFIN', 'settingEnemiesMistsGriffin'],
             ['T5_MOB_MISTS_SPIDER', 'VEILWEAVER', 'settingEnemiesMistsVeilWeaver'],
-            ['T6_MOB_ARCANE_CRYSTALSPIDER_BOSS', 'CRYSTALSPIDER', 'settingEnemiesMistsCrystalSpider'],
-            ['T8_MOB_ARCANE_CRYSTALSPIDER_VETERAN_BOSS', 'CRYSTALSPIDER', 'settingEnemiesMistsCrystalSpider'],
         ])('mist-boss: %s classifies as MistBoss with icon %s', (uniqueName, icon, setting) => {
             const typeId = dbs.mobsDatabase.getTypeIdByName(uniqueName);
             expect(typeId).not.toBeNull();
@@ -382,14 +385,19 @@ describe('MobsHandler', () => {
             expect(mobs[0].type).toBe(EnemyType.Enemy);
         });
 
-        // @verified 2026-04-18: low healthNormalized < 10 is clamped to 255 at spawn.
-        test('synthetic: spawn with parameters[2] < 10 clamps health to 255', () => {
-            // synthetic: typeId 9999 is out of range; tests the fortNPC low-HP-spawn fix branch.
-            const p = normalizeParams({'0': 8002, '1': 9999, '2': 5, '7': [0, 0], '13': 500, '33': 0});
-            handler.NewMobEvent(p);
-            const mobs = handler.getMobList();
-            expect(mobs).toHaveLength(1);
-            expect(mobs[0].health).toBe(255);
+        test('@verified 2026-12-26: pcap-derived spawn: a mob met wounded keeps its health and its maximum apart', async () => {
+            const fx = await loadFixture('mobs', 'spawn');
+            for (const message of fx.messages) handler.NewMobEvent(normalizeParams(message.parameters));
+            const healthOf = id => handler.getMobList().filter(mob => mob.id === id).map(mob => [mob.getCurrentHP(), mob.maxHealth])[0];
+            expect(healthOf(5997)).toEqual([949, 1852]);
+            expect(healthOf(12790)).toEqual([996, 3704]);
+        });
+
+        // synthetic: [2] is the PvP flag, 5 on the guards of a Swamp city; a health of 0 is left out of the message
+        test.each([[{'2': 5, '13': 500, '14': 500}, 500], [{'2': 255, '14': 500}, 0]])('@verified 2026-12-26: spawn %o has %i health', (health, expected) => {
+            handler.NewMobEvent(normalizeParams({'0': 8002, '1': 9999, '7': [0, 0], '33': 0, ...health}));
+            expect(handler.getMobList()[0].getCurrentHP()).toBe(expected);
+            expect(handler.getMobList()[0].maxHealth).toBe(500);
         });
 
         // @verified 2026-04-18: duplicate id second NewMobEvent is a no-op (first wins).
@@ -766,6 +774,145 @@ describe('MobsHandler', () => {
         });
     });
 
+    describe('world boss classification', () => {
+        const CAPTURED = {
+            380: 'T8_MOB_ARCANE_CRYSTALSPIDER_VETERAN_BOSS',
+            383: 'T7_MOB_ARCANE_CRYSTALCOBRA_VETERAN_BOSS',
+            384: 'T8_MOB_ARCANE_CRYSTALCOBRA_VETERAN_BOSS',
+            387: 'T7_MOB_ARCANE_CRYSTALBEETLE_VETERAN_BOSS',
+        };
+
+        function spawn(typeId) {
+            handler.NewMobEvent(normalizeParams({'0': 95000 + typeId, '1': typeId, '2': 255, '7': [0, 0], '13': 3000, '34': 0}));
+            return handler.getMobList().find(m => m.typeId === typeId);
+        }
+
+        test('@verified 2026-12-13: WorldBoss is enemy type 10 and logs under its own name', () => {
+            expect(EnemyType.WorldBoss).toBe(10);
+            expect(handler.getEnemyTypeName(EnemyType.WorldBoss)).toBe('WorldBoss');
+        });
+
+        test.each([['world-boss', 2], ['world-boss-beetle', 3]])(
+            '@verified 2026-12-13: pcap-derived %s: each of the %d crystal creatures is a world boss with its own avatar',
+            async (scenario, count) => {
+                const fx = await loadFixture('mobs', scenario);
+                for (const msg of fx.messages) {
+                    handler.NewMobEvent(normalizeParams(msg.parameters));
+                }
+
+                const mobs = handler.getMobList();
+                expect(mobs).toHaveLength(count);
+                for (const mob of mobs) {
+                    const avatar = dbs.mobsDatabase.getMobInfo(mob.typeId).avatar;
+                    expect(mob.name).toBe(CAPTURED[mob.typeId]);
+                    expect(avatar).toBeTruthy();
+                    expect(mob.type).toBe(EnemyType.WorldBoss);
+                    expect(mob.worldBoss).toEqual({setting: 'settingEnemiesWorldBossCrystal', icon: avatar});
+                    expect(mob.mistBoss).toBeNull();
+                }
+            }
+        );
+
+        test.each([
+            ['T8_MOB_KEEPER_EARTHMOTHER_ELITE_BOSS', 'keeper', 'settingEnemiesWorldBossKeeper'],
+            ['T8_MOB_MORGANA_DEMON_PRINCE_ELITE_BOSS', 'morgana', 'settingEnemiesWorldBossMorgana'],
+            ['T8_MOB_UNDEAD_HARVESTER_ELITE_BOSS', 'undead', 'settingEnemiesWorldBossUndead'],
+            ['T5_MOB_ARCANE_CRYSTALSPIDER_BOSS', 'crystalspider', 'settingEnemiesWorldBossCrystal'],
+            ['T6_MOB_ARCANE_CRYSTALSPIDER_BOSS', 'crystalspider', 'settingEnemiesWorldBossCrystal'],
+        ])('@verified 2026-12-13: synthetic: %s is a %s world boss gated by %s, never a Mists boss', (uniqueName, family, setting) => {
+            const typeId = dbs.mobsDatabase.getTypeIdByName(uniqueName);
+            expect(typeId).not.toBeNull();
+
+            const mob = spawn(typeId);
+
+            expect(mob.type).toBe(EnemyType.WorldBoss);
+            expect(mob.worldBoss).toEqual({setting, icon: dbs.mobsDatabase.getMobInfo(typeId).avatar});
+            expect(mob.mistBoss).toBeNull();
+        });
+
+        test('@verified 2026-12-13: pcap-derived mist-boss-spawn: the Fairy Dragon stays a Mists boss with no world boss data', async () => {
+            const fx = await loadFixture('mobs', 'mist-boss-spawn');
+
+            handler.NewMobEvent(normalizeParams(fx.messages.find(m => m.parameters['1'] === 416).parameters));
+
+            const mob = handler.getMobList()[0];
+            expect(mob.type).toBe(EnemyType.MistBoss);
+            expect(mob.worldBoss).toBeNull();
+        });
+
+        test('@verified 2026-12-13: synthetic: a mob with an unknown world boss family keeps its category type', () => {
+            const typeId = dbs.mobsDatabase.getTypeIdByName('T6_MOB_ARCANE_CRYSTALSPIDER_BOSS');
+            const info = {...dbs.mobsDatabase.getMobInfo(typeId), worldBossFamily: 'dragon'};
+            vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(info);
+
+            const mob = spawn(typeId);
+
+            expect(mob.type).toBe(EnemyType.Boss);
+            expect(mob.worldBoss).toBeNull();
+        });
+    });
+
+    function spawnNamed(uniqueName, id = 97000) {
+        handler.NewMobEvent(newMobParams(uniqueName, id));
+        return handler.getMobList().find(m => m.id === id);
+    }
+
+    describe('locked .4 deposits', () => {
+        const LOCKED = [
+            ['T8_MOB_UNIQUE_TREASURE_ORE_MOUNTAIN_DEAD_LEVEL4_LOCKED', 'Ore', 8],
+            ['T4_MOB_UNIQUE_TREASURE_WOOD_FOREST_RED_LEVEL4_LOCKED', 'Log', 4],
+            ['T5_MOB_UNIQUE_TREASURE_FIBER_SWAMP_RED_LEVEL4_LOCKED', 'Fiber', 5],
+            ['T7_MOB_UNIQUE_TREASURE_HIDE_STEPPE_LEVEL4_LOCKED', 'Hide', 7],
+        ];
+
+        test.each(LOCKED)('@verified 2026-12-25: synthetic: %s is a locked %s deposit of tier %d, enchant 4', (uniqueName, name, tier) => {
+            expect(spawnNamed(uniqueName)).toMatchObject({name, tier, enchantmentLevel: 4, lockedDeposit: true, richDeposit: true});
+        });
+
+        test('@verified 2026-12-25: synthetic: a treasure animal is rich, not locked, and takes its enchant from the game', () => {
+            const mob = spawnNamed('T7_MOB_TREASURE_RHINO');
+            expect(mob).toMatchObject({name: 'Hide', tier: 7, enchantmentLevel: 0, lockedDeposit: false, richDeposit: true});
+            handler.updateEnchantEvent({0: 97000, 1: 2});
+            expect(mob.enchantmentLevel).toBe(2);
+        });
+    });
+
+    describe('treasures', () => {
+        test('@verified 2026-12-25: synthetic: all 98 chest mobs of the game data are breakable chests, the 19 veteran ones included', () => {
+            const names = readJSON('mobs.min.json').filter(m => m.c === 'chest').map(m => m.u);
+            expect(names).toHaveLength(98);
+            expect(names.filter(name => name.includes('_VETERAN'))).toHaveLength(19);
+
+            const types = names.map((name, i) => [name, spawnNamed(name, 97000 + i).type]);
+
+            expect(types.filter(([, type]) => type !== EnemyType.Treasure)).toEqual([]);
+        });
+
+        test('@verified 2026-12-25: synthetic: the 16 hideout and wisp power cores are treasures, the 20 territory crystals stay enemies', () => {
+            const names = readJSON('mobs.min.json').map(m => m.u).filter(name => name.includes('_POWERCRYSTAL_'));
+            const icons = names.map((name, i) => [name, spawnNamed(name, 97000 + i)]).map(([name, mob]) =>
+                [name, mob.type === EnemyType.Enemy ? 'enemy' : mob.treasure.icon]);
+
+            const expected = name => {
+                if (name.includes('_TERRITORY_')) return 'enemy';
+                return name.includes('_WISP_') ? 'power_core_wisp' : `power_core_${name.at(-1)}`;
+            };
+            expect(icons).toEqual(names.map(name => [name, expected(name)]));
+            expect(icons.filter(([, icon]) => icon !== 'enemy')).toHaveLength(16);
+            expect(new Set(handler.getMobList().map(m => m.treasure?.setting).filter(Boolean))).toEqual(new Set(['settingChestsPowerCores']));
+        });
+
+        test('@verified 2026-12-25: synthetic: the three open world Fire Dragons are world bosses under Dragons, the dungeon ones keep their type', () => {
+            for (const tier of [6, 7, 8]) {
+                expect(spawnNamed(`T${tier}_MOB_TREASURE_DRAGON_FIRE_ELITE_BOSS`, tier)).toMatchObject({
+                    type: EnemyType.WorldBoss, worldBoss: {icon: 'DRAGONFIRE1', setting: 'settingChestsDragons'},
+                });
+                expect(spawnNamed(`T${tier}_MOB_RD_DRAGON_FIRE_ELITE_BOSS`, 10 + tier).type).toBe(EnemyType.MiniBoss);
+                expect(spawnNamed(`T${tier}_MOB_TREASURE_DRAGON_FIRE_MANAGER_ELITE_SUMMON`, 20 + tier).type).toBe(EnemyType.MiniBoss);
+            }
+        });
+    });
+
     // -------------------------------------------------------------------------
     // Health update paths
     // -------------------------------------------------------------------------
@@ -774,16 +921,14 @@ describe('MobsHandler', () => {
         function addMob(id, maxHealth = 500) {
             // synthetic typeIds in range 5001+ are out of range in real DB -> null -> unmanaged Enemy.
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': maxHealth, '33': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': maxHealth, '14': maxHealth, '33': 0}));
         }
 
-        // @verified 2026-04-18: valid currentHP normalizes health proportionally.
-        test('synthetic: valid currentHP normalizes health to (currentHP/maxHealth)*255', () => {
-            // synthetic: direct test of the HP normalization formula.
+        test('@verified 2026-12-26: synthetic: a hit leaves the health the event carries', () => {
             addMob(2001, 500);
             handler.updateMobHealth({'0': 2001, '2': -100, '3': 250});
             const mobs = handler.getMobList();
-            expect(mobs[0].health).toBe(Math.round((250 / 500) * 255));
+            expect([mobs[0].getCurrentHP(), mobs[0].maxHealth]).toEqual([250, 500]);
         });
 
         // @verified 2026-04-18: currentHP=undefined removes mob (death path).
@@ -811,18 +956,17 @@ describe('MobsHandler', () => {
     });
 
     describe('updateMobHealthRegen (event 91)', () => {
-        function addMob(id) {
-            vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
-        }
-
-        // @verified 2026-04-18: sets mob.health directly to parameters[2].
-        test('synthetic: sets mob.health = parameters[2] directly', () => {
-            // synthetic: regen event writes normalized HP value directly.
-            addMob(3001);
-            handler.updateMobHealthRegen({'0': 3001, '2': 128, '3': 255});
-            const mobs = handler.getMobList();
-            expect(mobs[0].health).toBe(128);
+        test('@verified 2026-12-26: pcap-derived health: hits and regeneration of one mob, whose maximum changes on the way', async () => {
+            const fx = await loadFixture('mobs', 'health');
+            const seen = fx.messages.map(message => {
+                const p = normalizeParams(message.parameters);
+                if (p[252] === EventCodes.NewMob) handler.NewMobEvent(p);
+                else if (p[252] === EventCodes.HealthUpdate) handler.updateMobHealth(p);
+                else handler.updateMobHealthRegen(p);
+                const [mob] = handler.getMobList();
+                return [mob.getCurrentHP(), mob.maxHealth];
+            });
+            expect(seen).toEqual([[1107, 1107], [941, 1107], [922, 1107], [812, 974], [695, 974]]);
         });
 
         // @verified 2026-04-18: unknown id is a no-op.
@@ -836,7 +980,7 @@ describe('MobsHandler', () => {
     describe('updateMobHealthBulk (event 7)', () => {
         function addMob(id, maxHealth = 500) {
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': maxHealth, '33': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': maxHealth, '14': maxHealth, '33': 0}));
         }
 
         // @characterization 2026-04-18: bulk update uses parameters[0] as the single mob id for all entries.
@@ -845,7 +989,7 @@ describe('MobsHandler', () => {
             addMob(4001, 500);
             handler.updateMobHealthBulk({'0': 4001, '1': [1000], '2': [-50], '3': [400]});
             const mobs = handler.getMobList();
-            expect(mobs[0].health).toBe(Math.round((400 / 500) * 255));
+            expect(mobs[0].getCurrentHP()).toBe(400);
         });
 
         // @verified 2026-04-18: non-array parameters[3] causes early return (no crash, no change).
@@ -873,7 +1017,7 @@ describe('MobsHandler', () => {
     describe('position updates', () => {
         function addMob(id) {
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': 500, '14': 500, '33': 0}));
         }
 
         function addMist(id) {
@@ -923,11 +1067,7 @@ describe('MobsHandler', () => {
     describe('enchant updates', () => {
         function addMob(id) {
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
-        }
-
-        function addMist(id) {
-            handler.NewMobEvent(normalizeParams({'0': id, '1': 94, '2': 255, '7': [0, 0], '13': 1, '33': 'MISTS_SOLO_YELLOW', '34': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': 500, '14': 500, '33': 0}));
         }
 
         // @verified 2026-04-18: updateEnchantEvent sets enchantmentLevel on the mob.
@@ -945,21 +1085,6 @@ describe('MobsHandler', () => {
             handler.updateEnchantEvent({'0': 9999, '1': 2});
             expect(handler.getMobList()).toHaveLength(0);
         });
-
-        // @verified 2026-04-18: updateMistEnchantmentLevel sets mist.enchant.
-        test('synthetic: updateMistEnchantmentLevel sets enchant on mist', () => {
-            // synthetic: mist enchant update path.
-            addMist(6002);
-            handler.updateMistEnchantmentLevel(6002, 2);
-            expect(handler.mistList[0].enchant).toBe(2);
-        });
-
-        // @verified 2026-04-18: updateMistEnchantmentLevel with unknown id is a no-op.
-        test('synthetic: updateMistEnchantmentLevel with unknown id is a no-op', () => {
-            // synthetic: guard path when mist not found.
-            handler.updateMistEnchantmentLevel(9999, 1);
-            expect(handler.getSize().mists).toBe(0);
-        });
     });
 
     // -------------------------------------------------------------------------
@@ -969,7 +1094,7 @@ describe('MobsHandler', () => {
     describe('lifecycle', () => {
         function addMob(id) {
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': 500, '14': 500, '33': 0}));
         }
 
         function addMist(id) {
@@ -1046,7 +1171,7 @@ describe('MobsHandler', () => {
     describe('cleanupStaleEntities', () => {
         function addMob(id) {
             vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
+            handler.NewMobEvent(normalizeParams({'0': id, '1': id, '2': 255, '7': [0, 0], '13': 500, '14': 500, '33': 0}));
         }
 
         function addMist(id) {
@@ -1085,46 +1210,6 @@ describe('MobsHandler', () => {
     });
 
     // -------------------------------------------------------------------------
-    // enforceMaxSize
-    // -------------------------------------------------------------------------
-
-    describe('enforceMaxSize', () => {
-        // @verified 2026-04-18: enforceMaxSize trims mobsList to maxMobs keeping newest entries.
-        test('synthetic: enforceMaxSize trims mobs to maxMobs, keeping newest', () => {
-            // synthetic: adds 5 mobs then trims to 3; typeIds 9100-9104 are out of range in real DB.
-            for (let i = 0; i < 5; i++) {
-                vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-                handler.NewMobEvent(normalizeParams({'0': 9100 + i, '1': 9100 + i, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
-                handler.mobsList[i].lastUpdateTime = Date.now() + i * 1000;
-            }
-            const removed = handler.enforceMaxSize(3, 50);
-            expect(removed).toBe(2);
-            expect(handler.getMobList()).toHaveLength(3);
-        });
-
-        // @verified 2026-04-18: enforceMaxSize trims mistList to maxMists keeping newest entries.
-        test('synthetic: enforceMaxSize trims mists to maxMists, keeping newest', () => {
-            // synthetic: adds 4 mists then trims to 2.
-            const names = ['MISTS_SOLO_YELLOW', 'MISTS_GROUP_RED', 'MISTS_SOLO_BLUE', 'MISTS_GROUP_GREEN'];
-            for (let i = 0; i < 4; i++) {
-                handler.NewMobEvent(normalizeParams({'0': 9200 + i, '1': 94, '2': 255, '7': [0, 0], '13': 1, '33': names[i], '34': 0}));
-                handler.mistList[i].lastUpdateTime = Date.now() + i * 1000;
-            }
-            const removed = handler.enforceMaxSize(500, 2);
-            expect(removed).toBe(2);
-            expect(handler.getSize().mists).toBe(2);
-        });
-
-        // @verified 2026-04-18: enforceMaxSize returns 0 when under limits.
-        test('synthetic: enforceMaxSize returns 0 when counts are under limits', () => {
-            // synthetic: happy path - nothing trimmed; typeId 9300 is out of range.
-            vi.spyOn(dbs.mobsDatabase, 'getMobInfo').mockReturnValueOnce(null);
-            handler.NewMobEvent(normalizeParams({'0': 9300, '1': 9300, '2': 200, '7': [0, 0], '13': 500, '33': 0}));
-            expect(handler.enforceMaxSize(500, 50)).toBe(0);
-        });
-    });
-
-    // -------------------------------------------------------------------------
     // Mist type heuristic (Mist constructor)
     // -------------------------------------------------------------------------
 
@@ -1159,5 +1244,16 @@ describe('MobsHandler', () => {
             handler.NewMobEvent(normalizeParams({'0': 9411, '1': 94, '2': 255, '7': [0, 0], '13': 1, '33': 'MISTS_SOLO_YELLOW', '34': 1}));
             expect(handler.mistList[1].enchant).toBe(1);
         });
+    });
+});
+
+describe('world boss icons', () => {
+    // synthetic: reads the committed mob data and image folder, no capture involved
+    test('@verified 2026-12-05: synthetic: every world boss avatar in the mob data has an image in web/images/Resources', () => {
+        const icons = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'images', 'Resources');
+        const avatars = [...new Set(readJSON('mobs.min.json').filter(r => r.wb).map(r => r.avatar))];
+        const missing = avatars.filter(a => !existsSync(join(icons, `${a}.webp`)));
+        expect(avatars).toHaveLength(12);
+        expect(missing).toEqual([]);
     });
 });

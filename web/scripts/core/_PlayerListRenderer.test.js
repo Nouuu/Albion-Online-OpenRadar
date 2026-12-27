@@ -108,21 +108,19 @@ describe('player equipment resolves to the correct items', () => {
         await new Promise(resolve => requestAnimationFrame(resolve));
 
         const card = document.querySelector('[data-player-id]');
-        expect(card.className).toContain('phone-landscape:p-1.5');
-        expect(card.className).toContain('phone-landscape:pl-2.5');
+        expect(card.className).toContain('phone-landscape:p-s5');
+        expect(card.className).toContain('phone-landscape:pl-s8');
         const icon = document.querySelector('[data-player-id] img');
         expect(icon.className).toContain('phone-landscape:w-4');
         expect(icon.className).toContain('phone-landscape:h-4');
         const pill = icon.closest('.inline-flex');
-        expect(pill.className).toContain('phone-landscape:gap-0.5');
-        expect(pill.className).toContain('phone-landscape:px-1');
-        expect(pill.className).toContain('phone-landscape:py-0.5');
-        const tier = pill.querySelector('span');
-        expect(tier.className).toContain('phone-landscape:text-[9px]');
+        expect(pill.className).toContain('phone-landscape:gap-s3');
+        expect(pill.className).toContain('phone-landscape:px-s5');
+        expect(pill.className).toContain('phone-landscape:py-s3');
         const equipWrapper = pill.parentElement;
-        expect(equipWrapper.className).toContain('phone-landscape:gap-0.5');
-        expect(equipWrapper.className).toContain('phone-landscape:mt-0.5');
-        expect(equipWrapper.className).toContain('phone-landscape:pt-0.5');
+        expect(equipWrapper.className).toContain('phone-landscape:gap-s3');
+        expect(equipWrapper.className).toContain('phone-landscape:mt-s3');
+        expect(equipWrapper.className).toContain('phone-landscape:pt-s3');
     });
 
     test('equipment tier and IP text never go below 9px, even under phone-landscape', async () => {
@@ -296,6 +294,29 @@ describe('player card refreshes on a display setting change without a new spawn'
         expect(document.body.innerHTML).toContain('data-health-bar');
     });
 
+    // synthetic: the health told by the events, and what the card says of it
+    test('@verified 2026-12-26: the bar, its color and the percentage follow the health, without a new card', async () => {
+        const renderer = await import('./PlayerListRenderer.js');
+        window.settingsSync = {getBool: () => true};
+        const id = 90005;
+        handler.handleNewPlayerEvent(id, {1: 'Hurt', 8: '', 53: 0, 51: null, 40: [], 43: []});
+        renderer.reset();
+        const shownAt = async (health, max) => {
+            handler.UpdatePlayerHealth({0: id, 2: health, 3: max});
+            renderer.update(handler);
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            const bar = document.querySelector('[data-health-bar]');
+            return [bar.style.width, bar.className.match(/from-(\w+)/)[1], bar.classList.contains('animate-pulse'), document.querySelector('[data-player-id]').textContent.match(/\d+%/)[0]];
+        };
+
+        expect(await shownAt(900, 1000)).toEqual(['90%', 'success', false, '90%']);
+        const card = document.querySelector('[data-player-id]');
+        expect(await shownAt(500, 1000)).toEqual(['50%', 'warning', false, '50%']);
+        expect(await shownAt(200, 1000)).toEqual(['20%', 'error', true, '20%']);
+        expect(await shownAt(200, 400)).toEqual(['50%', 'warning', false, '50%']);
+        expect(document.querySelector('[data-player-id]')).toBe(card);
+    });
+
     // @verified 2026-10-10: Show Health Bars is part of the card key, so ticking it rebuilds the card on the next refresh.
     // synthetic: a player with health, the corpus holds no health update.
     test('Show Health Bars off then on rebuilds the card with its bar on the next refresh', async () => {
@@ -401,5 +422,25 @@ describe('player card refreshes on a display setting change without a new spawn'
 
         expect(document.querySelectorAll('[data-player-id]')).toHaveLength(1);
         expect(document.body.innerHTML).toContain(text);
+    });
+});
+
+describe('names on a player card', () => {
+    // synthetic: names the game would not allow, sent by a forged message
+    test('@verified 2026-12-26: a name that holds markup is shown as text', async () => {
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        window.settingsSync = {getBool: () => true};
+        document.body.innerHTML = '<div id="playersList"></div><div id="playersHostile"><div id="hostileList"></div></div>';
+        const {reset, update} = await import('./PlayerListRenderer.js');
+        reset();
+        const names = {nickname: '<img src=x onerror="1">', guildName: '<b>guild</b>', allianceName: '"><i>tag</i>'};
+        const handler = new PlayersHandler();
+        handler.handleNewPlayerEvent(7, {1: names.nickname, 8: names.guildName, 51: names.allianceName, 53: 255});
+        update({getPlayersByType: () => ({hostile: handler.playersList, faction: [], passive: []})});
+        await new Promise(resolve => requestAnimationFrame(resolve));
+
+        const card = document.querySelector('[data-player-id="7"]');
+        for (const name of Object.values(names)) expect(card.textContent).toContain(name);
+        expect(card.querySelectorAll('img, b, i')).toHaveLength(0);
     });
 });

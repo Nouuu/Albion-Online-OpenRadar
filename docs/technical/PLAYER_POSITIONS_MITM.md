@@ -2,7 +2,7 @@
 
 Why OpenRadar cannot place other players' live positions on the radar without a Photon MITM proxy.
 
-*Last verified against code: 2026-08-14.*
+*Last verified against code: 2026-12-27.*
 
 ## Problem
 
@@ -12,23 +12,23 @@ Players are detected on spawn (Event 29) along with their nickname, guild, allia
 
 ### Layer 1: Photon AES-256-CBC
 
-All Photon traffic on UDP 5056 is AES-encrypted. Algorithm: AES-256-CBC. IV: 16 null bytes. Key: SHA256 of the Diffie-Hellman shared secret. DH prime: Oakley 768-bit. Generator: 22.
+Most game messages on UDP 5056 travel in clear, which is why a passive radar can read them. Photon encrypts a few of them, and the radar skips those. Algorithm: AES-256-CBC. IV: 16 null bytes. Key: SHA256 of the Diffie-Hellman shared secret. DH prime: Oakley 768-bit. Generator: 22.
 
 ### Layer 2: Albion XOR
 
-Player positions in events 29 and 3 carry an additional XOR layer with an 8-byte XorCode:
+Events 29 and 3 travel in clear, except for the player positions in them. Those are masked with an 8-byte XorCode:
 
 ```
-EncryptedPosition XOR XorCode = relative position
+EncryptedPosition XOR XorCode = position
 ```
 
-The XorCode is transmitted via `EventCodes.KeySync`, currently code 602, itself wrapped by Photon's AES layer. A passive pcap listener cannot read either of them without first cracking the AES wrapper. The code has moved with every upstream enum insertion, so read it from `EventCodes.js` rather than from the number in this page.
+The XorCode is transmitted via `EventCodes.KeySync`, currently code 602, itself wrapped by Photon's AES layer. A passive pcap listener cannot read the XorCode without first cracking the AES wrapper. Game updates move the code, so read it from `EventCodes.js` rather than from the number in this page.
 
 ## Why a passive capture cannot recover positions
 
 ```
 pcap capture
-  -> AES-encrypted UDP traffic
+  -> KeySync message AES-encrypted
     -> KeySync unreadable
       -> XorCode unknown
         -> positions stay encrypted
@@ -70,11 +70,11 @@ const decrypted = coordBytes.map((b, i) => b ^ headerBytes[i]);
 
 ### KeySync captured passively
 
-Events arriving on the KeySync code from passive listening usually carry other unrelated content (journals and the like). The KeySync flavour is AES-wrapped and never appears decrypted on the wire. Confirmed in the radar's own pcap corpus.
+KeySync is AES-wrapped and never appears in clear on the wire: the radar's own captures since the 2026-10-12 update hold no readable event on its code.
 
 ## Decision
 
-OpenRadar follows the AlbionRadar model: detect spawns and identity, do not attempt position decryption. The reasons are explicit:
+OpenRadar follows the AlbionRadar model: detect spawns and identity, do not attempt position decryption. The reasons:
 
 1. A Photon MITM proxy needs three to four weeks of focused work (DH interception, AES decryption, XOR plumbing, replay safety).
 2. Modifying the game's network path increases detection risk and changes the threat model.

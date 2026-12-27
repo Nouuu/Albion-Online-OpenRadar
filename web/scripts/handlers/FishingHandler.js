@@ -2,15 +2,14 @@ import {CATEGORIES} from "../constants/LoggerConstants.js";
 
 class Fish
 {
-    constructor(id, posX, posY, type, sizeSpawned = 0, sizeLeftToSpawn = 0)
+    constructor(id, posX, posY, type, sizeSpawned = 0)
     {
         this.id = id;
         this.posX = posX;
         this.posY = posY;
-        this.type = type;
+        this.kind = type.match(/Swarm|Chest|Shark/)?.[0] ?? 'Fish';
+        this.ocean = type.includes('Ocean');
         this.sizeSpawned = sizeSpawned;
-        this.sizeLeftToSpawn = sizeLeftToSpawn;
-        this.totalSize = this.sizeSpawned + this.sizeLeftToSpawn;
         this.hX = 0;
         this.hY = 0;
         this.lastUpdateTime = Date.now();
@@ -53,24 +52,21 @@ export class FishingHandler
             posY,
             type,
             sizeSpawned,
-            sizeLeftToSpawn,
         )
     }
 
-    upsertFish(id, posX, posY, type, sizeSpawned, sizeLeftToSpawn)
+    upsertFish(id, posX, posY, type, sizeSpawned)
     {
         const existing = this.fishes.find(f => f.id === id);
         if (existing) {
             existing.posX = posX;
             existing.posY = posY;
             existing.sizeSpawned = sizeSpawned;
-            existing.sizeLeftToSpawn = sizeLeftToSpawn;
-            existing.totalSize = sizeSpawned + sizeLeftToSpawn;
             existing.touch();
             return;
         }
 
-        const fish = new Fish(id, posX, posY, type, sizeSpawned, sizeLeftToSpawn);
+        const fish = new Fish(id, posX, posY, type, sizeSpawned);
         this.fishes.push(fish);
     }
 

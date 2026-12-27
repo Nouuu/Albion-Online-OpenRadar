@@ -59,7 +59,7 @@ export class CanvasManager {
         const center = ourPlayerCanvas.width / 2;
         contextOurPlayer.fillStyle = 'blue';
         contextOurPlayer.beginPath();
-        contextOurPlayer.arc(center, center, 5, 0, 2 * Math.PI);
+        contextOurPlayer.arc(center, center, ourPlayerCanvas.width / 100, 0, 2 * Math.PI);
         contextOurPlayer.fill();
     }
 
@@ -85,40 +85,6 @@ export class CanvasManager {
     }
 
     /**
-     * Get a specific canvas element
-     * @param {string} canvasId - Canvas ID to retrieve
-     * @returns {HTMLCanvasElement|null}
-     */
-    getCanvas(canvasId) {
-        return this.canvases[canvasId] || null;
-    }
-
-    /**
-     * Get a specific canvas context
-     * @param {string} canvasId - Canvas ID to retrieve context for
-     * @returns {CanvasRenderingContext2D|null}
-     */
-    getContext(canvasId) {
-        return this.contexts[canvasId] || null;
-    }
-
-    /**
-     * Get all canvases
-     * @returns {Object}
-     */
-    getAllCanvases() {
-        return this.canvases;
-    }
-
-    /**
-     * Get all contexts
-     * @returns {Object}
-     */
-    getAllContexts() {
-        return this.contexts;
-    }
-
-    /**
      * Cleanup resources and remove event listeners
      * Called when radar is destroyed to prevent memory leaks
      */
@@ -130,9 +96,4 @@ export class CanvasManager {
         this.canvases = {};
         this.contexts = {};
     }
-}
-
-// Export singleton instance factory
-export function createCanvasManager() {
-    return new CanvasManager();
 }

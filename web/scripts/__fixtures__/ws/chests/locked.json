@@ -1,0 +1,110 @@
+{
+  "scenario": "locked.json",
+  "handler": "chests",
+  "messages": [
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 1961,
+        "1": [
+          172.5,
+          -236.5
+        ],
+        "2": 379,
+        "3": "MISTS_PERSONAL_SMALL_LC",
+        "4": "MISTS_GREEN_LOOTCHEST_TREASURE_MOBCAMP_02",
+        "5": 4,
+        "6": 639320042963727000,
+        "7": 639320043507992800,
+        "15": 1,
+        "17": true,
+        "18": "MISTS_PERSONAL_SMALL",
+        "21": -1,
+        "22": true,
+        "23": 4,
+        "24": 639320043507992800,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 21253,
+        "1": [
+          357.5,
+          -297.5
+        ],
+        "2": 495,
+        "3": "KEEPER_DYNAMIC_CAMP_PERSONAL_SMALL_LC",
+        "4": "HIGHLAND_RED_LOOTCHEST_DYNAMIC_CAMP_KEEPER_SMALL",
+        "5": 4,
+        "6": 639319985283529700,
+        "7": 639320045752008200,
+        "15": 1,
+        "17": true,
+        "18": "KEEPER_DYNAMIC_CAMP_PERSONAL_SMALL",
+        "21": -1,
+        "22": true,
+        "23": 4,
+        "24": 639320045752008200,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 32191,
+        "1": [
+          -50.5,
+          71.5
+        ],
+        "2": 360,
+        "3": "MORGANA_DYNAMIC_CAMP_PERSONAL_SMALL_LC",
+        "4": "FOREST_DEAD_LOOTCHEST_DYNAMIC_CAMP_MORGANA_SMALL",
+        "5": 4,
+        "6": 639319981627499300,
+        "7": 639320045395812100,
+        "15": 1,
+        "17": true,
+        "18": "MORGANA_DYNAMIC_CAMP_PERSONAL_SMALL",
+        "21": -1,
+        "22": true,
+        "23": 4,
+        "24": 639320045395812100,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 38339,
+        "1": [
+          -209.5,
+          11.5
+        ],
+        "2": 45,
+        "3": "MORGANA_DYNAMIC_CAMP_PERSONAL_SMALL_LC",
+        "4": "FOREST_DEAD_LOOTCHEST_DYNAMIC_CAMP_MORGANA_SMALL",
+        "5": 4,
+        "6": 639320031827708400,
+        "7": 639320046253037300,
+        "15": 1,
+        "17": true,
+        "18": "MORGANA_DYNAMIC_CAMP_PERSONAL_SMALL",
+        "21": -1,
+        "22": true,
+        "23": 4,
+        "24": 639320046253037300,
+        "29": 0,
+        "31": 0,
+        "252": 392
+      }
+    }
+  ]
+}

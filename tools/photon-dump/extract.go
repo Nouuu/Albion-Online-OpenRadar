@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/nospy/albion-openradar/internal/photon"
+	"github.com/nospy/albion-openradar/internal/photonscan"
 )
 
 type hit struct {
@@ -56,7 +57,7 @@ func (c *collector) offer(raw []byte, kind string, params map[byte]any, returnCo
 				if c.ids[s.Name] == nil {
 					c.ids[s.Name] = make(map[int]bool)
 				}
-				c.ids[s.Name][intFromParam(params[s.CorrelateBy])] = true
+				c.ids[s.Name][photonscan.Int(params[s.CorrelateBy])] = true
 			}
 		}
 	}
@@ -67,7 +68,7 @@ func (c *collector) followsHit(s Scenario, params map[byte]any, match func(Match
 		return false
 	}
 	v, ok := params[s.CorrelateBy]
-	return ok && c.ids[s.Name][intFromParam(v)]
+	return ok && c.ids[s.Name][photonscan.Int(v)]
 }
 
 // runExtract matches decoded messages against scenarios and writes per-scenario
@@ -90,10 +91,9 @@ func runExtract(in, outGo, outJS string, scenarios []Scenario) error {
 		},
 	)
 
-	if err := iteratePcap(in, func(payload []byte) error {
+	if err := photonscan.Payloads(in, func(payload []byte) {
 		currentRaw = payload
 		parser.ReceivePacket(payload)
-		return nil
 	}); err != nil {
 		return err
 	}

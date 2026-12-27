@@ -20,8 +20,7 @@ export class MapDrawing extends DrawingUtils
         if (curr_map.id < 0)
             return;
 
-        const zoom = this.getZoomLevel();
-        const scaleFactor = 4 * zoom;
+        const scaleFactor = this.getPixelsPerUnit();
         const id = curr_map.id.toString();
         const extent = zonesDatabase.getMapAssetExtent(id);
         const center = zonesDatabase.getMapAssetCenter(id);
@@ -38,8 +37,7 @@ export class MapDrawing extends DrawingUtils
 
         if (!settingsSync.getBool("settingRadarMapBackground")) return;
 
-        if (imageName === undefined || imageName == "undefined")
-            return;
+        if (!imageName) return;
 
         const src = "/images/Maps/" + imageName + ".webp";
 
@@ -58,7 +56,7 @@ export class MapDrawing extends DrawingUtils
             ctx.rotate(-0.785398);
             ctx.translate(-x, y);
 
-            ctx.drawImage(preloadedImage, -drawWidth/2, -drawHeight/2, drawWidth, drawHeight);
+            ctx.drawImage(preloadedImage, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
             ctx.restore();
         }
         else

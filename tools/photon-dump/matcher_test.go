@@ -66,10 +66,10 @@ func TestParamPredicates(t *testing.T) {
 	require.True(t, intEq(28)(int32(28)))
 	require.False(t, intEq(28)(int32(29)))
 	require.False(t, intEq(28)("28"))
-	require.True(t, intNe(-1)(int64(5)))
-	require.False(t, intNe(-1)(int64(-1)))
-	require.True(t, intGt(0)(byte(1)))
-	require.False(t, intGt(0)(byte(0)))
+	require.True(t, notMinusOne(int64(5)))
+	require.False(t, notMinusOne(int64(-1)))
+	require.True(t, positive(byte(1)))
+	require.False(t, positive(byte(0)))
 	require.True(t, intIn(23, 48)(byte(48)))
 	require.False(t, intIn(23, 48)(byte(5)))
 }
@@ -82,4 +82,12 @@ func TestArrayContains(t *testing.T) {
 	require.False(t, has28(photon.ByteArray{1, 2}))
 	require.False(t, has28(int64(28)), "scalar is not an array")
 	require.False(t, has28(nil))
+}
+
+func TestStrContains(t *testing.T) {
+	p := strContains("_BOSSROOM_")
+	require.True(t, p("T5_KEEPER_BOSSROOM_SOLO"))
+	require.False(t, p("T5_PORTAL_SOLO"))
+	require.False(t, p(42))
+	require.False(t, p(nil))
 }

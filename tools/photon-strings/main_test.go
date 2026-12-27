@@ -5,8 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nospy/albion-openradar/internal/photonscan"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nospy/albion-openradar/internal/photonscan"
 )
 
 // pcap-derived: the committed fixture corpus, already scrubbed

@@ -1,13 +1,5 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
-
-const HarvestableType =
-{
-    Fiber: 'Fiber',
-    Hide: 'Hide',
-    Log: 'Log',
-    Ore: 'Ore',
-    Rock: 'Rock'
-};
+import {RADAR_FAMILIES} from '../data/HarvestablesDatabase.js';
 
 class Harvestable
 {
@@ -35,38 +27,17 @@ class Harvestable
     get count() {
         return window.harvestablesDatabase?.countAt(this.position, this.tier, this.chargeLevel) ?? 0;
     }
+
+    get richDeposit() {
+        return !!window.harvestablesDatabase?.entryAt(this.position)?.name.endsWith('_TREASURE');
+    }
 }
 
 export class HarvestablesHandler
 {
-    constructor(mobsHandler = null)
+    constructor()
     {
         this.harvestableList = [];
-        this.mobsHandler = mobsHandler;
-
-        // 📊 Statistics tracking
-        this.stats = {
-            totalDetected: 0,
-            totalHarvested: 0,
-            byType: {
-                Fiber: { detected: 0, harvested: 0 },
-                Hide: { detected: 0, harvested: 0 },
-                Log: { detected: 0, harvested: 0 },
-                Ore: { detected: 0, harvested: 0 },
-                Rock: { detected: 0, harvested: 0 }
-            },
-            byTier: {},
-            byEnchantment: {
-                detected: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 },
-                harvested: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 }
-            },
-            sessionStart: new Date()
-        };
-
-        // Initialize tier stats
-        for (let i = 1; i <= 8; i++) {
-            this.stats.byTier[i] = { detected: 0, harvested: 0 };
-        }
     }
 
     upsertHarvestable(id, position, tier, posX, posY, rareState, chargeLevel, mobileTypeId = null)
@@ -237,44 +208,11 @@ export class HarvestablesHandler
 
     GetStringType(position)
     {
-        if (!window.harvestablesDatabase?.isLoaded) {
-            window.logger?.warn(CATEGORIES.HARVESTABLES, 'DatabaseNotLoaded', {
-                position,
-                note: 'HarvestablesDatabase not loaded - cannot determine resource type'
-            });
-            return '';
+        const resource = window.harvestablesDatabase?.getResource(position);
+        if (!RADAR_FAMILIES[resource]) {
+            window.logger?.warn(CATEGORIES.HARVESTABLES, 'UnknownResourceType', {position, resource});
         }
-
-        const resourceType = window.harvestablesDatabase.getResource(position);
-        if (!resourceType) {
-            window.logger?.warn(CATEGORIES.HARVESTABLES, 'unknown_type_number', {
-                position,
-                note: 'Position not found in HarvestablesDatabase'
-            });
-            return '';
-        }
-
-        // Convert database format (WOOD, ROCK, etc.) to HarvestableType
-        const typeMap = {
-            'WOOD': HarvestableType.Log,
-            'ROCK': HarvestableType.Rock,
-            'FIBER': HarvestableType.Fiber,
-            'HIDE': HarvestableType.Hide,
-            'ORE': HarvestableType.Ore
-        };
-
-        const mappedType = typeMap[resourceType];
-        if (!mappedType) {
-            // Unknown resource type from database
-            window.logger?.warn(CATEGORIES.HARVESTABLES, 'UnknownResourceType', {
-                position,
-                resourceType,
-                note: 'Database returned unknown resource type'
-            });
-            return '';
-        }
-
-        return mappedType;
+        return RADAR_FAMILIES[resource] ?? '';
     }
 
     Clear()

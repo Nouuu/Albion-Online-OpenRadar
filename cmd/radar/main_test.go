@@ -2,17 +2,20 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nospy/albion-openradar/internal/capture"
 	"github.com/nospy/albion-openradar/internal/logger"
+	"github.com/nospy/albion-openradar/internal/photon"
 	"github.com/nospy/albion-openradar/internal/ui"
 )
 
@@ -218,5 +221,37 @@ func TestBootInterfacesIPMissWithNothingToPickWarns(t *testing.T) {
 		return strings.Contains(m, "10.0.0.99") && !strings.Contains(m, "auto-select")
 	}) {
 		t.Errorf("no -ip miss warning without auto-select claim, got %v", warns)
+	}
+}
+
+// synthetic: the first piece of a two-piece message, one message per seq
+func firstFragment(seq uint32) []byte {
+	const header, command, fragment = 12, 12, 20
+	b := make([]byte, header+command+fragment+4)
+	b[3] = 1 // one command
+	b[header] = 8
+	binary.BigEndian.PutUint32(b[header+4:], command+fragment+4)
+	binary.BigEndian.PutUint32(b[header+command:], seq)
+	binary.BigEndian.PutUint32(b[header+command+12:], 8)
+	return b
+}
+
+// synthetic
+func TestHandlePacket_FromTwoInterfacesAtOnce(t *testing.T) {
+	const perInterface = 20000
+	app := &App{photonParser: photon.NewPhotonParser(nil, nil, nil)}
+
+	var wg sync.WaitGroup
+	for iface := range 2 {
+		wg.Go(func() {
+			for i := range perInterface {
+				app.handlePacket(firstFragment(uint32(2*i + iface)))
+			}
+		})
+	}
+	wg.Wait()
+
+	if got := app.packetsProcessed.Load(); got != 2*perInterface {
+		t.Errorf("packets processed = %d, want %d", got, 2*perInterface)
 	}
 }

@@ -28,14 +28,9 @@ type Player struct {
 	current clip
 }
 
-// NewPlayer decodes every WAV in soundsFS once and opens one audio context.
-// A machine with no audio device returns an error; the caller keeps running without sound.
-func NewPlayer(soundsFS fs.FS) (*Player, error) {
-	clips, err := loadClips(soundsFS)
-	if err != nil {
-		return nil, err
-	}
-
+// openContext opens the audio device once: the library refuses a second time, and a
+// restart from the console stays in the same process.
+var openContext = sync.OnceValues(func() (*oto.Context, error) {
 	ctx, ready, err := oto.NewContext(&oto.NewContextOptions{
 		SampleRate:   wantSampleRate,
 		ChannelCount: wantChannels,
@@ -45,6 +40,21 @@ func NewPlayer(soundsFS fs.FS) (*Player, error) {
 		return nil, err
 	}
 	<-ready
+	return ctx, nil
+})
+
+// NewPlayer decodes every WAV in soundsFS and plays through one shared audio context.
+// A machine with no audio device returns an error; the caller keeps running without sound.
+func NewPlayer(soundsFS fs.FS) (*Player, error) {
+	clips, err := loadClips(soundsFS)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx, err := openContext()
+	if err != nil {
+		return nil, err
+	}
 
 	return &Player{
 		clips:   clips,

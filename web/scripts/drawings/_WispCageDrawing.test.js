@@ -1,4 +1,4 @@
-// pcap-derived fixture: web/scripts/__fixtures__/ws/wispcage/spawn.json, dispatched via handler.newCageEvent
+// pcap-derived: wisp cage spawns dispatched through handler.newCageEvent
 
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
@@ -67,5 +67,30 @@ describe('WispCageDrawing', () => {
         drawing.draw(ctx, handler.cages);
 
         expect(drawnSrcs(ctx)).toHaveLength(1);
+    });
+
+    test.each([
+        ['spawn', '/images/Resources/cage_mor.webp'],
+        ['undead', '/images/Resources/cage_und.webp'],
+        ['heretics', '/images/Resources/cage_her.webp'],
+    ])('@verified 2026-12-26: pcap-derived: the closed cage of %s draws %s', async (scenario, src) => {
+        settingsSync.getBool.mockReturnValue(true);
+        handler.Clear();
+        const fx = await loadFixture('wispcage', scenario);
+        for (const msg of fx.messages) handler.newCageEvent(normalizeParams(msg.parameters));
+
+        drawing.draw(ctx, handler.cages);
+
+        expect(drawnSrcs(ctx)).toEqual([src]);
+    });
+
+    test.each([undefined, 'SHARED_FILL_CAGE_WISP_KEEPER_A', 'CAGE'])('@verified 2026-12-26: synthetic: a cage named %s draws the plain cage', name => {
+        settingsSync.getBool.mockReturnValue(true);
+        handler.Clear();
+        handler.newCageEvent({0: 1, 2: [0, 0], 4: name, 5: 1});
+
+        drawing.draw(ctx, handler.cages);
+
+        expect(drawnSrcs(ctx)).toEqual(['/images/Resources/cage.webp']);
     });
 });

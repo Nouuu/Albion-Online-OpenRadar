@@ -9,6 +9,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
     default: {
         getBool: vi.fn(() => true),
         getFloat: vi.fn(() => null),
+        getNumber: vi.fn(() => 500),
     },
 }));
 

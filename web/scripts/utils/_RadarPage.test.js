@@ -13,13 +13,17 @@ import * as EventRouter from '../core/EventRouter.js';
 import * as PlayerListRenderer from '../core/PlayerListRenderer.js';
 import * as WebSocketManager from '../core/WebSocketManager.js';
 import {initRadarSettingsPanel} from './RadarSettingsPanel.js';
+import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
+import zonesDatabase from '../data/ZonesDatabase.js';
+import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
-vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
+vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
 vi.mock('../core/DatabaseLoader.js', () => ({load: vi.fn()}));
 vi.mock('../core/WebSocketManager.js', () => ({
-    connect: vi.fn(), disconnect: vi.fn(), setMessageCallback: vi.fn(), getStatus: vi.fn(),
+    connect: vi.fn(), disconnect: vi.fn(), setMessageCallback: vi.fn(),
 }));
 vi.mock('../core/PlayerListRenderer.js', async importOriginal => {
     const actual = await importOriginal();
@@ -73,7 +77,7 @@ function playersHidden() {
 }
 
 beforeAll(() => {
-    window.onGlobalsReady = () => {};
+    window.onGlobalsReady = callback => callback();
     registerBoundPage('radar', {init: initRadarPage, destroy: destroyRadarPage});
     page = registerPage.mock.calls.find(([name]) => name === 'radar')[1];
 });
@@ -246,6 +250,38 @@ describe('radar page entry', () => {
     });
 });
 
+describe('leaving the radar page while its data loads', () => {
+    let loaded;
+
+    beforeEach(() => {
+        WebSocketManager.connect.mockClear();
+        DatabaseLoader.load.mockImplementation(() => new Promise(resolve => { loaded = resolve; }));
+    });
+
+    test('@verified 2026-12-26: nothing starts behind the next page', async () => {
+        const starting = page.init();
+        await page.destroy();
+        loaded();
+        await starting;
+        expect(WebSocketManager.connect).not.toHaveBeenCalled();
+        expect(window.radarRenderer).toBeFalsy();
+    });
+
+    test('@verified 2026-12-26: the radar starts once when the player comes back', async () => {
+        const contexts = installRecordingContext();
+        const first = page.init();
+        await page.destroy();
+        const firstLoaded = loaded;
+        const second = page.init();
+        firstLoaded();
+        loaded();
+        await Promise.all([first, second]);
+        expect(WebSocketManager.connect).toHaveBeenCalledTimes(1);
+        expect(window.radarRenderer).toBeTruthy();
+        contexts.mockRestore();
+    });
+});
+
 describe('player detection listener', () => {
     test('@verified 2026-09-24: init hides the players list and stats when detection is off', async () => {
         settingsSync.setBool('settingPlayersDetect', false);
@@ -326,8 +362,109 @@ describe('radar.gohtml registration', () => {
     });
 });
 
+const receiver = () => WebSocketManager.setMessageCallback.mock.calls.at(-1)[0];
+const send = (code, parameters) => receiver()(JSON.stringify({type: 'batch', messages: [{code, dictionary: {parameters}}]}));
+const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+function drawnTreasures() {
+    const draw = vi.spyOn(TreasuresDrawing.prototype, 'draw');
+    window.radarRenderer.update();
+    window.radarRenderer.render();
+    const call = draw.mock.calls.at(-1);
+    draw.mockRestore();
+    return call;
+}
+
+describe('zone entry', () => {
+    // pcap-derived: the spawns and the Join response; synthetic: the frame that falls between them and the shared position.
+    test('@verified 2026-12-25: the mob, node and player sent just before the Join response are on the radar once the zone is joined', async () => {
+        const [mob, node, player, join] = await Promise.all([
+            ['mobs', 'living-tier'], ['harvestables', 'single-spawn'], ['players', 'spawn'], ['router', 'join-finished'],
+        ].map(async ([folder, scenario]) => (await loadFixture(folder, scenario)).messages[0].parameters));
+        await page.init();
+
+        send('response', {253: 0});
+        send('event', mob);
+        send('event', node);
+        send('event', player);
+        await frame();
+        send('response', {...join, 9: node['8']});
+        await frame();
+
+        expect(window.currentMapId).toBe(join['8']);
+        expect(window.handlers.mobs.mobsList.map(m => m.id)).toEqual([mob['0']]);
+        expect(window.handlers.harvestables.getHarvestableList().map(h => h.id)).toEqual([node['0']]);
+        expect(window.handlers.players.playersList.map(p => p.id)).toEqual([player['0']]);
+    });
+});
+
+describe('zone treasure list', () => {
+    // pcap-derived, synthetic order of arrival and position
+    test('@verified 2026-12-25: a list the server replays to a new page shows, a list after Join shows, the next Join empties it', async () => {
+        const [first, second] = (await loadFixture('treasures', 'zone-list')).messages.map(m => m.parameters);
+        const join = (await loadFixture('router', 'join-finished')).messages[0].parameters;
+        const [mob, node, chest] = await Promise.all([['mobs', 'power-core'], ['harvestables', 'treasure'], ['chests', 'spawn']]
+            .map(async ([folder, scenario]) => normalizeParams((await loadFixture(folder, scenario)).messages[0].parameters)));
+        window.treasuresDatabase = loadRealTreasuresDatabase();
+        const contexts = installRecordingContext();
+        await page.init();
+        const ids = () => window.handlers.treasures.treasureList.map(t => t.id);
+
+        send('event', first);
+        await frame();
+        expect(ids()).toEqual([5568, 41892]);
+
+        send('response', {253: 0});
+        send('response', {...join, 9: node[8]});
+        expect(ids()).toEqual([]);
+        send('event', second);
+        await frame();
+        expect(ids()).toEqual([5168, 27163, 28520]);
+
+        window.handlers.mobs.NewMobEvent(mob);
+        window.handlers.harvestables.newHarvestableObject(node[0], node);
+        window.handlers.chests.addChestEvent(chest);
+
+        const [ctx, drawn, near] = drawnTreasures();
+        expect(ctx.canvas.id).toBe('drawCanvas');
+        expect(drawn.map(t => t.id)).toEqual([5168, 27163, 28520]);
+        expect(drawn.every(t => t.hX !== 0 || t.hY !== 0)).toBe(true);
+        expect(Object.entries(near).map(([kind, list]) => [kind, list.map(({id}) => id)]))
+            .toEqual([['harvestables', [node[0]]], ['mobs', [mob[0]]], ['chests', [chest[0]]]]);
+        contexts.mockRestore();
+    });
+});
+
+describe('resource areas of a zone', () => {
+    // pcap-derived Join response, synthetic zone and position
+    test('@verified 2026-12-25: they show from the entry of the zone, and go with it', async () => {
+        const join = (await loadFixture('router', 'join-finished')).messages[0].parameters;
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        const contexts = installRecordingContext();
+        await page.init();
+        const enter = async zone => {
+            send('response', {...join, 8: zone, 9: [180, -190]});
+            await frame();
+            return drawnTreasures()[1].map(({area, posX, posY, hX, hY}) => [area, posX, posY, hX !== 0 || hY !== 0]);
+        };
+
+        expect(await enter('0208')).toEqual([['Fiber', 192, -202, true]]);
+        expect(await enter('3305')).toEqual([]);
+        contexts.mockRestore();
+    });
+
+    test('@verified 2026-12-25: they show on a page opened inside the zone', async () => {
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        sessionStorage.setItem('lastMapDisplayed', JSON.stringify({mapId: '0208', timestamp: Date.now()}));
+        const contexts = installRecordingContext();
+        await page.init();
+        expect(window.radarRenderer.resourceAreas.map(({area}) => area)).toEqual(['Fiber']);
+        contexts.mockRestore();
+    });
+});
+
 describe('static entity cleanup', () => {
-    // pcap-derived: dungeons/spawn.json message[0] (dungeon), message[2] (Knightfall portal via mistsDungeon.addPortal),
+    // pcap-derived: dungeons/spawn.json message[0] (dungeon), message[2] (Knightfall portal),
     // chests/spawn.json message[0] via addChestEvent (fixture 252=391, current NewLootChest=392, code drift),
     // wispcage/spawn.json message[0].
     test('@verified 2026-09-24: clearHandlers after router/change-cluster.json empties dungeon, chest, cage and Knightfall lists', async () => {
@@ -335,8 +472,7 @@ describe('static entity cleanup', () => {
 
         const dungeonFix = await loadFixture('dungeons', 'spawn');
         window.handlers.dungeons.dungeonEvent(normalizeParams(dungeonFix.messages[0].parameters));
-        const portal = normalizeParams(dungeonFix.messages[2].parameters);
-        window.handlers.mistsDungeon.addPortal(portal[0], portal[1][0], portal[1][1], portal[16]);
+        window.handlers.dungeons.dungeonEvent(normalizeParams(dungeonFix.messages[2].parameters));
 
         const chestFix = await loadFixture('chests', 'spawn');
         window.handlers.chests.addChestEvent(normalizeParams(chestFix.messages[0].parameters));
@@ -344,33 +480,17 @@ describe('static entity cleanup', () => {
         const cageFix = await loadFixture('wispcage', 'spawn');
         window.handlers.wispCage.newCageEvent(normalizeParams(cageFix.messages[0].parameters));
 
-        expect(window.handlers.dungeons.dungeonList).toHaveLength(1);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(1);
+        expect(window.handlers.dungeons.dungeonList).toHaveLength(2);
         expect(window.handlers.chests.chestsList).toHaveLength(1);
         expect(window.handlers.wispCage.cages).toHaveLength(1);
 
         const clusterFix = await loadFixture('router', 'change-cluster');
         const p = normalizeParams(clusterFix.messages[1].parameters);
-        EventRouter.onResponse(p, () => clearHandlers(true));
+        EventRouter.onResponse(p, clearHandlers);
 
         expect(window.handlers.dungeons.dungeonList).toHaveLength(0);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(0);
         expect(window.handlers.chests.chestsList).toHaveLength(0);
         expect(window.handlers.wispCage.cages).toHaveLength(0);
-    });
-
-    // synthetic: idle age crossing the 30 minute static-entity threshold, no fixture carries elapsed time.
-    test('@verified 2026-09-24: a Knightfall portal idle 10 minutes stays, idle 31 minutes is removed by cleanupStaleEntities', async () => {
-        vi.useFakeTimers({toFake: ['setInterval', 'clearInterval', 'Date']});
-        await page.init();
-
-        window.handlers.mistsDungeon.addPortal(2579, 205, 225, 'MISTS_DUNGEON_SOLO_YELLOW');
-
-        await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(1);
-
-        await vi.advanceTimersByTimeAsync(21 * 60 * 1000);
-        expect(window.handlers.mistsDungeon.portalList).toHaveLength(0);
     });
 
     // pcap-derived: dungeons/spawn.json, chests/spawn.json (via addChestEvent) and wispcage/spawn.json message[0];
@@ -406,6 +526,25 @@ describe('static entity cleanup', () => {
 
         await vi.advanceTimersByTimeAsync(21 * 60 * 1000);
         expect(window.handlers.fishing.fishes).toHaveLength(0);
+    });
+
+    test.each([
+        ['a world boss', 'mobs', 'world-boss', h => h.mobs.mobsList],
+        ['a Mists portal', 'mobs', 'spawn', h => h.mobs.mistList],
+        ['a player', 'players', 'spawn', h => h.players.playersList],
+    ])('@verified 2026-12-25: pcap-derived spawn, synthetic idle age: %s that stays put 10 minutes stays, 31 minutes is removed', async (_, folder, scenario, list) => {
+        const fixture = await loadFixture(folder, scenario);
+        vi.useFakeTimers({toFake: ['setInterval', 'clearInterval', 'Date']});
+        await page.init();
+
+        EventRouter.onEvent(normalizeParams(fixture.messages[0].parameters));
+        expect(list(window.handlers)).toHaveLength(1);
+
+        await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+        expect(list(window.handlers)).toHaveLength(1);
+
+        await vi.advanceTimersByTimeAsync(21 * 60 * 1000);
+        expect(list(window.handlers)).toHaveLength(0);
     });
 
     test('@verified 2026-11-15: pcap-derived: a static node idle 6 minutes stays after cleanupStaleEntities', async () => {

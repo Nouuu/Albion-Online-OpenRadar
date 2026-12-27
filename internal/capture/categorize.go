@@ -31,9 +31,6 @@ var categoryRules = []struct {
 }
 
 func Categorize(name, description string) Category {
-	if name == "" && description == "" {
-		return CategoryOther
-	}
 	hay := strings.ToLower(name + " " + description)
 	for _, r := range categoryRules {
 		if r.re.MatchString(hay) {

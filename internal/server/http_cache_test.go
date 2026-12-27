@@ -3,11 +3,14 @@ package server
 import (
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"io"
 	"io/fs"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -72,7 +75,7 @@ func newTestServerBuild(t *testing.T, version, buildTime string, devMode bool) *
 	t.Helper()
 
 	log := logger.New(t.TempDir(), false)
-	tmpl, err := templates.NewEngineDev(testAppDir + "/internal/templates")
+	tmpl, err := templates.NewEngine(os.DirFS(testAppDir+"/internal/templates"), true)
 	if err != nil {
 		t.Fatalf("template engine: %v", err)
 	}
@@ -325,6 +328,50 @@ func TestMatchingIfNoneMatchReturns304(t *testing.T) {
 	}
 }
 
+type readCountFS struct {
+	fs.FS
+	opens int
+}
+
+func (f *readCountFS) Open(name string) (fs.File, error) {
+	f.opens++
+	return f.FS.Open(name)
+}
+
+// synthetic
+func TestMatchingGzipETagSkipsReadingTheAsset(t *testing.T) {
+	s := newTestServer(t, "2.2.4", false)
+	counter := &readCountFS{FS: s.scripts}
+	handler := s.gzipFSHandlerDirect("/scripts/", counter)
+
+	get := func(etag string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/scripts/core/EventRouter.js", http.NoBody)
+		req.Header.Set("Accept-Encoding", "gzip")
+		req.Header.Set("If-None-Match", etag)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		return rec
+	}
+
+	first := get("")
+	if first.Code != http.StatusOK || counter.opens == 0 {
+		t.Fatalf("first load: status=%d opens=%d, want 200 and a read", first.Code, counter.opens)
+	}
+	counter.opens = 0
+	again := get(first.Header().Get("ETag"))
+	if again.Code != http.StatusNotModified || again.Body.Len() != 0 {
+		t.Errorf("revalidation: status=%d body=%d bytes, want 304 and an empty body", again.Code, again.Body.Len())
+	}
+	for _, h := range []string{"ETag", "Cache-Control", "Vary"} {
+		if got, want := again.Header().Get(h), first.Header().Get(h); got != want {
+			t.Errorf("%s on 304 = %q, want %q", h, got, want)
+		}
+	}
+	if counter.opens != 0 {
+		t.Errorf("revalidation opened the asset %d times, want 0", counter.opens)
+	}
+}
+
 func TestStaleIfNoneMatchReturnsFullBody(t *testing.T) {
 	s := newTestServer(t, "2.2.3", false)
 
@@ -381,23 +428,7 @@ func TestSettingsHostLock(t *testing.T) {
 				t.Error(`host response missing data-is-host="true"`)
 			}
 
-			for _, key := range []string{"settingDebugBackendLogs", "settingDebugPcapRecording"} {
-				if !strings.Contains(lan, `data-setting="`+key+`" class="toggle toggle-primary toggle-sm" disabled`) {
-					t.Errorf("LAN response: %s is not disabled", key)
-				}
-				if strings.Contains(host, `data-setting="`+key+`" class="toggle toggle-primary toggle-sm" disabled`) {
-					t.Errorf("host response: %s must not be disabled", key)
-				}
-			}
-
-			if !strings.Contains(lan, "Only the PC running the radar can change this.") {
-				t.Error("LAN response missing the host-lock reason text")
-			}
-			if strings.Contains(host, "Only the PC running the radar can change this.") {
-				t.Error("host response must not show the host-lock reason text")
-			}
-
-			if !strings.Contains(lan, `id="network-section" class="text-base-content/80" data-locked`) {
+			if !strings.Contains(lan, `id="network-section" data-locked`) {
 				t.Error("LAN response: network-section missing data-locked")
 			}
 			if strings.Contains(host, "data-locked") {
@@ -427,14 +458,52 @@ func TestStaticAssetsAlwaysRevalidate(t *testing.T) {
 	}
 }
 
-func TestNewHTTPServerDevSharesApplyMuAcrossAPIs(t *testing.T) {
+func TestNewHTTPServer_SharesApplyMuAcrossAPIs(t *testing.T) {
 	log := logger.New(t.TempDir(), false)
 	t.Cleanup(func() { log.Stop() })
-	s, err := NewHTTPServerDev(0, testAppDir, nil, log, "dev", "", &fakeManager{}, nil, nil, "")
+	s, err := NewHTTPServer(&HTTPServerConfig{Files: os.DirFS(testAppDir), Logger: log, Manager: &fakeManager{}})
 	if err != nil {
-		t.Fatalf("NewHTTPServerDev: %v", err)
+		t.Fatalf("NewHTTPServer: %v", err)
 	}
 	if s.networkAPI.applyMu == nil || s.networkAPI.applyMu != s.settingsAPI.applyMu {
 		t.Error("network and settings handlers must share one applyMu")
+	}
+}
+
+func TestListen_FailsWhenThePortIsTaken(t *testing.T) {
+	other, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", ":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	s := newTestServer(t, "2.2.4", false)
+	s.port = other.Addr().(*net.TCPAddr).Port
+
+	if err := s.Listen(); err == nil {
+		t.Error("Listen reports no error although another program holds the port")
+	}
+}
+
+func TestListen_ThenServeAnswers(t *testing.T) {
+	s := newTestServer(t, "2.2.4", false)
+	if err := s.Listen(); err != nil {
+		t.Fatal(err)
+	}
+	served := make(chan error, 1)
+	go func() { served <- s.Serve() }()
+
+	res, err := http.Get("http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(s.listener.Addr().(*net.TCPAddr).Port)) + "/api/settings/logging")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Errorf("status = %d, want 200", res.StatusCode)
+	}
+	if err := s.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
+		t.Errorf("Serve returned %v, want ErrServerClosed", err)
 	}
 }

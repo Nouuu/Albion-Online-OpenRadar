@@ -21,7 +21,7 @@ import (
 // recorder additionally captures raw IP packets reported by the native
 // Android tunnel (LinkTypeRaw) while it is running. The two never write at once in
 // practice (a build uses one packet source), but both are driven by the
-// same Start/Stop calls so behaviour is uniform.
+// same Start/Stop calls so behavior is uniform.
 type aggregateRecorder struct {
 	mgr *capture.Manager
 
@@ -40,7 +40,7 @@ func newAggregateRecorder(mgr *capture.Manager) *aggregateRecorder {
 // StartRecording enables recording via the capture Manager and arms the TUN
 // recorder (its file is created lazily on the first TUN packet). If the
 // Manager fails (desktop capturers), the TUN side stays off — matching the
-// previous all-or-nothing desktop behaviour.
+// previous all-or-nothing desktop behavior.
 func (r *aggregateRecorder) StartRecording(dir string) error {
 	if r.mgr != nil {
 		if err := r.mgr.StartRecording(dir); err != nil {

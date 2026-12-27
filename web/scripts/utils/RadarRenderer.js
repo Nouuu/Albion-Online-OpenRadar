@@ -2,8 +2,8 @@ import {CanvasManager} from './CanvasManager.js';
 import {CATEGORIES} from "../constants/LoggerConstants.js";
 import settingsSync from "./SettingsSync.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
-import {isMobOrigin, shouldRenderLivingResource, shouldRenderStaticResource} from './LivingResourceFilter.js';
-import {EnemyType} from '../handlers/MobsHandler.js';
+import {formatTime} from '../drawings/TreasuresDrawing.js';
+import {serverNow} from '../handlers/TreasuresHandler.js';
 
 export class RadarRenderer {
     constructor(dependencies) {
@@ -17,6 +17,7 @@ export class RadarRenderer {
         this.lpX = 0;
         this.lpY = 0;
         this.map = null;
+        this.resourceAreas = [];
 
         this.previousTime = performance.now();
         this.animationFrameId = null;
@@ -26,9 +27,8 @@ export class RadarRenderer {
 
         this.TARGET_FPS = 30;
         this.FRAME_TIME = 1000 / this.TARGET_FPS;
-        this.CLUSTER_UPDATE_INTERVAL = 2000;
         this.lastFrameTime = 0;
-        this.lastClusterUpdate = 0;
+this.lastClusterUpdate = 0;
         this.cachedClusters = null;
 
         // PiP detection mode: when true, only Enemy Faction & Hostile players are shown
@@ -74,6 +74,7 @@ export class RadarRenderer {
      */
     setMap(mapData) {
         this.map = mapData;
+        this.resourceAreas = (zonesDatabase.getZone(mapData.id)?.areas ?? []).map(([area, posX, posY]) => ({area, posX, posY, hX: 0, hY: 0}));
     }
 
 
@@ -157,210 +158,55 @@ export class RadarRenderer {
      * Update phase - interpolate entity positions
      */
     update() {
+        const {handlers, drawings} = this;
         const currentTime = performance.now();
-        const deltaTime = currentTime - this.previousTime;
-        const t = Math.min(1, deltaTime / 100);
+        const t = Math.min(1, (currentTime - this.previousTime) / 100);
 
-        if (settingsSync.getBool('settingRadarMapBackground') && this.drawings.mapsDrawing) {
-            this.drawings.mapsDrawing.interpolate(this.map, this.lpX, this.lpY, t);
+        if (settingsSync.getBool('settingRadarMapBackground')) {
+            drawings.mapsDrawing.interpolate(this.map, this.lpX, this.lpY, t);
         }
 
-        if (this.handlers.harvestablesHandler && this.drawings.harvestablesDrawing) {
-            this.handlers.harvestablesHandler.removeNotInRange(this.lpX, this.lpY);
-            this.drawings.harvestablesDrawing.interpolate(
-                this.handlers.harvestablesHandler.harvestableList,
-                this.lpX,
-                this.lpY,
-                t
-            );
-        }
+        handlers.harvestablesHandler.removeNotInRange(this.lpX, this.lpY);
 
-        if (this.handlers.mobsHandler && this.drawings.mobsDrawing) {
-            this.drawings.mobsDrawing.interpolate(
-                this.handlers.mobsHandler.mobsList,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.playersHandler && this.drawings.playersDrawing) {
-            this.drawings.playersDrawing.interpolate(
-                this.handlers.playersHandler.getFilteredPlayers(),
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.chestsHandler && this.drawings.chestsDrawing) {
-            this.drawings.chestsDrawing.interpolate(
-                this.handlers.chestsHandler.chestsList,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.wispCageHandler && this.drawings.wispCageDrawing) {
-            this.drawings.wispCageDrawing.interpolate(
-                this.handlers.wispCageHandler.cages,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.mistsDungeonHandler && this.drawings.mistsDungeonDrawing) {
-            this.drawings.mistsDungeonDrawing.interpolate(
-                this.handlers.mistsDungeonHandler.portalList,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.mobsHandler && this.drawings.mistsWispDrawing) {
-            this.drawings.mistsWispDrawing.interpolate(
-                this.handlers.mobsHandler.mistList,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.fishingHandler && this.drawings.fishingDrawing) {
-            this.drawings.fishingDrawing.interpolate(
-                this.handlers.fishingHandler.fishes,
-                this.lpX, this.lpY, t
-            );
-        }
-
-        if (this.handlers.dungeonsHandler && this.drawings.dungeonsDrawing) {
-            this.drawings.dungeonsDrawing.interpolate(
-                this.handlers.dungeonsHandler.dungeonList,
-                this.lpX,
-                this.lpY,
-                t
-            );
+        for (const [drawing, entities] of [
+            [drawings.harvestablesDrawing, handlers.harvestablesHandler.harvestableList],
+            [drawings.mobsDrawing, handlers.mobsHandler.mobsList],
+            [drawings.playersDrawing, handlers.playersHandler.getFilteredPlayers()],
+            [drawings.chestsDrawing, handlers.chestsHandler.chestsList],
+            [drawings.wispCageDrawing, handlers.wispCageHandler.cages],
+            [drawings.mistsWispDrawing, handlers.mobsHandler.mistList],
+            [drawings.fishingDrawing, handlers.fishingHandler.fishes],
+            [drawings.dungeonsDrawing, handlers.dungeonsHandler.dungeonList],
+            [drawings.treasuresDrawing, handlers.treasuresHandler.treasureList.concat(this.resourceAreas)],
+        ]) {
+            drawing.interpolate(entities, this.lpX, this.lpY, t);
         }
 
         this.previousTime = currentTime;
     }
 
     /**
-     * Render phase - draw all entities
+     * Render phase - draw all entities, the first ones under the next
      */
     render() {
+        const {handlers, drawings} = this;
+        const context = this.contexts.drawCanvas;
         this.canvasManager.clearDynamicLayers();
 
-        const contextMap = this.contexts.mapCanvas;
-        const context = this.contexts.drawCanvas;
-
-        if (this.drawings.mapsDrawing && contextMap) {
-            this.drawings.mapsDrawing.draw(contextMap, this.map);
-        }
-
-        // Cluster detection with caching (recalculated every CLUSTER_UPDATE_INTERVAL)
-        let clustersForInfo = null;
-        if (settingsSync.getBool('settingRadarResourceClusters') && context) {
-            const currentTime = performance.now();
-            const timeSinceLastUpdate = currentTime - this.lastClusterUpdate;
-
-            if (!this.cachedClusters || timeSinceLastUpdate > this.CLUSTER_UPDATE_INTERVAL) {
-                try {
-                    const merged = this._collectClusterCandidates();
-
-                    this.cachedClusters = this.drawingUtils.detectClusters(
-                        merged,
-                        settingsSync.getNumber('settingRadarClusterRadius'),
-                        settingsSync.getNumber('settingRadarClusterMinSize')
-                    );
-                    this.lastClusterUpdate = currentTime;
-                } catch (e) {
-                    window.logger?.error(CATEGORIES.HARVESTABLES, 'cluster_compute_failed', e);
-                }
-            }
-
-            clustersForInfo = this.cachedClusters;
-
-            if (clustersForInfo) {
-                for (const cluster of clustersForInfo) {
-                    if (typeof this.drawingUtils?.drawClusterRingsFromCluster === 'function') {
-                        this.drawingUtils.drawClusterRingsFromCluster(context, cluster);
-                    } else if (typeof this.drawingUtils?.drawClusterIndicatorFromCluster === 'function') {
-                        this.drawingUtils.drawClusterIndicatorFromCluster(context, cluster);
-                    }
-                }
-            }
-        }
-
-        if (context) {
-            if (this.drawings.harvestablesDrawing && this.handlers.harvestablesHandler) {
-                this.drawings.harvestablesDrawing.invalidate(
-                    context,
-                    this.handlers.harvestablesHandler.harvestableList
-                );
-            }
-
-            if (this.drawings.mobsDrawing && this.handlers.mobsHandler) {
-                this.drawings.mobsDrawing.invalidate(
-                    context,
-                    this.handlers.mobsHandler.mobsList
-                );
-            }
-
-            if (this.drawings.chestsDrawing && this.handlers.chestsHandler) {
-                this.drawings.chestsDrawing.invalidate(
-                    context,
-                    this.handlers.chestsHandler.chestsList
-                );
-            }
-
-            if (this.drawings.playersDrawing && this.handlers.playersHandler) {
-                this.drawings.playersDrawing.invalidate(
-                    context,
-                    this.handlers.playersHandler.getFilteredPlayers()
-                );
-            }
-
-            if (this.drawings.wispCageDrawing && this.handlers.wispCageHandler) {
-                this.drawings.wispCageDrawing.draw(
-                    context,
-                    this.handlers.wispCageHandler.cages
-                );
-            }
-
-            if (this.drawings.mistsDungeonDrawing && this.handlers.mistsDungeonHandler) {
-                this.drawings.mistsDungeonDrawing.draw(
-                    context,
-                    this.handlers.mistsDungeonHandler.portalList
-                );
-            }
-
-            if (this.drawings.mistsWispDrawing && this.handlers.mobsHandler) {
-                this.drawings.mistsWispDrawing.invalidate(
-                    context,
-                    this.handlers.mobsHandler.mistList
-                );
-            }
-
-            if (this.drawings.fishingDrawing && this.handlers.fishingHandler) {
-                this.drawings.fishingDrawing.draw(
-                    context,
-                    this.handlers.fishingHandler.fishes
-                );
-            }
-
-            if (this.drawings.dungeonsDrawing && this.handlers.dungeonsHandler) {
-                this.drawings.dungeonsDrawing.draw(
-                    context,
-                    this.handlers.dungeonsHandler.dungeonList
-                );
-            }
-        }
-
-        if (clustersForInfo?.length && context) {
-            for (const cluster of clustersForInfo) {
-                try {
-                    if (typeof this.drawingUtils?.drawClusterInfoBox === 'function') {
-                        this.drawingUtils.drawClusterInfoBox(context, cluster);
-                    } else if (typeof this.drawingUtils?.drawClusterIndicatorFromCluster === 'function') {
-                        this.drawingUtils.drawClusterIndicatorFromCluster(context, cluster);
-                    }
-                } catch (e) {
-                    window.logger?.error(CATEGORIES.HARVESTABLES, 'cluster_draw_failed', e);
-                }
-            }
-        }
+        drawings.mapsDrawing.draw(this.contexts.mapCanvas, this.map);
+        drawings.harvestablesDrawing.invalidate(context, handlers.harvestablesHandler.harvestableList);
+        drawings.mobsDrawing.invalidate(context, handlers.mobsHandler.mobsList);
+        drawings.chestsDrawing.invalidate(context, handlers.chestsHandler.chestsList);
+        drawings.playersDrawing.invalidate(context, handlers.playersHandler.getFilteredPlayers());
+        drawings.wispCageDrawing.draw(context, handlers.wispCageHandler.cages);
+        drawings.mistsWispDrawing.invalidate(context, handlers.mobsHandler.mistList);
+        drawings.fishingDrawing.draw(context, handlers.fishingHandler.fishes);
+        drawings.dungeonsDrawing.draw(context, handlers.dungeonsHandler.dungeonList);
+        drawings.treasuresDrawing.draw(context, handlers.treasuresHandler.treasureList.concat(this.resourceAreas), {
+            harvestables: handlers.harvestablesHandler.harvestableList,
+            mobs: handlers.mobsHandler.mobsList,
+            chests: handlers.chestsHandler.chestsList
+        });
 
         this.renderUI();
     }
@@ -470,7 +316,7 @@ export class RadarRenderer {
                 ctx.fill();
 
                 // Player name color by faction city
-                let nameColor = '#fff';
+                let nameColor;
                 if (player.isFactionPlayer?.()) {
                     nameColor = FACTION_NAME_COLORS[player.faction] ?? '#fff';
                 } else if (player.isHostile?.()) {
@@ -575,9 +421,8 @@ export class RadarRenderer {
     renderDistanceRings(ctx) {
         const canvasSize = ctx.canvas.width;
         const center = canvasSize / 2;
-        const distances = [10, 20];
-        const zoomLevel = this.drawingUtils.getZoomLevel();
-        const pixelsPerMeter = (canvasSize / 60) * zoomLevel;
+        const distances = [5, 10, 20];
+        const labelScale = Math.max(1, canvasSize / 500);
 
         ctx.save();
         ctx.setLineDash([4, 6]);
@@ -585,19 +430,19 @@ export class RadarRenderer {
         ctx.lineWidth = 1;
 
         distances.forEach(dist => {
-            const radius = dist * pixelsPerMeter;
-            if (radius > center - 5) return;
+            const radius = this.drawingUtils.metersToGameUnits(dist) * this.drawingUtils.getPixelsPerUnit();
+            if (radius < 26 * labelScale || radius > center - 5) return;
 
             ctx.beginPath();
             ctx.arc(center, center, radius, 0, Math.PI * 2);
             ctx.stroke();
 
             ctx.setLineDash([]);
-            ctx.font = '9px monospace';
+            ctx.font = `${9 * labelScale}px monospace`;
             ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-            ctx.textAlign = 'left';
+            ctx.textAlign = 'right';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`${dist}m`, center + radius + 4, center);
+            ctx.fillText(`${dist}m`, center + radius - 4 * labelScale, center);
             ctx.setLineDash([4, 6]);
         });
 
@@ -623,7 +468,9 @@ export class RadarRenderer {
         const scale = Math.min(1, ctx.canvas.width / 500);
         const fontPx = Math.max(8, Math.round(11 * scale));
         const boxH = Math.round(22 * scale) + 4;
-        const zoneText = `${zoneName}${tier ? ` (${tier})` : ''} ${style.icon}`;
+        const left = this.map.mistClosesAt - serverNow();
+        const timer = left > 0 ? ` ⏳ ${formatTime(left)}` : '';
+        const zoneText = `${zoneName}${tier ? ` (${tier})` : ''} ${style.icon}${timer}`;
         ctx.font = `bold ${fontPx}px monospace`;
         const textWidth = ctx.measureText(zoneText).width;
 
@@ -705,28 +552,4 @@ export class RadarRenderer {
         ctx.strokeRect(3, 3, canvasSize - 6, canvasSize - 6);
         ctx.restore();
     }
-
-    _collectClusterCandidates() {
-        const getSetting = key => settingsSync.getJSON(key);
-        const staticList = (this.handlers.harvestablesHandler?.harvestableList || []).filter(h => {
-            const entity = {name: h.stringType, tier: h.tier, enchantmentLevel: h.rareState};
-            return isMobOrigin(h.mobileTypeId)
-                ? shouldRenderLivingResource(entity, getSetting)
-                : shouldRenderStaticResource(entity, getSetting);
-        });
-        const livingList = (this.handlers.mobsHandler?.mobsList || [])
-            .filter(mob => mob.type === EnemyType.LivingHarvestable
-                || mob.type === EnemyType.LivingSkinnable)
-            .filter(mob => shouldRenderLivingResource(mob, getSetting));
-        return staticList.concat(livingList);
-    }
-}
-
-/**
- * Factory function to create RadarRenderer instance
- * @param {Object} dependencies - Handlers, drawings, settings, etc.
- * @returns {RadarRenderer}
- */
-export function createRadarRenderer(dependencies) {
-    return new RadarRenderer(dependencies);
 }

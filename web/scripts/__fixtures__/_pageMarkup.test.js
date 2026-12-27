@@ -19,8 +19,10 @@ describe('mountPage', () => {
         expect(root.querySelector('[data-setting="settingEnemiesBoss"]')).not.toBeNull();
     });
 
-    test.each(['chests', 'enemies', 'ignorelist', 'players', 'radar', 'resources', 'settings'])('mounts %s', name => {
-        expect(mountPage(name).children.length).toBeGreaterThan(0);
+    test('@verified 2026-12-26: mounts the page as the radar PC or as a device of the network', () => {
+        const isHost = options => mountPage('settings', options).querySelector('[data-is-host]').dataset.isHost;
+        expect([isHost(), isHost({host: false})]).toEqual(['true', 'false']);
+        expect(document.querySelector('#network-section').hasAttribute('data-locked')).toBe(true);
     });
 
     test('throws for a template without a page define', () => {

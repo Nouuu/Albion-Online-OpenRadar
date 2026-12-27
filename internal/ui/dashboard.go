@@ -40,6 +40,13 @@ const (
 	LevelError
 )
 
+var levelNames = map[LogLevel]string{
+	LevelInfo:    "INFO",
+	LevelSuccess: "SUCCESS",
+	LevelWarn:    "WARN",
+	LevelError:   "ERROR",
+}
+
 // Message types
 type LogMsg struct {
 	Level   string
@@ -47,13 +54,16 @@ type LogMsg struct {
 	Message string
 }
 
+// StatsMsg comes once per second and is also what refreshes the screen.
 type StatsMsg struct {
+	HTTPRunning    bool
+	CaptureRunning bool
+
 	Packets       uint64
 	Errors        uint64
 	WsClients     int
 	MemoryMB      float64
 	MemorySysMB   float64
-	Goroutines    int
 	WsBatches     uint64
 	WsMessages    uint64
 	WsQueueSize   int
@@ -62,12 +72,6 @@ type StatsMsg struct {
 	LogEntries    uint64
 	LogBatches    uint64
 	LogBufferSize int
-}
-
-type StatusMsg struct {
-	HTTPRunning    bool
-	WSRunning      bool
-	CaptureRunning bool
 }
 
 // CaptureSummary mirrors internal/capture.CaptureSummary so internal/ui has no
@@ -83,10 +87,6 @@ type CaptureStateMsg struct {
 	LanAddresses []string
 	Status       string
 }
-
-type RestartMsg struct{}
-
-type TickMsg time.Time
 
 // LogEntry stores a log with its metadata
 type LogEntry struct {
@@ -104,58 +104,28 @@ type Dashboard struct {
 	restartRequested bool
 
 	// Static info
-	version      string
-	serverURL    string
-	wsURL        string
-	lanServerURL string
-	lanWsURL     string
-	mode         string
-	port         int
+	version   string
+	serverURL string
+	wsURL     string
+	mode      string
+	port      int
+	startTime time.Time
 
 	// Capture interfaces and LAN addresses (sourced from Manager.State() poll)
 	captureInterfaces []CaptureSummary
 	lanAddresses      []string
 	captureStatus     string
 
-	// Status indicators
-	httpRunning    bool
-	wsRunning      bool
-	captureRunning bool
-
-	// Real-time stats
-	packets     uint64
-	errors      uint64
-	wsClients   int
-	memoryMB    float64
-	memorySysMB float64
-	goroutines  int
-	startTime   time.Time
-
-	// WebSocket batching stats
-	wsBatches   uint64
-	wsMessages  uint64
-	wsQueueSize int
-
-	// Traffic stats
-	bytesReceived     uint64
-	bytesSent         uint64
-	lastBytesReceived uint64
-	lastBytesSent     uint64
-	rxPerSec          uint64
-	txPerSec          uint64
-
-	// Log stats
-	logEntries    uint64
-	logBatches    uint64
-	logBufferSize int
+	// Last stats received, and what changed since the ones before
+	stats         StatsMsg
+	batchesPerSec uint64
+	rxPerSec      uint64
+	txPerSec      uint64
 
 	// Sparkline history
 	packetsHistory   []uint64
 	memoryHistory    []float64
 	memorySysHistory []float64
-	wsBatchHistory   []uint64
-	lastPackets      uint64
-	lastWsBatches    uint64
 
 	// Components
 	viewport    viewport.Model
@@ -185,7 +155,7 @@ func NewDashboard(version string, port int, devMode bool, lanAddresses []string,
 	ti.Placeholder = "Search logs..."
 	ti.CharLimit = 50
 
-	d := Dashboard{
+	return Dashboard{
 		version:           version,
 		serverURL:         fmt.Sprintf("http://localhost:%d", port),
 		wsURL:             fmt.Sprintf("ws://localhost:%d/ws", port),
@@ -193,10 +163,6 @@ func NewDashboard(version string, port int, devMode bool, lanAddresses []string,
 		port:              port,
 		startTime:         time.Now(),
 		logs:              make([]LogEntry, 0, maxLogs),
-		packetsHistory:    make([]uint64, 0, sparklineHistory),
-		memoryHistory:     make([]float64, 0, sparklineHistory),
-		memorySysHistory:  make([]float64, 0, sparklineHistory),
-		wsBatchHistory:    make([]uint64, 0, sparklineHistory),
 		autoScroll:        true,
 		currentTab:        TabLogs,
 		logFilter:         LevelAll,
@@ -204,11 +170,6 @@ func NewDashboard(version string, port int, devMode bool, lanAddresses []string,
 		captureInterfaces: captures,
 		lanAddresses:      lanAddresses,
 	}
-	if len(lanAddresses) > 0 && lanAddresses[0] != "127.0.0.1" {
-		d.lanServerURL = fmt.Sprintf("http://%s:%d", lanAddresses[0], port)
-		d.lanWsURL = fmt.Sprintf("ws://%s:%d/ws", lanAddresses[0], port)
-	}
-	return d
 }
 
 // RestartRequested returns true if user requested a restart
@@ -218,13 +179,7 @@ func (d Dashboard) RestartRequested() bool {
 
 // Init initializes the dashboard
 func (d Dashboard) Init() tea.Cmd {
-	return tickCmd()
-}
-
-func tickCmd() tea.Cmd {
-	return tea.Tick(time.Second, func(t time.Time) tea.Msg {
-		return TickMsg(t)
-	})
+	return nil
 }
 
 // Update handles messages
@@ -250,7 +205,7 @@ func (d Dashboard) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds []tea.Cmd
 	)
 
-	// Handle search input mode
+	// The search box takes the keys; logs, stats and resizes go on below
 	if d.searching {
 		switch msg := msg.(type) {
 		case tea.KeyPressMsg:
@@ -266,13 +221,12 @@ func (d Dashboard) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				d.viewport.SetContent(d.renderLogs())
 			default:
 				d.searchInput, cmd = d.searchInput.Update(msg)
-				cmds = append(cmds, cmd)
 			}
+			return d, cmd
 		case tea.PasteMsg:
 			d.searchInput, cmd = d.searchInput.Update(msg)
-			cmds = append(cmds, cmd)
+			return d, cmd
 		}
-		return d, tea.Batch(cmds...)
 	}
 
 	switch msg := msg.(type) {
@@ -343,89 +297,34 @@ func (d Dashboard) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 	case StatsMsg:
-		// Update sparkline histories
-		packetsDiff := msg.Packets - d.lastPackets
-		d.lastPackets = msg.Packets
-		d.packetsHistory = append(d.packetsHistory, packetsDiff)
-		if len(d.packetsHistory) > sparklineHistory {
-			d.packetsHistory = d.packetsHistory[1:]
-		}
-
-		d.memoryHistory = append(d.memoryHistory, msg.MemoryMB)
-		if len(d.memoryHistory) > sparklineHistory {
-			d.memoryHistory = d.memoryHistory[1:]
-		}
-
-		d.memorySysHistory = append(d.memorySysHistory, msg.MemorySysMB)
-		if len(d.memorySysHistory) > sparklineHistory {
-			d.memorySysHistory = d.memorySysHistory[1:]
-		}
-
-		batchDiff := msg.WsBatches - d.lastWsBatches
-		d.lastWsBatches = msg.WsBatches
-		d.wsBatchHistory = append(d.wsBatchHistory, batchDiff)
-		if len(d.wsBatchHistory) > sparklineHistory {
-			d.wsBatchHistory = d.wsBatchHistory[1:]
-		}
-
-		d.packets = msg.Packets
-		d.errors = msg.Errors
-		d.wsClients = msg.WsClients
-		d.memoryMB = msg.MemoryMB
-		d.memorySysMB = msg.MemorySysMB
-		d.goroutines = msg.Goroutines
-		d.wsBatches = msg.WsBatches
-		d.wsMessages = msg.WsMessages
-		d.wsQueueSize = msg.WsQueueSize
-
-		// Traffic stats (per second)
-		d.rxPerSec = msg.BytesReceived - d.lastBytesReceived
-		d.txPerSec = msg.BytesSent - d.lastBytesSent
-		d.lastBytesReceived = msg.BytesReceived
-		d.lastBytesSent = msg.BytesSent
-		d.bytesReceived = msg.BytesReceived
-		d.bytesSent = msg.BytesSent
-		d.logEntries = msg.LogEntries
-		d.logBatches = msg.LogBatches
-		d.logBufferSize = msg.LogBufferSize
-
-	case StatusMsg:
-		d.httpRunning = msg.HTTPRunning
-		d.wsRunning = msg.WSRunning
-		d.captureRunning = msg.CaptureRunning
+		prev := d.stats
+		d.stats = msg
+		d.batchesPerSec = msg.WsBatches - prev.WsBatches
+		d.rxPerSec = msg.BytesReceived - prev.BytesReceived
+		d.txPerSec = msg.BytesSent - prev.BytesSent
+		d.packetsHistory = pushHistory(d.packetsHistory, msg.Packets-prev.Packets)
+		d.memoryHistory = pushHistory(d.memoryHistory, msg.MemoryMB)
+		d.memorySysHistory = pushHistory(d.memorySysHistory, msg.MemorySysMB)
 
 	case CaptureStateMsg:
 		d.captureInterfaces = msg.Active
 		d.lanAddresses = msg.LanAddresses
 		d.captureStatus = msg.Status
-		if len(msg.LanAddresses) > 0 && msg.LanAddresses[0] != "127.0.0.1" {
-			d.lanServerURL = fmt.Sprintf("http://%s:%d", msg.LanAddresses[0], d.port)
-			d.lanWsURL = fmt.Sprintf("ws://%s:%d/ws", msg.LanAddresses[0], d.port)
-		} else {
-			d.lanServerURL = ""
-			d.lanWsURL = ""
-		}
-
-	case TickMsg:
-		cmds = append(cmds, tickCmd())
 	}
 
-	// Only pass non-key messages to viewport (scroll is handled by arrow keys internally)
-	if _, isKey := msg.(tea.KeyPressMsg); !isKey {
+	// Of the keys, only the scroll ones reach the viewport
+	key, isKey := msg.(tea.KeyPressMsg)
+	if !isKey || slices.Contains([]string{"up", "down", "pgup", "pgdown"}, key.String()) {
 		d.viewport, cmd = d.viewport.Update(msg)
 		cmds = append(cmds, cmd)
-	} else {
-		// Pass only arrow keys to viewport for scrolling
-		if key, ok := msg.(tea.KeyPressMsg); ok {
-			switch key.String() {
-			case "up", "down", "pgup", "pgdown":
-				d.viewport, cmd = d.viewport.Update(msg)
-				cmds = append(cmds, cmd)
-			}
-		}
 	}
 
 	return d, tea.Batch(cmds...)
+}
+
+func pushHistory[T any](history []T, v T) []T {
+	history = append(history, v)
+	return history[max(0, len(history)-sparklineHistory):]
 }
 
 func (d *Dashboard) addLog(log LogMsg) {
@@ -455,26 +354,8 @@ func (d *Dashboard) filterLogs() []LogEntry {
 
 	filtered := make([]LogEntry, 0)
 	for _, log := range d.logs {
-		// Filter by level
-		if d.logFilter != LevelAll {
-			switch d.logFilter {
-			case LevelInfo:
-				if log.Level != "INFO" {
-					continue
-				}
-			case LevelSuccess:
-				if log.Level != "SUCCESS" {
-					continue
-				}
-			case LevelWarn:
-				if log.Level != "WARN" {
-					continue
-				}
-			case LevelError:
-				if log.Level != "ERROR" {
-					continue
-				}
-			}
+		if d.logFilter != LevelAll && log.Level != levelNames[d.logFilter] {
+			continue
 		}
 
 		// Filter by search query
@@ -543,9 +424,9 @@ func (d *Dashboard) renderHeader() string {
 	// Title and status indicators
 	title := TitleStyle.Render("OpenRadar v" + d.version)
 
-	httpStatus := statusIndicator(d.httpRunning, "HTTP")
-	wsStatus := statusIndicator(d.wsRunning, "WS")
-	captureStatus := statusIndicator(d.captureRunning, "CAP")
+	httpStatus := statusIndicator(d.stats.HTTPRunning, "HTTP")
+	wsStatus := statusIndicator(d.stats.HTTPRunning, "WS") // the HTTP server carries the WebSocket
+	captureStatus := statusIndicator(d.stats.CaptureRunning, "CAP")
 	status := fmt.Sprintf("%s %s %s", httpStatus, wsStatus, captureStatus)
 
 	// Mode and capture interfaces
@@ -555,9 +436,9 @@ func (d *Dashboard) renderHeader() string {
 
 	httpLine := d.serverURL
 	wsLine := d.wsURL
-	if d.lanServerURL != "" {
-		httpLine = httpLine + "  |  " + d.lanServerURL + " (LAN)"
-		wsLine = wsLine + "  |  " + d.lanWsURL
+	if len(d.lanAddresses) > 0 {
+		httpLine += fmt.Sprintf("  |  http://%s:%d (LAN)", d.lanAddresses[0], d.port)
+		wsLine += fmt.Sprintf("  |  ws://%s:%d/ws", d.lanAddresses[0], d.port)
 	}
 	httpURL := URLStyle.Render(httpLine)
 	wsURL := URLStyle.Render(wsLine)
@@ -613,12 +494,12 @@ func (d *Dashboard) renderFooter() string {
 	stats1 := fmt.Sprintf(
 		"%s %s %s  |  %s %s  %s %s  |  %s %s",
 		StatLabelStyle.Render("Pkts:"),
-		StatValueStyle.Render(formatNumber(d.packets)),
+		StatValueStyle.Render(formatNumber(d.stats.Packets)),
 		packetsSparkline,
 		StatLabelStyle.Render("Heap:"),
-		StatValueStyle.Render(fmt.Sprintf("%.0fMB", d.memoryMB)),
+		StatValueStyle.Render(fmt.Sprintf("%.0fMB", d.stats.MemoryMB)),
 		StatLabelStyle.Render("Sys:"),
-		StatValueStyle.Render(fmt.Sprintf("%.0fMB", d.memorySysMB)),
+		StatValueStyle.Render(fmt.Sprintf("%.0fMB", d.stats.MemorySysMB)),
 		StatLabelStyle.Render("Up:"),
 		StatValueStyle.Render(formatDuration(uptime)),
 	)
@@ -627,11 +508,11 @@ func (d *Dashboard) renderFooter() string {
 	stats2 := fmt.Sprintf(
 		"%s %s  |  %s %s  |  %s %s  |  %s %s",
 		StatLabelStyle.Render("Batch:"),
-		StatValueStyle.Render(fmt.Sprintf("%s/%s", formatNumber(d.wsBatches), formatNumber(d.wsMessages))),
+		StatValueStyle.Render(fmt.Sprintf("%s/%s", formatNumber(d.stats.WsBatches), formatNumber(d.stats.WsMessages))),
 		StatLabelStyle.Render("WS:"),
-		StatValueStyle.Render(strconv.Itoa(d.wsClients)),
+		StatValueStyle.Render(strconv.Itoa(d.stats.WsClients)),
 		StatLabelStyle.Render("Err:"),
-		StatValueStyle.Render(formatNumber(d.errors)),
+		StatValueStyle.Render(formatNumber(d.stats.Errors)),
 		StatLabelStyle.Render("Logs:"),
 		StatValueStyle.Render(strconv.Itoa(len(d.logs))),
 	)
@@ -685,20 +566,16 @@ func (d *Dashboard) renderStatsView() string {
 
 	// Calculate derived metrics
 	avgMsgsPerBatch := float64(0)
-	if d.wsBatches > 0 {
-		avgMsgsPerBatch = float64(d.wsMessages) / float64(d.wsBatches)
+	if d.stats.WsBatches > 0 {
+		avgMsgsPerBatch = float64(d.stats.WsMessages) / float64(d.stats.WsBatches)
 	}
 	errorRate := float64(0)
-	if d.packets > 0 {
-		errorRate = float64(d.errors) / float64(d.packets) * 100
+	if d.stats.Packets > 0 {
+		errorRate = float64(d.stats.Errors) / float64(d.stats.Packets) * 100
 	}
-	packetsPerSec := float64(0)
+	packetsPerSec := uint64(0)
 	if len(d.packetsHistory) > 0 {
-		packetsPerSec = float64(d.packetsHistory[len(d.packetsHistory)-1])
-	}
-	batchesPerSec := float64(0)
-	if len(d.wsBatchHistory) > 0 {
-		batchesPerSec = float64(d.wsBatchHistory[len(d.wsBatchHistory)-1])
+		packetsPerSec = d.packetsHistory[len(d.packetsHistory)-1]
 	}
 
 	// Fixed-width stat helper
@@ -709,31 +586,28 @@ func (d *Dashboard) renderStatsView() string {
 	stat := func(label, value string, c color.Color) string {
 		return fmt.Sprintf(" %s %s", labelStyle.Render(label), valStyle(c).Render(value))
 	}
-	section := func(icon, title string) string {
-		return fmt.Sprintf(" %s %s", icon, TitleStyle.Render(title))
-	}
 
 	// Left column: Server, WebSocket, Traffic
 	leftLines := []string{
 		section("📊", "Server"),
 		stat("Uptime:", formatDuration(uptime), ColorHighlight),
-		stat("Packets:", formatNumber(d.packets), ColorSuccess),
-		stat("Pkts/sec:", fmt.Sprintf("%.0f", packetsPerSec), ColorPrimary),
-		stat("Errors:", formatNumber(d.errors), d.getErrorColor(errorRate)),
+		stat("Packets:", formatNumber(d.stats.Packets), ColorSuccess),
+		stat("Pkts/sec:", strconv.FormatUint(packetsPerSec, 10), ColorPrimary),
+		stat("Errors:", formatNumber(d.stats.Errors), d.getErrorColor(errorRate)),
 		stat("Err rate:", fmt.Sprintf("%.2f%%", errorRate), d.getErrorColor(errorRate)),
 		"",
 		section("🔌", "WebSocket"),
-		stat("Clients:", strconv.Itoa(d.wsClients), ColorPrimary),
-		stat("Batches:", formatNumber(d.wsBatches), ColorSuccess),
-		stat("Batch/s:", fmt.Sprintf("%.0f", batchesPerSec), ColorPrimary),
-		stat("Messages:", formatNumber(d.wsMessages), ColorSuccess),
+		stat("Clients:", strconv.Itoa(d.stats.WsClients), ColorPrimary),
+		stat("Batches:", formatNumber(d.stats.WsBatches), ColorSuccess),
+		stat("Batch/s:", strconv.FormatUint(d.batchesPerSec, 10), ColorPrimary),
+		stat("Messages:", formatNumber(d.stats.WsMessages), ColorSuccess),
 		stat("Avg/batch:", fmt.Sprintf("%.1f", avgMsgsPerBatch), ColorWarning),
-		stat("Queue:", strconv.Itoa(d.wsQueueSize), d.getQueueColor()),
+		stat("Queue:", strconv.Itoa(d.stats.WsQueueSize), d.getQueueColor()),
 		"",
 		section("📡", "Traffic"),
-		stat("RX total:", formatBytes(d.bytesReceived), ColorPrimary),
+		stat("RX total:", formatBytes(d.stats.BytesReceived), ColorPrimary),
 		stat("RX/sec:", formatBytes(d.rxPerSec)+"/s", ColorSuccess),
-		stat("TX total:", formatBytes(d.bytesSent), ColorPrimary),
+		stat("TX total:", formatBytes(d.stats.BytesSent), ColorPrimary),
 		stat("TX/sec:", formatBytes(d.txPerSec)+"/s", ColorWarning),
 	}
 
@@ -741,27 +615,33 @@ func (d *Dashboard) renderStatsView() string {
 	rightLines := []string{
 		section("📈", "Packets/s"),
 		" " + renderSparkline(d.packetsHistory, ColorPrimary),
-		" " + d.getSparklineStats(d.packetsHistory, ""),
+		" " + sparklineStats(d.packetsHistory, 0),
 		"",
 		section("🧠", "Heap MB"),
 		" " + renderSparkline(d.memoryHistory, ColorWarning),
-		" " + d.getSparklineStatsFloat(d.memoryHistory, ""),
+		" " + sparklineStats(d.memoryHistory, 1),
 		"",
 		section("💾", "Sys MB"),
 		" " + renderSparkline(d.memorySysHistory, ColorError),
-		" " + d.getSparklineStatsFloat(d.memorySysHistory, ""),
+		" " + sparklineStats(d.memorySysHistory, 1),
 		"",
 		section("📝", "Logging"),
-		stat("Entries:", formatNumber(d.logEntries), ColorSuccess),
-		stat("Batches:", formatNumber(d.logBatches), ColorPrimary),
-		stat("Buffer:", strconv.Itoa(d.logBufferSize), ColorWarning),
+		stat("Entries:", formatNumber(d.stats.LogEntries), ColorSuccess),
+		stat("Batches:", formatNumber(d.stats.LogBatches), ColorPrimary),
+		stat("Buffer:", strconv.Itoa(d.stats.LogBufferSize), ColorWarning),
 	}
 
-	colWidth := (d.width - 4) / 2
-	leftCol := lipgloss.NewStyle().Width(colWidth).Render(strings.Join(leftLines, "\n"))
-	rightCol := lipgloss.NewStyle().Width(colWidth).Render(strings.Join(rightLines, "\n"))
+	return d.twoColumns(leftLines, rightLines)
+}
 
-	return lipgloss.JoinHorizontal(lipgloss.Top, " ", leftCol, " ", rightCol)
+func section(icon, title string) string {
+	return fmt.Sprintf(" %s %s", icon, TitleStyle.Render(title))
+}
+
+func (d *Dashboard) twoColumns(left, right []string) string {
+	column := lipgloss.NewStyle().Width((d.width - 4) / 2)
+	return lipgloss.JoinHorizontal(lipgloss.Top,
+		" ", column.Render(strings.Join(left, "\n")), " ", column.Render(strings.Join(right, "\n")))
 }
 
 func (d *Dashboard) getErrorColor(rate float64) color.Color {
@@ -774,34 +654,23 @@ func (d *Dashboard) getErrorColor(rate float64) color.Color {
 }
 
 func (d *Dashboard) getQueueColor() color.Color {
-	if d.wsQueueSize > 50 {
+	if d.stats.WsQueueSize > 50 {
 		return ColorError
-	} else if d.wsQueueSize > 20 {
+	} else if d.stats.WsQueueSize > 20 {
 		return ColorWarning
 	}
 	return ColorSuccess
 }
 
-func (d *Dashboard) getSparklineStats(data []uint64, unit string) string {
+func sparklineStats[T uint64 | float64](data []T, decimals int) string {
 	if len(data) == 0 {
 		return StatLabelStyle.Render("No data")
 	}
 	lo, hi, avg := float64(slices.Min(data)), float64(slices.Max(data)), avgVal(data)
-	return StatLabelStyle.Render(fmt.Sprintf("min: %.0f  avg: %.0f  max: %.0f %s", lo, avg, hi, unit))
-}
-
-func (d *Dashboard) getSparklineStatsFloat(data []float64, unit string) string {
-	if len(data) == 0 {
-		return StatLabelStyle.Render("No data")
-	}
-	lo, hi, avg := float64(slices.Min(data)), float64(slices.Max(data)), avgVal(data)
-	return StatLabelStyle.Render(fmt.Sprintf("min: %.1f  avg: %.1f  max: %.1f %s", lo, avg, hi, unit))
+	return StatLabelStyle.Render(fmt.Sprintf("min: %.*f  avg: %.*f  max: %.*f", decimals, lo, decimals, avg, decimals, hi))
 }
 
 func (d *Dashboard) renderConfigView() string {
-	section := func(icon, title string) string {
-		return fmt.Sprintf(" %s %s", icon, TitleStyle.Render(title))
-	}
 	labelStyle := StatLabelStyle.Width(12).Align(lipgloss.Right)
 	cfgLine := func(label, value string, style lipgloss.Style) string {
 		return fmt.Sprintf(" %s %s", labelStyle.Render(label), style.Render(value))
@@ -844,11 +713,7 @@ func (d *Dashboard) renderConfigView() string {
 		" " + LogInfoStyle.Render("INFO") + " " + LogSuccessStyle.Render("SUCCESS") + " " + LogWarnStyle.Render("WARN") + " " + LogErrorStyle.Render("ERROR"),
 	}
 
-	colWidth := (d.width - 4) / 2
-	leftCol := lipgloss.NewStyle().Width(colWidth).Render(strings.Join(leftLines, "\n"))
-	rightCol := lipgloss.NewStyle().Width(colWidth).Render(strings.Join(rightLines, "\n"))
-
-	return lipgloss.JoinHorizontal(lipgloss.Top, " ", leftCol, " ", rightCol)
+	return d.twoColumns(leftLines, rightLines)
 }
 
 // Sparkline rendering
@@ -945,18 +810,8 @@ func formatCaptureLine(summaries []CaptureSummary) string {
 
 func formatDuration(d time.Duration) string {
 	d = d.Round(time.Second)
-
-	h := d / time.Hour
-	d -= h * time.Hour
-	m := d / time.Minute
-	d -= m * time.Minute
-	s := d / time.Second
-
-	if h > 0 {
-		return fmt.Sprintf("%dh%dm", h, m)
+	if d < time.Hour {
+		return d.String()
 	}
-	if m > 0 {
-		return fmt.Sprintf("%dm%ds", m, s)
-	}
-	return fmt.Sprintf("%ds", s)
+	return fmt.Sprintf("%dh%dm", d/time.Hour, d%time.Hour/time.Minute)
 }

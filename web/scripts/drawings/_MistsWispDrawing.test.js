@@ -8,6 +8,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
     default: {
         getBool: vi.fn(() => true),
         getFloat: vi.fn(key => registryDefault(key)),
+        getNumber: vi.fn(key => registryDefault(key)),
     },
 }));
 
@@ -26,7 +27,6 @@ describe('MistsWispDrawing', () => {
         drawing.interpolateEntity = vi.fn();
         drawing.drawTextItems = vi.fn();
         drawing.getScaledSize = vi.fn(s => s);
-        drawing.getScaledFontSize = vi.fn(s => s);
         ctx = {font: '', measureText: vi.fn(() => ({width: 12}))};
     });
 
@@ -49,7 +49,7 @@ describe('MistsWispDrawing', () => {
         drawing.invalidate(ctx, [mist]);
 
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(
-            ctx, 10, 20, 'mist_0', 'Resources', 21
+            ctx, 10, 20, 'mist_0', 'Resources', 22
         );
     });
 
@@ -81,7 +81,7 @@ describe('MistsWispDrawing', () => {
         drawing.invalidate(ctx, [mist]);
 
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(
-            ctx, 10, 20, 'mist_1', 'Resources', 21
+            ctx, 10, 20, 'mist_1', 'Resources', 22
         );
     });
 

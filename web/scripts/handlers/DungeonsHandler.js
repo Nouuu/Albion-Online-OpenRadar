@@ -1,59 +1,27 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
-
-const DungeonType =
-{
-    Solo: 0,
-    Group: 1,
-    Corrupted: 2,
-    Hellgate: 3
-};
+import {ENTRANCES} from "../constants/RadarPictures.js";
+import {ticksToMs} from "./TreasuresHandler.js";
 
 class Dungeon
 {
-    constructor(id, posX, posY, name, type, enchant, settingKeys)
+    constructor(id, posX, posY, name, {setting, enchants, picture}, enchant, closesAt)
     {
         this.id = id;
         this.posX = posX;
         this.posY = posY;
         this.name = name;
-        this.enchant = enchant;
 
-        this.type = type;
-        this.settingKeys = settingKeys;
-
-        this.drawName = undefined
+        this.closesAt = closesAt;
+        this.settingKeys = enchants ? [setting, enchants + enchant] : [setting];
+        this.drawName = enchants ? picture + enchant : picture;
 
         this.hY = 0;
         this.hX = 0;
         this.lastUpdateTime = Date.now();
-
-        this.setDrawNameByType();
     }
 
     touch() {
         this.lastUpdateTime = Date.now();
-    }
-
-    setDrawNameByType()
-    {
-        switch (this.type)
-        {
-            case DungeonType.Solo:
-                this.drawName = "dungeon_" + this.enchant;
-                break;
-
-            case DungeonType.Group:
-                this.drawName = "group_" + this.enchant;
-                break;
-
-            case DungeonType.Corrupted:
-                this.drawName = "corrupt";
-                break;
-
-            case DungeonType.Hellgate:
-                this.drawName = "hellgate";
-                break;
-        }
     }
 }
 
@@ -61,38 +29,26 @@ export class DungeonsHandler
 {
     constructor()
     {
-        // Import constants once in constructor
         this.dungeonList = [];
     }
 
     dungeonEvent(parameters)
     {
-        // Ultra-detailed debug: Log ALL parameters to identify patterns
-        const allParams = {};
-        for (let key in parameters) {
-            if (parameters.hasOwnProperty(key)) {
-                allParams[`param[${key}]`] = parameters[key];
-            }
-        }
-
-        window.logger?.debug(CATEGORIES.DUNGEONS, 'new_dungeon_all_params', {
-            dungeonId: parameters[0],
-            position: parameters[7],
-            allParameters: allParams,
-            parameterCount: Object.keys(parameters).length
-        });
+        window.logger?.debug(CATEGORIES.DUNGEONS, 'new_dungeon_all_params', {allParameters: parameters});
 
         const id = parameters[0];
         const position = parameters[1];
+        if (!Array.isArray(position)) return;
         // Knightfall moved the Mist portal name from [3] to [15]; Dragonfire shifted it to [16].
         const name = parameters[3] || parameters[16] || '';
         // Parameters[9] is the enchant (0-4) since Dragonfire; Parameters[7] is a type/variant id.
         const enchant = parameters[9] ?? 0;
 
-        this.addDungeon(id, position[0], position[1], name, enchant);
+        // Parameters[19] is the closing time of a Mists portal, in ticks of 100 ns.
+        this.addDungeon(id, position[0], position[1], name, enchant, ticksToMs(parameters[19]));
     }
 
-    addDungeon(id, posX, posY, name, enchant) {
+    addDungeon(id, posX, posY, name, enchant, closesAt) {
         const existing = this.dungeonList.find(item => item.id === id);
         if (existing) {
             existing.touch();
@@ -101,49 +57,28 @@ export class DungeonsHandler
 
         const upperCaseName = name.toUpperCase();
         const lowerCaseName = name.toLowerCase();
-        // eslint-disable-next-line no-useless-assignment
-        let dungeonType = undefined;
-        let settingKeys;
+        let entrance;
 
         // MISTS portals route through the Mists settings, not Dungeon settings.
-        if (upperCaseName.startsWith("MISTS_"))
+        if (upperCaseName.startsWith("MISTS_DUNGEON")) entrance = ENTRANCES.abbey;
+        else if (upperCaseName.startsWith("MISTS_"))
         {
-            const isSolo = upperCaseName.includes("_SOLO_");
-
-            if (isSolo) {
-                dungeonType = DungeonType.Solo;
-                settingKeys = ["settingMistsSolo", "settingMistsEnchant" + enchant];
-            } else {
-                dungeonType = DungeonType.Group;
-                settingKeys = ["settingMistsDuo", "settingMistsEnchant" + enchant];
-            }
+            entrance = upperCaseName.includes("_SOLO_") ? ENTRANCES.mistsSolo : ENTRANCES.mistsDuo;
+        }
+        else if (upperCaseName.includes("_BOSSROOM_"))
+        {
+            entrance = upperCaseName.includes("SOLO") ? ENTRANCES.lairSolo : ENTRANCES.lairGroup;
         }
         // Corrupted dungeons have "solo" in their names
         // So check before solo to avoid problems
         // "CORRUPTED_SOLO"
-        else if (lowerCaseName.includes("corrupted")) // corrupt
-        {
-            dungeonType = DungeonType.Corrupted;
-            settingKeys = ["settingDungeonsCorrupted"];
-        }
-        else if (lowerCaseName.includes("solo")) // solo
-        {
-            dungeonType = DungeonType.Solo;
-            settingKeys = ["settingDungeonsSolo", "settingDungeonsEnchant" + enchant];
-        }
+        else if (lowerCaseName.includes("corrupted")) entrance = ENTRANCES.corrupted;
+        else if (lowerCaseName.includes("solo")) entrance = ENTRANCES.solo;
         // "HELLGATE_2V2_NON_LETHAL"
-        else if (lowerCaseName.includes("hellgate")) // hellgate
-        {
-            dungeonType = DungeonType.Hellgate;
-            settingKeys = ["settingDungeonsHellgate"];
-        }
-        else // group
-        {
-            dungeonType = DungeonType.Group;
-            settingKeys = ["settingDungeonsGroup", "settingDungeonsEnchant" + enchant];
-        }
+        else if (lowerCaseName.includes("hellgate")) entrance = ENTRANCES.hellgate;
+        else entrance = ENTRANCES.group;
 
-        const d = new Dungeon(id, posX, posY, name, dungeonType, enchant, settingKeys);
+        const d = new Dungeon(id, posX, posY, name, entrance, enchant, closesAt);
         this.dungeonList.push(d);
     }
 

@@ -1,0 +1,306 @@
+# OpenRadar user guide
+
+How to read the radar, and what each page is for. If you have not installed it yet, start with the [README](../README.md#quick-start).
+
+The pictures come from real game sessions, replayed with made-up player names.
+
+**On this page**: [First start](#first-start) · [Reading the radar](#reading-the-radar) · [Radar settings](#radar-settings) · [Players](#players) · [Resources](#resources) · [Enemies](#enemies) · [Chests](#chests) · [Dungeons & Mists](#dungeons--mists) · [Ignore list](#ignore-list) · [Settings](#settings) · [Phone and second PC](#phone-and-second-pc) · [Picture-in-Picture](#picture-in-picture)
+
+---
+
+## First start
+
+1. Start OpenRadar. A terminal window opens. Keep it open: closing it stops the radar.
+2. Open one of the addresses at the top of that window in your browser.
+3. Launch Albion. If you are already in game, change zone once, because the radar finds out where you are when you enter a zone.
+
+<img src="images/OpenRadar.gif" alt="Terminal dashboard: logs, stats and configuration" width="700">
+
+The lights at the top right show what is running: HTTP and WS are the web server, CAP is the capture. Press `3` for the list of shortcuts, `r` to restart, `q` to quit.
+
+There is no Save button. Your choices are saved as you make them, in the browser you are using.
+
+---
+
+## Reading the radar
+
+![Radar page with the player list beside the radar](images/radar_1.png)
+
+You are the blue dot in the center. The rings are 5, 10 and 20 meters away. The box at the top left gives the zone, its tier and its PvP type. The one at the top right counts what is on the radar.
+
+**What is around you**
+
+| Picture | Meaning |
+|---|---|
+| Resource | A node, or a creature you can gather. The frame gives its tier and enchantment |
+| Resource with a golden glow | A rich deposit |
+| Green dot | A normal mob. Off by default |
+| Yellow, orange or red marker | A champion, a mini-boss or a boss |
+| Round portrait | A named boss, an Avalonian drone, or a chest you break open |
+| Chest in color | A loot chest. Green, blue, purple or yellow for its rarity, a "?" until the game reveals it |
+| Fish | A fishing spot. Two fish for a shoal. The violet label is the best rare fish of the zone and its odds |
+| Wisp | Catch it to open an entrance to the Mists |
+
+Dungeons, boss lairs, Hellgates and Mists entrances each have their own picture. You can see them all on the [Dungeons & Mists](#dungeons--mists) page.
+
+**What is farther away**
+
+| Sign | Meaning |
+|---|---|
+| Picture on the edge, with an arrow | Something the zone announces, with its direction and distance |
+| Orange time | Time left before it opens |
+| Green time | Time left before it closes |
+
+Four examples:
+
+<table>
+  <tr>
+    <td width="50%"><img src="images/treasures.png" alt="Treasures of the zone on the edge of the radar"></td>
+    <td width="50%"><img src="images/mists.png" alt="Inside a Mist"></td>
+  </tr>
+  <tr>
+    <td><strong>Treasures of the zone.</strong> At the lower left, a dragon portal 233 m away opens in 28 minutes, next to smuggler crates. At the lower right, a chest opens in under two minutes.</td>
+    <td><strong>Inside a Mist.</strong> The zone box shows how long it has left. You can see a wisp cage, fishing spots, and what a turbulent Mists release left on the ground.</td>
+  </tr>
+  <tr>
+    <td><img src="images/deposits.png" alt="Rich deposits and a loot chest"></td>
+    <td><img src="images/portal.png" alt="Open Mists entrance with its countdown"></td>
+  </tr>
+  <tr>
+    <td><strong>Rich deposits and a loot chest.</strong> The chest is blue and opens in 23 minutes. The arrows point to two deposits, one of them locked for another hour.</td>
+    <td><strong>An open Mists entrance.</strong> Duo, enchantment 2, and 24 seconds left to get in.</td>
+  </tr>
+</table>
+
+You will not see other players on the map, because the game encrypts their position. They are in the player list instead.
+
+---
+
+## Radar settings
+
+![Radar settings panel](images/radar_3.png)
+
+The panel is under the radar.
+
+| Setting | Use |
+|---|---|
+| **Zoom** | Zoom out to see farther |
+| **Icon size** | Makes the pictures, names and counters bigger or smaller |
+| **Max size** | Makes the radar bigger, up to 1200 px. You see the same ground, only larger |
+| **Fit to screen** | Makes the radar as large as the window allows |
+| **Players beside radar** | Puts the player list to the right, when the window is wide enough |
+| **Map background, Zone info box, Stats box** | Show or hide each of them |
+| **Resource count, Resource distance** | Add what is left on a node, and how far it is |
+| **Tier color badges** | Replace the resource pictures with colored squares |
+| **Keep screen awake** | On touch screens, keeps the screen on while the radar is open |
+
+The same spot, with three ways to show resources:
+
+![Pictures only, with count and distance, or as tier color badges](images/display_options.png)
+
+---
+
+## Players
+
+![Player list with a hostile and a faction player](images/radar_2.png)
+
+The list on the Radar page shows who is around, with their guild, alliance, gear and average item power. You can add their spells on the Players page. In a black zone, everyone counts as hostile.
+
+<table>
+<tr>
+<td width="58%">
+
+[![Players page](images/players.png)](images/players.png)
+
+</td>
+<td valign="top">
+
+On the Players page, you choose who is listed, what a card shows, and how the radar warns you.
+
+Most cards have no health bar, because the radar only learns the health of a player once it changes.
+
+</td>
+</tr>
+</table>
+
+### Alerts
+
+**The three alerts are off by default.** Turn on the ones you want.
+
+![Red border around the radar, with two hostile players in the list](images/alert.png)
+
+| Alert | What it does |
+|---|---|
+| **Screen flash** | Flashes red once when a threat shows up |
+| **Red border on threat** | Pulses around the radar for as long as the threat is there |
+| **Sound alert** | Plays on the PC running the radar. You can pick one of eight sounds, and set the volume and the cooldown |
+
+In a black zone, any player is a threat. In a yellow or red zone, only hostile players are. In a safe zone, nobody is. The Mists, the Roads of Avalon and random dungeons have [their own rules](../README.md#threat-alerts).
+
+---
+
+## Resources
+
+![Resources page](images/resources.png)
+
+Pick a family at the top, then click the pictures you want on the radar. To go faster, use the checkboxes: above a column for a whole tier, left of a row for a whole enchantment, next to the title for everything.
+
+**Static** resources do not move. **Living** ones are creatures you kill first, then gather. T4 to T8 are on by default.
+
+Fishing is at the bottom, with one checkbox per kind of spot.
+
+---
+
+## Enemies
+
+<table>
+<tr>
+<td width="58%">
+
+[![Enemies page](images/enemies.png)](images/enemies.png)
+
+</td>
+<td valign="top">
+
+Mobs are sorted by rank, and the named bosses by family.
+
+Normal mobs are off by default. Turn them on if you want to see every camp.
+
+**Hide mobs below** clears the small ones off the radar, by health. Named bosses always stay.
+
+</td>
+</tr>
+</table>
+
+---
+
+## Chests
+
+<table>
+<tr>
+<td width="58%">
+
+[![Chests page](images/chests.png)](images/chests.png)
+
+</td>
+<td valign="top">
+
+Loot chests have one checkbox per rarity.
+
+Hidden treasures are the chests you break open.
+
+Dragons, smuggler crates and power cores are announced by the zone, so the radar can point to them while they are still far away.
+
+</td>
+</tr>
+</table>
+
+---
+
+## Dungeons & Mists
+
+<table>
+<tr>
+<td width="58%">
+
+[![Dungeons and Mists page](images/dungeons.png)](images/dungeons.png)
+
+</td>
+<td valign="top">
+
+The first part is for dungeon entrances and boss lairs.
+
+The second is for wisps, wisp cages, the Knightfall Abbey and the entrances to the Mists.
+
+Each checkbox shows the picture you will see on the radar.
+
+</td>
+</tr>
+</table>
+
+---
+
+## Ignore list
+
+<table>
+<tr>
+<td width="58%">
+
+[![Ignore list page](images/ignorelist.png)](images/ignorelist.png)
+
+</td>
+<td valign="top">
+
+Add your friends, your guild or your alliance here.
+
+They will not set off any alert, but you still see them in the player list.
+
+</td>
+</tr>
+</table>
+
+---
+
+## Settings
+
+<table>
+<tr>
+<td width="50%">
+
+[![Settings page](images/settings.png)](images/settings.png)
+
+</td>
+<td valign="top">
+
+**If nothing shows up on the radar, look at Network first.** At least one interface must be ticked and applied, and the page must say "Capturing on".
+
+If you play through a VPN, tick its interface.
+
+The addresses to open on a phone are at the bottom of that section.
+
+**Logs** and **Debug** are useful when you report a bug.
+
+**Reset all settings** brings back the defaults. It keeps your ignore list, your network interfaces and what you chose to record.
+
+</td>
+</tr>
+</table>
+
+---
+
+## Phone and second PC
+
+![The radar on a phone, upright and turned](images/phone.png)
+
+Open the `(LAN)` address on any device connected to the same network.
+
+On a phone, turn on **Players beside radar** and hold it sideways. On most phones, the player list then fits next to the radar.
+
+The alert sound always plays on the PC running the radar. Network interfaces, backend logs and recording can only be changed from that PC.
+
+---
+
+## Picture-in-Picture
+
+<table>
+<tr>
+<td width="58%">
+
+[![The radar in a small window above the game](images/pip.jpg)](images/pip.jpg)
+
+</td>
+<td valign="top">
+
+Click **PiP mode** at the top right of the Radar page.
+
+The radar opens in a small window that stays on top of the game, as long as you play in windowed or borderless mode. The red border and the flash show there too.
+
+No button? Your browser does not support it. Chrome, Edge and Brave do.
+
+</td>
+</tr>
+</table>
+
+---
+
+Something is missing from your radar? See the [common questions](../README.md#common-questions).

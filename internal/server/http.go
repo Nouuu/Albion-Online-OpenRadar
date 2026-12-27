@@ -2,13 +2,13 @@ package server
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
-	"embed"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -24,14 +24,14 @@ type HTTPServer struct {
 	bindAddr  string // optional full listen address; empty means ":<port>"
 	mux       *http.ServeMux
 	server    *http.Server
+	listener  net.Listener
 	logger    *logger.Logger
 	wsHandler *WebSocketHandler
-	// Filesystems (can be embed.FS or os.DirFS)
-	images  fs.FS
-	scripts fs.FS
-	data    fs.FS
-	sounds  fs.FS
-	styles  fs.FS
+	images    fs.FS
+	scripts   fs.FS
+	data      fs.FS
+	sounds    fs.FS
+	styles    fs.FS
 	// Template engine
 	tmpl        *templates.Engine
 	version     string
@@ -63,112 +63,53 @@ func etagSafe(s string) string {
 	}, s)
 }
 
-// NewHTTPServer creates a new HTTP server with embedded assets (production mode)
-func NewHTTPServer(
-	port int,
-	images, scripts, data, sounds, styles, tmplFS embed.FS,
-	wsHandler *WebSocketHandler,
-	log *logger.Logger,
-	version string,
-	buildTime string,
-	mgr NetworkManager,
-	allInterfaces []capture.NetworkInterface,
-	appDir string,
-	recorder Recorder,
-	captureDir string,
-) (*HTTPServer, error) {
-	// Extract subdirectories from embed.FS (they include the folder path)
-	imagesFS, err := fs.Sub(images, "web/images")
-	if err != nil {
-		fmt.Printf("[HTTP] Warning: failed to load images: %v\n", err)
-	}
-	scriptsFS, err := fs.Sub(scripts, "web/scripts")
-	if err != nil {
-		fmt.Printf("[HTTP] Warning: failed to load scripts: %v\n", err)
-	}
-	dataFS, err := fs.Sub(data, "web/ao-bin-dumps")
-	if err != nil {
-		fmt.Printf("[HTTP] Warning: failed to load data: %v\n", err)
-	}
-	soundsFS, err := fs.Sub(sounds, "web/sounds")
-	if err != nil {
-		fmt.Printf("[HTTP] Warning: failed to load sounds: %v\n", err)
-	}
-	stylesFS, err := fs.Sub(styles, "web/styles")
-	if err != nil {
-		fmt.Printf("[HTTP] Warning: failed to load styles: %v\n", err)
-	}
+// HTTPServerConfig is what the server needs from the application.
+type HTTPServerConfig struct {
+	Port    int
+	Files   fs.FS // web/ and internal/templates/, embedded or on disk
+	DevMode bool  // templates are read again on every page and assets carry no ETag
 
-	// Initialize template engine (required)
-	tmpl, err := templates.NewEngine(tmplFS, "internal/templates")
-	if err != nil {
-		return nil, fmt.Errorf("failed to load templates: %w", err)
-	}
-	fmt.Println("[HTTP] Template engine initialized (SSR mode)")
+	Version   string
+	BuildTime string
 
-	s := &HTTPServer{
-		port:      port,
-		mux:       http.NewServeMux(),
-		logger:    log,
-		wsHandler: wsHandler,
-		images:    imagesFS,
-		scripts:   scriptsFS,
-		data:      dataFS,
-		sounds:    soundsFS,
-		styles:    stylesFS,
-		tmpl:      tmpl,
-		version:   version,
-		assetID:   buildID(version, buildTime),
-	}
-	if mgr != nil {
-		s.networkAPI = NewNetworkAPI(mgr, allInterfaces, appDir, capture.LANAddresses, &s.applyMu)
-	}
-	s.settingsAPI = NewSettingsAPI(appDir, log, recorder, captureDir, &s.applyMu)
-	s.alertAPI = NewAlertAPI(newAlertPlayer(s.sounds))
-	s.setupRoutes()
-	return s, nil
+	AppDir     string // holds network.json
+	CaptureDir string
+	Interfaces []capture.NetworkInterface
+	Manager    NetworkManager
+	Recorder   Recorder
+
+	WebSocket *WebSocketHandler
+	Logger    *logger.Logger
 }
 
-// NewHTTPServerDev creates a new HTTP server reading from filesystem (dev mode)
-func NewHTTPServerDev(
-	port int,
-	appDir string,
-	wsHandler *WebSocketHandler,
-	log *logger.Logger,
-	version string,
-	buildTime string,
-	mgr NetworkManager,
-	allInterfaces []capture.NetworkInterface,
-	recorder Recorder,
-	captureDir string,
-) (*HTTPServer, error) {
-	// Initialize template engine in dev mode (hot reload)
-	tmplDir := appDir + "/internal/templates"
-	tmpl, err := templates.NewEngineDev(tmplDir)
+func NewHTTPServer(cfg *HTTPServerConfig) (*HTTPServer, error) {
+	// fs.Sub only fails on a malformed path, and these are constants.
+	sub := func(dir string) fs.FS {
+		files, _ := fs.Sub(cfg.Files, dir)
+		return files
+	}
+	tmpl, err := templates.NewEngine(sub("internal/templates"), cfg.DevMode)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load templates: %w", err)
 	}
-	fmt.Println("[HTTP] Template engine initialized (dev mode with hot reload)")
 
 	s := &HTTPServer{
-		port:      port,
+		port:      cfg.Port,
 		mux:       http.NewServeMux(),
-		logger:    log,
-		wsHandler: wsHandler,
-		images:    os.DirFS(appDir + "/web/images"),
-		scripts:   os.DirFS(appDir + "/web/scripts"),
-		data:      os.DirFS(appDir + "/web/ao-bin-dumps"),
-		sounds:    os.DirFS(appDir + "/web/sounds"),
-		styles:    os.DirFS(appDir + "/web/styles"),
+		logger:    cfg.Logger,
+		wsHandler: cfg.WebSocket,
+		images:    sub("web/images"),
+		scripts:   sub("web/scripts"),
+		data:      sub("web/ao-bin-dumps"),
+		sounds:    sub("web/sounds"),
+		styles:    sub("web/styles"),
 		tmpl:      tmpl,
-		version:   version,
-		assetID:   buildID(version, buildTime),
-		devMode:   true,
+		version:   cfg.Version,
+		assetID:   buildID(cfg.Version, cfg.BuildTime),
+		devMode:   cfg.DevMode,
 	}
-	if mgr != nil {
-		s.networkAPI = NewNetworkAPI(mgr, allInterfaces, appDir, capture.LANAddresses, &s.applyMu)
-	}
-	s.settingsAPI = NewSettingsAPI(appDir, log, recorder, captureDir, &s.applyMu)
+	s.networkAPI = NewNetworkAPI(cfg.Manager, cfg.Interfaces, cfg.AppDir, capture.LANAddresses, &s.applyMu)
+	s.settingsAPI = NewSettingsAPI(cfg.AppDir, cfg.Logger, cfg.Recorder, cfg.CaptureDir, &s.applyMu)
 	s.alertAPI = NewAlertAPI(newAlertPlayer(s.sounds))
 	s.setupRoutes()
 	return s, nil
@@ -181,23 +122,16 @@ func (s *HTTPServer) setupRoutes() {
 		s.mux.Handle("/ws", s.wsHandler)
 	}
 
-	// Page routes - SSR with Go templates
-	pageRoutes := map[string]string{
-		"/":           "radar",
-		"/home":       "radar",
-		"/players":    "players",
-		"/resources":  "resources",
-		"/enemies":    "enemies",
-		"/chests":     "chests",
-		"/ignorelist": "ignorelist",
-		"/settings":   "settings",
-	}
-
-	for route, page := range pageRoutes {
-		s.mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+	// Page routes - SSR with Go templates, one per menu entry
+	for _, item := range templates.DefaultNavItems() {
+		page := cmp.Or(strings.TrimPrefix(item.Path, "/"), "radar")
+		s.mux.HandleFunc(item.Path, func(w http.ResponseWriter, r *http.Request) {
 			s.renderPage(w, r, page)
 		})
 	}
+	s.mux.HandleFunc("/home", func(w http.ResponseWriter, r *http.Request) {
+		s.renderPage(w, r, "radar")
+	})
 
 	// Items and Spells: serve fallback image if not found
 	s.mux.Handle("/images/Items/", s.fsHandlerWithFallback("/images/Items/", s.images, "Items", "_default.webp"))
@@ -222,7 +156,8 @@ func (s *HTTPServer) setupRoutes() {
 	if s.networkAPI != nil {
 		s.networkAPI.Register(apiMux)
 	}
-	s.mux.Handle("/api/", noStore(apiMux))
+	// Any page open on this PC reaches the API from localhost, so other sites are refused by origin.
+	s.mux.Handle("/api/", noStore(http.NewCrossOriginProtection().Handler(apiMux)))
 }
 
 func noStore(h http.Handler) http.Handler {
@@ -234,23 +169,7 @@ func noStore(h http.Handler) http.Handler {
 
 // renderPage renders a page template
 func (s *HTTPServer) renderPage(w http.ResponseWriter, r *http.Request, page string) {
-	// Get page title
-	titles := map[string]string{
-		"radar":      "Radar",
-		"players":    "Players",
-		"resources":  "Resources",
-		"enemies":    "Enemies",
-		"chests":     "Chests",
-		"ignorelist": "Ignore List",
-		"settings":   "Settings",
-	}
-	title := titles[page]
-	if title == "" && page != "" {
-		// Capitalize first letter
-		title = strings.ToUpper(page[:1]) + page[1:]
-	}
-
-	data := templates.NewPageData(page, "OpenRadar - "+title).WithVersion(s.version).WithIsHost(isHost(r))
+	data := templates.NewPageData(page).WithVersion(s.version).WithIsHost(isHost(r))
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -262,10 +181,10 @@ func (s *HTTPServer) renderPage(w http.ResponseWriter, r *http.Request, page str
 	var err error
 	if isHTMX {
 		// HTMX request: return only the page content (partial render)
-		err = s.tmpl.RenderPartial(w, page, data)
+		err = s.tmpl.RenderPartial(w, data)
 	} else {
 		// Normal request: return full page with layout
-		err = s.tmpl.RenderPage(w, page, data)
+		err = s.tmpl.RenderPage(w, data)
 	}
 
 	if err != nil {
@@ -344,6 +263,13 @@ func (s *HTTPServer) gzipFSHandlerDirect(prefix string, fsys fs.FS) http.Handler
 		urlPath := strings.TrimPrefix(r.URL.Path, prefix)
 		acceptsGzip := strings.Contains(r.Header.Get("Accept-Encoding"), "gzip")
 
+		// Only an asset already served gzipped carries this tag: answer before compressing it again.
+		if etag := s.assetETag(true); acceptsGzip && etag != "" && r.Header.Get("If-None-Match") == etag {
+			s.setStaticCacheHeaders(w, "Accept-Encoding", true)
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+
 		body, gzipped, err := readAsset(fsys, urlPath, acceptsGzip)
 		if err != nil {
 			http.NotFound(w, r)
@@ -404,25 +330,48 @@ func setContentType(w http.ResponseWriter, path string) {
 	}
 }
 
-// SetListenAddr overrides the listen address (e.g. "127.0.0.1:5001" on
-// Android). Empty keeps the default ":<port>". Call before Start.
-func (s *HTTPServer) SetListenAddr(addr string) { s.bindAddr = addr }
-
-// Start starts the HTTP server
-func (s *HTTPServer) Start() error {
+// Listen creates the listener and HTTP server, so a caller knows the port is
+// free before it announces the address. SetListenAddr must be called first if
+// a specific address is required.
+func (s *HTTPServer) Listen() error {
+	if s.listener != nil {
+		return nil
+	}
 	addr := s.bindAddr
 	if addr == "" {
 		addr = fmt.Sprintf(":%d", s.port)
 	}
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", addr)
+	if err != nil {
+		return err
+	}
+	s.listener = listener
 	s.server = &http.Server{
-		Addr:              addr,
 		Handler:           s.mux,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	return s.server.ListenAndServe()
+	return nil
+}
+
+// SetListenAddr overrides the listen address (e.g. "127.0.0.1:5001" on
+// Android). Empty keeps the default ":<port>". Call before Listen/Start.
+func (s *HTTPServer) SetListenAddr(addr string) { s.bindAddr = addr }
+
+// Start listens and serves until Shutdown or an error. It blocks, matching
+// the previous server behavior.
+func (s *HTTPServer) Start() error {
+	if err := s.Listen(); err != nil {
+		return err
+	}
+	return s.Serve()
+}
+
+// Serve answers requests until Shutdown. Listen must have succeeded.
+func (s *HTTPServer) Serve() error {
+	return s.server.Serve(s.listener)
 }
 
 // Shutdown gracefully shuts down the HTTP server
@@ -436,9 +385,4 @@ func (s *HTTPServer) Shutdown(ctx context.Context) error {
 		return s.server.Shutdown(ctx)
 	}
 	return nil
-}
-
-// WebSocketHandler returns the WebSocket handler for broadcasting
-func (s *HTTPServer) WebSocketHandler() *WebSocketHandler {
-	return s.wsHandler
 }

@@ -1,181 +1,147 @@
 # OpenRadar Roadmap
 
-**Last release**: 2.3.0
-**Last update**: 2026-12-04
+**Last release**: 2.4.0
+**Last update**: 2026-12-27
 
 ## Detection systems status
 
 | System | Status | Notes |
 |---|---|---|
-| Resources | working | family from the node's `harvestables.xml` position, count from the game data yields, T1-T8 with enchants, render-time filter gate. A node stays until the game removes it (#100) |
-| Mobs | working | typeIds re-anchored after the 2026-06-29 patch, 9 danger classes. Named non-portal mobs route to the hostile list since #160 |
-| Players | working | faction, guild, alliance, equipment and item power. Ignore list gates the alerts since #161. Positions are never drawn, see permanent limitations |
-| Zones | working | PvP type drives the alert gate. Roads of Avalon and the Mists forced to black |
-| Mists | working | Solo and Duo portals with rarity, feu follets, wisp cages, Knightfall Abbey |
-| Dungeons | working | per-type filters (Solo, Group, Corrupted, Hellgate) and per-enchant E0-E4. Avalonian families and per-difficulty filters still missing |
-| Chests | basic | rarity is stored on the entity, the drawing layer does not colour by it yet (#29) |
-| Fishing | working | spawns detected and drawn. The end-of-fishing event reaches the radar but is not visualized |
+| Resources | working | family from the node's `harvestables.xml` position, count from the game data yields, T1-T8 with enchants. The filters apply when drawing. A node stays until the game removes it (#100) |
+| Mobs | working | real health from the first sight. Mists bosses (#127) and world bosses drawn with their portrait, one filter per world boss family |
+| Players | partial | faction, guild, alliance, equipment, spells and item power. The ignore list gates the alerts (#161). The health bar is missing on most cards, see the backlog. Positions are never drawn, see permanent limitations |
+| Zones | working | name, tier, map and PvP type, which drives the alerts. Roads of Avalon count as black. The Mists take the type of the zone they were entered from, black when that zone is red. A random dungeon takes the type of the zone it was entered from |
+| Mists | working | Solo and Duo portals with rarity and closing countdown, feu follets, wisp cages, Knightfall Abbey, closing countdown of the current Mist (#170) |
+| Dungeons | working | one filter per type (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), E0-E4 on Solo and Group |
+| Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed. An emptied chest leaves the radar |
+| Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar, with a countdown for what is not open yet. What a power core or turbulent Mists release (event 486) shows until it is picked up. The fixed resource areas of the zone show too |
+| Fishing | working | spots told apart by kind (#217) with the catches left. The fish tile and the rare fish odds follow the zone tier. Neither shows in the Mists, whose tier the radar does not know |
 
 ## Backlog
 
+### Players and alerts
+
+- [ ] **No alert when the radar starts inside an instance**. A Mist, a Knightfall Abbey or a random dungeon takes its PvP type
+      from the zone it was entered from. When the radar did not see that zone, it answers safe and nothing alerts. The same
+      goes for any zone id it does not know (#65).
+- [ ] **Most player cards have no health bar**. The radar learns the maximum health only from a regeneration event, which
+      came for 77 of 2457 players in recent captures. `NewCharacter` carries the health at `[22]` and the maximum at `[23]`,
+      and the radar reads neither. `HealthUpdates` (7), several hits on one target in one message, reaches mobs only.
+- [ ] **Alert on enemy faction players** (#188). Outside black zones, only a hostile player raises an alert.
+- [ ] **Leave out your own group, guild and alliance** (#234). The ignore list stops the alert for a name typed by hand,
+      and the player still shows in the list.
+
 ### Detection
 
-- [ ] **Dungeons database** (`DungeonsDatabase.js`) for Avalonian families and per-difficulty filters.
-- [ ] **Chest rarity on the radar** (#29). Two parts: find the real rarity slot, then wire it into the drawing.
-      `Parameters[5]` is 4 for Mists treasure and 8 for FactionWarfare, never the upstream 0-3 range. Needs a capture
-      across the four rarity levels.
-- [ ] **Mist closing timer** (#170).
-- [ ] **Mist bosses and lairs** (#125, #127).
-- [ ] **Event 38 is not routed**. `NewSimpleHarvestableObject` (one node, short form) never showed up in captures so
-      far. Route it once a capture holds one.
-- [ ] **HarvestFinished `[8]` is not read**. Event 61 carries the node's charge level after a harvest. The radar waits
-      for event 46, which always followed with the same value in captures.
-- [ ] **Treasure list ahead of the nodes**. Event 284 `LocalTreasuresUpdate` lists nearby treasure node ids with their
-      tier names before their event 40 arrives. Could flag rich nodes early.
-- [ ] **End-of-fishing state** and fishing zones on the radar.
-- [ ] **Mists event routing**. Codes 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance`,
-      525 `NewMistsWispSpawn` and 531 `MistsEntranceDataChanged` reach the frontend and no handler consumes them. They
-      carry the Mists cluster id.
+- [ ] **A released power core or wisp is lost when the radar page is reloaded or reopened**. Event 486 comes once, and
+      the server keeps only the zone list (284) for a page that connects.
+- [ ] **A listed mob that moves keeps its first marker** (#212). `MinimapPositionMarkers` (447) sends its new positions:
+      68 of them for one power crystal, up to 44 units from its first spot. No handler reads them, so the marker is right
+      again only once the mob is near.
+- [ ] **Smuggler cages draw as wisp cages**. `NewCagedObject` also announces `SHARED_CAGED_SMUGGLER`, seen with
+      `Parameters[5]=0` and outside the Mists. `WispCageHandler` adds every cage that is not open.
+- [ ] **Avalonian dungeons have no category**. The radar draws them as solo or group dungeons. There is no filter by
+      dungeon family or difficulty either.
+- [ ] **Tier of the road behind an Avalon portal** (#207). The zone box gives the tier of a road only once inside.
 
-### Maps
+### Radar and pages
 
-- [ ] **Map tiles for the zones that still have none**: 200 of the 400 Roads of Avalon maps, every Hellgate, Corrupted
-  Lair and Smuggler's Den.
-- [ ] **Map tiles missing on the CDN**. 44 zone files answer `HTTP 404` (`BLACKBANK-*`, `*-HellDen`, `ARENA-1v1-01`,
-  `1900-DynamicTest`, `PSG-0055`, seen 2026-11-01), so every `make download-map` run retries them for about a minute.
+- [ ] **The radar is blurry on HiDPI screens** and under Windows display scaling. `RadarSettingsPanel.js` sets each canvas
+      to its CSS size and ignores `devicePixelRatio`.
+- [ ] **A picture that fails to load once stays a blue dot**, and a zone map stays missing. `ImageCache` keeps the failure
+      until the page is reloaded, even after a short network cut. It should try again after a few seconds.
+- [ ] **Unidentified mobs look like Normal enemies**. A mob with no database entry keeps `EnemyType.Enemy`, so it gets the
+      same green dot. The royal blue meant for unknown mobs is never used.
+- [ ] **The settings page does not say when the radar is gone**. `NetworkSettingsHandler.load()` does not catch a failed
+      fetch, so the page keeps the last capture state and throws on every 5 s poll.
+- [ ] **Resource cell names repeat for screen readers**. "T4 E1" appears in the static and the living grid of a family,
+      and nothing names the grid. A `role="group"` labelled by the grid heading would tell them apart.
+- [ ] **The dark fill behind the map never paints**. `DrawImageMap` in `MapsDrawing.js` reads `ctx.width`, which a 2D
+      context does not have, so the area outside the map stays transparent. It should read `ctx.canvas.width`.
+- [ ] **The notice for missing game data has no style**. `DatabaseLoader.js` adds it with classes no stylesheet defines, on
+      top of the toast that says the same.
+
+### Capture and server
+
+- [ ] **A network card that disappears still shows as active**. The capture loop retries a failed read for ever, so the
+      settings page and the console count the card as running while nothing comes in. When the card comes back, the radar
+      does not reopen it. Restarting the radar does.
+- [ ] **A saved network card that is gone is not listed**. `GET /api/network/interfaces` builds its rows from the cards
+      present now, so a card saved in `network.json` vanishes from the page instead of showing as unavailable.
 
 ### Platforms
 
-- [ ] **macOS** (#151) and **Android** (#126). Both are open questions, not commitments. libpcap availability and
-      permission models differ enough that neither is a port of the Windows path.
+- [ ] **macOS** (#182). No official build. One user runs the radar there by typing the build commands by hand, another saw
+      no traffic (#151). An open question, not a commitment.
 
-### Testing and stability
+### Testing
 
-- [ ] **End-to-end suite**. Boot the binary, drive a browser, assert the WebSocket connects and an injected entity
-      renders. Documented for a long time, never written. The SPA lifecycle regressions it would catch are currently
-      covered only by unit tests and a manual pass.
-- [ ] Memory profile over very long sessions.
-- [ ] **Mocked zone answers in `_PlayersHandler.test.js`**. Sixteen older tests fake `zonesDatabase.getPvpType` as red,
-      four as black, and the top-level `beforeEach` defaults it to safe, instead of reading the real zones database
-      through `loadRealZonesDatabase`.
-- [ ] Black Zone portal transitions sometimes drop the cluster id.
-- [ ] **Resource matrix cell names repeat**. "T4 E1" appears on every resource grid with nothing naming the grid. A
-      `role="group"` labelled by the grid heading would tell them apart.
-- [ ] **HUD test mock fallbacks**. `mockSettings` in `_RadarRendererHud.test.js` falls back to literal values (`false`,
-      `500`, `1`) for unset keys instead of `registryDefault(key)`.
-- [ ] **Map download watchdog test flakes**. `tools/_map-download-server.test.ts` "idle watchdog re-arms on every
-      request" sometimes fails in a full run and passes alone.
-- [ ] **Harvestable test titles cite issue numbers**. `_HarvestablesHandler.test.js` names #30 and #32 in comments and
-      one title. Reword when these tests next change.
+- [ ] **End-to-end suite**. Start the binary, drive a browser, check that the WebSocket connects and that an injected
+      entity shows. Page navigation is covered only by unit tests and a manual pass today.
+- [ ] **Anonymizer leaves some identity data**. `tools/anonymize-pcap/` does not touch the per-player entries of
+      `AccessStatus` `[4]`, nor byte arrays: NewCharacter `[7]` and `[9]` (16 bytes) and `[16]`, `[17]` (8 bytes) keep
+      their values in `players/spawn.json`. A few long names cut between two packets stay readable, and the fixture test
+      refuses them. Field indexes are fixed numbers a patch can shift: check every new fixture with
+      `tools/photon-strings/`.
+- [ ] **Tests that make up what they could read**. Older tests of `_PlayersHandler.test.js` fake the PvP type of a zone
+      instead of reading the real zones database. `mockSettings` in `_RadarRendererHud.test.js` falls back to `false`, `500`
+      and `1` instead of the registry defaults.
 - [ ] **`photon-dump` registers id 0 for a primary without the correlation key**. `extract.go` stores
-      `intFromParam(params[CorrelateBy])` even when the key is missing, so a follow-up whose key is 0 is kept. Guard the
-      primary side and test it.
-- [ ] **Anonymizer misses two identity fields**. `tools/anonymize-pcap/` leaves the name-like string at event 30 `[6]`
-      and the per-player entries of event 210 `[4]`. It also picks fields by fixed codes and indexes, which a patch can
-      shift. Check every new fixture with `tools/photon-strings/`. Byte arrays pass through untouched too: NewCharacter
-      `[7]` and `[9]` (16 bytes) and `[16]`, `[17]` (8 bytes) keep their values in `players/spawn.json`.
+      `photonscan.Int(params[s.CorrelateBy])` even when the key is missing. Guard the primary side and test it.
+- [ ] Memory use over very long sessions was never measured.
 
 ## Open observations
 
-Findings from PR cycles that need pcap-backed investigation before anyone can fix them.
+Not seen yet, or not settled. Each one needs a capture or a look in game before anyone can fix or confirm it.
 
-- **Chest rarity slot** (#29). See backlog above.
-- **Feu follet rarity slot**. Every fixture sample is Common (`Parameters[33]=0`). Live play shows an Uncommon portal
-  labelled as such in game, so the rarity is carried somewhere. Needs a multi-rarity capture.
-- **Smuggler cages on the wisp cage layer**. `NewCagedObject` also announces `SHARED_CAGED_SMUGGLER` (seen with
-  `Parameters[5]=0`), and `WispCageHandler` adds every cage it receives, so a smuggler cage draws as a wisp cage.
-- **Mists cluster rarity**. Zone-level rarity lives in the `ChangeCluster` operation response `Parameters[3]` byte
-  array, last byte. Plumbing it needs a Mists capture with the opcode 41 response and a cluster-rarity store.
-- **Alert gate on unknown zones** (#65, closed but the behaviour stands). `zonesDatabase.getPvpType` falls back to
-  `safe` for a zone it does not know, and `isPlayerThreat` returns false for `safe`, so a hostile in an unmapped zone
-  fires nothing. Asserted as current behaviour in `_PlayersHandler.test.js`.
-- **Opcode semantics drift**. Four call sites in `EventRouter.js` treat an upstream opcode differently from its
-  upstream name: event 590 logged as `key_sync`, request 21 kept as a pre-Protocol18 Move fallback, response 35 handled
-  as a map change with debounce, response 137 a probably-dead character-stats branch. Each needs a capture to settle.
-- **`Parameters[103]` hashtable parse** (#57, closed). `map.isBZ` now derives from `zonesDatabase`, which is the right
-  long-term path. The raw hashtable at `Parameters[103]` is still not parsed, in case something later needs the value.
-- **`getAverageItemPower` slot filter**. It keeps `index <= 4 || index === 8`. Slot 8 is the potion slot, verified
-  against 10390 equipment arrays. Potions carry no item power so the average is unaffected, but the renderer draws a
-  potion icon in the equipment strip because of it.
+- **The opening of turbulent Mists, and what they release**. The countdown and the wisp left on the ground come from
+  captures. Nobody has watched the radar through an opening yet.
+- **Griffin and Veil Weaver**. No capture holds either. The Fairy Dragon of the Mists is confirmed by one (2026-09-03), and
+  the other two come from the same list of names.
+- **A group boss lair**. Solo lairs were seen in game. The group one is tested with a made-up message only.
+- **A shark**. Its tile is tested with a made-up message only.
+- **Avalonian drones**. No recent capture holds one, and their filter is off by default.
+- **Fire Dragon countdown**. No capture lists one, so its marker shows no time.
+- **How long a released power core or wisp stays on the ground**. Event 486 carries the time it appeared in `[11]`, not
+  the time it goes, so it has no countdown. Needs a capture that stays next to one nobody picks up.
+- **An unlocked standard chest** (#29). `NewLootChest` carries the rarity at `[21]`, -1 until the unlock, and the radar
+  reads a missing `[21]` as not revealed. `UpdateLootChest` leaves its rarity out when it is 0. If `NewLootChest` does the
+  same, a standard chest already unlocked shows "?" instead of green. Every chest in the captures carries `[21]`, none
+  with 0.
+- **Daily resource hotspots** (#212). The game marks them on its map once the player is near. Event 604 names the place
+  (`[0]`, a slot of the zone file) and its state (`[1]`), not the resource, so a hotspot and a mob camp look the same.
+- **Enchant of a listed treasure animal** (#212). The radar reads `[3]` of event 284 as the enchant of deposits and of
+  animals. Captures prove it for deposits. One animal listed with 0 was met with no enchant, none listed above 0 was met.
+- **Rarity of a feu follet**. The radar shows `NewMob` `[34]` as E0 to E4. One portal with the value 2 was noted as Uncommon
+  in game. Needs captures that pair a value with the rarity the game shows.
+- **Mists events nobody reads**. 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance`, 525 `NewMistsWispSpawn`
+  and 531 `MistsEntranceDataChanged` reach the page. What they could add to the radar is not known. In captures, 531 `[2]`
+  repeats the closing time the portal already had.
+- **Event 38**. `NewSimpleHarvestableObject`, one node in a short form, never showed up in captures. The radar does not route
+  it.
 
 ## Tech debt
 
-- **`NewHTTPServer` parameter list**. Ten parameters. Move to `NewHTTPServer(cfg HTTPServerConfig)` before the next
-  piece of wiring lands.
-- **Aggregate `pcap.Stats` across handles**. The per-30s kernel-drop log line went away when the multi-interface
-  manager replaced the single capturer. Restoring it needs `Manager.Stats() map[string]*pcap.Stats`. Marked in
-  `cmd/radar/main.go` as `TODO(#91)`. Useful for diagnosing capture loss in the field.
-- **TUI banner for the awaiting state**. When every interface fails to open at boot, a warn log is the only signal.
-  The settings page shows the state, the terminal dashboard does not.
-- **`alreadyIgnoredPlayers`**. Dead field on `PlayersHandler`, nothing populates it. The ignore gate reads the setting
-  the page actually writes (#161). Remove the field.
-- **Players page init is inline**. `players.gohtml` passes an inline `init` to `registerBoundPage` that fills the alert
-  sound field and binds its preview button. Page logic should live in a module, like `initSettingsPage`.
-- **Two owners for page arrival init**. `registerBoundPage` calls `reinitCurrentPage()` while `PageController` also
-  inits on `DOMContentLoaded` and `htmx:afterSettle`. Every page now goes through `registerBoundPage`, which aborts the
-  previous activation before it binds again, so listeners no longer double: the players preview button fires once per
-  click after three SPA round trips. The init callback can still run twice on a full load, which only matters for init
-  code with effects outside the abort signal. Radar `initRadar` is guarded by `isInitialized`. The reported "first click
-  on the radar settings collapse does not stick" did not reproduce: it came from writing `localStorage` directly past
-  the `settingsSync` cache, or from clicking during the HTMX swap before the binder ran. Fix is still one owner for
-  the arrival init.
-- **`/api/settings/server-logs`**. Replaced by `/api/settings/logging` in 2.2. The old path returns 404 with no
-  compatibility shim. Noted in case an old bug report mentions it.
-- **Dead PiP resize listener**. `PictureInPictureManager.js` listens for `canvasSizeChanged` on `document`, while
-  `RadarSettingsPanel.js` dispatches it on `window`. Harmless because `compositeFrame` resyncs the size every frame.
-  Delete the listener.
-- **`NetworkSettingsHandler.load()` has no try/catch**. Its two fetches are not guarded, so an unreachable backend
-  throws an unhandled `TypeError` on every 5 s poll tick. `apply()` and `refresh()` already wrap their fetch in
-  try/catch, `load()` does not.
-- **`initRadar` concurrent re-entry**. `isInitialized` (`Utils.js`) is set true only after the `DatabaseLoader.load()`
-  await resolves. Two overlapping calls to `initRadar` both pass the guard and run the setup twice, leaking the first
-  call's intervals.
-- **`Utils.js` binds a `#button` click handler that nothing renders**. No template defines an element with that id, so
-  the listener is dead code.
-- **Player card health label and colour go stale**. When the card key is unchanged, `updateSectionPlayers` only
-  resizes the health bar, so the `%` text and the bar colour keep their first-render values.
-- **`PlayersHandler.enforceMaxSize` has no caller**. The list is already capped at spawn time in
-  `handleNewPlayerEvent`; the method is exercised only by its own test. Same for `MobsHandler.enforceMaxSize`.
-- **Stale comments in `HarvestablesHandler.js`**. Several still talk about size changes and about event 38 on the event
-  39 path, where the log is also named `Event38_BatchSpawn`. The `HarvestablesDatabase.js` header still says it
-  validates resource types.
-- **`HarvestablesHandler` keeps `mobsHandler` and `stats`**. Nothing reads either. Remove both.
-- **Resource debug tooltips describe the old model**. Show ID says "internal type ID" and Show DB Name "mapped from the
-  wire type ID". They draw the node's position and its `harvestables.xml` entry name. Needs the settings change loop.
-- **Functions above CRAP 10**. `drawClusterInfoBox` (23) and `drawClusterRingsFromCluster` (15) in `DrawingUtils.js`,
-  `cleanupStaleEntities` (34) in `Utils.js`.
-- **Radar canvases ignore `devicePixelRatio`**. `RadarSettingsPanel.js` sets each canvas backing store to its CSS size,
-  so the radar is blurry on HiDPI screens and under Windows display scaling.
-- **Distance rings and entities use different scales**. `renderDistanceRings` derives pixels per meter from the canvas
-  width, `transformPoint` from a fixed factor per game unit. The 10 m and 20 m rings match entity distances only on a
-  canvas of about 800 px.
-- **`MapsDrawing` background fill reads `ctx.width`**. A 2D context has no `width`, so the dark fill behind the map
-  image never paints. It should read `ctx.canvas.width`.
-- **`lucide.createIcons({nodes})` re-renders every icon**. The vendored lucide takes `root`, not `nodes`, so the
-  `htmx:afterSwap` hook in `base.gohtml`, `Modal.js` and `Toast.js` fall back to `document` and rescan the whole page.
-- **Header PiP icon is a detached node**. `header.gohtml` keeps a reference to `<i id="pipIcon">`, which lucide
-  replaces with an `<svg>` on first render. `updatePipButton` then sets `data-lucide` on the detached element, so the
-  icon never switches.
-- **Rock E4 controls with no matching item**. The resource grids show E4 for every family, but the item catalog has
-  no rock above enchant 3.
-- **Unidentified mobs never reach their colour branch**. A mob with no database entry keeps `EnemyType.Enemy`, so
-  `getEnemyColor` paints it green like a Normal enemy. The royal blue "unknown" default is never used for them.
-- **Knightfall handler test covers a path the router never takes**. `_DungeonsHandler.test.js` feeds the abbey
-  entrance (`MISTS_DUNGEON_SOLO_YELLOW` at `Parameters[16]`) to `dungeonEvent`, while `EventRouter` sends every
-  `MISTS_DUNGEON` tag to `mistsDungeonHandler.addPortal`.
-- **A missing saved adapter is not listed**. `GET /api/network/interfaces` builds its rows from the interfaces present
-  now, so an adapter saved in `network.json` that is gone disappears instead of showing as unavailable.
-- **Page container wrapper is duplicated**. `base.gohtml` and `content.gohtml` each carry the same
-  `container mx-auto animate-in` div and page switch, so a change has to land in both.
-- **DaisyUI version differs between release and local builds**. `package-lock.json` pins 5.7.16, which `npm ci` and
-  the release CSS use. A local `node_modules` can hold a later 5.7.x (5.7.43 on the dev machine), so local CSS can
-  differ from the shipped one.
+- **Kernel packet drops are not reported**. The log line went away when several cards could be captured at once. Restoring
+  it needs `pcap.Stats` added up across `Manager`, marked `TODO(#91)` in `cmd/radar/main.go`. It would help to tell why a
+  capture misses traffic.
+- **Every page change redraws every icon**. The `htmx:afterSwap` hook in `base.gohtml` and `Toast.js` pass `nodes` to
+  `lucide.createIcons`, which takes `root`, so it scans the whole page.
+- **`fishingEnd` never removes a spot**. It reads `FishingFinished` `[0]` as a spot id. No capture holds that event, and
+  `[0]` of the start and cancel events is the player. Empty spots already leave the radar through event 360.
+- **Stale names in the harvestables code**. `HarvestablesHandler.js` talks about event 38 on the event 39 path, down to the
+  log names (`Event38_BatchSpawn`). `_HarvestablesHandler.test.js` cites issue numbers instead of saying what it checks.
+- **The potion slot counts as combat gear**. `getAverageItemPower` and the player card both keep slot 8. A potion has no item
+  power, so the average is right, but the card shows a potion among the equipment.
+- **`components.css` is two rules**, `.scrollbar-thin` and the space icons keep before Lucide draws them. Move both to
+  `app.css`, drop the file and its request.
+- **Two pictures are never drawn**. `AVALONMINIONCHEST.webp` and `EVENTEASTERCHEST1.webp` in `web/images/Resources/`.
 
 ## Permanent limitations
 
 - **Player live positions**. Encrypted by XOR with a KeySync `XorCode` that is itself wrapped in Photon AES. Out of
   scope without a MITM proxy. See [PLAYER_POSITIONS_MITM.md](../technical/PLAYER_POSITIONS_MITM.md).
+- **No map in the Mists and in random dungeons**. Their layout changes with each instance. An island entered before the
+  radar started has no map either. Turn the map background off in the radar settings panel.
 - **Event 46 timing**. `HarvestableChangeState` can skip sizes or arrive late depending on server batching. The radar
   shows what the wire delivers. See [HARVEST_EVENTS.md](../technical/HARVEST_EVENTS.md).
-- **Missing map tiles**. 200 of the 400 Roads of Avalon maps, the Hellgates, Corrupted Lairs and Smuggler's Dens have
-  no background art in the shipped set. Turn the map background off in the radar settings panel. Backlog above.

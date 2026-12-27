@@ -19,8 +19,9 @@
   </a>
 </p>
 
-
-https://github.com/user-attachments/assets/33fe1ac7-11f2-4c3c-a91c-0ab42ebdda7d
+<p align="center">
+  <img src="docs/images/demo.webp" alt="OpenRadar in a black zone: resources, bosses, a dragon portal with its countdown, and an alert when two players show up" width="900">
+</p>
 
 ---
 
@@ -28,6 +29,43 @@ Tired of farming blind in the Black Zone? OpenRadar shows the resources, mobs an
 
 It reads the network traffic between your PC and Albion's servers, decodes the Photon protocol, and draws what it finds.
 No client modification, no memory injection, no proxy. Passive listening only.
+
+New here? The [user guide](docs/USER_GUIDE.md) explains every page, and what each picture on the radar means.
+
+---
+
+## What You See
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/bosses.png" alt="Radar with two crystal bosses"></td>
+    <td width="33%"><img src="docs/images/treasures.png" alt="Treasures of the zone on the edge of the radar"></td>
+    <td width="33%"><img src="docs/images/mists.png" alt="Inside a Mist"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Resources, mobs and bosses</strong><br>on the map of the zone</td>
+    <td align="center"><strong>Treasures of the zone</strong><br>distance, direction, time left</td>
+    <td align="center"><strong>Mists</strong><br>wisps, cages, closing countdown</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/entrances.png" alt="Dungeon and boss lair entrances"></td>
+    <td><img src="docs/images/fishing.png" alt="Fishing spots on a river"></td>
+    <td><img src="docs/images/portal.png" alt="Open Mists entrance with its countdown"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Dungeons and boss lairs</strong><br>by type and enchantment</td>
+    <td align="center"><strong>Fishing</strong><br>kind of spot, catches left, rare fish odds</td>
+    <td align="center"><strong>Mists entrances</strong><br>solo or duo, time before they close</td>
+  </tr>
+</table>
+
+![The player list beside the radar](docs/images/radar_2.png)
+
+<p align="center"><sub>Real game sessions replayed in the radar, with invented player names.</sub></p>
+
+**1,197 zone maps made for OpenRadar**, most of them 3000 px wide. As far as I know, you will not find them this sharp anywhere else.
+
+![Five zone maps: forest, Road of Avalon, steppe, swamp and mountain](docs/images/maps.webp)
 
 ---
 
@@ -38,7 +76,7 @@ No client modification, no memory injection, no proxy. Passive listening only.
 1. Install [Npcap](https://npcap.com/#download).
 2. Download `OpenRadar-windows-amd64.exe` from
    [Releases](https://github.com/Nouuu/Albion-Online-OpenRadar/releases/latest).
-3. Run it. The startup banner prints a localhost URL and, when available, a `http://<your-lan-ip>:5001 (LAN)` one.
+3. Run it. The terminal window shows a localhost URL and, when available, a `http://<your-lan-ip>:5001 (LAN)` one.
 4. Open **http://localhost:5001**, or the LAN URL from a phone on the same network.
 5. Launch Albion.
 
@@ -73,7 +111,7 @@ Building from source: see [docs/LINUX.md](docs/LINUX.md) (required materials + s
 
 ```bash
 # 1. libpcap and ALSA (PulseAudio or PipeWire is used first when present)
-sudo apt install libpcap0.8 libasound2   # Debian, Ubuntu
+sudo apt install libpcap0.8 libasound2   # Debian, Ubuntu (libasound2t64 on Ubuntu 24.04+)
 sudo pacman -S libpcap alsa-lib          # Arch
 
 # 2. Download
@@ -110,8 +148,8 @@ OpenRadar -ip X.X.X.X    # one-shot interface override by IP (does not write net
 OpenRadar -dev           # development mode (read assets from disk)
 ```
 
-Interface selection persists in `network.json` next to the binary. Edit it from **Settings -> Network**, or by hand for
-headless setups.
+The radar remembers your interfaces in `network.json`, in the folder you start it from. Change them in **Settings -> Network**, or by
+hand if the PC has no screen.
 
 ### Using ExitLag?
 
@@ -127,29 +165,31 @@ Wireshark sees nothing either. In ExitLag, open **Settings -> Advanced options -
 
 ### Other players do not appear on the radar
 
-Expected, and the question asked most often. Albion encrypts live player positions, so no passive tool can place them
-on the map. The radar still detects them: the **Detected Players** list on the Radar page shows who is around, their
-guild, alliance, gear and item power. Threat alerts run off that detection. Details in
+This is normal, and the question I get most often. Albion encrypts live player positions, so no passive tool can place
+them on the map. The radar still knows who is around: the **Detected players** list on the Radar page gives their guild,
+alliance, gear and item power, and the alerts work from it. The details are in
 [PLAYER_POSITIONS_MITM.md](docs/technical/PLAYER_POSITIONS_MITM.md).
 
 ### Nothing is detected at all
 
-Work down this list:
+Check these in order:
 
-1. Npcap (Windows) or libpcap (Linux) installed, radar restarted afterwards.
-2. **Settings -> Network**: at least one interface ticked and applied, and the "Capturing on" banner shown.
-3. ExitLag, a VPN or a proxy in the way. See the section above.
-4. On Linux, `setcap` applied, or running as root.
+1. Npcap (Windows) or libpcap (Linux) is installed, and you restarted the radar afterwards.
+2. In **Settings -> Network**, at least one interface is ticked and applied, and the page says "Capturing on".
+3. No ExitLag, VPN or proxy is in the way. See [Using ExitLag?](#using-exitlag) above. For a VPN, tick its interface too.
+4. On Linux, you ran `setcap`, or you run the radar as root.
 
 ### It worked yesterday and now it detects nothing
 
-Albion patches shift the wire protocol. When that happens every build stops decoding until the parser catches up. Check
+An Albion update probably changed the way the game talks to its servers. Every version of the radar then stops working
+until I adapt it. Check
 [Releases](https://github.com/Nouuu/Albion-Online-OpenRadar/releases) for a newer version before opening an issue, and
 hard-refresh the page (Ctrl+F5) after upgrading.
 
 ### Can two PCs share one radar?
 
-Yes. Run the binary on the PC that plays Albion, then open the `(LAN)` URL from the startup banner on the other device. The threat alert sound comes out of the PC running the radar, not the device showing the page.
+Yes, and a phone works too. Run the radar on the PC that plays Albion, then open the `(LAN)` URL of its terminal window on the other device. The alert sound plays on the PC running the radar, not on the device showing the page.
+
 Network interfaces, backend logs and pcap recording can only be changed from the PC running the radar. Another device can open Settings, but those controls are disabled.
 
 ### Is there a macOS build?
@@ -175,17 +215,18 @@ call and your risk.
 | What          | Coverage                                                                                       |
 |---------------|------------------------------------------------------------------------------------------------|
 | **Resources** | Wood, Rock, Fiber, Hide, Ore. T1-T8, enchanted `.1 .2 .3 .4`, static and living                |
-| **Mobs**      | 5,479 catalogued, 9 danger classes colour-coded from green (normal) to red (boss)              |
+| **Mobs**      | 5,479 catalogued, colour-coded from green (normal) to red (boss). Mists bosses and world bosses (crystal creatures, Keeper, Morgana, Undead) show their portrait |
 | **Players**   | Faction flag, guild, alliance, equipment, item power, zone-aware threat alerts                  |
-| **Zones**     | 1,423 zones. Safe / Yellow / Red / Black drives the alert gate                                  |
-| **Mists**     | Solo and Duo portals with rarity, feu follets (wisp signs), wisp cages, Knightfall Abbey        |
-| **Dungeons**  | Solo, Group, Corrupted, Hellgate, with per-enchant filters E0-E4                                |
-| **Fishing**   | Spawns detected and drawn                                                                       |
-| **Chests**    | Drawn on the radar, color-coded from the chest name. A chest whose name matches no known rarity is not drawn |
+| **Zones**     | 1,423 zones. Safe, Yellow, Red or Black decides which players raise an alert                    |
+| **Mists**     | Wisps, wisp cages, Solo and Duo entrances by rarity, Knightfall Abbey. Time left before an entrance or the current Mist closes |
+| **Dungeons**  | Solo and Group, one filter per enchantment. Corrupted, Hellgate, solo and group boss lairs |
+| **Fishing**   | Single fish, shoals, chests and sharks, one checkbox each. Catches left, best rare fish of the zone and its odds |
+| **Chests**    | Colour-coded by rarity. A chest whose rarity is not revealed yet shows a "?" icon, an empty chest is not drawn |
+| **Treasures** | Hidden Treasures, rich deposits, and everything the zone announces: chests, smuggler crates, dragon portals, Fire Dragon, power cores, turbulent Mists. Far ones sit on the edge of the radar with an arrow, a distance and the time left before they open |
 
 ### Threat alerts
 
-The alert gate depends on where you are:
+Who raises an alert depends on where you are:
 
 | Zone type      | Alerts on                                     |
 |----------------|-----------------------------------------------|
@@ -193,13 +234,19 @@ The alert gate depends on where you are:
 | Yellow, Red    | hostile-flagged players only (faction warfare flags do not alert) |
 | Black          | every player                                  |
 
-Roads of Avalon always count as Black. A Mist counts as Black when you entered it through a lethal entrance or from a
-red zone, Yellow otherwise, which is what the game does. An alert flashes the screen and plays a sound, each with its
+Three places follow their own rule:
+
+- **Roads of Avalon** always count as Black.
+- **A random dungeon** takes the type of the zone you entered it from.
+- **A Mist** does too, except that it counts as Black from a red zone, or when you pick the lethal mode.
+
+An alert flashes the screen and plays a sound, each with its
 own toggle on the Players page. While a threat is around, the radar border pulses red. Players on your ignore list
 never flash, sound or pulse the border. Alerts need player detection on.
 
-Players appear in the players list with their gear and item power. They are **not** drawn on the radar itself: Albion
-encrypts live positions, see [Known limitations](#known-limitations).
+**Flash, sound and border are off by default.** Turn them on before you go to a black zone.
+
+![Red border and hostile players in a black zone](docs/images/alert.png)
 
 ---
 
@@ -208,7 +255,7 @@ encrypts live positions, see [Known limitations](#known-limitations).
 | Control                    | Range                                           |
 |----------------------------|-------------------------------------------------|
 | Zoom                       | 10% to 300%                                     |
-| Max size                   | 300px to 1200px                                 |
+| Max size                   | 300px to 1200px, same ground shown larger       |
 | Fit to screen              | toggle, fills the window up to 1200px           |
 | Icon size                  | 50% to 200%                                     |
 | Map background             | toggle, zone map under the radar                |
@@ -216,57 +263,52 @@ encrypts live positions, see [Known limitations](#known-limitations).
 | Stats box                  | toggle, resource, mob and player counts         |
 | Players beside radar       | toggle, player list right of the radar if room  |
 | Keep screen awake          | toggle on touch screens, keeps the screen on    |
-| Resource count             | toggle, estimated quantity per node             |
+| Resource count             | toggle, what is left on each node               |
 | Resource distance          | toggle, distance in meters per node             |
-| Resource tier color badges | toggle, colored squares with tier and enchant   |
-| Resource clusters          | toggle, rings around groups of nearby nodes     |
-| Cluster radius (m)         | 10 m to 100 m                                   |
-| Min nodes per cluster      | 2 to 10                                         |
+| Tier color badges          | toggle, colored squares with tier and enchant   |
 | Fullscreen                 | header button                                   |
 | PiP                        | Picture-in-Picture floating window              |
 
-**Picture-in-Picture**: playing fullscreen? Pop the radar into a floating always-on-top window. One click, native
-browser PiP. Alerts mirror onto it.
-
-**Self-contained**: fonts, icons and game data are bundled in the binary. Once Albion connects, the radar needs no
-internet.
-
----
-
-## Screenshots
+**Picture-in-Picture**: playing in windowed or borderless mode? Pop the radar into a floating always-on-top window. It takes one
+click, and the red border and the flash show there too.
 
 <table>
   <tr>
-    <td><img src="docs/images/radar_1.png" alt="Radar" width="400"></td>
-    <td><img src="docs/images/radar_2.png" alt="Radar with entities" width="400"></td>
+    <td width="50%"><img src="docs/images/pip.jpg" alt="The radar in a small window above the game"></td>
+    <td width="50%"><img src="docs/images/phone.png" alt="The radar on a phone, upright and turned"></td>
   </tr>
   <tr>
-    <td align="center"><em>Main radar view</em></td>
-    <td align="center"><em>Detecting resources and mobs</em></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/radar_3.png" alt="Radar settings panel" width="400"></td>
-    <td><img src="docs/images/pip.jpg" alt="Picture-in-Picture" width="400"></td>
-  </tr>
-  <tr>
-    <td align="center"><em>Radar settings panel</em></td>
-    <td align="center"><em>PiP floating window</em></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/settings.png" alt="Logging and debug settings" width="400"></td>
-    <td><img src="docs/images/resources.png" alt="Resources" width="400"></td>
-  </tr>
-  <tr>
-    <td align="center"><em>Logging and debug settings</em></td>
-    <td align="center"><em>Resource filtering</em></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><img src="docs/images/OpenRadar.gif" alt="TUI Dashboard" width="500"></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><em>Terminal dashboard (TUI)</em></td>
+    <td align="center"><em>Picture-in-Picture, above the game</em></td>
+    <td align="center"><em>On a phone of the same network</em></td>
   </tr>
 </table>
+
+**No internet needed**: fonts, maps, icons and game data are all in the file you download.
+
+---
+
+## More Screens
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/USER_GUIDE.md#resources"><img src="docs/images/resources.png" alt="Resources page"></a></td>
+    <td width="50%"><a href="docs/USER_GUIDE.md#dungeons--mists"><img src="docs/images/dungeons.png" alt="Dungeons and Mists page"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Resources: one tab per family, one picture per tier and enchantment</em></td>
+    <td align="center"><em>Every filter shows what the radar draws</em></td>
+  </tr>
+  <tr>
+    <td><a href="docs/USER_GUIDE.md#chests"><img src="docs/images/chests.png" alt="Chests page"></a></td>
+    <td><img src="docs/images/OpenRadar.gif" alt="Terminal dashboard"></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Chests by rarity, and the treasures of the zone</em></td>
+    <td align="center"><em>Terminal dashboard</em></td>
+  </tr>
+</table>
+
+The other pages are in the [user guide](docs/USER_GUIDE.md).
 
 ---
 
@@ -274,6 +316,7 @@ internet.
 
 | Version                                            | Headline                                                             |
 |----------------------------------------------------|----------------------------------------------------------------------|
+| [v2.4.0](docs/releases/RELEASE_2.4.0.md)           | One year: sharp maps, treasures of the zone, countdowns, new pages   |
 | [v2.3.0](docs/releases/RELEASE_2.3.0.md)           | Dragonfire and 12 October fixes, backend alert sound, new settings   |
 | [v2.2.3](docs/releases/RELEASE_2.2.3.md)           | Fresh game data on upgrade, equipment ids, alert gate                |
 | [v2.2.2](docs/releases/RELEASE_2.2.2.md)           | 2026-06-29 patch resync: event codes and mob table                   |
@@ -282,19 +325,19 @@ internet.
 | [v2.1.0](docs/releases/RELEASE_2.1.0.md)           | Memory and performance, Picture-in-Picture                           |
 | [v2.0.0](docs/releases/RELEASE_2.0.0.md)           | Go backend, UI overhaul                                              |
 
-Albion patches shift the wire protocol regularly. When detection breaks after a game update, that is usually why, and
-the fix ships as a patch release.
+When detection breaks after a game update, the fix comes as a new release.
 
 ---
 
 ## Known Limitations
 
-- **Player positions**: Albion encrypts movement data. Players are detected and listed, but their live positions cannot
-  be placed on the radar without a Photon MITM proxy, which is out of scope. See
+- **Player positions**: Albion encrypts them. The radar lists players but cannot put them on the map without a proxy between
+  the game and its servers, and I will not go there. See
   [PLAYER_POSITIONS_MITM.md](docs/technical/PLAYER_POSITIONS_MITM.md).
-- **Some map backgrounds**: half of the Roads of Avalon maps, and the Hellgates, Corrupted Lairs and Smuggler's Dens, have no background tile. Turn off Map background in the radar settings panel on the Radar page.
-- **Event 46 timing**: `HarvestableChangeState` can skip sizes or arrive late depending on server batching. The radar
-  shows what the wire delivers. States the server skipped are unrecoverable.
+- **No alert if you start the radar inside a random dungeon or a Mist**: it does not know which zone you came from. Alerts work again from the next zone.
+- **No map background in the Mists and in random dungeons**: their layout changes every time. An island has none either if you were already on it when you started the radar. Turn off Map background in the radar settings panel on the Radar page.
+- **Resource counts can lag**: the server sometimes skips or delays the update after a harvest, and the radar only shows
+  what it receives.
 
 Open bugs and feature requests live in [Issues](https://github.com/Nouuu/Albion-Online-OpenRadar/issues), the roadmap in
 [TODO.md](docs/project/TODO.md).
@@ -390,6 +433,7 @@ Full setup, build system and test strategy: [DEV_GUIDE.md](docs/dev/DEV_GUIDE.md
 | Guide                                                | Description                                     |
 |------------------------------------------------------|-------------------------------------------------|
 | [docs/](docs/)                                       | documentation index                             |
+| [USER_GUIDE.md](docs/USER_GUIDE.md)                  | every page, and how to read the radar           |
 | [WINDOWS.md](docs/WINDOWS.md)                        | Windows: runtime + build requirements and steps |
 | [LINUX.md](docs/LINUX.md)                            | Linux: runtime + build requirements and steps   |
 | [ANDROID_SINGLE_APK.md](docs/ANDROID_SINGLE_APK.md)  | single-APK Android build (GoMobile + local VPN) |
@@ -402,8 +446,8 @@ Full setup, build system and test strategy: [DEV_GUIDE.md](docs/dev/DEV_GUIDE.md
 
 ## Contributing
 
-Found a bug? [Open an issue](https://github.com/Nouuu/Albion-Online-OpenRadar/issues). A network capture helps but is
-not required: a clear description of where you were and what you expected is already enough to aim the search.
+Found a bug? [Open an issue](https://github.com/Nouuu/Albion-Online-OpenRadar/issues). Tell me where you were and
+what you expected to see, that is usually enough to start looking. A network capture helps, but you do not need one.
 
 ---
 

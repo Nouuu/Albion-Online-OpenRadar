@@ -8,12 +8,6 @@ import (
 )
 
 func PostProcessEvent(event *EventData) {
-	if event == nil {
-		return
-	}
-	if event.Parameters == nil {
-		event.Parameters = map[byte]any{}
-	}
 	if _, ok := event.Parameters[252]; !ok {
 		event.Parameters[252] = event.Code
 	}
@@ -23,24 +17,12 @@ func PostProcessEvent(event *EventData) {
 }
 
 func PostProcessRequest(req *OperationRequest) {
-	if req == nil {
-		return
-	}
-	if req.Parameters == nil {
-		req.Parameters = map[byte]any{}
-	}
 	if _, ok := req.Parameters[253]; !ok {
 		req.Parameters[253] = req.OperationCode
 	}
 }
 
 func PostProcessResponse(resp *OperationResponse) {
-	if resp == nil {
-		return
-	}
-	if resp.Parameters == nil {
-		resp.Parameters = map[byte]any{}
-	}
 	if _, ok := resp.Parameters[253]; !ok {
 		resp.Parameters[253] = resp.OperationCode
 	}

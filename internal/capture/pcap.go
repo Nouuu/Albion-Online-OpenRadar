@@ -74,6 +74,8 @@ func (c *Capturer) Start() error {
 		return c.ctx.Err()
 	}
 	source := gopacket.NewPacketSource(c.handle, c.handle.LinkType())
+	// The handle already returns a private copy, and only the UDP layer is read.
+	source.DecodeOptions = gopacket.DecodeOptions{Lazy: true, NoCopy: true}
 	for {
 		select {
 		case <-c.ctx.Done():
@@ -101,16 +103,7 @@ func (c *Capturer) Close() {
 	})
 }
 
-func (c *Capturer) Iface() NetworkInterface { return c.iface }
-
 func (c *Capturer) BytesReceived() uint64 { return c.bytesReceived.Load() }
-
-func (c *Capturer) Stats() (*pcap.Stats, error) {
-	if c.handle == nil {
-		return nil, nil
-	}
-	return c.handle.Stats()
-}
 
 // sanitizeIfaceName replaces characters not in [A-Za-z0-9_-] with underscores.
 // Returns "unknown" if the result is empty.

@@ -10,13 +10,13 @@ import zonesDatabase from '../data/ZonesDatabase.js';
 import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
 import {HarvestablesHandler} from '../handlers/HarvestablesHandler.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
+import {PlayersHandler} from '../handlers/PlayersHandler.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const zonesJsonPath = join(here, '..', '..', 'ao-bin-dumps', 'zones.json');
 
 beforeAll(() => {
     zonesDatabase.zones = JSON.parse(readFileSync(zonesJsonPath, 'utf8'));
-    zonesDatabase.loaded = true;
 });
 
 describe('EventRouter', () => {
@@ -53,7 +53,6 @@ describe('EventRouter', () => {
                 removeMob: vi.fn(),
                 updateEnchantEvent: vi.fn(),
                 NewMobEvent: vi.fn(),
-                debugLogMobById: vi.fn(),
                 updateMobHealth: vi.fn(),
                 updateMobHealthRegen: vi.fn(),
                 updateMobHealthBulk: vi.fn()
@@ -65,11 +64,11 @@ describe('EventRouter', () => {
                 HarvestUpdateEvent: vi.fn(),
                 harvestFinished: vi.fn()
             },
-            chestsHandler: {removeChest: vi.fn(), addChestEvent: vi.fn()},
+            chestsHandler: {removeChest: vi.fn(), addChestEvent: vi.fn(), updateChestEvent: vi.fn()},
             dungeonsHandler: {removeDungeon: vi.fn(), dungeonEvent: vi.fn()},
             fishingHandler: {removeFish: vi.fn(), newFishEvent: vi.fn(), fishingEnd: vi.fn()},
             wispCageHandler: {removeCage: vi.fn(), newCageEvent: vi.fn(), cageOpenedEvent: vi.fn()},
-            mistsDungeonHandler: {addPortal: vi.fn(), removePortal: vi.fn(), cleanupStaleEntities: vi.fn(), Clear: vi.fn()}
+            treasuresHandler: {updateList: vi.fn(), updateReleased: vi.fn(), removeReleased: vi.fn()}
         };
 
         map = {id: -1, hX: 0, hY: 0, isBZ: false};
@@ -106,11 +105,11 @@ describe('EventRouter', () => {
             expect(EventRouter.getLocalPlayerPosition()).toEqual({x: 10.5, y: 20.5});
         });
 
-        // @verified 2026-04-18: opcode 21 still accepted for backward compat with pre-Protocol18 captures
-        test('opcode 21 still works for backward compat', () => {
-            EventRouter.onRequest({253: 21, 1: [1.5, 2.5]});
+        // synthetic: no capture holds one. 21 is GetShopTilesForCategory.
+        test('@verified 2026-12-26: browsing a shop does not move the player', () => {
+            EventRouter.onRequest({253: 21, 0: 1, 1: [1.5, 2.5]});
 
-            expect(handlers.playersHandler.updateLocalPlayerPosition).toHaveBeenCalledWith(1.5, 2.5);
+            expect(handlers.playersHandler.updateLocalPlayerPosition).not.toHaveBeenCalled();
         });
 
         // @verified 2026-04-18: opcode 22 with pcap-derived float array from move-request fixture
@@ -207,6 +206,63 @@ describe('EventRouter', () => {
             });
 
             expect(radarRenderer.setMap).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Mist closing time', () => {
+        const CLOSES_AT = 1792847100968;
+        const saved = () => JSON.parse(sessionStorage.getItem('lastMapDisplayed'));
+
+        async function joinMist() {
+            const fix = await loadFixture('router', 'patch-2026-10-12');
+            EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@x', 9: [0, 0]}, clearHandlers);
+            EventRouter.onEvent(normalizeParams(fix.messages.find(m => m.parameters['252'] === 521).parameters));
+        }
+
+        beforeEach(() => sessionStorage.clear());
+
+        // pcap-derived
+        test('event 521 keeps the closing time on the map and in the session', async () => {
+            await joinMist();
+
+            expect(map.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+            expect(saved().mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+        });
+
+        // pcap-derived
+        test('the closing time survives the map switch done by event 521 itself', async () => {
+            map.id = '0212';
+            const fix = await loadFixture('mists', 'player-joined-info');
+            const p = normalizeParams(fix.messages[1].parameters);
+            p[252] = EventCodes.MistsPlayerJoinedInfo;
+
+            EventRouter.onEvent(p);
+
+            expect(map.id).toBe('@MISTS@a40183ea-3d07-4d85-b7a2-4db690f4e434');
+            expect(map.mistClosesAt).toBeCloseTo(1776977367941, -1);
+        });
+
+        // synthetic
+        test('a map change drops the closing time', async () => {
+            await joinMist();
+
+            EventRouter.onResponse({253: OperationCodes.ChangeCluster, 0: '0317'}, clearHandlers);
+
+            expect(map.mistClosesAt).toBeNull();
+            expect(saved().mistClosesAt).toBeNull();
+        });
+
+        // pcap-derived
+        test('the closing time comes back when the radar page is opened again', async () => {
+            await joinMist();
+            EventRouter.reset();
+            const reopened = {id: -1, hX: 0, hY: 0, isBZ: false};
+            EventRouter.init({handlers, map: reopened, radarRenderer});
+
+            EventRouter.restoreMapFromSession();
+
+            expect(reopened.id).toBe('@MISTS@x');
+            expect(reopened.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
         });
     });
 
@@ -308,29 +364,27 @@ describe('EventRouter', () => {
             expect(map.id).toBe('0317');
         });
 
-        // @verified 2026-04-29: synthetic. Mist-to-Mist transition observed in session log
-        // 2026-04-26T18-04-27.jsonl (consecutive @MISTS@ entries with the same BZ origin).
-        test('MIST-90: Mist-to-Mist transition keeps the BZ origin via override chaining', () => {
-            map.id = '3316';
-            EventRouter.onEvent({
-                0: 1,
-                252: 521,
-                2: '@MISTS@first',
-                3: true,
-                4: '3316'
-            });
-            EventRouter.onEvent({
-                0: 2,
-                252: 521,
-                2: '@MISTS@second',
-                3: true,
-                4: '3316'
-            });
+        // pcap-derived
+        test('event 521 received in a Mist keeps the map on that Mist', async () => {
+            map.id = '@MISTS@86c283f6-6d08-4000-a9e1-4a132df75fcd';
+            const fix = await loadFixture('mists', 'player-joined-info');
+            const p = normalizeParams(fix.messages[1].parameters);
+            p[252] = EventCodes.MistsPlayerJoinedInfo;
 
-            expect(zonesDatabase.getPvpType('@MISTS@second')).toBe('black');
-            const persisted = JSON.parse(sessionStorage.getItem('activeMistOverride'));
-            expect(persisted.mistMapId).toBe('@MISTS@second');
-            expect(persisted.originZoneId).toBe('3316');
+            EventRouter.onEvent(p);
+
+            expect(map.id).toBe('@MISTS@86c283f6-6d08-4000-a9e1-4a132df75fcd');
+            expect(radarRenderer.setMap).not.toHaveBeenCalled();
+        });
+
+        // synthetic
+        test('event 521 received in a Mists dungeon keeps the map on that dungeon', () => {
+            map.id = '@MISTSDUNGEON@here';
+
+            EventRouter.onEvent({0: 1, 252: EventCodes.MistsPlayerJoinedInfo, 2: '@MISTS@back', 3: true, 4: '3316'});
+
+            expect(map.id).toBe('@MISTSDUNGEON@here');
+            expect(radarRenderer.setMap).not.toHaveBeenCalled();
         });
 
         // @verified 2026-04-29: synthetic. Mirrors the F5 sequence (sessionStorage seeded by a
@@ -590,24 +644,65 @@ describe('EventRouter', () => {
         });
     });
 
+    // pcap-derived
+    describe('entering an instanced zone', () => {
+        const islandName = () => zonesDatabase.zones['ISLAND-PLAYER-SWAMP-0001f'].name;
+
+        beforeEach(() => zonesDatabase.instances.clear());
+
+        async function enterIsland() {
+            const fix = await loadFixture('router', 'enter-island');
+            const p = normalizeParams(fix.messages[0].parameters);
+            EventRouter.onResponse(p, clearHandlers);
+            return p[0];
+        }
+
+        test('the zone named beside the instance id gives its name and map image', async () => {
+            const id = await enterIsland();
+
+            expect(map.id).toBe(id);
+            expect(zonesDatabase.getZoneName(map.id)).toBe(islandName());
+            expect(zonesDatabase.getMapImageName(map.id)).toBe('ISLAND-PLAYER-SWAMP-0001f');
+        });
+
+        test('the Join that follows with the instance id alone keeps it', async () => {
+            const id = await enterIsland();
+            EventRouter.onResponse({253: OperationCodes.Join, 8: id, 9: [150, 60]}, clearHandlers);
+
+            expect(zonesDatabase.getZoneName(map.id)).toBe(islandName());
+        });
+
+        test.each([
+            ['named on entering', false],
+            ['named again while inside, on a radar started there', true],
+        ])('a page reload inside the instance keeps its zone, %s', async (_label, joinedFirst) => {
+            if (joinedFirst) {
+                const {parameters} = (await loadFixture('router', 'enter-island')).messages[0];
+                EventRouter.onResponse({253: OperationCodes.Join, 8: parameters[0], 9: [150, 60]}, clearHandlers);
+            }
+            const id = await enterIsland();
+            zonesDatabase.instances.clear();
+            map.id = -1;
+
+            EventRouter.restoreMapFromSession();
+
+            expect(map.id).toBe(id);
+            expect(zonesDatabase.getZoneName(map.id)).toBe(islandName());
+        });
+    });
+
     // -------------------------------------------------------------------------
     // onResponse legacy map change (opcode 35)
     // -------------------------------------------------------------------------
-    describe('onResponse legacy map change (opcode 35)', () => {
-        // @characterization 2026-04-18: current code does debounce + same-id guard for opcode 35
-        test('opcode 35 updates map id when debounce window has elapsed', () => {
-            // synthetic: no pcap fixture; legacy path not observed in corpus
-            map.id = 'old-map';
-            EventRouter.onResponse({253: 35, 0: 'new-map'}, clearHandlers);
+    describe('onResponse for an operation that is not a zone change', () => {
+        // synthetic: no capture holds one. 35 is InventoryStack.
+        test.each([[{253: 35}], [{253: 35, 0: '0317'}]])('@verified 2026-12-26: stacking items leaves the zone alone: %o', params => {
+            map.id = '0208';
+            window.currentMapId = '0208';
+            EventRouter.onResponse(params, clearHandlers);
 
-            expect(map.id).toBe('new-map');
-        });
-
-        // @characterization 2026-04-18: same map id is silently skipped
-        test('opcode 35 skips update when map id is already the same', () => {
-            map.id = 'same-map';
-            EventRouter.onResponse({253: 35, 0: 'same-map'}, clearHandlers);
-
+            expect(map.id).toBe('0208');
+            expect(window.currentMapId).toBe('0208');
             expect(radarRenderer.setMap).not.toHaveBeenCalled();
         });
 
@@ -648,6 +743,7 @@ describe('EventRouter', () => {
             expect(handlers.chestsHandler.removeChest).toHaveBeenCalledWith(42);
             expect(handlers.fishingHandler.removeFish).toHaveBeenCalledWith(42);
             expect(handlers.wispCageHandler.removeCage).toHaveBeenCalledWith(42);
+            expect(handlers.treasuresHandler.removeReleased).toHaveBeenCalledWith(42);
             expect(handlers.harvestablesHandler.removeHarvestable).toHaveBeenCalledWith(42, 'leave');
         });
 
@@ -676,11 +772,11 @@ describe('EventRouter', () => {
         });
 
         // @verified 2026-05-22: pcap-confirmed (capture 13-36-55) the abbey portal id receives a
-        // Leave event on despawn. Leave must drop it from mistsDungeonHandler too.
-        test('Leave event removes the abbey portal from mistsDungeonHandler', () => {
+        // Leave event on despawn.
+        test('Leave event removes the abbey portal from dungeonsHandler', () => {
             EventRouter.onEvent({0: 2547, 252: EventCodes.Leave});
 
-            expect(handlers.mistsDungeonHandler.removePortal).toHaveBeenCalledWith(2547);
+            expect(handlers.dungeonsHandler.removeDungeon).toHaveBeenCalledWith(2547);
         });
     });
 
@@ -914,11 +1010,8 @@ describe('EventRouter', () => {
     // onEvent RegenerationHealthChanged (91)
     // -------------------------------------------------------------------------
     describe('onEvent RegenerationHealthChanged', () => {
-        // @verified 2026-04-18: health regen dispatches to both players and mobs handlers
-        test('RegenerationHealthChanged: dispatches UpdatePlayerHealth and updateMobHealthRegen', () => {
-            // synthetic: no specific regen fixture in corpus
-            const p = {0: 1001, 252: EventCodes.RegenerationHealthChanged};
-
+        test.each(['RegenerationHealthChanged', 'RegenerationHealthEnergyComboChanged', 'RegenerationPlayerComboChanged'])('@verified 2026-12-26: %s goes to the health of players and mobs', name => {
+            const p = {0: 1001, 252: EventCodes[name]};
             EventRouter.onEvent(p);
 
             expect(handlers.playersHandler.UpdatePlayerHealth).toHaveBeenCalledWith(p);
@@ -1049,6 +1142,33 @@ describe('EventRouter', () => {
             EventRouter.onEvent(p);
 
             expect(handlers.fishingHandler.fishingEnd).toHaveBeenCalledWith(p);
+        });
+    });
+
+    describe('onEvent UpdateLootChest', () => {
+        test('@verified 2026-12-25: pcap-derived: a chest update goes to chestsHandler.updateChestEvent', async () => {
+            const p = (await loadFixture('chests', 'update')).messages.map(m => normalizeParams(m.parameters)).find(m => m[252] === 393);
+
+            EventRouter.onEvent(p);
+
+            expect(handlers.chestsHandler.updateChestEvent).toHaveBeenCalledWith(p);
+        });
+    });
+
+    describe('onEvent LocalTreasuresUpdate', () => {
+        test('@verified 2026-12-25: pcap-derived: the treasure list of the zone goes to treasuresHandler.updateList', async () => {
+            const p = normalizeParams((await loadFixture('treasures', 'zone-list')).messages[0].parameters);
+            expect(p[252]).toBe(284);
+
+            EventRouter.onEvent(p);
+
+            expect(handlers.treasuresHandler.updateList).toHaveBeenCalledWith(p);
+        });
+
+        test('pcap-derived: an object released on the ground goes to treasuresHandler.updateReleased', async () => {
+            const p = normalizeParams((await loadFixture('treasures', 'released-object')).messages[0].parameters);
+            EventRouter.onEvent(p);
+            expect(handlers.treasuresHandler.updateReleased).toHaveBeenCalledWith(p);
         });
     });
 
@@ -1331,60 +1451,20 @@ describe('EventRouter', () => {
         });
     });
 
-    describe('MIST-119 NewRandomDungeonExit routing (MISTS_DUNGEON detection)', () => {
-        // @verified 2026-09-03: pcap-derived dungeons/spawn fixture, 2026-09-03 Highland capture. Dragonfire
-        // inserted a parameter at [4] on event 325, so the MISTS tag moved from [15] to [16]. The abbey
-        // entrance arrives with param[6]="SHARED_MIST_DUNGEON_ENTRANCE_SMALL", param[3]="" and
-        // param[16]="MISTS_DUNGEON_SOLO_YELLOW". Route to mistsDungeonHandler, not dungeonsHandler.
-        test('event 324 with param[16] starting MISTS_DUNGEON routes to mistsDungeonHandler.addPortal', async () => {
+    describe('NewRandomDungeonExit routing', () => {
+        // pcap-derived dungeons/spawn fixture, whose code was 325 before the patch
+        test.each([
+            ['the abbey entrance', '6', 'SHARED_MIST_DUNGEON_ENTRANCE_SMALL'],
+            ['a random dungeon', '4', 'RD_DUNGEON_BLACK_3'],
+            ['the portal a wisp opens', '6', 'SHARED_MIST_WISP_PORTAL_MOB'],
+        ])('@verified 2026-12-26: %s goes to dungeonsHandler', async (_, key, template) => {
             const fix = await loadFixture('dungeons', 'spawn');
-            const entry = fix.messages.find(m => m.parameters['6'] === 'SHARED_MIST_DUNGEON_ENTRANCE_SMALL');
-            const p = normalizeParams(entry.parameters);
-            expect(p[16]).toBe('MISTS_DUNGEON_SOLO_YELLOW');
-            p[252] = 324; // fixture shape is pre-patch, code was 325
-
-            EventRouter.onEvent(p);
-
-            expect(handlers.mistsDungeonHandler.addPortal)
-                .toHaveBeenCalledWith(p[0], p[1][0], p[1][1], 'MISTS_DUNGEON_SOLO_YELLOW');
-            expect(handlers.dungeonsHandler.dungeonEvent).not.toHaveBeenCalled();
-        });
-
-        // @verified 2026-09-03: pcap-derived, same fixture. A standard random dungeon exit carries no MISTS
-        // tag at [16] and still routes to dungeonsHandler.
-        test('event 324 without MISTS_DUNGEON tag routes to dungeonsHandler.dungeonEvent', async () => {
-            const fix = await loadFixture('dungeons', 'spawn');
-            const entry = fix.messages.find(m => m.parameters['4'] === 'RD_DUNGEON_BLACK_3');
-            const p = normalizeParams(entry.parameters);
-            p[252] = 324; // fixture shape is pre-patch, code was 325
+            const p = normalizeParams(fix.messages.find(m => m.parameters[key] === template).parameters);
+            p[252] = EventCodes.NewRandomDungeonExit;
 
             EventRouter.onEvent(p);
 
             expect(handlers.dungeonsHandler.dungeonEvent).toHaveBeenCalledWith(p);
-            expect(handlers.mistsDungeonHandler.addPortal).not.toHaveBeenCalled();
-        });
-
-        // @verified 2026-09-03: pcap-derived, same fixture. The portal a wisp opens arrives with
-        // param[6]="SHARED_MIST_WISP_PORTAL_MOB" and param[16]="MISTS_DUO_BLACK" (no DUNGEON). It routes
-        // to dungeonsHandler, NOT mistsDungeonHandler. The detection key is the MISTS_DUNGEON prefix.
-        test('event 324 with MISTS_DUO (non-DUNGEON) routes to dungeonsHandler, not mistsDungeonHandler', async () => {
-            const fix = await loadFixture('dungeons', 'spawn');
-            const entry = fix.messages.find(m => m.parameters['6'] === 'SHARED_MIST_WISP_PORTAL_MOB');
-            const p = normalizeParams(entry.parameters);
-            expect(p[16]).toBe('MISTS_DUO_BLACK');
-            p[252] = 324; // fixture shape is pre-patch, code was 325
-
-            EventRouter.onEvent(p);
-
-            expect(handlers.dungeonsHandler.dungeonEvent).toHaveBeenCalledWith(p);
-            expect(handlers.mistsDungeonHandler.addPortal).not.toHaveBeenCalled();
-        });
-
-        // @verified 2026-09-03: synthetic guard. Missing position skips abbey dispatch silently.
-        test('event 324 MISTS_DUNGEON with missing position does not call addPortal', () => {
-            EventRouter.onEvent({0: 1, 252: 324, 16: 'MISTS_DUNGEON_SOLO_BLACK'});
-
-            expect(handlers.mistsDungeonHandler.addPortal).not.toHaveBeenCalled();
         });
     });
 
@@ -1482,6 +1562,95 @@ describe('EventRouter', () => {
                 originZoneId: '3316',
                 pvpType: 'black'
             });
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // Random dungeons
+    // -------------------------------------------------------------------------
+    // pcap-derived sequence (2026-12-05): Join 1355, Join @RANDOMDUNGEON@75f0cd5b, ChangeCluster 1355, Join 1355.
+    // In the captures, the PvP type of a dungeon entrance is always the one of the zone it stands in.
+    describe('Random dungeons', () => {
+        const DUNGEON = '@RANDOMDUNGEON@75f0cd5b-7953-47bf-b92d-d6780a345c3b';
+        const join = id => EventRouter.onResponse({253: OperationCodes.Join, 8: id, 9: [0, 0]}, clearHandlers);
+
+        beforeEach(() => {
+            sessionStorage.clear();
+            zonesDatabase.clearAllMistOverrides();
+        });
+
+        test('@verified 2026-12-27: a dungeon takes the name and the PvP type of the zone the player came from', () => {
+            join('1355');
+            join(DUNGEON);
+
+            expect(zonesDatabase.getZone(DUNGEON)).toMatchObject({name: 'Dungeon of Greenshore Bay', pvpType: 'black', tier: 0});
+            expect(map.isBZ).toBe(true);
+        });
+
+        // A Mist entered from a red zone is black, a dungeon stays red.
+        test.each([['3208', 'red'], ['0220', 'yellow'], ['0206', 'safe']])(
+            '@verified 2026-12-27: a dungeon entered from zone %s is %s', (zone, pvpType) => {
+                join(zone);
+                join(DUNGEON);
+
+                expect(zonesDatabase.getPvpType(DUNGEON)).toBe(pvpType);
+            });
+
+        test('@verified 2026-12-27: a player who shows up in a black zone dungeon is a threat', async () => {
+            handlers.playersHandler = new PlayersHandler();
+            const {messages} = await loadFixture('players', 'spawn');
+            const spawn = messages.find(m => m.kind === 'event' && m.parameters['252'] === EventCodes.NewCharacter);
+            join('1355');
+            join(DUNGEON);
+
+            EventRouter.onEvent(normalizeParams(spawn.parameters));
+
+            expect(handlers.playersHandler.getThreatPlayers()).toHaveLength(1);
+        });
+
+        test('@verified 2026-12-27: a Mist keeps its type through a dungeon and back', () => {
+            join('5001');
+            EventRouter.onRequest({0: 1, 1: 8, 2: 2, 253: 477});
+            join('@MISTS@lethal');
+            join(DUNGEON);
+            expect(zonesDatabase.getPvpType(DUNGEON)).toBe('black');
+
+            join('@MISTS@lethal');
+
+            expect(zonesDatabase.getZone('@MISTS@lethal')).toMatchObject({name: 'Mist of Brecilien', pvpType: 'black'});
+        });
+
+        test('@verified 2026-12-27: a second dungeon keeps the type of the first', () => {
+            join('1355');
+            join(DUNGEON);
+            join('@RANDOMDUNGEON@next-floor');
+
+            expect(zonesDatabase.getZone('@RANDOMDUNGEON@next-floor')).toMatchObject({name: 'Dungeon of Greenshore Bay', pvpType: 'black'});
+        });
+
+        test('@verified 2026-12-27: a page reloaded inside a dungeon keeps its type', () => {
+            join('3208');
+            join(DUNGEON);
+            zonesDatabase.clearAllMistOverrides();
+
+            EventRouter.restoreMistOverrideFromSession();
+
+            expect(zonesDatabase.getZone(DUNGEON)).toMatchObject({name: 'Dungeon of Bowscale Fell', pvpType: 'red'});
+        });
+
+        test('@verified 2026-12-27: going back to the zone forgets the dungeon', () => {
+            join('1355');
+            join(DUNGEON);
+            EventRouter.onResponse({253: OperationCodes.ChangeCluster, 0: '1355'}, clearHandlers);
+
+            expect(zonesDatabase.overrides.size).toBe(0);
+            expect(sessionStorage.getItem('activeMistOverride')).toBeNull();
+        });
+
+        test('@characterization 2026-12-27: a radar started inside a dungeon does not know its type and answers safe', () => {
+            join(DUNGEON);
+
+            expect(zonesDatabase.getPvpType(DUNGEON)).toBe('safe');
         });
     });
 

@@ -5,16 +5,14 @@ import {EventCodes} from '../utils/EventCodes.js';
 import {OperationCodes} from '../utils/OperationCodes.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
+import {syncClock, ticksToMs} from '../handlers/TreasuresHandler.js';
 
 function syncMapIsBZ() {
     if (!map) return;
     map.isBZ = zonesDatabase.isBlackZone(map.id);
 }
 
-// Map change debouncing
-const MAP_CHANGE_DEBOUNCE_MS = 4000;
 const MIST_CHOICE_TTL_MS = 30000;
-let lastMapChangeTime = 0;
 let pendingMistChoice = null;
 
 // Sanctuary chain tracking
@@ -27,6 +25,10 @@ function isSanctuaryId(mapId) {
 
 function isPlainMistId(mapId) {
     return typeof mapId === 'string' && mapId.startsWith('@MISTS@');
+}
+
+function isRandomDungeonId(mapId) {
+    return typeof mapId === 'string' && mapId.startsWith('@RANDOMDUNGEON@');
 }
 
 // Local player position (relative coords)
@@ -59,6 +61,8 @@ function persistMapToSession() {
             hX: map.hX,
             hY: map.hY,
             isBZ: map.isBZ,
+            mistClosesAt: map.mistClosesAt,
+            instanceZone: zonesDatabase.instances.get(map.id),
             timestamp: Date.now()
         }));
     } catch (e) {
@@ -87,15 +91,6 @@ function clearMistOverridePersistence() {
     }
 }
 
-function resolveMistOriginId(previousMapId) {
-    if (typeof previousMapId !== 'string' || previousMapId.length === 0) return null;
-    if (!previousMapId.startsWith('@MISTS@')) return previousMapId;
-    const prevOverride = zonesDatabase.getZone(previousMapId);
-    return prevOverride && typeof prevOverride.originZoneId === 'string'
-        ? prevOverride.originZoneId
-        : null;
-}
-
 function consumePendingMistChoice() {
     if (!pendingMistChoice) return null;
     const age = Date.now() - pendingMistChoice.ts;
@@ -107,11 +102,12 @@ function consumePendingMistChoice() {
 function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     const previousMapId = map.id;
     map.id = newMapId;
+    map.mistClosesAt = null;
     window.currentMapId = map.id;
-    lastMapChangeTime = Date.now();
 
-    if (isPlainMistId(newMapId)) {
-        const choice = consumePendingMistChoice();
+    // A random dungeon takes the PvP type of the place it was entered from, like a Mist
+    if (isPlainMistId(newMapId) || isRandomDungeonId(newMapId)) {
+        const choice = isPlainMistId(newMapId) ? consumePendingMistChoice() : null;
         let forcedPvpType = choice ? (choice.lethal ? 'black' : 'yellow') : undefined;
         let originId;
 
@@ -123,7 +119,7 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
                     forcedPvpType = lastActiveMistOverride.pvpType;
                 }
             }
-        } else if (isPlainMistId(previousMapId)) {
+        } else if (isPlainMistId(previousMapId) || isRandomDungeonId(previousMapId)) {
             const prevOverride = zonesDatabase.getZone(previousMapId);
             if (prevOverride && typeof prevOverride.originZoneId === 'string') {
                 originId = prevOverride.originZoneId;
@@ -132,7 +128,7 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
                 }
             }
         } else {
-            originId = resolveMistOriginId(previousMapId);
+            originId = typeof previousMapId === 'string' ? previousMapId : null;
         }
 
         if (originId && zonesDatabase.setMistOverride(newMapId, originId, forcedPvpType)) {
@@ -188,27 +184,16 @@ function decodeJoinPosition(p9) {
 
 function handleChangeClusterResponse(Parameters, clearHandlersCallback) {
     const newMapId = Parameters[0];
+    // 1 = zone an instance is made from, absent for a plain zone; seen on the wire entering a player island.
+    if (Parameters[1]) {
+        zonesDatabase.setInstanceZone(newMapId, Parameters[1]);
+        if (newMapId === map.id) persistMapToSession();
+    }
     if (typeof newMapId !== 'string' || newMapId.length === 0 || newMapId === map.id) {
         return;
     }
     applyMapChange(newMapId, 'ChangeClusterResponse');
     clearHandlersCallback();
-}
-
-function handleLegacyMapChangeResponse(Parameters) {
-    const newMapId = Parameters[0];
-    const now = Date.now();
-    const timeSinceLastChange = now - lastMapChangeTime;
-    if (timeSinceLastChange < MAP_CHANGE_DEBOUNCE_MS && map.id !== -1) {
-        window.logger?.debug(CATEGORIES.MAP, 'MapChangeDebounced', {
-            currentMapId: map.id,
-            newMapId,
-            timeSinceLastChange
-        });
-        return;
-    }
-    if (newMapId === map.id) return;
-    applyMapChange(newMapId, 'MapChanged');
 }
 
 function handleJoinResponse(Parameters, clearHandlersCallback) {
@@ -288,6 +273,8 @@ export function restoreMapFromSession() {
                 map.id = data.mapId;
                 map.hX = data.hX || 0;
                 map.hY = data.hY || 0;
+                map.mistClosesAt = data.mistClosesAt;
+                if (data.instanceZone) zonesDatabase.setInstanceZone(map.id, data.instanceZone);
                 syncMapIsBZ();
                 window.currentMapId = map.id;
 
@@ -306,30 +293,12 @@ export function onEvent(Parameters) {
     const id = parseInt(Parameters[0]);
     const eventCode = Parameters[252];
 
-    // Raw packet logging
-    window.logger?.debug(CATEGORIES.NETWORK, `Event_${eventCode}`, {
+    window.logger?.debug(CATEGORIES.NETWORK, `Event_${eventCode}_ID_${id}`, {
         id,
         eventCode,
-        allParameters: Parameters
+        eventName: getEventName(eventCode),
+        parameters: Parameters
     });
-
-    // Detailed event logging (skip verbose events)
-    if (eventCode !== EventCodes.RegenerationHealthChanged) {
-        const paramDetails = {};
-        for (let key in Parameters) {
-            if (Parameters.hasOwnProperty(key) && key !== '252' && key !== '0') {
-                paramDetails[`param[${key}]`] = Parameters[key];
-            }
-        }
-
-        window.logger?.debug(CATEGORIES.NETWORK, `Event_${eventCode}_ID_${id}`, {
-            id,
-            eventCode,
-            eventName: getEventName(eventCode),
-            parameterCount: Object.keys(Parameters).length,
-            parameters: paramDetails
-        });
-    }
 
     const {
         playersHandler, mobsHandler, harvestablesHandler, chestsHandler,
@@ -345,7 +314,7 @@ export function onEvent(Parameters) {
             chestsHandler.removeChest(id);
             fishingHandler.removeFish(id);
             wispCageHandler.removeCage(id);
-            handlers.mistsDungeonHandler?.removePortal(id);
+            handlers.treasuresHandler?.removeReleased(id);
             harvestablesHandler.removeHarvestable(id, 'leave');
             break;
 
@@ -396,37 +365,20 @@ export function onEvent(Parameters) {
             mobsHandler.updateEnchantEvent(Parameters);
             break;
 
-        case EventCodes.RegenerationHealthChanged: {
-            const mobInfo = mobsHandler.debugLogMobById(Parameters[0]);
-            window.logger?.debug(CATEGORIES.MOBS, 'regen_health_changed', {
-                eventCode: EventCodes.RegenerationHealthChanged,
-                id: Parameters[0],
-                mobInfo,
-                allParameters: Parameters
-            });
-        }
+        // The two combo events carry the health in the same keys, energy and mount after it: fixtures players/health and mobs/health-reset
+        case EventCodes.RegenerationHealthChanged:
+        case EventCodes.RegenerationHealthEnergyComboChanged:
+        case EventCodes.RegenerationPlayerComboChanged:
             playersHandler.UpdatePlayerHealth(Parameters);
             mobsHandler.updateMobHealthRegen(Parameters);
             break;
 
-        case EventCodes.HealthUpdate: {
-            const mobInfo = mobsHandler.debugLogMobById(Parameters[0]);
-            window.logger?.debug(CATEGORIES.MOBS, 'health_update', {
-                eventCode: EventCodes.HealthUpdate,
-                id: Parameters[0],
-                mobInfo,
-                allParameters: Parameters
-            });
-        }
+        case EventCodes.HealthUpdate:
             playersHandler.UpdatePlayerLooseHealth(Parameters);
             mobsHandler.updateMobHealth(Parameters);
             break;
 
         case EventCodes.HealthUpdates:
-            window.logger?.debug(CATEGORIES.MOBS, 'bulk_hp_update', {
-                eventCode: EventCodes.HealthUpdates,
-                allParameters: Parameters
-            });
             mobsHandler.updateMobHealthBulk(Parameters);
             break;
 
@@ -442,19 +394,9 @@ export function onEvent(Parameters) {
             playersHandler.handleMountedPlayerEvent(id, Parameters);
             break;
 
-        case EventCodes.NewRandomDungeonExit: {
-            // Dragonfire inserted a parameter at [4]; the Mists tag moved from [15] to [16].
-            const tag = Parameters[16];
-            if (typeof tag === 'string' && tag.startsWith('MISTS_DUNGEON')) {
-                const pos = Parameters[1];
-                if (Array.isArray(pos) && pos.length === 2) {
-                    handlers.mistsDungeonHandler?.addPortal(Parameters[0], pos[0], pos[1], tag);
-                }
-            } else {
-                dungeonsHandler.dungeonEvent(Parameters);
-            }
+        case EventCodes.NewRandomDungeonExit:
+            dungeonsHandler.dungeonEvent(Parameters);
             break;
-        }
 
         // NewLootChest: 392 = current protocol (post 2026-10-12 patch),
         // 391 = legacy protocol seen in older captures / some live servers.
@@ -466,6 +408,18 @@ export function onEvent(Parameters) {
 
         case EventCodes.NewTreasureChest: // 117 — treasure chests, same parameter layout as NewLootChest
             chestsHandler.addChestEvent(Parameters);
+            break;
+
+        case EventCodes.UpdateLootChest:
+            chestsHandler.updateChestEvent(Parameters);
+            break;
+
+        case EventCodes.LocalTreasuresUpdate:
+            handlers.treasuresHandler?.updateList(Parameters);
+            break;
+
+        case EventCodes.NewPowerCrystalObject:
+            handlers.treasuresHandler?.updateReleased(Parameters);
             break;
 
         case EventCodes.NewCagedObject:
@@ -490,9 +444,14 @@ export function onEvent(Parameters) {
 
         case EventCodes.MistsPlayerJoinedInfo: {
             const newMapId = Parameters[2];
-            if (Parameters[3] === true && typeof newMapId === 'string' && newMapId.length > 0 && newMapId !== map.id) {
+            // Event 521 [2]: where the immediate return exit leads, never the current instance.
+            const inMists = isPlainMistId(map.id) || isSanctuaryId(map.id);
+            if (Parameters[3] === true && typeof newMapId === 'string' && newMapId.length > 0 && !inMists) {
                 applyMapChange(newMapId, 'MistsPlayerJoinedInfo', {originCluster: Parameters[4]});
             }
+            // Event 521 [5]: closing time of the Mist, ticks of 100 ns.
+            map.mistClosesAt = ticksToMs(Parameters[5]);
+            persistMapToSession();
             break;
         }
 
@@ -500,11 +459,12 @@ export function onEvent(Parameters) {
 }
 
 export function onRequest(Parameters) {
-    // 22 = OperationCodes.Move. 21 = legacy pre-Protocol18 Move (upstream 21 is now GetShopTilesForCategory).
-    if (Parameters[253] == 21 || Parameters[253] == OperationCodes.Move) {
+    if (Parameters[253] == OperationCodes.Move) {
         if (Array.isArray(Parameters[1]) && Parameters[1].length === 2) {
             updateLocalPlayerPosition(Parameters[1][0], Parameters[1][1]);
-            window.logger?.debug(CATEGORIES.PLAYERS, 'Operation21_LocalPlayer', {lpX, lpY});
+            // Move [0]: server time, ticks of 100 ns.
+            if (Parameters[0]) syncClock(Parameters[0]);
+            window.logger?.debug(CATEGORIES.PLAYERS, 'LocalPlayerMoved', {lpX, lpY});
         }
         // Legacy Buffer handling
         else if (Parameters[1] && Parameters[1].type === 'Buffer') {
@@ -536,11 +496,6 @@ export function onResponse(Parameters, clearHandlersCallback) {
         handleChangeClusterResponse(Parameters, clearHandlersCallback);
         return;
     }
-    // upstream 35 = InventoryStack; this branch treats it as a map-change response, semantics diverge.
-    if (Parameters[253] == 35) {
-        handleLegacyMapChangeResponse(Parameters);
-        return;
-    }
     if (Parameters[253] == OperationCodes.Join) {
         handleJoinResponse(Parameters, clearHandlersCallback);
     }
@@ -551,7 +506,6 @@ export function reset() {
     lpY = 0.0;
     window.lpX = 0;
     window.lpY = 0;
-    lastMapChangeTime = 0;
     pendingMistChoice = null;
     lastActiveMistOverride = null;
 

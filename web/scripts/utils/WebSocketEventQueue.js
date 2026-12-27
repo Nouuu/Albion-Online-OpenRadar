@@ -1,7 +1,11 @@
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 import settingsSync from './SettingsSync.js';
+import {OperationCodes} from './OperationCodes.js';
 
 const COALESCABLE_EVENTS = new Set([3, 6, 91]);
+// Operation 0: Photon key exchange, the first response on every new server connection.
+const CONNECTION_OPENED = 0;
+const JOIN_WAIT_MS = 5000;
 
 export class WebSocketEventQueue {
     constructor() {
@@ -9,7 +13,7 @@ export class WebSocketEventQueue {
         this.flushScheduled = false;
         this.flushCallback = null;
         this.rafId = null;  // Track RAF for cleanup
-        this.flushTimerId = null;
+        this.joinTimer = null;
         this.onVisibilityChange = () => {
             if (this.eventQueue.size === 0) return;
             if (!document.hidden) {
@@ -22,7 +26,8 @@ export class WebSocketEventQueue {
                 this.rafId = null;
                 this.flushScheduled = false;
             }
-            if (!this.flushScheduled) this.scheduleFlush();
+            // A hidden tab gets no animation frame: flush now instead of piling up.
+            this.flush();
         };
         document.addEventListener('visibilitychange', this.onVisibilityChange);
     }
@@ -56,7 +61,10 @@ export class WebSocketEventQueue {
 
     queueEventInternal(messageType, params) {
         if (messageType !== 'event') {
-            this.processImmediately(messageType, params);
+            const operation = messageType === 'response' ? params[253] : null;
+            if (operation === CONNECTION_OPENED) this.holdUntilJoin();
+            this.deliver(messageType, params);
+            if (operation === OperationCodes.Join) this.release();
             return;
         }
 
@@ -65,24 +73,40 @@ export class WebSocketEventQueue {
 
         const queueKey = this.enableCoalescing && COALESCABLE_EVENTS.has(eventCode)
             ? `${eventCode}-${entityId}`
-            : `${eventCode}-${performance.now()}-${Math.random()}`;
+            : params;
 
         this.eventQueue.set(queueKey, { messageType, params });
         this.scheduleFlush();
     }
 
-    processImmediately(messageType, params) {
-        if (this.flushCallback) this.flushCallback(messageType, params);
+    // One message the handlers cannot read must not stop the ones after it
+    deliver(messageType, params) {
+        try {
+            this.flushCallback?.(messageType, params);
+        } catch (error) {
+            window.logger?.error(CATEGORIES.NETWORK, 'MessageHandlerFailed', {
+                messageType, code: params[252] ?? params[253], error: error?.message
+            });
+        }
+    }
+
+    holdUntilJoin() {
+        this.release();
+        this.joinTimer = setTimeout(() => this.release(), JOIN_WAIT_MS);
+    }
+
+    release() {
+        clearTimeout(this.joinTimer);
+        this.joinTimer = null;
+        this.flush();
     }
 
     scheduleFlush() {
+        // A hidden tab gets no animation frame: flush now instead of piling up.
+        if (document.hidden) return this.flush();
         if (this.flushScheduled) return;
         this.flushScheduled = true;
-        if (document.hidden) {
-            this.flushTimerId = setTimeout(() => this.flush(), 100);
-        } else {
-            this.rafId = requestAnimationFrame(() => this.flush());
-        }
+        this.rafId = requestAnimationFrame(() => this.flush());
     }
 
     flush() {
@@ -90,35 +114,27 @@ export class WebSocketEventQueue {
             cancelAnimationFrame(this.rafId);
             this.rafId = null;
         }
-        if (this.flushTimerId !== null) {
-            clearTimeout(this.flushTimerId);
-            this.flushTimerId = null;
-        }
-        this.rafId = null;
         this.flushScheduled = false;
-        if (this.eventQueue.size === 0) return;
+        if (this.joinTimer !== null || this.eventQueue.size === 0) return;
 
         // Guard: Don't flush if callback was cleared (destroyed)
         if (!this.flushCallback) return;
 
-        for (const [, event] of this.eventQueue) {
-            this.flushCallback(event.messageType, event.params);
-        }
+        const events = [...this.eventQueue.values()];
         this.eventQueue.clear();
+        for (const {messageType, params} of events) this.deliver(messageType, params);
     }
 
     destroy() {
         document.removeEventListener('visibilitychange', this.onVisibilityChange);
-        // Cancel pending RAF first
+        // Cancel pending frame first
         if (this.rafId !== null) {
             cancelAnimationFrame(this.rafId);
             this.rafId = null;
         }
-        if (this.flushTimerId !== null) {
-            clearTimeout(this.flushTimerId);
-            this.flushTimerId = null;
-        }
         this.flushScheduled = false;
+        clearTimeout(this.joinTimer);
+        this.joinTimer = null;
 
         this.eventQueue.clear();
         this.flushCallback = null;

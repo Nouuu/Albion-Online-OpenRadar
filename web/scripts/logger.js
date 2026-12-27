@@ -25,13 +25,6 @@ class Logger {
         this.flushIntervalId = setInterval(() => this.flush(), this.flushIntervalMs);
     }
 
-    stopFlushInterval() {
-        if (this.flushIntervalId) {
-            clearInterval(this.flushIntervalId);
-            this.flushIntervalId = null;
-        }
-    }
-
     shouldLog(level, category) {
         const minLevelName = settingsSync.get('settingLogLevel');
         const minLevel = LOG_LEVELS[minLevelName] ?? LOG_LEVELS.WARN;
@@ -174,6 +167,14 @@ function scheduleLoggerReconnect() {
     reconnectTimeoutId = setTimeout(connectLoggerWebSocket, delay);
 }
 
-export {globalLogger as logger};
+// The server sends all the game traffic to every connection, so this one is open only while it is needed
+function followSaveOption() {
+    if (settingsSync.getBool('settingLogToServer')) return connectLoggerWebSocket();
+    globalLogger.flush();
+    cleanupLoggerSocket();
+    socketConnected = false;
+    globalLogger.wsClient = null;
+}
 
-connectLoggerWebSocket();
+settingsSync.on('settingLogToServer', followSaveOption);
+followSaveOption();

@@ -1,19 +1,13 @@
-import {DrawingUtils} from '../utils/DrawingUtils.js';
+import {DrawingUtils, ICON_SIZES} from '../utils/DrawingUtils.js';
 import settingsSync from '../utils/SettingsSync.js';
 
 export class MistsWispDrawing extends DrawingUtils {
-    interpolate(mists, lpX, lpY, t) {
-        for (const m of mists) {
-            this.interpolateEntity(m, lpX, lpY, t);
-        }
-    }
-
     invalidate(ctx, mists) {
         if (!settingsSync.getBool('settingMistsWisps')) return;
 
         const showId = settingsSync.getBool('settingDebugMistsWispIds');
-        const fontSize = `${this.getScaledFontSize(10, 7)}px`;
-        const yOffset = this.getMarkerSize(26);
+        const fontSize = `${this.getScaledSize(10)}px`;
+        const yOffset = this.getScaledSize(26);
 
         for (const m of mists) {
             if (m.enchant === undefined || m.enchant === null || !settingsSync.getBool('settingMistsEnchant' + m.enchant)) continue;
@@ -23,13 +17,10 @@ export class MistsWispDrawing extends DrawingUtils {
             if (!soloAllowed && !duoAllowed) continue;
 
             const p = this.transformPoint(m.hX, m.hY);
-            this.DrawCustomImage(ctx, p.x, p.y, 'mist_' + m.enchant, 'Resources', 21);
+            this.DrawCustomImage(ctx, p.x, p.y, 'mist_' + m.enchant, 'Resources', ICON_SIZES.standard);
 
             if (showId && m.id !== undefined) {
-                const idText = m.id.toString();
-                ctx.font = `${fontSize} ${this.fontFamily}`;
-                const idWidth = ctx.measureText(idText).width;
-                this.drawTextItems(p.x - idWidth / 2, p.y + yOffset, idText, ctx, fontSize, '#CCCCCC');
+                this.drawCenteredText(ctx, p.x, p.y + yOffset, m.id.toString(), fontSize, '#CCCCCC');
             }
         }
     }

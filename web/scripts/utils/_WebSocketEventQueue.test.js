@@ -7,6 +7,10 @@ function event(code, id, value) {
     return {code: 'event', dictionary: {parameters: {0: id, 1: value, 252: code}}};
 }
 
+function response(operation) {
+    return {code: 'response', dictionary: {parameters: {253: operation}}};
+}
+
 function batch(...messages) {
     return JSON.stringify({type: 'batch', messages});
 }
@@ -69,64 +73,120 @@ describe('WebSocketEventQueue', () => {
         expect(delivered).toEqual(['3:1:a', '3:1:b']);
     });
 
-    test('flushes queued events on a timer while the document is hidden', () => {
-        const hiddenDescriptor = Object.getOwnPropertyDescriptor(document, 'hidden');
-        vi.useFakeTimers();
-        vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
-        Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+    // synthetic: the browser runs no animation frame while the tab is hidden
+    describe('hidden or minimized tab', () => {
+        const hide = hidden => Object.defineProperty(document, 'hidden', {value: hidden, configurable: true});
 
-        try {
-            queue.queueRawMessage(batch(event(3, 1, 'hidden')));
+        afterEach(() => delete document.hidden);
 
-            expect(requestAnimationFrame).not.toHaveBeenCalled();
-            expect(delivered).toEqual([]);
+        test('@verified 2026-12-26: events are delivered as they arrive, and none pile up', () => {
+            hide(true);
+            queue.queueRawMessage(batch(event(29, 1, 'player'), event(1, 1, 'left')));
+            expect(delivered).toEqual(['29:1:player', '1:1:left']);
+            expect(queue.eventQueue.size).toBe(0);
+        });
 
-            vi.advanceTimersByTime(100);
+        test('@verified 2026-12-26: events that were waiting for a frame when the tab got hidden go first', () => {
+            queue.queueRawMessage(batch(event(29, 1, 'a')));
+            hide(true);
+            queue.queueRawMessage(batch(event(1, 1, 'b')));
+            expect(delivered).toEqual(['29:1:a', '1:1:b']);
+        });
 
-            expect(delivered).toEqual(['3:1:hidden']);
-        } finally {
-            vi.useRealTimers();
-            if (hiddenDescriptor) Object.defineProperty(document, 'hidden', hiddenDescriptor);
-            else delete document.hidden;
-        }
+        test('@verified 2026-12-26: the spawns of a new zone still wait for the Join response', () => {
+            hide(true);
+            queue.queueRawMessage(batch(response(0), event(123, 1, 'mob')));
+            expect(delivered).not.toContain('123:1:mob');
+            queue.queueRawMessage(batch(response(2)));
+            expect(delivered.at(-1)).toBe('123:1:mob');
+        });
     });
 
-    test('moves a pending animation-frame flush to a timer when the document becomes hidden', () => {
-        const hiddenDescriptor = Object.getOwnPropertyDescriptor(document, 'hidden');
-        vi.useFakeTimers();
-        vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
-        vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    describe('a message the radar cannot handle', () => {
+        const failOn = code => (type, params) => {
+            if ((params[252] ?? params[253]) === code) throw new Error('shape changed');
+            delivered.push(params[252] ?? params[253]);
+        };
 
-        try {
-            queue.queueRawMessage(batch(event(3, 1, 'pip')));
-            expect(requestAnimationFrame).toHaveBeenCalledOnce();
+        beforeEach(() => vi.stubGlobal('logger', {warn: vi.fn(), error: vi.fn()}));
 
-            Object.defineProperty(document, 'hidden', {configurable: true, value: true});
-            document.dispatchEvent(new Event('visibilitychange'));
-            vi.advanceTimersByTime(100);
+        test('@verified 2026-12-26: the events around it are delivered once, and it is not tried again', () => {
+            queue.setFlushCallback(failOn(29));
+            queue.queueRawMessage(batch(event(1, 1), event(29, 2), event(123, 3)));
+            queue.flush();
+            queue.flush();
+            expect(delivered).toEqual([1, 123]);
+            expect(window.logger.error).toHaveBeenCalledExactlyOnceWith('NETWORK', 'MessageHandlerFailed', {messageType: 'event', code: 29, error: 'shape changed'});
+        });
 
-            expect(cancelAnimationFrame).toHaveBeenCalledWith(1);
-            expect(delivered).toEqual(['3:1:pip']);
-        } finally {
-            vi.useRealTimers();
-            if (hiddenDescriptor) Object.defineProperty(document, 'hidden', hiddenDescriptor);
-            else delete document.hidden;
-        }
+        test('@verified 2026-12-26: a response that fails does not drop the rest of its batch', () => {
+            queue.setFlushCallback(failOn(41));
+            queue.queueRawMessage(batch(response(41), event(123, 3)));
+            queue.flush();
+            expect(delivered).toEqual([123]);
+            expect(window.logger.warn).not.toHaveBeenCalled();
+        });
     });
 
-    test('flushes queued events immediately when the document becomes visible', () => {
-        const hiddenDescriptor = Object.getOwnPropertyDescriptor(document, 'hidden');
-        Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+    describe('zone entry: a new connection (operation 0) opens, the first spawns arrive, then the Join response (operation 2)', () => {
+        beforeEach(() => {
+            vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+            queue.setFlushCallback((type, params) => delivered.push(type === 'event' ? `spawn ${params[0]}` : `operation ${params[253]}`));
+        });
 
-        try {
-            queue.queueRawMessage(batch(event(3, 1, 'resumed')));
-            Object.defineProperty(document, 'hidden', {configurable: true, value: false});
-            document.dispatchEvent(new Event('visibilitychange'));
+        afterEach(() => vi.useRealTimers());
 
-            expect(delivered).toEqual(['3:1:resumed']);
-        } finally {
-            if (hiddenDescriptor) Object.defineProperty(document, 'hidden', hiddenDescriptor);
-            else delete document.hidden;
-        }
+        test('@verified 2026-12-25: spawns received before the Join response are delivered after it, even when a frame passes in between', () => {
+            queue.queueRawMessage(batch(response(0)));
+            queue.queueRawMessage(batch(event(123, 1, 'mob'), event(29, 2, 'player')));
+            queue.flush();
+            expect(delivered).toEqual(['operation 0']);
+
+            queue.queueRawMessage(batch(event(40, 3, 'node'), response(2)));
+            expect(delivered).toEqual(['operation 0', 'operation 2', 'spawn 1', 'spawn 2', 'spawn 3']);
+        });
+
+        test('@verified 2026-12-25: events of the old zone still waiting for a frame are delivered before the new connection opens', () => {
+            queue.queueRawMessage(batch(event(123, 1, 'old zone'), response(0)));
+            expect(delivered).toEqual(['spawn 1', 'operation 0']);
+        });
+
+        test('@verified 2026-12-25: events flow frame by frame again after the Join response', () => {
+            queue.queueRawMessage(batch(response(0), response(2), event(123, 1, 'mob')));
+            expect(delivered).toEqual(['operation 0', 'operation 2']);
+            queue.flush();
+            expect(delivered).toEqual(['operation 0', 'operation 2', 'spawn 1']);
+        });
+
+        test('@verified 2026-12-25: a zone entered less than 5 seconds after the previous one holds its spawns until its own Join response', () => {
+            queue.queueRawMessage(batch(response(0), response(2)));
+            vi.advanceTimersByTime(4960);
+            queue.queueRawMessage(batch(response(0), event(123, 1, 'mob')));
+            vi.advanceTimersByTime(60);
+            expect(delivered).toEqual(['operation 0', 'operation 2', 'operation 0']);
+        });
+
+        test('@verified 2026-12-25: a second connection opened before any Join response delivers the events of the first and keeps one timer', () => {
+            queue.queueRawMessage(batch(response(0), event(123, 1, 'mob'), response(0)));
+            expect(delivered).toEqual(['operation 0', 'spawn 1', 'operation 0']);
+            expect(vi.getTimerCount()).toBe(1);
+        });
+
+        test('@verified 2026-12-25: a connection that never joins stops holding events after 5 seconds', () => {
+            queue.queueRawMessage(batch(response(0), event(123, 1, 'mob')));
+            vi.advanceTimersByTime(4999);
+            queue.flush();
+            expect(delivered).toEqual(['operation 0']);
+
+            vi.advanceTimersByTime(1);
+            expect(delivered).toEqual(['operation 0', 'spawn 1']);
+        });
+
+        test('@verified 2026-12-25: destroying the queue while it holds events leaves no timer and delivers nothing', () => {
+            queue.queueRawMessage(batch(response(0), event(123, 1, 'mob')));
+            queue.destroy();
+            expect(vi.getTimerCount()).toBe(0);
+            expect(delivered).toEqual(['operation 0']);
+        });
     });
 });
