@@ -89,6 +89,17 @@ android {
         }
     }
 
+    // Build a separate APK per ABI so each download is much smaller than a
+    // fat APK containing arm64-v8a + armeabi-v7a + x86_64 together.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+            universalApk false
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
