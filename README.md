@@ -45,7 +45,7 @@ New here? The [user guide](docs/USER_GUIDE.md) explains every page, and what eac
   <tr>
     <td align="center"><strong>Resources, mobs and bosses</strong><br>on the map of the zone</td>
     <td align="center"><strong>Treasures of the zone</strong><br>distance, direction, time left</td>
-    <td align="center"><strong>Mists</strong><br>wisps, cages, closing countdown</td>
+    <td align="center"><strong>Mists</strong><br>map, tier, wisps, cages, closing countdown</td>
   </tr>
   <tr>
     <td><img src="docs/images/entrances.png" alt="Dungeon and boss lair entrances"></td>
@@ -63,7 +63,7 @@ New here? The [user guide](docs/USER_GUIDE.md) explains every page, and what eac
 
 <p align="center"><sub>Real game sessions replayed in the radar, with invented player names.</sub></p>
 
-**1,197 zone maps made for OpenRadar**, most of them 3000 px wide. As far as I know, you will not find them this sharp anywhere else.
+**1,212 zone maps made for OpenRadar**, most of them 3000 px wide. As far as I know, you will not find them this sharp anywhere else.
 
 ![Five zone maps: forest, Road of Avalon, steppe, swamp and mountain](docs/images/maps.webp)
 
@@ -193,7 +193,7 @@ call and your risk.
 | **Mobs**      | 5,479 catalogued, colour-coded from green (normal) to red (boss). Mists bosses and world bosses (crystal creatures, Keeper, Morgana, Undead) show their portrait |
 | **Players**   | Faction flag, guild, alliance, equipment, item power, zone-aware threat alerts                  |
 | **Zones**     | 1,423 zones. Safe, Yellow, Red or Black decides which players raise an alert                    |
-| **Mists**     | Wisps, wisp cages, Solo and Duo entrances by rarity, Knightfall Abbey. Time left before an entrance or the current Mist closes |
+| **Mists**     | Wisps, wisp cages, Solo and Duo entrances by rarity, Knightfall Abbey. Map, camps and tier of the current Mist. Time left before an entrance or the current Mist closes |
 | **Dungeons**  | Solo and Group, one filter per enchantment. Corrupted, Hellgate, solo and group boss lairs |
 | **Fishing**   | Single fish, shoals, chests and sharks, one checkbox each. Catches left, best rare fish of the zone and its odds |
 | **Chests**    | Colour-coded by rarity. A chest whose rarity is not revealed yet shows a "?" icon, an empty chest is not drawn |
@@ -310,7 +310,8 @@ When detection breaks after a game update, the fix comes as a new release.
   the game and its servers, and I will not go there. See
   [PLAYER_POSITIONS_MITM.md](docs/technical/PLAYER_POSITIONS_MITM.md).
 - **No alert if you start the radar inside a random dungeon or a Mist**: it does not know which zone you came from. Alerts work again from the next zone.
-- **No map background in the Mists and in random dungeons**: their layout changes every time. An island has none either if you were already on it when you started the radar. Turn off Map background in the radar settings panel on the Radar page.
+- **The camps of a Mist show up as you come close**: each Mist draws its own camps, ponds and special exits, and the radar only knows the ones around you. Until then it shows plain woods there.
+- **No map background in random dungeons**: their layout changes every time. An island has none either if you were already on it when you started the radar. Turn off Map background in the radar settings panel on the Radar page.
 - **Resource counts can lag**: the server sometimes skips or delays the update after a harvest, and the radar only shows
   what it receives.
 

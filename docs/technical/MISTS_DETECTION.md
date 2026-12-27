@@ -1,6 +1,6 @@
 # Mists Detection
 
-How OpenRadar detects wisps (feu follets), Mists entrances, wisp cages and Mists bosses, and how it knows the PvP type and the closing time of a Mist.
+How OpenRadar detects wisps (feu follets), Mists entrances, wisp cages and Mists bosses, and how it knows the map, the tier, the PvP type and the closing time of a Mist.
 
 *Last verified against code: 2026-12-27.*
 
@@ -91,6 +91,36 @@ The Join response sets the map. `MistsPlayerJoinedInfo` (521) follows it on ever
 
 Countdowns run on the server clock, because the PC clock can be several seconds off. `syncClock` in `TreasuresHandler.js` measures the gap from `Parameters[0]` of each `Move` request of the local player, and `serverNow` applies it. Until the first `Move`, the gap is 0.
 
+## Map of a Mist
+
+The server names neither the plan nor the tier of a Mist in clear: the response to the entry is encrypted.
+
+A Mist is one of the 15 plans of the game data, turned by 0 to 3 quarters. The places where a wisp can appear and the border exits stand at fixed points of each plan, and the server sends the ones around the player: `NewMistsWispSpawn` (525) and `NewMistsBorderExit` (537), position at `Parameters[1]`.
+
+`tools/update-ao-data.ts` writes each plan in `zones.json` as a zone, `MISTS-001` to `MISTS-015`, with its `bounds`, its `landmarks` and its `slots` (see below). Its picture is `web/images/Maps/MISTS-0xx.webp`.
+
+`ZonesDatabase.addMistLandmark` counts, for each of the 60 cases (15 plans, 4 turns), the positions received that are one of its landmarks. The case with the most is the plan: `getMapImageName`, `getMapAssetCenter` and `getMapTurns` answer with it and `MapsDrawing` turns the picture. While two cases are level, the Mist has no map. It does not ask for every position to fit, because one camp has four wisps of its own, on no plan. In the captures, 47 Mists of 47 got their plan, 43 of them from the first landmark.
+
+## Camps of a Mist
+
+Each plan has five slots, one large (160 units) and four small (80 units). For each one, the game draws one of 51 templates and its quarter turn: camp, resources, pond, exit to a city or to the Roads of Avalon, plain woods.
+
+A template has fixed points too: nodes, mobs and chest. `zones.json` holds them as the `landmarks` of zones named after the template (`MISTS-S-PVE-UND-CAMP-01`). `EventRouter` gives `addMistObjects` the positions of events 39 `[3]`, 123 `[7]` and 392 `[1]`. A position inside a slot counts for every template of its size, in the four turns, and the one with the most is the camp. Positions received before the plan is known wait for it.
+
+`getMapCamps` lists the known camps and `MapsDrawing` draws each one over the plan. The ground changes colour with its height, so a camp has one picture per height, the number that ends its name: `MISTS-S-PVE-UND-CAMP-01-8.webp`.
+
+The server sends what stands within 50 units of the player on each axis. A camp shows up about 30 units before its edge. Until then the picture of the plan shows plain woods. In the captures, 29 slots of the 30 entered got their camp, and none of the 2,184 steps of the player inside the known ones falls on a wall.
+
+The idea to know the plan by its wisps and exits comes from [AFMDataClientCore](https://github.com/JPCodeCraft/AFMDataClientCore).
+
+## Tier of a Mist
+
+The creatures of the Mists carry it: a mob whose name holds `_MOB_ROAMING_MISTS_` or `_MOB_CAMP_MISTS_` only lives in the Mists of its own tier. The spawn table of the game data (`randomspawnbehaviors.xml`) says so for the 376 of them. `MobsDatabase` gives them a `mistTier`, and the first one received sets the tier of the Mist (`readMistTier` in `EventRouter.js`).
+
+In the captures, 47 Mists of 47 held creatures of one tier only, received with the zone. Other mobs are ignored: a summoned one can be of the next tier.
+
+The plan, the camps and the tier are saved with the current map, so a page reload keeps them. Entering a world zone forgets them.
+
 ## PvP type of a Mist
 
 An instance id is in no zone table. `EventRouter.applyMapChange` stores an override for it with `zonesDatabase.setMistOverride`, which gives the zone name and the PvP type the alerts use:
@@ -114,8 +144,9 @@ Entering a world zone clears the overrides. A Mist whose origin the radar does n
 | 533 | CagedObjectStateUpdated | Routed. Cage opened. |
 | 520 | NewMistsImmediateReturnExit | Not routed. |
 | 522 | NewMistsStaticEntrance | Not routed. |
-| 525 | NewMistsWispSpawn | Not routed. Does not announce wisps, which come from `NewMob`. In captures: `[0]` id, `[1]` `[x, y]`, `[2]` 90, 180, 270 or absent, no rarity. |
+| 525 | NewMistsWispSpawn | Routed. Gives the plan of the Mist. Does not announce wisps, which come from `NewMob`. In captures: `[0]` id, `[1]` `[x, y]`, `[2]` 90, 180, 270 or absent, no rarity. |
 | 531 | MistsEntranceDataChanged | Not routed. `[2]` repeats the closing time of the entrance in every capture. |
+| 537 | NewMistsBorderExit | Routed. Gives the plan of the Mist. `[0]` id, `[1]` `[x, y]`. |
 
 ## Open observations
 

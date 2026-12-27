@@ -58,8 +58,10 @@ params[252] byte(3)     added by PostProcessEvent
 | 393 | `UpdateLootChest` | `[0]` id, `[1]` state, `[13]` rarity, left out at 0, `[16]` second state |
 | 486 | `NewPowerCrystalObject` | an object on the ground: `[0]` id, `[1]` X/Y, `[3]` kind (1 and 2 power core, 4 and 5 Mists wisp, 8 smuggler crate), `[4]` rarity, `[9]` true once picked up. A Leave follows 5 seconds after the pickup |
 | 521 | `MistsPlayerJoinedInfo` | `[2]` place the immediate return exit leads to, `[3]` true when that place is a Mists instance, left out otherwise, `[4]` world zone the border exits lead to (logged only), `[5]` closing time of the current instance. See [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
+| 525 | `NewMistsWispSpawn` | a place where a wisp can appear: `[0]` id, `[1]` X/Y, `[2]` angle, 90, 180, 270 or left out. It gives the plan of the Mist, see [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
 | 532 | `NewCagedObject` | `[0]` id, `[2]` X/Y, `[4]` cage name, `[5]` state (0 protected, 1 closed, 2 open) |
 | 533 | `CagedObjectStateUpdated` | `[0]` id. The router drops the cage without reading the state in `[1]`, always 2 in the captures |
+| 537 | `NewMistsBorderExit` | `[0]` id, `[1]` X/Y. Read like 525 |
 
 The router also has empty cases for 26, 27, 28, 30, 32, 35, 59, 60, 81 and 82 (inventory, items, fame, silver, harvest start and cancel). It reads nothing from them.
 
