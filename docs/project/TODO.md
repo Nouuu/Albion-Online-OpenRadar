@@ -100,7 +100,6 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
   the other two come from the same list of names.
 - **A group boss lair**. Solo lairs were seen in game. The group one is tested with a made-up message only.
 - **A shark**. Its tile is tested with a made-up message only.
-- **Avalonian drones**. No recent capture holds one, and their filter is off by default.
 - **Fire Dragon countdown**. No capture lists one, so its marker shows no time.
 - **How long a released power core or wisp stays on the ground**. Event 486 carries the time it appeared in `[11]`, not
   the time it goes, so it has no countdown. Needs a capture that stays next to one nobody picks up.
