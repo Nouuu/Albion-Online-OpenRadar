@@ -71,6 +71,14 @@ func TestEncodeBatch_NilMapAndSlice_AsNull(t *testing.T) {
 	require.Contains(t, s, `"0":null`)
 }
 
+func TestEncodeBatch_SingleDecimal_StaysShort_Synthetic(t *testing.T) {
+	ws := &WebSocketHandler{}
+	ws.BroadcastEvent(&photon.EventData{Code: 1, Parameters: map[byte]any{3: float32(1.2), 5: float32(3.5)}})
+	got, err := encodeBatch(ws.batchBuffer)
+	require.NoError(t, err)
+	require.Contains(t, string(got), `"3":1.2,"5":3.5`)
+}
+
 // synthetic
 func TestParseClientLogs(t *testing.T) {
 	require.Len(t, parseClientLogs([]byte(`{"type":"logs","logs":["\ud800x", 2]}`)), 2)

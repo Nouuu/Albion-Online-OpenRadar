@@ -71,7 +71,7 @@ export function waitingFish(fish) {
 
 export function fishOnHook(fish, hookValues) {
     const hookedFamily = FISH_FAMILIES.find(family =>
-        family.hookValues.every((value, index) => Math.fround(value) === hookValues[index]));
+        family.hookValues.every((value, index) => value === hookValues[index]));
     const possible = fish.filter(one => familyOf(one) === hookedFamily);
     const chanceLeft = totalChance(possible);
     return possible.map(one => ({...one, chance: 100 * one.chance / chanceLeft}));
