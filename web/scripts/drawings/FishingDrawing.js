@@ -1,7 +1,7 @@
 import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 import zonesDatabase, {quarterTurn} from "../data/ZonesDatabase.js";
-import {possibleFish} from "../data/FishOdds.js";
+import {familyOnHook, possibleFish} from "../data/FishOdds.js";
 import {FLOAT_STATES} from "../handlers/FishingHandler.js";
 import {RARE_FISH_COLOR} from "../constants/RadarPictures.js";
 
@@ -40,13 +40,12 @@ function chanceText(chance)
     return `${rounded}%`;
 }
 
-function hookTitle(pool, fish)
+function hookTitle({pool, hookValues})
 {
     if (pool?.kind === 'Chest') return 'CHEST';
-    if (!fish.length) return 'HOOKED';
-    if (fish.every(({rare}) => rare)) return 'RARE';
-    if (fish.every(({rare}) => !rare)) return 'COMMON';
-    return 'HOOKED';
+    const family = familyOnHook(hookValues);
+    if (!family) return 'HOOKED';
+    return family.rare ? 'RARE' : 'COMMON';
 }
 
 const waitingBand = ({stateSince, pool}) => ({
@@ -69,15 +68,15 @@ function bitingBand({stateSince})
     };
 }
 
-function hookedBand({pool}, fish)
+function hookedBand(ownFloat)
 {
-    const title = hookTitle(pool, fish);
+    const title = hookTitle(ownFloat);
     const rare = title === 'RARE';
     return {
         title,
         strong: rare,
         color: rare ? RARE_FISH_COLOR : CALM_COLOR,
-        detail: waterText(pool),
+        detail: waterText(ownFloat.pool),
         detailColor: DETAIL_COLOR,
     };
 }
@@ -155,7 +154,7 @@ export class FishingDrawing extends DrawingUtils
         if (!describeBand) return;
 
         const fish = possibleFish(window.currentMapId, ownFloat);
-        const {title, strong, color, detail, detailColor, timeLeft} = describeBand(ownFloat, fish);
+        const {title, strong, color, detail, detailColor, timeLeft} = describeBand(ownFloat);
         const height = fish.length ? BAND.height : BAND.heightWithoutFish;
         const width = BAND.right - BAND.left;
         const top = BAND.bottom - height;

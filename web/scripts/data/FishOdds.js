@@ -72,9 +72,12 @@ export function waitingFish(fish) {
     return shown;
 }
 
+export function familyOnHook({pullSpeed, releaseSpeed} = {}) {
+    return FISH_FAMILIES.find(family => family.pullSpeed === pullSpeed && family.releaseSpeed === releaseSpeed);
+}
+
 export function fishOnHook(fish, hookValues) {
-    const hookedFamily = FISH_FAMILIES.find(({pullSpeed, releaseSpeed}) =>
-        pullSpeed === hookValues.pullSpeed && releaseSpeed === hookValues.releaseSpeed);
+    const hookedFamily = familyOnHook(hookValues);
     const possible = fish.filter(one => familyOf(one) === hookedFamily);
     const chanceLeft = totalChance(possible);
     return possible.map(one => ({...one, chance: 100 * one.chance / chanceLeft}));

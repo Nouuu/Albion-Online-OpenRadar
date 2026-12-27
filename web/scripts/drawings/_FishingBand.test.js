@@ -171,6 +171,27 @@ describe('own cast on the radar', () => {
     });
 
     test.each([
+        ['win-t5-rare', 'RARE', RARE],
+        ['win-t3', 'COMMON', '#cbd5e1'],
+    ])('@verified 2026-12-27: pcap-derived: in a Mist of unknown tier, the hook still tells a rare from a common fish (%s: %s)', async (scenario, title, color) => {
+        window.currentMapId = MIST;
+        await hook(scenario);
+
+        show();
+
+        expect(texts).toEqual([[title, color], ['Shoal', '#94a3b8']]);
+    });
+
+    test('@verified 2026-12-27: pcap-derived: the fish is hooked, its family not received yet', async () => {
+        await castUntil('win-t5-rare', HOOKED);
+
+        show();
+
+        expect(texts[0][0]).toBe('HOOKED');
+        expect(names()).toHaveLength(5);
+    });
+
+    test.each([
         ['OceanSwarm', 'Shoal', ['fish_sea_3', 'fish_sea_4', 'fish_sea_5', 'fish_rare_sea_3', 'fish_rare_sea_5']],
         ['OceanShark', 'Shark', []],
         ['Fish', 'Single fish', ['fish_3', 'fish_4', 'fish_5', 'fish_rare_swamp_3', 'fish_rare_swamp_5']],
