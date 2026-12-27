@@ -228,6 +228,25 @@ func TestLivePcap_RouterContract(t *testing.T) {
 				{"response", 41, 1, []byte{0, 1, 253}, "ChangeCluster to an instance (its zone in Parameters[1])"},
 			},
 		},
+		{
+			fixture: "fishing/cast.pcap",
+			signals: []signal{
+				{"request", 318, 1, []byte{1, 253}, "FishingCast (where the line goes in Parameters[1])"},
+			},
+		},
+		{
+			fixture: "fishing/float.pcap",
+			signals: []signal{
+				{"event", 359, 4, []byte{0, 1, 4}, "NewFloatObject (id, X/Y, state)"},
+				{"event", 1, 1, []byte{0}, "Leave of the float"},
+			},
+		},
+		{
+			fixture: "fishing/mini-game.pcap",
+			signals: []signal{
+				{"event", 361, 1, []byte{3, 5}, "FishingMiniGame (family of the fish)"},
+			},
+		},
 	}
 
 	for _, tc := range cases {
