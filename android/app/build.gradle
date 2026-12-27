@@ -31,12 +31,8 @@ android {
         // Keep the APK to ABIs gomobile builds (see `make mobile-aar`).
         // The embedded web images dominate libgojni.so (~63 MB per ABI), so
         // dropping an ABI saves ~63 MB. Add 'arm64-v8a' only for a slim APK.
-        ndk {
-            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
-        }
-
-        // Native zdtun tunnel (libopenradar_tun.so) via ndk-build; see
-        // src/main/cpp/Android.mk. APP_ABI in Application.mk matches above.
+        // NOTE: ABI selection is now handled by splits.abi (below) rather than
+        // ndk.abiFilters, because the two cannot be set simultaneously.
         externalNativeBuild {
             ndkBuild {
                 arguments 'APP_PLATFORM=android-26'
