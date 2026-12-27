@@ -316,7 +316,7 @@ this.lastClusterUpdate = 0;
                 ctx.fill();
 
                 // Player name color by faction city
-                let nameColor = '#fff';
+                let nameColor;
                 if (player.isFactionPlayer?.()) {
                     nameColor = FACTION_NAME_COLORS[player.faction] ?? '#fff';
                 } else if (player.isHostile?.()) {
