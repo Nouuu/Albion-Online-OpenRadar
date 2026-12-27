@@ -39,14 +39,14 @@ export class AlertSound {
                 body: JSON.stringify({file, volume}),
             });
             if (!ok) return this.report(`alert play refused with HTTP ${status}`, status);
-            window.logger?.debug(CATEGORIES.PLAYERS, 'ThreatSoundPlayed', {file, volume});
+            window.logger?.debug(CATEGORIES.PLAYERS, 'AlertSoundPlayed', {file, volume});
         } catch (err) {
             this.report(err?.message);
         }
     }
 
     report(error, status) {
-        window.logger?.warn(CATEGORIES.PLAYERS, 'ThreatSoundFailed', {status, error});
+        window.logger?.warn(CATEGORIES.PLAYERS, 'AlertSoundFailed', {status, error});
         if (this.reported) return;
         this.reported = true;
         window.toast?.warning(UNAVAILABLE_MESSAGE, 0);

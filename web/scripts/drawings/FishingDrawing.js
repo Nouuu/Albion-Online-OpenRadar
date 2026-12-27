@@ -20,7 +20,7 @@ const BITE_COLOR = '#22d3ee';
 const BITE_SECONDS = 3;
 const POOL_NAMES = {Fish: 'Single fish', Swarm: 'Shoal', Chest: 'Chest', Shark: 'Shark'};
 
-const SHORE_POINTS = 360;
+const LAPS = Array.from({length: 360}, (_, index) => index / 360);
 const CORNER = 50;
 const SIDE = DRAWN_SIZE - 2 * CORNER;
 const WAVES = [
@@ -130,11 +130,10 @@ export class FishingDrawing extends DrawingUtils
         const seconds = still ? 0 : secondsSince(stateSince);
 
         ctx.save();
-        ctx.scale(ctx.canvas.width / DRAWN_SIZE, ctx.canvas.width / DRAWN_SIZE);
+        ctx.scale(this.getCanvasScale(), this.getCanvasScale());
         for (const wave of WAVES)
         {
-            const laps = Array.from({length: SHORE_POINTS}, (_, index) => index / SHORE_POINTS);
-            const shore = laps.map(lap => shorePoint(lap, waterDepth(wave, lap, seconds)));
+            const shore = LAPS.map(lap => shorePoint(lap, waterDepth(wave, lap, seconds)));
 
             ctx.beginPath();
             ctx.rect(0, 0, DRAWN_SIZE, DRAWN_SIZE);
@@ -161,7 +160,7 @@ export class FishingDrawing extends DrawingUtils
         const height = fish.length ? BAND.height : BAND.heightWithoutFish;
         const width = BAND.right - BAND.left;
         const top = BAND.bottom - height;
-        const scale = ctx.canvas.width / DRAWN_SIZE;
+        const scale = this.getCanvasScale();
 
         ctx.save();
         ctx.scale(scale, scale);
@@ -191,7 +190,7 @@ export class FishingDrawing extends DrawingUtils
 
     drawBandText(ctx, text, x, y, {align, size, color})
     {
-        const readableSize = 9 * DRAWN_SIZE / ctx.canvas.width;
+        const readableSize = 9 / this.getCanvasScale();
         ctx.font = `bold ${Math.max(size, readableSize)}px monospace`;
         ctx.textAlign = align;
         ctx.textBaseline = 'middle';

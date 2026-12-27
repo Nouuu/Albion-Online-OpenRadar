@@ -23,6 +23,7 @@ describe('own cast on the radar', () => {
     let texts;
     let pictures;
     let frames;
+    let fonts;
     let ctx;
 
     beforeEach(() => {
@@ -60,9 +61,13 @@ describe('own cast on the radar', () => {
 
     function show(size = 500) {
         const drawing = new FishingDrawing();
-        [texts, pictures, frames] = [[], [], []];
+        [texts, pictures, frames, fonts] = [[], [], [], []];
+        settings.settingRadarSize = size;
         ctx = createRecordingContext({width: size, height: size});
-        ctx.fillText = text => texts.push([text, ctx.fillStyle]);
+        ctx.fillText = text => {
+            texts.push([text, ctx.fillStyle]);
+            fonts.push(Number(ctx.font.match(/([\d.]+)px/)[1]));
+        };
         ctx.strokeRect = (...box) => frames.push([ctx.strokeStyle, ...box]);
         vi.spyOn(drawing, 'DrawCustomImage').mockImplementation((_, x, y, name, folder, base) =>
             pictures.push({name, folder, x, y, size: drawing.getScaledSize(base)}));
@@ -224,6 +229,15 @@ describe('own cast on the radar', () => {
 
         expect(drawn('scale')).toEqual([['scale', size / 500, size / 500], ['scale', size / 500, size / 500]]);
         expect(frames.map(([, ...box]) => box)).toEqual([[10, 402, 480, 88]]);
+        expect(pictures.map(picture => picture.size)).toEqual(Array(5).fill(expect.closeTo(40)));
+    });
+
+    test.each([[300, 9], [1000, 24]])('@verified 2026-12-27: pcap-derived: at %i px the smallest text is %i px high', async (size, height) => {
+        await castUntil('win-t5-rare', WAITING);
+
+        show(size);
+
+        expect(Math.min(...fonts) * size / 500).toBeCloseTo(height);
     });
 
     test.each([[0.3, 0.5], [2, 2]])('@verified 2026-12-27: pcap-derived: zoom %s and icon size %s do not change the band', async (zoom, iconSize) => {

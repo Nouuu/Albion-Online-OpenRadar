@@ -249,7 +249,7 @@ describe('DrawingUtils icon-anchored overlays shift with iconSize', () => {
     // @verified 2026-05-01: count badge anchor offsets scale with iconSize so it sits next to the larger icon.
     test('drawResourceCountBadge offsets scale with iconSize multiplier', () => {
         settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 2.0 : null);
-        utils.drawResourceCountBadge(ctx, 100, 100, 5, 'bottom-right');
+        utils.drawResourceCountBadge(ctx, 100, 100, 5);
 
         // The rounded-rect path starts at moveTo(rectX + radius, rectY) where rectX = x + offset8 = 100 + 16 = 116
         expect(ctx.moveTo).toHaveBeenCalled();

@@ -134,7 +134,7 @@ describe('AlertSound', () => {
         await sound.play();
 
         expect(window.logger.warn).toHaveBeenCalledWith(
-            expect.anything(), 'ThreatSoundFailed', expect.objectContaining({status: 404}));
+            expect.anything(), 'AlertSoundFailed', expect.objectContaining({status: 404}));
     });
 
     // @verified 2026-08-23: a radar that stopped answering must not swallow the alert silently.
@@ -172,6 +172,6 @@ describe('AlertSound', () => {
         expect(toast.warning).not.toHaveBeenCalled();
         expect(window.logger.warn).not.toHaveBeenCalled();
         expect(window.logger.debug).toHaveBeenCalledWith(
-            expect.anything(), 'ThreatSoundPlayed', expect.anything());
+            expect.anything(), 'AlertSoundPlayed', expect.anything());
     });
 });

@@ -357,6 +357,24 @@ describe('FishingHandler', () => {
             expect(statesAfterEach(afterTheCast)).toEqual(afterTheCast.map(() => undefined));
         });
 
+        test('@verified 2026-12-27: pcap-derived: a new cast starts afresh when the end of the last one was missed', async () => {
+            const won = await loadCast('win-t5-rare');
+            won.slice(0, -1).forEach(receive);
+            const next = await loadCast('cancelled');
+
+            expect(statesAfterEach(next)).toEqual([CAUGHT, undefined, WAITING, undefined]);
+        });
+
+        test('@verified 2026-12-27: pcap-derived: a pool the page learns of during the cast is the one under the float', async () => {
+            const [, ...withoutThePool] = await loadCast('win-chest');
+            playUntil(withoutThePool, WAITING);
+            expect(handler.ownFloat.pool).toBeUndefined();
+
+            playUntil(withoutThePool.slice(2), HOOKED);
+
+            expect(handler.ownFloat.pool.kind).toBe('Chest');
+        });
+
         test('@verified 2026-12-27: pcap-derived: a zone change ends the cast, in the water or on its way', async () => {
             const messages = await loadCast('win-t5');
             playUntil(messages, WAITING);

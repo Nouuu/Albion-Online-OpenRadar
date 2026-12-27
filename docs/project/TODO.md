@@ -123,6 +123,10 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
 
 ## Tech debt
 
+- **A bite sound can cut a threat sound across two pages**. The one second of silence after a threat is kept by each page, so a
+  phone page with the bite sound on does not know of a threat sound asked by the page of the PC.
+- **Open water beside the sea**. With no spot in range, the fishing band gives the freshwater fish. Of the 68 world zones with
+  sea, 38 have fresh water too, and nothing in the messages tells which water the float is in.
 - **Kernel packet drops are not reported**. The log line went away when several cards could be captured at once. Restoring
   it needs `pcap.Stats` added up across `Manager`, marked `TODO(#91)` in `cmd/radar/main.go`. It would help to tell why a
   capture misses traffic.
