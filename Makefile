@@ -229,15 +229,22 @@ mobile-aar: | $(DIST) ## gomobile bind the Go core into android/app/libs/mobilec
 build-apk: mobile-aar | $(DIST) ## Build installable APK into dist/ (RELEASE=1 for release build)
 ifeq ($(RELEASE),1)
 	cd android && ./gradlew assembleRelease -Popenradar.versionName=$(VERSION)
-	# Copy each ABI split APK with an abi suffix if splits were produced;
-	# otherwise fall back to the single release APK.
-	if ls android/app/build/outputs/apk/release/app-release-*.apk >/dev/null 2>&1; then \
-		for apk in android/app/build/outputs/apk/release/app-release-*.apk; do \
-			abi=$$(basename "$$apk" | sed -e 's/^app-release-//' -e 's/\.apk$$//'); \
+	# Locate release APK(s) - prefer per-ABI splits, fall back to single APK.
+	APK_FILES=$$(find android/app/build/outputs/apk/release -maxdepth 1 -name 'app-release*.apk' 2>/dev/null | sort); \
+	if [ -n "$$APK_FILES" ]; then \
+		for apk in $$APK_FILES; do \
+			name=$$(basename "$$apk"); \
+			case "$$name" in \
+				app-release.apk) abi="universal" ;; \
+				app-release-*.apk) abi=$$(echo "$$name" | sed -e 's/^app-release-//' -e 's/\.apk$$//') ;; \
+				*) abi="unknown" ;; \
+			esac; \
 			cp "$$apk" $(DIST)/OpenRadar-android-$(VERSION)-$$abi.apk; \
 		done; \
 	else \
-		cp android/app/build/outputs/apk/release/app-release.apk $(DIST)/OpenRadar-android-$(VERSION).apk; \
+		echo "ERROR: No release APK found in android/app/build/outputs/apk/release/"; \
+		ls -la android/app/build/outputs/apk/release/; \
+		exit 1; \
 	fi
 else
 	cd android && ./gradlew assembleDebug -Popenradar.versionName=$(VERSION)
