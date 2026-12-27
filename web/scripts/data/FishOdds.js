@@ -62,16 +62,6 @@ export function zoneFish(mapId, atSea) {
     return [...commons, ...rares];
 }
 
-export function waitingFish(fish) {
-    const shown = [];
-    for (const one of fish) {
-        const sameTier = shown.find(({rare, tier}) => rare === one.rare && tier === one.tier);
-        if (sameTier) sameTier.chance += one.chance;
-        else shown.push({...one});
-    }
-    return shown;
-}
-
 export function familyOnHook({pullSpeed, releaseSpeed} = {}) {
     return FISH_FAMILIES.find(family => family.pullSpeed === pullSpeed && family.releaseSpeed === releaseSpeed);
 }
@@ -86,5 +76,5 @@ export function fishOnHook(fish, hookValues) {
 export function possibleFish(mapId, {pool, atSea, hookValues}) {
     if (pool?.kind === 'Chest' || pool?.kind === 'Shark') return [];
     const fish = zoneFish(mapId, atSea);
-    return hookValues ? fishOnHook(fish, hookValues) : waitingFish(fish);
+    return hookValues ? fishOnHook(fish, hookValues) : fish;
 }

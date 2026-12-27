@@ -4,7 +4,7 @@ import zonesDatabase from './ZonesDatabase.js';
 import {readJSON} from '../__fixtures__/realDatabases.js';
 import {loadCast} from '../__fixtures__/fishingCast.js';
 import {loadFixture} from '../__fixtures__/loader.js';
-import {zoneFish, waitingFish, fishOnHook} from './FishOdds.js';
+import {zoneFish, fishOnHook} from './FishOdds.js';
 
 const T4_SWAMP = '0206';
 const T5_SWAMP = '0220';
@@ -98,12 +98,6 @@ describe('FishOdds', () => {
 
         test.each(['DNG-UND-01-MAIN-002', '@RANDOMDUNGEON@1', '@MISTSDUNGEON@1', -1])('@verified 2026-12-27: no odds in %s', mapId => {
             expect(zoneFish(mapId, false)).toEqual([]);
-        });
-    });
-
-    test('@verified 2026-12-27: while the float waits, the rares of a tier are one picture', () => {
-        expect(odds(waitingFish(zoneFish(T5_SWAMP, false)))).toEqual({
-            fish_3: 26.7, fish_4: 26.7, fish_5: 26.7, fish_rare_swamp_3: 15, fish_rare_swamp_5: 5,
         });
     });
 

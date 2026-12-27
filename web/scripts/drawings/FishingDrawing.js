@@ -13,7 +13,7 @@ const KIND_SETTINGS = {
 };
 
 const DRAWN_SIZE = 500;
-const BAND = {left: 10, right: 490, bottom: 490, height: 88, heightWithoutFish: 27};
+const BAND = {left: 10, right: 490, bottom: 490, headHeight: 28, rowHeight: 60};
 const CALM_COLOR = '#cbd5e1';
 const DETAIL_COLOR = '#94a3b8';
 const BITE_COLOR = '#22d3ee';
@@ -155,7 +155,10 @@ export class FishingDrawing extends DrawingUtils
 
         const fish = possibleFish(window.currentMapId, ownFloat);
         const {title, strong, color, detail, detailColor, timeLeft} = describeBand(ownFloat);
-        const height = fish.length ? BAND.height : BAND.heightWithoutFish;
+        const commons = fish.filter(({rare}) => !rare);
+        const rares = fish.filter(({rare}) => rare);
+        const rows = [commons, rares].filter(row => row.length);
+        const height = BAND.headHeight + BAND.rowHeight * rows.length;
         const width = BAND.right - BAND.left;
         const top = BAND.bottom - height;
         const scale = this.getCanvasScale();
@@ -177,13 +180,19 @@ export class FishingDrawing extends DrawingUtils
             ctx.fillStyle = color;
             ctx.fillRect(BAND.left, top + 24, width * timeLeft, 3);
         }
+        rows.forEach((row, line) => this.drawFishRow(ctx, row, top + BAND.headHeight + BAND.rowHeight * line));
+        ctx.restore();
+    }
+
+    drawFishRow(ctx, fish, top)
+    {
+        const step = Math.min(76, (BAND.right - BAND.left) / fish.length);
         fish.forEach(({picture, rare, chance}, index) =>
         {
-            const x = DRAWN_SIZE / 2 + 76 * (index - (fish.length - 1) / 2);
-            this.DrawCustomImage(ctx, x, top + 48, picture, "Resources", 40 / this.getScaledSize(1));
-            this.drawBandText(ctx, chanceText(chance), x, top + 78, {align: 'center', size: 13, color: rare ? RARE_FISH_COLOR : '#ffffff'});
+            const x = DRAWN_SIZE / 2 + step * (index - (fish.length - 1) / 2);
+            this.DrawCustomImage(ctx, x, top + 20, picture, "Resources", 40 / this.getScaledSize(1));
+            this.drawBandText(ctx, chanceText(chance), x, top + 50, {align: 'center', size: 13, color: rare ? RARE_FISH_COLOR : '#ffffff'});
         });
-        ctx.restore();
     }
 
     drawBandText(ctx, text, x, y, {align, size, color})

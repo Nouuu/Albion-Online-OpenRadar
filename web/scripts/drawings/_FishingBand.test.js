@@ -15,6 +15,11 @@ const {WAITING, BITING, HOOKED, CAUGHT, ESCAPED} = FLOAT_STATES;
 const RARE = '#D8A0FF';
 const WHITE = '#ffffff';
 const T5_SWAMP = '0220';
+const T8_SWAMP = '0353';
+const T5_FISH = [
+    'fish_3', 'fish_4', 'fish_5',
+    'fish_rare_swamp_3', 'fish_rare_forest_3', 'fish_rare_steppe_3', 'fish_rare_swamp_5', 'fish_rare_forest_5', 'fish_rare_steppe_5',
+];
 const MIST = '@MISTS@1';
 
 describe('own cast on the radar', () => {
@@ -80,9 +85,10 @@ describe('own cast on the radar', () => {
 
         expect(texts).toEqual([
             ['WAITING 3.2 s', '#cbd5e1'], ['Shoal', '#94a3b8'],
-            ['27%', WHITE], ['27%', WHITE], ['27%', WHITE], ['15%', RARE], ['5%', RARE],
+            ['27%', WHITE], ['27%', WHITE], ['27%', WHITE],
+            ['7.5%', RARE], ['5%', RARE], ['2.5%', RARE], ['2.5%', RARE], ['1.7%', RARE], ['0.8%', RARE],
         ]);
-        expect(names()).toEqual(['fish_3', 'fish_4', 'fish_5', 'fish_rare_swamp_3', 'fish_rare_swamp_5']);
+        expect(names()).toEqual(T5_FISH);
         expect(drawn('stroke')).toEqual([]);
     });
 
@@ -93,9 +99,9 @@ describe('own cast on the radar', () => {
         show();
 
         expect(texts.slice(0, 2)).toEqual([['BITE!', '#22d3ee'], ['1.8 s', '#22d3ee']]);
-        expect(names()).toHaveLength(5);
+        expect(names()).toEqual(T5_FISH);
         const [, x, y, width, height] = drawn('fillRect').at(-1);
-        expect([x, y, width, height]).toEqual([10, 426, expect.closeTo(480 * 0.6), 3]);
+        expect([x, y, width, height]).toEqual([10, 366, expect.closeTo(480 * 0.6), 3]);
         expect(drawn('stroke')).toHaveLength(3);
         expect(ctx.calls.findIndex(([call]) => call === 'fillRect')).toBeGreaterThan(ctx.calls.findLastIndex(([call]) => call === 'stroke'));
     });
@@ -144,7 +150,7 @@ describe('own cast on the radar', () => {
         await castUntil('win-chest', WAITING);
         show();
         expect(texts.map(([text]) => text)).toEqual(['WAITING 0.0 s', 'Chest']);
-        expect(frames).toEqual([['#cbd5e1', 10, 463, 480, 27]]);
+        expect(frames).toEqual([['#cbd5e1', 10, 462, 480, 28]]);
 
         await hook('win-chest');
         show();
@@ -158,7 +164,7 @@ describe('own cast on the radar', () => {
         show();
 
         expect(texts[1][0]).toBe('Open water');
-        expect(names()).toHaveLength(5);
+        expect(names()).toEqual(T5_FISH);
     });
 
     test('@verified 2026-12-27: pcap-derived: in a Mist of unknown tier the band shows no fish', async () => {
@@ -188,13 +194,13 @@ describe('own cast on the radar', () => {
         show();
 
         expect(texts[0][0]).toBe('HOOKED');
-        expect(names()).toHaveLength(5);
+        expect(names()).toEqual(T5_FISH);
     });
 
     test.each([
         ['OceanSwarm', 'Shoal', ['fish_sea_3', 'fish_sea_4', 'fish_sea_5', 'fish_rare_sea_3', 'fish_rare_sea_5']],
         ['OceanShark', 'Shark', []],
-        ['Fish', 'Single fish', ['fish_3', 'fish_4', 'fish_5', 'fish_rare_swamp_3', 'fish_rare_swamp_5']],
+        ['Fish', 'Single fish', T5_FISH],
     ])('synthetic: the band on a %s', (type, pool, fish) => {
         handler.newFishEvent({0: 1, 1: [0, 0], 2: 1, 3: 0, 4: `FishingNode${type}`});
         handler.castLine({1: [0, 0]});
@@ -228,7 +234,7 @@ describe('own cast on the radar', () => {
 
     test.each([
         ['settingResourcesFishingOdds', 0, 3],
-        ['settingResourcesFishingBiteWaves', 7, 0],
+        ['settingResourcesFishingBiteWaves', 11, 0],
     ])('@verified 2026-12-27: pcap-derived: %s off leaves the other one', async (off, textCount, waveCount) => {
         settings[off] = false;
         await castUntil('win-t5-rare', BITING);
@@ -244,8 +250,8 @@ describe('own cast on the radar', () => {
         show(size);
 
         expect(drawn('scale')).toEqual([['scale', size / 500, size / 500], ['scale', size / 500, size / 500]]);
-        expect(frames.map(([, ...box]) => box)).toEqual([[10, 402, 480, 88]]);
-        expect(pictures.map(picture => picture.size)).toEqual(Array(5).fill(expect.closeTo(40)));
+        expect(frames.map(([, ...box]) => box)).toEqual([[10, 342, 480, 148]]);
+        expect(pictures.map(picture => picture.size)).toEqual(Array(9).fill(expect.closeTo(40)));
     });
 
     test.each([[300, 9], [1000, 24]])('@verified 2026-12-27: pcap-derived: at %i px the smallest text is %i px high', async (size, height) => {
@@ -262,8 +268,34 @@ describe('own cast on the radar', () => {
 
         show();
 
-        expect(pictures.map(({size}) => size)).toEqual(Array(5).fill(expect.closeTo(40)));
-        expect(pictures.map(({x}) => x)).toEqual([98, 174, 250, 326, 402]);
+        expect(pictures.map(({size}) => size)).toEqual(Array(9).fill(expect.closeTo(40)));
+        expect(pictures.map(({x}) => x)).toEqual([174, 250, 326, 60, 136, 212, 288, 364, 440]);
+        expect(pictures.map(({y}) => y)).toEqual([...Array(3).fill(390), ...Array(6).fill(450)]);
+    });
+
+    test('@verified 2026-12-27: pcap-derived: the nine rares of a T8 zone fit in the band without touching', async () => {
+        window.currentMapId = T8_SWAMP;
+        await castUntil('win-t5-rare', WAITING);
+
+        show();
+
+        const rares = pictures.filter(({name}) => name.includes('rare'));
+        const gaps = rares.slice(1).map(({x}, index) => x - rares[index].x);
+        expect(rares).toHaveLength(9);
+        expect(Math.min(...gaps)).toBeGreaterThan(40);
+        expect(rares[0].x - 20).toBeGreaterThan(10);
+        expect(rares.at(-1).x + 20).toBeLessThan(490);
+    });
+
+    test('synthetic: a zone without rares keeps one row', () => {
+        window.currentMapId = '0004';
+        handler.castLine({1: [0, 0]});
+        handler.updateFloat({0: 2, 1: [0, 0], 4: WAITING});
+
+        show();
+
+        expect(names()).toEqual(['fish_1', 'fish_2']);
+        expect(frames.map(([, ...box]) => box)).toEqual([[10, 402, 480, 88]]);
     });
 
     test.each([[false, true], [true, false]])('@verified 2026-12-27: pcap-derived: with reduced motion %s, the water moves: %s', async (reduced, moves) => {
