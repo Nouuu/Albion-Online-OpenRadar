@@ -42,10 +42,29 @@
             <div data-row="settingResourcesFishingChest"></div>
             <div data-row="settingResourcesFishingShark"></div>
         </div>
+        <h3>Bite sound</h3>
+        <div class="setting-grid-long">
+            <div data-row="settingResourcesFishingBiteSound"></div>
+            <div data-row="settingResourcesFishingBiteSoundFile">
+                <button id="previewBiteSound" type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Play the selected bite sound" title="Play the selected bite sound"><i data-lucide="play"></i></button>
+            </div>
+            <div data-row="settingResourcesFishingBiteSoundVolume"></div>
+        </div>
         <h3>Living creatures</h3>
         <div class="setting-list">
             <div data-row="settingResourcesShowHealthBars"></div>
         </div>
     </section>
 </div>
+{{end}}
+
+{{define "scripts/resources"}}
+<script>
+    Promise.all([import('/scripts/utils/SettingControls.js'), import('/scripts/utils/AlertSound.js')])
+        .then(([{registerBoundPage}, {biteSound}]) => registerBoundPage('resources', {
+            init({root, signal}) {
+                root.querySelector('#previewBiteSound').addEventListener('click', () => biteSound.preview(), {signal});
+            },
+        }));
+</script>
 {{end}}

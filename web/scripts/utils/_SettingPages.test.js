@@ -61,6 +61,7 @@ const PAGES = {
             ['Fishing and health bars',
                 ['Fishing', 'settingResourcesFishing', 'settingResourcesFishingRareChance'],
                 ['Kinds of fishing pools', 'settingResourcesFishingSingle', 'settingResourcesFishingShoal', 'settingResourcesFishingChest', 'settingResourcesFishingShark'],
+                ['Bite sound', 'settingResourcesFishingBiteSound', 'settingResourcesFishingBiteSoundFile', 'settingResourcesFishingBiteSoundVolume'],
                 ['Living creatures', 'settingResourcesShowHealthBars']],
         ],
     },
@@ -315,6 +316,19 @@ describe('settings page details', () => {
     });
 });
 
+describe('sound rows', () => {
+    test.each([
+        ['players', 'settingAlertSoundFile', 'previewSound', 'default: alertSound'],
+        ['resources', 'settingResourcesFishingBiteSoundFile', 'previewBiteSound', 'biteSound'],
+    ])('@verified 2026-12-27: on the %s page, the play button ends the row of the sound it plays', (page, key, button, sound) => {
+        const row = mountPage(page).querySelector(`[data-row="${key}"]`);
+        expect(row.lastElementChild.id).toBe(button);
+        expect(row.querySelectorAll('option').length).toBeGreaterThan(5);
+        expect(templateOf(page)).toContain(`{${sound}}`);
+        expect(templateOf(page)).toMatch(new RegExp(`'#${button}'\\).addEventListener\\('click', \\(\\) => \\w+Sound\\.preview\\(\\)`));
+    });
+});
+
 describe('players page details', () => {
     const root = mountPage('players');
 
@@ -323,12 +337,6 @@ describe('players page details', () => {
         expect(textOf(note)).toMatch(/^Why can't I see players on the radar\? The game says who is around you, not where they are\./);
         const link = note.querySelector('a');
         expect([textOf(link), link.target, link.rel]).toEqual(['Learn more', '_blank', 'noopener noreferrer']);
-    });
-
-    test('@verified 2026-12-26: the play button ends the row of the sound it plays', () => {
-        const row = root.querySelector('[data-row="settingAlertSoundFile"]');
-        expect(row.lastElementChild.id).toBe('previewSound');
-        expect(row.querySelectorAll('option').length).toBeGreaterThan(5);
     });
 });
 

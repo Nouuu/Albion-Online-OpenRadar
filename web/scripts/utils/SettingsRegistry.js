@@ -13,6 +13,9 @@ const MATRIX_ROWS = FAMILIES.flatMap(resource => ['Static', 'Living'].map(kind =
 
 const choices = options => ({options, values: options.map(([value]) => value)});
 
+const SOUND_CHOICES = choices(ALERT_SOUNDS.map(({file, label}) => [file, label]));
+const VOLUME_BOUNDS = {min: 0, max: 1, step: 0.05, unit: '%'};
+
 // Key, type, default, former name, migration. A 'filter' is a boolean that picks what the radar, the player list or the log shows
 const ROWS = [
     ['settingRadarZoom', 'float', 1, 'settingRadarZoom', 'keep', {min: 0.1, max: 3, step: 0.1, unit: '%'}],
@@ -41,9 +44,8 @@ const ROWS = [
     ['settingAlertFlash', 'bool', false, 'settingFlash', 'rename'],
     ['settingAlertBorder', 'bool', false, 'settingFlashDangerousPlayer', 'rename'],
     ['settingAlertSound', 'bool', false, 'settingSound', 'rename'],
-    ['settingAlertSoundFile', 'enum', DEFAULT_SOUND, 'settingSoundFile', 'rename',
-        choices(ALERT_SOUNDS.map(({file, label}) => [file, label]))],
-    ['settingAlertSoundVolume', 'float', 1, 'settingSoundVolume', 'rename', {min: 0, max: 1, step: 0.05, unit: '%'}],
+    ['settingAlertSoundFile', 'enum', DEFAULT_SOUND, 'settingSoundFile', 'rename', SOUND_CHOICES],
+    ['settingAlertSoundVolume', 'float', 1, 'settingSoundVolume', 'rename', VOLUME_BOUNDS],
     ['settingAlertSoundCooldown', 'int', 500, 'settingSoundCooldown', 'rename', {min: 0, max: 3000, step: 100, unit: ' ms'}],
     ['settingDebugPlayersIds', 'bool', false, null, 'new'],
     ['settingIgnoreList', 'json', [], 'ignoreList', 'rename', {shape: 'stringList'}],
@@ -74,6 +76,9 @@ const ROWS = [
     ['settingResourcesFishingChest', 'filter', true, null, 'new'],
     ['settingResourcesFishingShark', 'filter', true, null, 'new'],
     ['settingResourcesFishingRareChance', 'bool', true, null, 'new'],
+    ['settingResourcesFishingBiteSound', 'bool', false, null, 'new'],
+    ['settingResourcesFishingBiteSoundFile', 'enum', 'pop.wav', null, 'new', SOUND_CHOICES],
+    ['settingResourcesFishingBiteSoundVolume', 'float', 1, null, 'new', VOLUME_BOUNDS],
     ['settingResourcesShowHealthBars', 'bool', false, 'settingLivingResourcesHealthBar', 'rename'],
     ['settingDebugResourcesTypeId', 'bool', false, 'settingLivingResourcesID', 'rename'],
     ['settingDebugResourcesDbName', 'bool', false, 'settingLivingResourcesName', 'rename'],
@@ -219,6 +224,9 @@ const TEXTS = {
     settingResourcesFishingChest: ['Fishing chests'],
     settingResourcesFishingShark: ['Sharks'],
     settingResourcesFishingRareChance: ['Rare fish chance', 'Best rare fish for the tier of the zone, and the odds of catching it. This comes from game data: the game never says which pool has one.'],
+    settingResourcesFishingBiteSound: ['Sound alert', 'Played on the radar PC when a fish bites.'],
+    settingResourcesFishingBiteSoundFile: ['Sound'],
+    settingResourcesFishingBiteSoundVolume: ['Volume'],
     settingResourcesShowHealthBars: ['Health bars'],
     settingDebugResourcesTypeId: ['ID', 'Internal type ID, written on static and living resources.'],
     settingDebugResourcesDbName: ['DB name', 'Name the radar finds for that ID. Use it to check that its data still matches the game.'],

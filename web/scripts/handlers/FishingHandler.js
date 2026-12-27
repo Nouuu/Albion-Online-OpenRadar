@@ -1,8 +1,12 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
+import settingsSync from "../utils/SettingsSync.js";
+import threatSound, {biteSound} from "../utils/AlertSound.js";
 
 export const FLOAT_STATES = {WAITING: 1, BITING: 2, HOOKED: 3, CAUGHT: 4, ESCAPED: 5};
 
 const POOL_RADIUS = {single: 2, shoal: 4, seaShoal: 5};
+
+const THREAT_SOUND_MS = 1000;
 
 class Fish
 {
@@ -50,6 +54,14 @@ export class FishingHandler
         this.ownFloat ??= {id, pool: this.poolAt(x, y)};
         this.ownFloat.state = state;
         this.ownFloat.stateSince = Date.now();
+        if (state === FLOAT_STATES.BITING) this.soundBite();
+    }
+
+    soundBite()
+    {
+        if (!settingsSync.getBool('settingResourcesFishingBiteSound')) return;
+        if (Date.now() - threatSound.playedAt < THREAT_SOUND_MS) return;
+        biteSound.play();
     }
 
     hookFish({3: pullSpeed, 5: releaseSpeed})

@@ -1,18 +1,21 @@
 // pcap-derived fixture: web/scripts/__fixtures__/ws/fishing/spawn.json
 // synthetic: inline parameter objects
 
-import {describe, test, expect, beforeEach, vi} from 'vitest';
+import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import * as EventRouter from '../core/EventRouter.js';
 
 vi.mock('../utils/SettingsSync.js', () => ({
     default: {
         getBool: vi.fn(() => true),
+        get: vi.fn(() => 'pop.wav'),
+        getFloat: vi.fn(() => 1),
     },
 }));
 
 const {FishingHandler, FLOAT_STATES} = await import('./FishingHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
+const {default: threatSound, biteSound} = await import('../utils/AlertSound.js');
 
 describe('FishingHandler', () => {
     let handler;
@@ -21,6 +24,7 @@ describe('FishingHandler', () => {
         vi.clearAllMocks();
         settingsSync.getBool.mockReturnValue(true);
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        vi.spyOn(biteSound, 'play').mockResolvedValue();
         handler = new FishingHandler();
     });
 
@@ -310,6 +314,47 @@ describe('FishingHandler', () => {
 
             expect(handler.ownFloat.stateSince).toBe(2500);
             vi.useRealTimers();
+        });
+
+        describe('bite sound', () => {
+            const playCast = async scenario => (await loadCast(scenario)).forEach(receive);
+
+            beforeEach(() => {
+                threatSound.playedAt = -Infinity;
+            });
+
+            afterEach(() => vi.useRealTimers());
+
+            test.each([
+                ['win-t5', 1],
+                ['missed-then-win', 2],
+                ['other-player', 1],
+                ['cancelled', 0],
+            ])('@verified 2026-12-27: pcap-derived: one sound per bite on the own line (%s: %i)', async (scenario, bites) => {
+                await playCast(scenario);
+
+                expect(biteSound.play).toHaveBeenCalledTimes(bites);
+            });
+
+            test('@verified 2026-12-27: pcap-derived: no sound when it is off', async () => {
+                settingsSync.getBool.mockImplementation(key => key !== 'settingResourcesFishingBiteSound');
+
+                await playCast('win-t5');
+
+                expect(biteSound.play).not.toHaveBeenCalled();
+            });
+
+            test.each([[999, 0], [1000, 1]])('@verified 2026-12-27: pcap-derived: %i ms after a threat sound, %i bite sound', async (wait, sounds) => {
+                vi.useFakeTimers({now: 5000});
+                vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ok: true}));
+                await threatSound.play();
+                vi.advanceTimersByTime(wait);
+
+                await playCast('win-t5');
+
+                expect(biteSound.play).toHaveBeenCalledTimes(sounds);
+                vi.unstubAllGlobals();
+            });
         });
 
         test('@verified 2026-12-27: pcap-derived: a radar page opened after the cast shows nothing', async () => {
