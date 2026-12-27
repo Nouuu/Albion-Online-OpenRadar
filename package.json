@@ -1,6 +1,6 @@
 {
   "name": "albion-openradar",
-  "version": "2.2.2",
+  "version": "2.4.1",
   "description": "OpenRadar - Real-time radar for Albion Online (Go Backend)",
   "private": true,
   "type": "module",
