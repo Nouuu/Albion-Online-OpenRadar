@@ -52,11 +52,28 @@ android {
 
     signingConfigs {
         if (keystorePropsFile.exists()) {
+            def storeFilePath = keystoreProps['storeFile']
+            def storeFileObj = rootProject.file(storeFilePath)
+            if (storeFileObj.exists()) {
+                release {
+                    storeFile storeFileObj
+                    storePassword keystoreProps['storePassword']
+                    keyAlias keystoreProps['keyAlias']
+                    keyPassword keystoreProps['keyPassword']
+                }
+            } else {
+                // Keystore file referenced by keystore.properties is missing
+                // (e.g. CI without release signing secret). Fall back to debug
+                // key so the release APK stays signed and installable.
+                release {
+                    initWith signingConfigs.debug
+                }
+            }
+        } else {
+            // Fall back to the stable debug key so release APKs stay signed
+            // and installable even without a release keystore.
             release {
-                storeFile file(keystoreProps['storeFile'])
-                storePassword keystoreProps['storePassword']
-                keyAlias keystoreProps['keyAlias']
-                keyPassword keystoreProps['keyPassword']
+                initWith signingConfigs.debug
             }
         }
     }
@@ -65,9 +82,7 @@ android {
         release {
             minifyEnabled false
             shrinkResources false
-            if (keystorePropsFile.exists()) {
-                signingConfig signingConfigs.release
-            }
+            signingConfig signingConfigs.release
         }
         debug {
             minifyEnabled false

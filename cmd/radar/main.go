@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -28,8 +29,9 @@ import (
 // Version info (injected at build time via ldflags)
 // Default values are used when running with 'go run' without ldflags
 var (
-	Version   = "dev"
-	BuildTime = "unknown"
+	Version          = "dev"
+	BuildTime        = "unknown"
+	RelayDefaultAddr = "" // set via -X ldflags (e.g. make build-linux RELAY=on -> :5057)
 )
 
 const (
@@ -57,6 +59,11 @@ type App struct {
 
 	// Server status (atomic for thread safety)
 	httpRunning atomic.Bool
+
+	// mobilePcapAddr, when non-empty, starts a PCAP-over-TCP receiver for
+	// Android PCAPdroid-style feeds (relay mode). Resolved at runtime:
+	// CLI flag --mobile-pcap takes precedence over build-time RelayDefaultAddr.
+	mobilePcapAddr string
 }
 
 func main() {
@@ -176,9 +183,10 @@ func waitForInterrupt() {
 
 // Config holds command-line configuration
 type Config struct {
-	devMode     bool
-	showVersion bool
-	ipAddr      string
+	devMode        bool
+	showVersion    bool
+	ipAddr         string
+	mobilePcapAddr string
 }
 
 func parseFlags() Config {
@@ -186,6 +194,7 @@ func parseFlags() Config {
 	flag.BoolVar(&cfg.devMode, "dev", false, "Run in development mode (read files from disk)")
 	flag.BoolVar(&cfg.showVersion, "version", false, "Show version information")
 	flag.StringVar(&cfg.ipAddr, "ip", "", "Capture on the interface holding this IP, this run only (network.json is not written)")
+	flag.StringVar(&cfg.mobilePcapAddr, "mobile-pcap", "", "PCAP-over-TCP listen address for Android relay (e.g. :5057). Overrides build-time RelayDefaultAddr.")
 	flag.Parse()
 	return cfg
 }
@@ -244,6 +253,7 @@ func newApp(
 		wsHandler:      wsHandler,
 		httpServer:     httpServer,
 		captureManager: manager,
+		mobilePcapAddr: cfg.mobilePcapAddr,
 	}
 	app.photonParser = photon.NewPhotonParser(
 		app.onPhotonEvent,
@@ -267,6 +277,28 @@ func (app *App) startServers() {
 	} else {
 		app.wg.Go(app.serve)
 		printAddresses()
+	}
+
+	// Relay mode: PCAP-over-TCP receiver for Android PCAPdroid-style feeds.
+	// CLI flag --mobile-pcap takes precedence over build-time RelayDefaultAddr.
+	relayAddr := app.mobilePcapAddr
+	if relayAddr == "" {
+		relayAddr = RelayDefaultAddr
+	}
+	if relayAddr != "" {
+		listener, err := net.Listen("tcp", relayAddr)
+		if err != nil {
+			logger.PrintWarn("NET", "Android PCAP receiver unavailable on %s: %v", relayAddr, err)
+		} else {
+			logger.PrintSuccess("NET", "Android PCAP receiver: %s (TCP)", listener.Addr())
+			app.wg.Go(func() {
+				if err := capture.ServePCAP(app.ctx, listener, app.handlePacket, func(err error) {
+					logger.PrintWarn("PKT", "%v", err)
+				}); err != nil && app.ctx.Err() == nil {
+					logger.PrintError("PKT", "Android PCAP receiver stopped: %v", err)
+				}
+			})
+		}
 	}
 
 	logger.PrintInfo("PKT", "Listening for Albion packets on UDP port 5056...")
