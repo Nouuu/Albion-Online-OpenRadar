@@ -141,8 +141,64 @@ jobs:
           path: dist/OpenRadar-windows-amd64.exe
           retention-days: 1
 
+  android:
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 11076708
+          packages: "platforms;android-35 build-tools;35.0.0 ndk;26.3.11579264"
+      - name: Install gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+          echo "$HOME/go/bin" >> $GITHUB_PATH
+      - name: Prepare embedded assets
+        run: |
+          npm ci
+          npm run build
+          npx tsx tools/compress-game-data.ts web/ao-bin-dumps --delete-originals
+      - name: Build AAR
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          make mobile-aar VERSION=${{ env.VERSION }}
+      - name: Build APK
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          make build-apk RELEASE=1 VERSION=${{ env.VERSION }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: dist/OpenRadar-android-*.apk
+          retention-days: 1
+
   release:
-    needs: [build, enhance-windows]
+    needs: [build, enhance-windows, android]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -163,9 +219,15 @@ jobs:
           name: windows-enhanced
           path: dist
 
+      - name: Download Android APK
+        uses: actions/download-artifact@v7
+        with:
+          name: android-apk
+          path: dist
+
       - name: Regenerate checksums (Windows .exe changed)
         working-directory: dist
-        run: sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe README-linux.txt README-windows.txt > checksums-sha256.txt
+        run: sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe OpenRadar-android-*.apk README-linux.txt README-windows.txt > checksums-sha256.txt
 
       - name: Generate release notes
         uses: orhun/git-cliff-action@v4
@@ -186,6 +248,7 @@ jobs:
             --notes-file dist/RELEASE.md \
             dist/OpenRadar-linux-amd64 \
             dist/OpenRadar-windows-amd64.exe \
+            dist/OpenRadar-android-*.apk \
             dist/README-linux.txt \
             dist/README-windows.txt \
             dist/checksums-sha256.txt
