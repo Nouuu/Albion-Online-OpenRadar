@@ -164,7 +164,7 @@
         }
 
         [data-tabs] {
-            @apply grid min-h-11 grid-cols-5 gap-s5 xl:flex xl:gap-s8;
+            @apply grid min-h-11 grid-cols-3 gap-s5 sm:grid-cols-6 xl:flex xl:gap-s8;
             & > [role="tab"] {
                 @apply flex cursor-pointer flex-col items-center gap-x-s8 rounded-lg bg-base-200 px-s5 py-s5 text-note text-base-content/70 xl:flex-row xl:px-s13 xl:text-body;
                 &:hover { @apply bg-base-300; }
@@ -175,6 +175,7 @@
         }
         [data-panel] {
             @apply grid grid-cols-[repeat(auto-fit,minmax(min(22rem,100%),1fr))] gap-s21;
+            & > .collapse:not(:has(> input:checked)) { @apply self-start; }
         }
         [data-matrix] {
             & > h2 > label {

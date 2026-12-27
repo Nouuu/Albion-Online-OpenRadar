@@ -4,7 +4,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import settingsSync, {SettingsSync} from './SettingsSync.js';
 import {bindSettingControls, registerBoundPage} from './SettingControls.js';
 import {buildSettingRows} from './SettingRows.js';
-import {ALL_FALSE_MATRIX_STRING, FAMILIES} from './SettingsRegistry.js';
+import {ALL_FALSE_MATRIX_STRING, FAMILIES, RESOURCE_TABS} from './SettingsRegistry.js';
 import {registerPage} from '../core/PageController.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 
@@ -438,15 +438,15 @@ describe('bindSettingControls tabs', () => {
         expect(shown()).toEqual(['Fiber']);
         tab('Ore').click();
         expect(shown()).toEqual(['Ore']);
-        expect(FAMILIES.map(family => [tab(family).getAttribute('aria-selected'), tab(family).tabIndex]))
-            .toEqual([['false', -1], ['false', -1], ['false', -1], ['true', 0], ['false', -1]]);
+        expect(RESOURCE_TABS.map(name => [tab(name).getAttribute('aria-selected'), tab(name).tabIndex]))
+            .toEqual([['false', -1], ['false', -1], ['false', -1], ['true', 0], ['false', -1], ['false', -1]]);
         expect(localStorage.getItem(KEY)).toBe('Ore');
     });
 
     test('@verified 2026-12-26: arrows, Home and End move the selection and the focus, around the ends', () => {
         const {tab, shown, press} = mountTabs();
         tab('Fiber').focus();
-        for (const [key, family] of [['ArrowRight', 'Hide'], ['ArrowLeft', 'Fiber'], ['ArrowLeft', 'Rock'], ['ArrowRight', 'Fiber'], ['End', 'Rock'], ['Home', 'Fiber']]) {
+        for (const [key, family] of [['ArrowRight', 'Hide'], ['ArrowLeft', 'Fiber'], ['ArrowLeft', 'Fishing'], ['ArrowRight', 'Fiber'], ['End', 'Fishing'], ['Home', 'Fiber']]) {
             press(key);
             expect([shown(), document.activeElement.dataset.tab], key).toEqual([[family], family]);
         }
@@ -480,6 +480,21 @@ describe('bindSettingControls tabs', () => {
 
         sync.handleMessage({type: 'setting-changed', key: 'settingResourcesStaticRock', value: ALL_FALSE_MATRIX_STRING});
         expect(counts()[4]).toBe('20/44');
+    });
+
+    test('@verified 2026-12-27: the Fishing tab says how many kinds of pools are on, and is off with none', () => {
+        const {root, tab} = mountTabs();
+        const count = () => [tab('Fishing').querySelector('[data-count]').textContent, tab('Fishing').hasAttribute('data-off')];
+        const kinds = ['Single', 'Shoal', 'Chest', 'Shark'].map(kind => root.querySelector(`[data-setting="settingResourcesFishing${kind}"]`));
+        expect(count()).toEqual(['4/4', false]);
+
+        root.querySelector('[data-setting="settingResourcesFishing"]').click();
+        root.querySelector('[data-setting="settingResourcesFishingBiteSound"]').click();
+        kinds[3].click();
+        expect(count()).toEqual(['3/4', false]);
+
+        kinds.slice(0, 3).forEach(kind => kind.click());
+        expect(count()).toEqual(['0/4', true]);
     });
 
     test('@verified 2026-12-26: the picture of a family with nothing on is off', () => {
@@ -620,7 +635,7 @@ describe('registerBoundPage', () => {
         settingsSync.setNumber('settingEnemiesMinHealth', 3000);
         settingsSync.set('settingUiResourcesTab', 'Ore');
         const root = mount('<div data-row="settingEnemiesNormal"></div><div data-row="settingEnemiesMinHealthFilter" data-with="settingEnemiesMinHealth"></div>'
-            + '<div data-tabs="settingUiResourcesTab"></div>' + FAMILIES.map(family => `<div data-panel="${family}"></div>`).join(''));
+            + '<div data-tabs="settingUiResourcesTab"></div>' + RESOURCE_TABS.map(name => `<div data-panel="${name}"></div>`).join(''));
 
         registerBoundPage('stored');
 

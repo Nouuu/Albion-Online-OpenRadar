@@ -347,6 +347,20 @@ describe('reduced motion', () => {
     });
 });
 
+describe('checkbox animation', () => {
+    test('@verified 2026-12-27: only the boxes one can see are animated, not the wide one that folds a section', () => {
+        const css = readFileSync(join(ROOT, 'web/styles/app.css'), 'utf8');
+        const [, selector] = css.match(/^([^\s{}][^{}]*)\{ animation: checkmark/m);
+        const root = mountPage('players');
+        root.querySelectorAll('input[type="checkbox"]').forEach(box => box.setAttribute('checked', ''));
+
+        const animated = [...root.querySelectorAll(selector.trim())];
+
+        expect(animated.length).toBeGreaterThan(5);
+        expect(animated.filter(box => box.matches('.collapse > input'))).toEqual([]);
+    });
+});
+
 describe('keyboard focus ring', () => {
     const appCss = readFileSync(join(ROOT, 'web/styles/app.css'), 'utf8');
 

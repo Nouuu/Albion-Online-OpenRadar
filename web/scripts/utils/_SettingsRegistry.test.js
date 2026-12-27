@@ -216,6 +216,7 @@ describe('SettingsRegistry', () => {
             settingUiEnemiesClassicOpen: true, settingUiEnemiesWorldBossesOpen: true,
             settingUiEnemiesDisplayOpen: true,
             settingUiResourcesTab: 'Fiber', settingUiResourcesOtherOpen: true,
+            settingUiResourcesPoolsOpen: true, settingUiResourcesMinigameOpen: true,
             settingUiSettingsLoggingOpen: false, settingUiSettingsDebugOpen: false,
             settingUiSettingsNetworkOpen: false, settingUiSettingsDangerZoneOpen: true, settingUiSidebarCollapsed: false,
         };

@@ -20,10 +20,21 @@ function showValue(el, entry, value) {
     el.value = String(value);
 }
 
+function showTabCount(control) {
+    const panel = control.closest('[data-panel]');
+    const tab = panel?.parentElement.querySelector(`[data-tab="${panel.dataset.panel}"]`);
+    if (!tab) return;
+    const boxes = [...panel.querySelectorAll('.setting-cell input, [data-row] .checkbox')];
+    const on = boxes.filter(box => box.checked).length;
+    tab.toggleAttribute('data-off', !on);
+    tab.querySelector('[data-count]').textContent = `${on}/${boxes.length}`;
+}
+
 const KINDS = {
     checkbox: {
         show(el, entry, value) {
             el.checked = value;
+            showTabCount(el);
         },
         listen(el, entry, sync, signal) {
             el.addEventListener('change', () => sync.setBool(entry.key, el.checked), {signal});
@@ -63,14 +74,10 @@ const KINDS = {
                 box.checked = state === 'all';
                 box.indeterminate = state === 'some';
             }
-            const count = el => [el.querySelectorAll('.setting-cell :checked').length, el.querySelectorAll('.setting-cell').length];
-            card.querySelector('[data-count]').textContent = count(card).join('/');
-            const panel = card.closest('[data-panel]');
-            const tab = panel?.parentElement.querySelector(`[data-tab="${panel.dataset.panel}"]`);
-            if (!tab) return;
-            const [on, total] = count(panel);
-            tab.toggleAttribute('data-off', !on);
-            tab.querySelector('[data-count]').textContent = `${on}/${total}`;
+            const cells = card.querySelectorAll('.setting-cell');
+            const ticked = card.querySelectorAll('.setting-cell :checked');
+            card.querySelector('[data-count]').textContent = `${ticked.length}/${cells.length}`;
+            showTabCount(card);
         },
         listen(card, entry, sync, signal) {
             card.addEventListener('change', ({target}) => {

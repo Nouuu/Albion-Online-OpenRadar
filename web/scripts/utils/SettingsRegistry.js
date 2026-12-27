@@ -2,6 +2,8 @@ import {ALERT_SOUNDS, DEFAULT_SOUND} from './AlertSoundCatalog.js';
 
 export const FAMILIES = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'];
 
+export const RESOURCE_TABS = [...FAMILIES, 'Fishing'];
+
 const ENCHANTS = ['e0', 'e1', 'e2', 'e3', 'e4'];
 
 const DEFAULT_MATRIX = Object.fromEntries(ENCHANTS.map(e => [e, [false, false, false, true, true, true, true, true]]));
@@ -139,7 +141,9 @@ const ROWS = [
     ['settingUiEnemiesClassicOpen', 'bool', true, 'collapse-classic', 'rename'],
     ['settingUiEnemiesWorldBossesOpen', 'bool', true, null, 'new'],
     ['settingUiEnemiesDisplayOpen', 'bool', true, null, 'new'],
-    ['settingUiResourcesTab', 'enum', 'Fiber', null, 'new', {values: FAMILIES}],
+    ['settingUiResourcesTab', 'enum', 'Fiber', null, 'new', {values: RESOURCE_TABS}],
+    ['settingUiResourcesPoolsOpen', 'bool', true, null, 'new'],
+    ['settingUiResourcesMinigameOpen', 'bool', true, null, 'new'],
     ['settingUiResourcesOtherOpen', 'bool', true, null, 'new'],
     ['settingUiSettingsLoggingOpen', 'bool', false, 'collapse-settings-logging', 'rename'],
     ['settingUiSettingsDebugOpen', 'bool', false, 'collapse-settings-debug', 'rename'],
@@ -264,7 +268,9 @@ const TEXTS = {
     settingUiEnemiesWorldBossesOpen: ['Named bosses'],
     settingUiEnemiesDisplayOpen: ['Health'],
     settingUiResourcesTab: ['Resource family'],
-    settingUiResourcesOtherOpen: ['Fishing and health bars'],
+    settingUiResourcesPoolsOpen: ['Pools'],
+    settingUiResourcesMinigameOpen: ['Fishing minigame'],
+    settingUiResourcesOtherOpen: ['Health'],
     settingUiSettingsLoggingOpen: ['Logs'],
     settingUiSettingsDebugOpen: ['Debug'],
     settingUiSettingsNetworkOpen: ['Network'],

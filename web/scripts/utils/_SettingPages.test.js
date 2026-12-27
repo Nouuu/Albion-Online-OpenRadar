@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
 import {layoutOf, mountPage, pageNames, templateOf, textOf} from '../__fixtures__/pageMarkup.js';
 import {applyPreset} from './SettingControls.js';
-import {FAMILIES, SETTINGS, registryEntry} from './SettingsRegistry.js';
+import {FAMILIES, RESOURCE_TABS, SETTINGS, registryEntry} from './SettingsRegistry.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../');
 
@@ -58,11 +58,7 @@ const PAGES = {
     resources: {
         title: 'Resources',
         sections: [
-            ['Fishing and health bars',
-                ['Fishing', 'settingResourcesFishing', 'settingResourcesFishingOdds', 'settingResourcesFishingBiteWaves'],
-                ['Kinds of fishing pools', 'settingResourcesFishingSingle', 'settingResourcesFishingShoal', 'settingResourcesFishingChest', 'settingResourcesFishingShark'],
-                ['Bite sound', 'settingResourcesFishingBiteSound', 'settingResourcesFishingBiteSoundFile', 'settingResourcesFishingBiteSoundVolume'],
-                ['Living creatures', 'settingResourcesShowHealthBars']],
+            ['Health', ['settingResourcesShowHealthBars']],
         ],
     },
     chests: {
@@ -275,10 +271,27 @@ describe('resources page details', () => {
     const root = mountPage('resources');
 
     test('@verified 2026-12-26: each family tab opens its static and its living card, which do not fold', () => {
-        const panels = [...root.querySelectorAll('[data-panel]')].map(panel => [panel.dataset.panel, ...[...panel.children].map(card => card.dataset.matrix)]);
-        expect(panels).toEqual(FAMILIES.map(family => [family, `settingResourcesStatic${family}`, `settingResourcesLiving${family}`]));
-        expect([...root.querySelectorAll('[data-tab]')].map(tab => tab.dataset.tab)).toEqual(panels.map(([family]) => family));
-        expect(root.querySelectorAll('[data-panel] .collapse')).toHaveLength(0);
+        const panels = FAMILIES.map(family => root.querySelector(`[data-panel="${family}"]`));
+        expect(panels.map(panel => [...panel.children].map(card => card.dataset.matrix)))
+            .toEqual(FAMILIES.map(family => [`settingResourcesStatic${family}`, `settingResourcesLiving${family}`]));
+        expect(panels.flatMap(panel => [...panel.querySelectorAll('.collapse')])).toEqual([]);
+    });
+
+    test('@verified 2026-12-27: each tab has its panel, in the same order', () => {
+        const names = attribute => [...root.querySelectorAll(`[data-${attribute}]`)].map(el => el.dataset[attribute]);
+        expect([names('tab'), names('panel')]).toEqual([RESOURCE_TABS, RESOURCE_TABS]);
+    });
+
+    test('@verified 2026-12-27: the Fishing tab opens the pools and the minigame', () => {
+        const cards = [...root.querySelector('[data-panel="Fishing"]').children];
+        expect(cards.map(outline)).toEqual([
+            ['Pools', ['settingResourcesFishing'],
+                ['Kinds', 'settingResourcesFishingSingle', 'settingResourcesFishingShoal', 'settingResourcesFishingChest', 'settingResourcesFishingShark']],
+            ['Fishing minigame',
+                ['Screen', 'settingResourcesFishingOdds', 'settingResourcesFishingBiteWaves'],
+                ['Bite sound', 'settingResourcesFishingBiteSound', 'settingResourcesFishingBiteSoundFile', 'settingResourcesFishingBiteSoundVolume']],
+        ]);
+        expect(cards.map(card => card.querySelector('input').dataset.setting)).toEqual(['settingUiResourcesPoolsOpen', 'settingUiResourcesMinigameOpen']);
     });
 });
 

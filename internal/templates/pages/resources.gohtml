@@ -29,29 +29,37 @@
         <section data-matrix="settingResourcesLivingRock"></section>
     </div>
 
-    <section data-section="settingUiResourcesOtherOpen" data-icon="fish">
-        <h3>Fishing</h3>
-        <div class="setting-grid">
-            <div data-row="settingResourcesFishing"></div>
-            <div data-row="settingResourcesFishingOdds"></div>
-            <div data-row="settingResourcesFishingBiteWaves"></div>
-        </div>
-        <h3>Kinds of fishing pools</h3>
-        <div class="setting-grid-short">
-            <div data-row="settingResourcesFishingSingle"></div>
-            <div data-row="settingResourcesFishingShoal"></div>
-            <div data-row="settingResourcesFishingChest"></div>
-            <div data-row="settingResourcesFishingShark"></div>
-        </div>
-        <h3>Bite sound</h3>
-        <div class="setting-grid-long">
-            <div data-row="settingResourcesFishingBiteSound"></div>
-            <div data-row="settingResourcesFishingBiteSoundFile">
-                <button id="previewBiteSound" type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Play the selected bite sound" title="Play the selected bite sound"><i data-lucide="play"></i></button>
+    <div data-panel="Fishing">
+        <section data-section="settingUiResourcesPoolsOpen" data-icon="fish">
+            <div class="setting-list">
+                <div data-row="settingResourcesFishing"></div>
             </div>
-            <div data-row="settingResourcesFishingBiteSoundVolume"></div>
-        </div>
-        <h3>Living creatures</h3>
+            <h3>Kinds</h3>
+            <div class="setting-grid-long">
+                <div data-row="settingResourcesFishingSingle"></div>
+                <div data-row="settingResourcesFishingShoal"></div>
+                <div data-row="settingResourcesFishingChest"></div>
+                <div data-row="settingResourcesFishingShark"></div>
+            </div>
+        </section>
+        <section data-section="settingUiResourcesMinigameOpen" data-icon="waves">
+            <h3>Screen</h3>
+            <div class="setting-grid-long">
+                <div data-row="settingResourcesFishingOdds"></div>
+                <div data-row="settingResourcesFishingBiteWaves"></div>
+            </div>
+            <h3>Bite sound</h3>
+            <div class="setting-grid-long">
+                <div data-row="settingResourcesFishingBiteSound"></div>
+                <div data-row="settingResourcesFishingBiteSoundFile">
+                    <button id="previewBiteSound" type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Play the selected bite sound" title="Play the selected bite sound"><i data-lucide="play"></i></button>
+                </div>
+                <div data-row="settingResourcesFishingBiteSoundVolume"></div>
+            </div>
+        </section>
+    </div>
+
+    <section data-section="settingUiResourcesOtherOpen" data-icon="heart-pulse">
         <div class="setting-list">
             <div data-row="settingResourcesShowHealthBars"></div>
         </div>
