@@ -467,6 +467,14 @@ export function onEvent(Parameters) {
             fishingHandler.fishingEnd(Parameters);
             break;
 
+        case EventCodes.NewFloatObject:
+            fishingHandler.updateFloat(Parameters);
+            break;
+
+        case EventCodes.FishingMiniGame:
+            fishingHandler.hookFish(Parameters);
+            break;
+
         case EventCodes.ChangeFlaggingFinished:
             playersHandler.updatePlayerFaction(Parameters[0], Parameters[1]);
             break;
@@ -507,6 +515,8 @@ export function onRequest(Parameters) {
             });
         }
     }
+
+    if (Parameters[253] === OperationCodes.FishingCast) handlers.fishingHandler.castLine(Parameters);
 
     if (Parameters[253] == OperationCodes.MistsUseStaticEntrance && Parameters[1] == 8) {
         pendingMistChoice = {

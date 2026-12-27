@@ -7,6 +7,7 @@ import {dirname, join} from 'node:path';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
+import {loadCast, receive} from '../__fixtures__/fishingCast.js';
 import * as EventRouter from '../core/EventRouter.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {OperationCodes} from './OperationCodes.js';
@@ -40,6 +41,8 @@ const {HarvestablesDrawing} = await import('../drawings/HarvestablesDrawing.js')
 const {HarvestablesHandler} = await import('../handlers/HarvestablesHandler.js');
 const {MobsHandler} = await import('../handlers/MobsHandler.js');
 const {PlayersHandler} = await import('../handlers/PlayersHandler.js');
+const {FishingHandler} = await import('../handlers/FishingHandler.js');
+const {FishingDrawing} = await import('../drawings/FishingDrawing.js');
 const settingsSync = (await import('./SettingsSync.js')).default;
 
 beforeAll(() => {
@@ -82,8 +85,8 @@ describe('RadarRenderer HUD gates and zone guard', () => {
         zonesDatabase.clearAllMistOverrides();
 
         map = {id: -1, hX: 0, hY: 0, isBZ: false};
-        handlers = {playersHandler: new PlayersHandler()};
-        renderer = new RadarRenderer({handlers, drawings: {}, drawingUtils: new DrawingUtils()});
+        handlers = {playersHandler: new PlayersHandler(), fishingHandler: new FishingHandler()};
+        renderer = new RadarRenderer({handlers, drawings: {fishingDrawing: new FishingDrawing()}, drawingUtils: new DrawingUtils()});
         renderer.setMap(map);
         ctx = createRecordingContext(makeCanvas(500));
         renderer.contexts = {uiCanvas: ctx};
@@ -151,6 +154,23 @@ describe('RadarRenderer HUD gates and zone guard', () => {
         expect(box()).not.toContain('(T');
         EventRouter.onEvent(normalizeParams(messages[0].parameters));
         expect(box()).toContain('Mist of Falsestep Marsh (T5)');
+    });
+
+    test('@verified 2026-12-27: pcap-derived: the waves and the band of a bite are drawn before the corner boxes', async () => {
+        mockSettings({bool: {settingResourcesFishingOdds: true, settingResourcesFishingBiteWaves: true}});
+        EventRouter.onResponse({253: OperationCodes.Join, 8: '0220', 9: [0, 0]}, vi.fn());
+        renderer.renderUI();
+        expect(ctx.calls.filter(c => c[0] === 'fill')).toEqual([]);
+
+        (await loadCast('win-t5-rare')).slice(0, 4).forEach(receive);
+        ctx.calls.length = 0;
+        renderer.renderUI();
+
+        const order = ctx.calls.filter(c => c[0] === 'fill' || c[0] === 'fillText').map(c => String(c[1]));
+        const zoneBox = order.findIndex(text => text.startsWith('Falsestep Marsh'));
+        expect(order.lastIndexOf('evenodd')).toBeLessThan(order.indexOf('BITE!'));
+        expect(order.indexOf('BITE!')).toBeLessThan(zoneBox);
+        expect(order).toContain('27%');
     });
 
     // @verified 2026-10-10: zone info off draws no zone name text, the counters stay.
@@ -275,7 +295,7 @@ describe('RadarRenderer and DrawingUtils single zoom source', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
-        renderer = new RadarRenderer({handlers: {}, drawings: {}, drawingUtils: new DrawingUtils()});
+        renderer = new RadarRenderer({handlers: {fishingHandler: new FishingHandler()}, drawings: {}, drawingUtils: new DrawingUtils()});
     });
 
     // @verified 2026-09-24: getZoomLevel is the single zoom source, no innerWidth override.

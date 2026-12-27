@@ -123,6 +123,7 @@ const TABLE = [
     ['settingUiEnemiesOtherOpen', null, 'remove'],
     ['collapse-debug', null, 'remove'],
     ['settingUiResourcesDisplayOpen', null, 'remove'],
+    ['settingResourcesFishingRareChance', null, 'remove'],
     ['collapse-fiber', null, 'remove'],
     ['settingUiResourcesFiberOpen', null, 'remove'],
     ['collapse-hide', null, 'remove'],
@@ -176,6 +177,7 @@ describe('SettingsRegistry', () => {
             settingPlayersHostile: true, settingPlayersMaxDisplayed: 50,
             settingAlertFlash: false, settingAlertBorder: false, settingAlertSound: false,
             settingAlertSoundFile: 'player.wav', settingAlertSoundVolume: 1, settingAlertSoundCooldown: 500,
+            settingResourcesFishingBiteSound: false, settingResourcesFishingBiteSoundFile: 'pop.wav', settingResourcesFishingBiteSoundVolume: 1,
             settingDebugPlayersIds: false,
             settingIgnoreList: [],
             settingEnemiesNormal: false, settingEnemiesChampion: true, settingEnemiesMiniBoss: true,
@@ -188,7 +190,7 @@ describe('SettingsRegistry', () => {
             settingDebugEnemiesName: false, settingDebugEnemiesCategoryBadge: false,
             settingResourcesFishing: true, settingResourcesShowHealthBars: false,
             settingResourcesFishingSingle: true, settingResourcesFishingShoal: true, settingResourcesFishingChest: true,
-            settingResourcesFishingShark: true, settingResourcesFishingRareChance: true,
+            settingResourcesFishingShark: true, settingResourcesFishingOdds: true, settingResourcesFishingBiteWaves: true,
             settingDebugResourcesTypeId: false, settingDebugResourcesDbName: false,
             settingChestsGreen: true, settingChestsBlue: true, settingChestsPurple: true, settingChestsYellow: true,
             settingMistsSolo: true, settingMistsDuo: true, settingMistsEnchant0: true, settingMistsEnchant1: true,
@@ -214,6 +216,7 @@ describe('SettingsRegistry', () => {
             settingUiEnemiesClassicOpen: true, settingUiEnemiesWorldBossesOpen: true,
             settingUiEnemiesDisplayOpen: true,
             settingUiResourcesTab: 'Fiber', settingUiResourcesOtherOpen: true,
+            settingUiResourcesPoolsOpen: true, settingUiResourcesMinigameOpen: true,
             settingUiSettingsLoggingOpen: false, settingUiSettingsDebugOpen: false,
             settingUiSettingsNetworkOpen: false, settingUiSettingsDangerZoneOpen: true, settingUiSidebarCollapsed: false,
         };
@@ -242,6 +245,7 @@ describe('SettingsRegistry', () => {
             settingEnemiesMinHealth: [100, 1000000, 100],
             settingPlayersMaxDisplayed: [1, 100, 1],
             settingAlertSoundVolume: [0, 1, 0.05],
+            settingResourcesFishingBiteSoundVolume: [0, 1, 0.05],
             settingAlertSoundCooldown: [0, 3000, 100],
         };
         const numeric = SETTINGS.filter(e => e.type === 'int' || e.type === 'float').map(e => e.key);
@@ -260,6 +264,7 @@ describe('SettingsRegistry', () => {
             settingRadarSize: ' px',
             settingRadarIconSize: '%',
             settingAlertSoundVolume: '%',
+            settingResourcesFishingBiteSoundVolume: '%',
             settingAlertSoundCooldown: ' ms',
         };
         for (const [key, unit] of Object.entries(units)) {
@@ -285,9 +290,9 @@ describe('SettingsRegistry', () => {
         }
     });
 
-    test('the alert sound entry takes its default and values from the catalog', () => {
-        const entry = registryEntry('settingAlertSoundFile');
-        expect(entry.default).toBe(DEFAULT_SOUND);
+    test.each([['settingAlertSoundFile', DEFAULT_SOUND], ['settingResourcesFishingBiteSoundFile', 'pop.wav']])('%s takes its values from the catalog, %s by default', (key, sound) => {
+        const entry = registryEntry(key);
+        expect(entry.default).toBe(sound);
         expect(entry.values).toEqual(ALERT_SOUNDS.map(s => s.file));
         expect(entry.options).toEqual(ALERT_SOUNDS.map(({file, label}) => [file, label]));
     });

@@ -1,4 +1,12 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
+import settingsSync from "../utils/SettingsSync.js";
+import threatSound, {biteSound} from "../utils/AlertSound.js";
+
+export const FLOAT_STATES = {WAITING: 1, BITING: 2, HOOKED: 3, CAUGHT: 4, ESCAPED: 5};
+
+const POOL_RADIUS = {single: 2, shoal: 4, seaShoal: 5};
+
+const THREAT_SOUND_MS = 1000;
 
 class Fish
 {
@@ -15,6 +23,12 @@ class Fish
         this.lastUpdateTime = Date.now();
     }
 
+    get radius()
+    {
+        if (this.kind !== 'Swarm') return POOL_RADIUS.single;
+        return this.ocean ? POOL_RADIUS.seaShoal : POOL_RADIUS.shoal;
+    }
+
     touch() {
         this.lastUpdateTime = Date.now();
     }
@@ -24,7 +38,42 @@ export class FishingHandler
 {
     constructor()
     {
-        this.fishes = [];
+        this.Clear();
+    }
+
+    castLine({1: point})
+    {
+        this.castPoint = point;
+        this.ownFloat = null;
+    }
+
+    updateFloat({0: id, 1: [x, y], 4: state})
+    {
+        const [castX, castY] = this.castPoint;
+        if (x !== castX || y !== castY) return;
+
+        const pool = this.poolAt(x, y);
+        const atSea = pool?.ocean ?? this.fishes.some(({ocean}) => ocean);
+        this.ownFloat = {...this.ownFloat, id, pool, atSea, state, stateSince: Date.now()};
+        if (state === FLOAT_STATES.BITING) this.soundBite();
+    }
+
+    soundBite()
+    {
+        if (!settingsSync.getBool('settingResourcesFishingBiteSound')) return;
+        if (Date.now() - threatSound.playedAt < THREAT_SOUND_MS) return;
+        biteSound.play();
+    }
+
+    hookFish({3: pullSpeed, 5: releaseSpeed})
+    {
+        if (!this.ownFloat) return;
+        this.ownFloat.hookValues = {pullSpeed, releaseSpeed};
+    }
+
+    poolAt(x, y)
+    {
+        return this.fishes.find(({posX, posY, radius}) => Math.hypot(posX - x, posY - y) <= radius);
     }
 
     newFishEvent(Parameters)
@@ -87,11 +136,14 @@ export class FishingHandler
     removeFish(id)
     {
         this.fishes = this.fishes.filter(fish => fish.id !== id);
+        if (id === this.ownFloat?.id) this.ownFloat = null;
     }
 
     Clear()
     {
         this.fishes = [];
+        this.castPoint = [];
+        this.ownFloat = null;
     }
 
     cleanupStaleEntities(maxAgeMs = 120000) {

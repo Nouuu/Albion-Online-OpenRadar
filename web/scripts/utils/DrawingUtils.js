@@ -195,7 +195,7 @@ export class DrawingUtils {
         ctx.closePath();
     }
 
-    drawResourceCountBadge(ctx, x, y, count, position = 'bottom-right', color = '#FFFFFF') {
+    drawResourceCountBadge(ctx, x, y, count) {
         const text = count.toString();
         ctx.save();
 
@@ -208,16 +208,8 @@ export class DrawingUtils {
         const rectHeight = this.getScaledSize(14);
         const radius = this.getScaledSize(4);
 
-        const offset8 = this.getScaledSize(8);
-        const offset6 = this.getScaledSize(6);
-        const offset20 = this.getScaledSize(20);
-
-        const positions = {
-            'bottom-right': { x: x + offset8, y: y + offset6 },
-            'top-right': { x: x + offset8, y: y - offset20 }
-        };
-        const pos = positions[position] || positions['bottom-right'];
-        const rectX = pos.x; const rectY = pos.y;
+        const rectX = x + this.getScaledSize(8);
+        const rectY = y + this.getScaledSize(6);
 
         const gradient = ctx.createLinearGradient(rectX, rectY, rectX, rectY + rectHeight);
         gradient.addColorStop(0, COUNT_COLOR);
@@ -233,7 +225,7 @@ export class DrawingUtils {
 
         ctx.shadowColor = "rgba(0,0,0,0.9)";
         ctx.shadowBlur = 2;
-        ctx.fillStyle = color;
+        ctx.fillStyle = "#FFFFFF";
         ctx.fillText(text, rectX + padding, rectY + fontSize);
         ctx.restore();
     }

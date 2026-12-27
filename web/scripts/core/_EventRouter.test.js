@@ -5,6 +5,7 @@ import {dirname, join} from 'node:path';
 import * as EventRouter from './EventRouter.js';
 import {EventCodes} from '../utils/EventCodes.js';
 import {OperationCodes} from '../utils/OperationCodes.js';
+import {loadCast} from '../__fixtures__/fishingCast.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
@@ -66,7 +67,7 @@ describe('EventRouter', () => {
             },
             chestsHandler: {removeChest: vi.fn(), addChestEvent: vi.fn(), updateChestEvent: vi.fn()},
             dungeonsHandler: {removeDungeon: vi.fn(), dungeonEvent: vi.fn()},
-            fishingHandler: {removeFish: vi.fn(), newFishEvent: vi.fn(), fishingEnd: vi.fn()},
+            fishingHandler: {removeFish: vi.fn(), newFishEvent: vi.fn(), fishingEnd: vi.fn(), castLine: vi.fn(), updateFloat: vi.fn(), hookFish: vi.fn()},
             wispCageHandler: {removeCage: vi.fn(), newCageEvent: vi.fn(), cageOpenedEvent: vi.fn()},
             treasuresHandler: {updateList: vi.fn(), updateReleased: vi.fn(), removeReleased: vi.fn()}
         };
@@ -1260,6 +1261,35 @@ describe('EventRouter', () => {
             EventRouter.onEvent(p);
 
             expect(handlers.fishingHandler.fishingEnd).toHaveBeenCalledWith(p);
+        });
+    });
+
+    describe('own fishing cast', () => {
+        const castMessage = async code => (await loadCast('win-t5')).map(({parameters}) => parameters)
+            .find(parameters => [parameters[252], parameters[253]].includes(code));
+
+        test('@verified 2026-12-27: pcap-derived: request 318 throws the line', async () => {
+            const cast = await castMessage(318);
+
+            EventRouter.onRequest(cast);
+
+            expect(handlers.fishingHandler.castLine).toHaveBeenCalledWith(cast);
+        });
+
+        test('@verified 2026-12-27: pcap-derived: event 359 updates the float', async () => {
+            const landing = await castMessage(359);
+
+            EventRouter.onEvent(landing);
+
+            expect(handlers.fishingHandler.updateFloat).toHaveBeenCalledWith(landing);
+        });
+
+        test('@verified 2026-12-27: pcap-derived: event 361 hooks the fish', async () => {
+            const miniGame = await castMessage(361);
+
+            EventRouter.onEvent(miniGame);
+
+            expect(handlers.fishingHandler.hookFish).toHaveBeenCalledWith(miniGame);
         });
     });
 

@@ -30,10 +30,10 @@
     100% { transform: scale(1); }
 }
 
-input[type="checkbox"]:checked { animation: checkmark 0.15s ease-out; }
+:is(.checkbox, .toggle):checked { animation: checkmark 0.15s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-    .animate-in, .stagger > :not([role="tabpanel"]), input[type="checkbox"]:checked { animation: none; }
+    .animate-in, .stagger > :not([role="tabpanel"]), :is(.checkbox, .toggle):checked { animation: none; }
 }
 
 /* Scrollbar */

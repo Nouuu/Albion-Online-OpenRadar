@@ -163,6 +163,8 @@ export class RadarRenderer {
         ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
         this.renderDistanceRings(ctx);
+        const {ownFloat} = this.handlers.fishingHandler;
+        if (ownFloat) this.drawings.fishingDrawing.drawOwnCast(ctx, ownFloat);
         if (settingsSync.getBool('settingRadarHudZoneInfo')) this.renderZoneInfo(ctx);
         if (settingsSync.getBool('settingRadarHudStats')) this.renderStatsBox(ctx);
         this.renderThreatBorder(ctx);

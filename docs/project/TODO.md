@@ -15,7 +15,7 @@
 | Dungeons | working | one filter per type (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), E0-E4 on Solo and Group |
 | Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed. An emptied chest leaves the radar |
 | Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar, with a countdown for what is not open yet. What a power core or turbulent Mists release (event 486) shows until it is picked up. The fixed resource areas of the zone show too |
-| Fishing | working | spots told apart by kind (#217) with the catches left. The fish tile and the rare fish odds follow the zone tier, in the Mists too |
+| Fishing | working | spots told apart by kind (#217) with the catches left. The fish tile follows the zone tier, in the Mists too. During the own cast: odds of each fish, alert at the bite, family of the fish on the hook. Odds of tiers 7 and 8, the sea, the cities, the Roads and the biomes other than the swamp are not checked against catches |
 
 ## Backlog
 
@@ -123,6 +123,10 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
 
 ## Tech debt
 
+- **A bite sound can cut a threat sound across two pages**. The one second of silence after a threat is kept by each page, so a
+  phone page with the bite sound on does not know of a threat sound asked by the page of the PC.
+- **Open water beside the sea**. With no spot in range, the fishing band gives the freshwater fish. Of the 68 world zones with
+  sea, 38 have fresh water too, and nothing in the messages tells which water the float is in.
 - **Kernel packet drops are not reported**. The log line went away when several cards could be captured at once. Restoring
   it needs `pcap.Stats` added up across `Manager`, marked `TODO(#91)` in `cmd/radar/main.go`. It would help to tell why a
   capture misses traffic.

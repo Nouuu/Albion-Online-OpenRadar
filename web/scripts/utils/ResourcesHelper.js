@@ -20,6 +20,8 @@ export function lineCells(key, {tier, enchant}) {
 
 export const imageName = family => (family === 'Wood' ? 'log' : family.toLowerCase());
 
+export const tabPicture = tab => (tab === 'Fishing' ? 'fish_4' : `${imageName(tab)}_4_0`);
+
 function lineBox(axis, value, column) {
     const name = `${axis === 'tier' ? 'T' : 'E'}${value}`;
     return `<label class="setting-line${axis === 'tier' ? ' flex-col' : ''}" style="grid-column: ${column}"><span>${name}</span>`

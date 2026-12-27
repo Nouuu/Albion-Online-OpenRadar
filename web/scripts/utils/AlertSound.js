@@ -5,21 +5,25 @@ import {DEFAULT_SOUND, findSound} from './AlertSoundCatalog.js';
 const UNAVAILABLE_MESSAGE = 'The radar PC could not play the alert sound.';
 
 export class AlertSound {
-    constructor() {
+    constructor(fileSetting = 'settingAlertSoundFile', volumeSetting = 'settingAlertSoundVolume') {
+        this.fileSetting = fileSetting;
+        this.volumeSetting = volumeSetting;
+        this.playedAt = -Infinity;
         this.reported = false;
     }
 
     async play() {
-        await this.emit(settingsSync.getFloat('settingAlertSoundVolume'));
+        this.playedAt = Date.now();
+        await this.emit(settingsSync.getFloat(this.volumeSetting));
     }
 
     async preview() {
-        const volume = settingsSync.getFloat('settingAlertSoundVolume');
+        const volume = settingsSync.getFloat(this.volumeSetting);
         await this.emit(volume > 0 ? volume : 1);
     }
 
     resolve() {
-        const stored = settingsSync.get('settingAlertSoundFile');
+        const stored = settingsSync.get(this.fileSetting);
         const entry = findSound(stored);
         if (entry) return entry;
         window.logger?.warn(CATEGORIES.PLAYERS, 'AlertSoundMissing', {stored});
@@ -35,14 +39,14 @@ export class AlertSound {
                 body: JSON.stringify({file, volume}),
             });
             if (!ok) return this.report(`alert play refused with HTTP ${status}`, status);
-            window.logger?.debug(CATEGORIES.PLAYERS, 'ThreatSoundPlayed', {file, volume});
+            window.logger?.debug(CATEGORIES.PLAYERS, 'AlertSoundPlayed', {file, volume});
         } catch (err) {
             this.report(err?.message);
         }
     }
 
     report(error, status) {
-        window.logger?.warn(CATEGORIES.PLAYERS, 'ThreatSoundFailed', {status, error});
+        window.logger?.warn(CATEGORIES.PLAYERS, 'AlertSoundFailed', {status, error});
         if (this.reported) return;
         this.reported = true;
         window.toast?.warning(UNAVAILABLE_MESSAGE, 0);
@@ -50,3 +54,4 @@ export class AlertSound {
 }
 
 export default new AlertSound();
+export const biteSound = new AlertSound('settingResourcesFishingBiteSoundFile', 'settingResourcesFishingBiteSoundVolume');
