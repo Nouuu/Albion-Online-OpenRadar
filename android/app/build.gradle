@@ -58,6 +58,12 @@ android {
                 keyAlias keystoreProps['keyAlias']
                 keyPassword keystoreProps['keyPassword']
             }
+        } else {
+            // Fall back to the stable debug key so release APKs stay signed
+            // and installable even without a release keystore.
+            release {
+                initWith signingConfigs.debug
+            }
         }
     }
 
@@ -65,9 +71,7 @@ android {
         release {
             minifyEnabled false
             shrinkResources false
-            if (keystorePropsFile.exists()) {
-                signingConfig signingConfigs.release
-            }
+            signingConfig signingConfigs.release
         }
         debug {
             minifyEnabled false
