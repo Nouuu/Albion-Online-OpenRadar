@@ -12,7 +12,7 @@
   <a href="https://github.com/Nouuu/Albion-Online-OpenRadar/releases">
     <img src="https://img.shields.io/github/v/release/Nouuu/Albion-Online-OpenRadar?style=flat-square&label=Download&color=7c3aed" alt="Download">
   </a>
-  <img src="https://img.shields.io/badge/Windows%20%7C%20Linux-blue?style=flat-square" alt="Platform">
+  <img src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-blue?style=flat-square" alt="Platform">
   <img src="https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go">
   <a href="https://github.com/Nouuu/Albion-Online-OpenRadar/stargazers">
     <img src="https://img.shields.io/github/stars/Nouuu/Albion-Online-OpenRadar?style=flat-square&color=yellow" alt="Stars">
@@ -140,6 +140,33 @@ sudo ln -s /usr/lib/libpcap.so /usr/lib/libpcap.so.0.8
 
 </details>
 
+### macOS
+
+Building from source: see [docs/DARWIN.md](docs/DARWIN.md) (required materials + steps).
+
+```bash
+# 1. libpcap via Homebrew
+brew install libpcap
+
+# 2. Build (macOS host required — Apple EULA blocks cross-building macOS)
+git clone https://github.com/Nouuu/Albion-Online-OpenRadar.git
+cd Albion-Online-OpenRadar
+make build-darwin
+
+# 3. Run (packet capture needs root on macOS)
+sudo ./dist/OpenRadar-darwin-amd64   # Intel Mac
+# or
+sudo ./dist/OpenRadar-darwin-arm64  # Apple Silicon
+```
+
+### iPhone / iPad
+
+OpenRadar runs natively on iOS via a local VPN that captures game traffic on the device itself — no PC needed. See
+[docs/IOS.md](docs/IOS.md) for the build guide (macOS host + Xcode + Apple Developer account required) and usage notes.
+
+Alternatively, an iPhone or iPad can connect to a Mac/PC already running OpenRadar over the local network — see the
+[Android relay setup](docs/ANDROID_RELAY.md) (the same PCAP-over-TCP feed works from any device on the LAN).
+
 ### CLI options
 
 ```bash
@@ -194,8 +221,7 @@ Network interfaces, backend logs and pcap recording can only be changed from the
 
 ### Is there a macOS build?
 
-No official build. One user tried to set it up on macOS and the capture saw no traffic. See
-[#151](https://github.com/Nouuu/Albion-Online-OpenRadar/issues/151).
+Yes. See [docs/DARWIN.md](docs/DARWIN.md) for build and usage instructions (macOS host required, Homebrew libpcap, run with `sudo` for packet capture).
 
 ### Is there a Discord?
 
@@ -362,6 +388,9 @@ Open bugs and feature requests live in [Issues](https://github.com/Nouuu/Albion-
 | Android SDK | platform `android-35`, build-tools `35.0.0`, platform-tools | **Android APK only**, via `sdkmanager`. |
 | Android NDK | 26.3.11579264 | **Android APK only:** gomobile links the Go `.so`; ndk-build compiles the zdtun tunnel. |
 | gomobile + gobind | latest | **Android APK only:** `make install-mobile-tools` (once). |
+| libpcap (Homebrew) | latest | **macOS native build only:** `brew install libpcap`. macOS host required (Apple EULA blocks cross-building macOS). |
+| Xcode | 15+ | **iOS app only:** macOS host, iOS SDK, NetworkExtension entitlement, physical iOS device (iOS 15+). |
+| Apple Developer account | paid | **iOS app only:** needed for the `com.apple.developer.networking.networkextension` entitlement and device provisioning. |
 
 Internet access is needed on the first build for Go modules, npm packages,
 Docker images and Android/Gradle dependencies. Toolchains may be kept anywhere
@@ -383,6 +412,8 @@ make test             # Go tests + Vitest
 make build-linux      # -> dist/OpenRadar-linux-amd64   (native on Linux, Docker elsewhere)
 make build-windows    # -> dist/OpenRadar-windows-amd64.exe (Docker on Linux/macOS)
 make build-apk        # -> dist/OpenRadar-android-<version>-<abi>.apk (one per ABI; RELEASE=1 for release)
+make build-darwin     # -> dist/OpenRadar-darwin-amd64 + dist/OpenRadar-darwin-arm64 (macOS host only)
+make mobile-ios-framework  # -> ios/Frameworks/mobilecore.framework (macOS host only)
 make all-in-one       # both desktop binaries + platform READMEs + checksums-sha256.txt
 
 # Optional: control the Android PCAP-over-TCP receiver (port 5057) at build time
@@ -393,13 +424,15 @@ make build-windows RELAY=on
 make build-apk RELAY=on
 make all-in-one RELAY=off
 
-cd dist && sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe OpenRadar-android-*.apk
+cd dist && sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe OpenRadar-android-*.apk OpenRadar-darwin-amd64 OpenRadar-darwin-arm64
 ```
 
 Per-platform required-materials tables, exact steps and troubleshooting:
 [docs/WINDOWS.md](docs/WINDOWS.md) ·
 [docs/LINUX.md](docs/LINUX.md) ·
+[docs/DARWIN.md](docs/DARWIN.md) (macOS) ·
 [docs/ANDROID_SINGLE_APK.md](docs/ANDROID_SINGLE_APK.md) ·
+[docs/IOS.md](docs/IOS.md) (iPhone/iPad) ·
 [docs/ANDROID_RELAY.md](docs/ANDROID_RELAY.md) (PC + PCAPdroid mode).
 
 ```

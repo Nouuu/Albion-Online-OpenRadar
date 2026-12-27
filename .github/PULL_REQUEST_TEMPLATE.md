@@ -12,5 +12,5 @@ How did you test these changes?
 
 ## Checklist
 - [ ] Code compiles without errors
-- [ ] Tested on Windows / Linux
+- [ ] Tested on Windows / Linux / macOS
 - [ ] Updated documentation if needed

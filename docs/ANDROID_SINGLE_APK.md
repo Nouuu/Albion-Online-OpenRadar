@@ -220,6 +220,9 @@ Android-specific:
   opened from other devices (and does not need to be; the radar runs on the
   same phone).
 
+iOS shares the same design: Go core bound via gomobile, WKWebView UI, local VPN
+for capture. See [docs/IOS.md](IOS.md) for the iPhone/iPad build guide.
+
 ## Troubleshooting
 
 | Symptom | Cause & fix |

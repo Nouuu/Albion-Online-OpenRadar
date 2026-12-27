@@ -71,8 +71,11 @@
 
 ### Platforms
 
-- [ ] **macOS** (#182). No official build. One user runs the radar there by typing the build commands by hand, another saw
-      no traffic (#151). An open question, not a commitment.
+- [x] **macOS**. Native build via `make build-darwin` (amd64 + arm64, Homebrew libpcap, macOS host only). See
+      [docs/DARWIN.md](../DARWIN.md). Builds are produced by CI on `macos-latest` and attached to releases.
+- [x] **iPhone/iPad**. Native iOS app via `make mobile-ios-framework` (gomobile `bind -target=ios/arm64`) + Swift/WKWebView
+      shell + NetworkExtension VPN tunnel. Requires macOS host, Xcode, paid Apple Developer account, physical iOS device
+      (iOS 15+). See [docs/IOS.md](../IOS.md).
 
 ### Testing
 
