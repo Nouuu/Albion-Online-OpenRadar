@@ -61,11 +61,11 @@ New here? The [user guide](docs/USER_GUIDE.md) explains every page, and what eac
 
 ![The player list beside the radar](docs/images/radar_2.png)
 
+<p align="center"><sub>Real game sessions replayed in the radar, with invented player names.</sub></p>
+
 **1,197 zone maps made for OpenRadar**, most of them 3000 px wide. As far as I know, you will not find them this sharp anywhere else.
 
 ![Five zone maps: forest, Road of Avalon, steppe, swamp and mountain](docs/images/maps.webp)
-
-<p align="center"><sub>Real game sessions replayed in the radar, with invented player names.</sub></p>
 
 ---
 
@@ -247,7 +247,16 @@ never flash, sound or pulse the border. Alerts need player detection on.
 **Picture-in-Picture**: playing in windowed or borderless mode? Pop the radar into a floating always-on-top window. It takes one
 click, and the red border and the flash show there too.
 
-![The radar in a small window above the game](docs/images/pip.jpg)
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/pip.jpg" alt="The radar in a small window above the game"></td>
+    <td width="50%"><img src="docs/images/phone.png" alt="The radar on a phone, upright and turned"></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Picture-in-Picture, above the game</em></td>
+    <td align="center"><em>On a phone of the same network</em></td>
+  </tr>
+</table>
 
 **No internet needed**: fonts, maps, icons and game data are all in the file you download.
 
@@ -265,11 +274,11 @@ click, and the red border and the flash show there too.
     <td align="center"><em>Every filter shows what the radar draws</em></td>
   </tr>
   <tr>
-    <td><img src="docs/images/phone.png" alt="The radar on a phone"></td>
+    <td><a href="docs/USER_GUIDE.md#chests"><img src="docs/images/chests.png" alt="Chests page"></a></td>
     <td><img src="docs/images/OpenRadar.gif" alt="Terminal dashboard"></td>
   </tr>
   <tr>
-    <td align="center"><em>On a phone of the same network</em></td>
+    <td align="center"><em>Chests by rarity, and the treasures of the zone</em></td>
     <td align="center"><em>Terminal dashboard</em></td>
   </tr>
 </table>
@@ -333,29 +342,7 @@ make build-linux      # Linux binary (Docker unless on Linux)
 make all-in-one       # both binaries + READMEs + checksums
 ```
 
-```
-├── cmd/radar/        # entry point, flags, app wiring
-├── internal/
-│   ├── audio/        # alert sound playback
-│   ├── capture/      # multi-interface manager + libpcap workers
-│   ├── photon/       # Protocol18 parser, event/op codes, pcap fixtures
-│   ├── photonscan/   # shared decode walk used by the pcap tools
-│   ├── server/       # HTTP routes, WebSocket, network, settings and alert APIs
-│   ├── templates/    # Go templates + HTMX pages
-│   ├── ui/           # Bubble Tea TUI dashboard
-│   └── logger/       # JSONL structured logging
-├── web/              # frontend, embedded in the binary
-│   ├── scripts/      # JS modules (core, handlers, drawings, utils)
-│   ├── styles/       # Tailwind + DaisyUI, fonts
-│   ├── images/       # maps, item and spell icons
-│   ├── sounds/       # alert audio
-│   └── ao-bin-dumps/ # game data, minified JSON
-├── tools/            # Go tools (anonymize-pcap, photon-dump, photon-strings,
-│                     # gen-eventcodes, offset-validate) + TS asset scripts
-└── docs/             # documentation
-```
-
-Full setup, build system and test strategy: [DEV_GUIDE.md](docs/dev/DEV_GUIDE.md).
+Setup, project structure, build system and tests are in the [developer guide](docs/dev/DEV_GUIDE.md).
 
 ---
 

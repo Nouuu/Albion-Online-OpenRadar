@@ -65,9 +65,6 @@ The settings pages changed just as much:
 
 - **The download is bigger**, 230 MB instead of 63 MB. That is the new maps.
 - **A bigger radar no longer shows more ground**, it shows the same ground larger. If you want to see as far as before, zoom out. If you liked bigger pictures, raise Icon size.
-- **Your settings carry over.** Dungeons and Mists moved from the Chests page to their own page.
-- **One checkbox now covers the Crystal Spider, Cobra and Beetle.** It keeps your old Crystal Spider choice. If you do not see them, tick Enemies > Named bosses > Crystal creatures.
-- **Resource clusters are gone**, and so is the Event enemies filter, which never matched any mob.
 
 ---
 
@@ -156,7 +153,7 @@ Alerts also keep coming when the tab is hidden, and the sound still works after 
 
 Each filter shows the picture you will see on the radar. Resources are sorted by family, and one click takes a whole tier, a whole enchantment or the whole grid. It all works on a phone too.
 
-New here, or lost in the new pages? There is a [user guide](https://github.com/Nouuu/Albion-Online-OpenRadar/blob/2.4.0/docs/USER_GUIDE.md) now.
+New here, or lost in the new pages? There is a [user guide](https://github.com/Nouuu/Albion-Online-OpenRadar/blob/main/docs/USER_GUIDE.md) now.
 
 </td>
 </tr>
@@ -190,6 +187,9 @@ New here, or lost in the new pages? There is a [user guide](https://github.com/N
 
 **In the pages**
 
+- Dungeons and Mists have their own page. They used to be on the Chests page.
+- One checkbox covers the Crystal Spider, Cobra and Beetle. It keeps your old Crystal Spider choice, so if you do not see them, tick Enemies > Named bosses > Crystal creatures.
+- Resource clusters are gone, and so is the Event enemies filter, which never matched any mob.
 - The texts and info bubbles are reworded, in plainer English.
 - A change made in one tab shows in the others.
 - When the connection drops, the radar waits longer between two tries, up to 30 seconds.

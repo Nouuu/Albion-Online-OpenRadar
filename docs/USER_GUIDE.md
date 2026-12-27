@@ -51,6 +51,8 @@ Dungeons, boss lairs, Hellgates and Mists entrances each have their own picture.
 | Orange time | Time left before it opens |
 | Green time | Time left before it closes |
 
+Four examples:
+
 <table>
   <tr>
     <td width="50%"><img src="images/treasures.png" alt="Treasures of the zone on the edge of the radar"></td>
@@ -104,11 +106,22 @@ The same spot, with three ways to show resources:
 
 The list on the Radar page shows who is around, with their guild, alliance, gear and average item power. You can add their spells on the Players page. In a black zone, everyone counts as hostile.
 
-Most cards have no health bar, because the radar only learns the health of a player once it changes.
+<table>
+<tr>
+<td width="58%">
 
-![Players page](images/players.png)
+[![Players page](images/players.png)](images/players.png)
+
+</td>
+<td valign="top">
 
 On the Players page, you choose who is listed, what a card shows, and how the radar warns you.
+
+Most cards have no health bar, because the radar only learns the health of a player once it changes.
+
+</td>
+</tr>
+</table>
 
 ### Alerts
 
@@ -140,47 +153,118 @@ Fishing is at the bottom, with one checkbox per kind of spot.
 
 ## Enemies
 
-![Enemies page](images/enemies.png)
+<table>
+<tr>
+<td width="58%">
 
-Mobs are sorted by rank, and the named bosses by family. Normal mobs are off by default. Turn them on if you want to see every camp.
+[![Enemies page](images/enemies.png)](images/enemies.png)
+
+</td>
+<td valign="top">
+
+Mobs are sorted by rank, and the named bosses by family.
+
+Normal mobs are off by default. Turn them on if you want to see every camp.
 
 **Hide mobs below** clears the small ones off the radar, by health. Named bosses always stay.
+
+</td>
+</tr>
+</table>
 
 ---
 
 ## Chests
 
-![Chests page](images/chests.png)
+<table>
+<tr>
+<td width="58%">
 
-Loot chests have one checkbox per rarity. Hidden treasures are the chests you break open.
+[![Chests page](images/chests.png)](images/chests.png)
 
-Dragons, smuggler crates and power cores are announced by the zone, so the radar can point to them from its edge while they are still far away.
+</td>
+<td valign="top">
+
+Loot chests have one checkbox per rarity.
+
+Hidden treasures are the chests you break open.
+
+Dragons, smuggler crates and power cores are announced by the zone, so the radar can point to them while they are still far away.
+
+</td>
+</tr>
+</table>
 
 ---
 
 ## Dungeons & Mists
 
-![Dungeons and Mists page](images/dungeons.png)
+<table>
+<tr>
+<td width="58%">
 
-The first part is for dungeon entrances and boss lairs, the second for wisps, wisp cages, the Knightfall Abbey and the entrances to the Mists. The enchantment checkboxes only apply to what their title says.
+[![Dungeons and Mists page](images/dungeons.png)](images/dungeons.png)
+
+</td>
+<td valign="top">
+
+The first part is for dungeon entrances and boss lairs.
+
+The second is for wisps, wisp cages, the Knightfall Abbey and the entrances to the Mists.
+
+Each checkbox shows the picture you will see on the radar.
+
+</td>
+</tr>
+</table>
 
 ---
 
 ## Ignore list
 
-![Ignore list page](images/ignorelist.png)
+<table>
+<tr>
+<td width="58%">
 
-Add your friends, your guild or your alliance here. They will not set off any alert, but you still see them in the player list.
+[![Ignore list page](images/ignorelist.png)](images/ignorelist.png)
+
+</td>
+<td valign="top">
+
+Add your friends, your guild or your alliance here.
+
+They will not set off any alert, but you still see them in the player list.
+
+</td>
+</tr>
+</table>
 
 ---
 
 ## Settings
 
-![Settings page](images/settings.png)
+<table>
+<tr>
+<td width="50%">
 
-If nothing shows up on the radar, look at **Network** first. At least one interface must be ticked and applied, and the page must say "Capturing on". If you play through a VPN, tick its interface. The addresses to open on a phone are at the bottom of that section.
+[![Settings page](images/settings.png)](images/settings.png)
 
-**Logs** and **Debug** are useful when you report a bug. **Reset all settings** brings back the defaults. It keeps your ignore list, your network interfaces and what you chose to record.
+</td>
+<td valign="top">
+
+**If nothing shows up on the radar, look at Network first.** At least one interface must be ticked and applied, and the page must say "Capturing on".
+
+If you play through a VPN, tick its interface.
+
+The addresses to open on a phone are at the bottom of that section.
+
+**Logs** and **Debug** are useful when you report a bug.
+
+**Reset all settings** brings back the defaults. It keeps your ignore list, your network interfaces and what you chose to record.
+
+</td>
+</tr>
+</table>
 
 ---
 
@@ -198,11 +282,24 @@ The alert sound always plays on the PC running the radar. Network interfaces, ba
 
 ## Picture-in-Picture
 
-![The radar in a small window above the game](images/pip.jpg)
+<table>
+<tr>
+<td width="58%">
 
-Click **PiP mode** at the top right of the Radar page. The radar opens in a small window that stays on top of the game, as long as you play in windowed or borderless mode. The red border and the flash show there too.
+[![The radar in a small window above the game](images/pip.jpg)](images/pip.jpg)
+
+</td>
+<td valign="top">
+
+Click **PiP mode** at the top right of the Radar page.
+
+The radar opens in a small window that stays on top of the game, as long as you play in windowed or borderless mode. The red border and the flash show there too.
 
 No button? Your browser does not support it. Chrome, Edge and Brave do.
+
+</td>
+</tr>
+</table>
 
 ---
 
