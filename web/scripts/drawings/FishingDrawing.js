@@ -31,7 +31,7 @@ const WAVES = [
 
 const secondsSince = time => (Date.now() - time) / 1000;
 
-const poolText = pool => pool ? `${POOL_NAMES[pool.kind]}, ${pool.sizeSpawned} left` : 'Open water';
+const waterText = pool => POOL_NAMES[pool?.kind] ?? 'Open water';
 
 const chanceText = chance => `${Number(chance.toFixed(chance < 10 ? 1 : 0))}%`;
 
@@ -52,7 +52,7 @@ function hookTitle(pool, fish)
 const waitingBand = ({stateSince, pool}) => ({
     title: `WAITING ${secondsSince(stateSince).toFixed(1)} s`,
     color: CALM_COLOR,
-    detail: poolText(pool),
+    detail: waterText(pool),
     detailColor: DETAIL_COLOR,
 });
 
@@ -77,7 +77,7 @@ function hookedBand({pool}, fish)
         title,
         strong: rare,
         color: rare ? RARE_FISH_COLOR : CALM_COLOR,
-        detail: poolText(pool),
+        detail: waterText(pool),
         detailColor: DETAIL_COLOR,
     };
 }

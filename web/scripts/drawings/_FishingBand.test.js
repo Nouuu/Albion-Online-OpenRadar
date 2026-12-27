@@ -79,7 +79,7 @@ describe('own cast on the radar', () => {
         show();
 
         expect(texts).toEqual([
-            ['WAITING 3.2 s', '#cbd5e1'], ['Shoal, 4 left', '#94a3b8'],
+            ['WAITING 3.2 s', '#cbd5e1'], ['Shoal', '#94a3b8'],
             ['27%', WHITE], ['27%', WHITE], ['27%', WHITE], ['15%', RARE], ['5%', RARE],
         ]);
         expect(names()).toEqual(['fish_3', 'fish_4', 'fish_5', 'fish_rare_swamp_3', 'fish_rare_swamp_5']);
@@ -115,7 +115,7 @@ describe('own cast on the radar', () => {
 
         show();
 
-        expect(texts).toEqual([['COMMON', '#cbd5e1'], ['Shoal, 2 left', '#94a3b8'], ['50%', WHITE], ['50%', WHITE]]);
+        expect(texts).toEqual([['COMMON', '#cbd5e1'], ['Shoal', '#94a3b8'], ['50%', WHITE], ['50%', WHITE]]);
         expect(names()).toEqual(['fish_3', 'fish_4']);
     });
 
@@ -124,7 +124,7 @@ describe('own cast on the radar', () => {
 
         show();
 
-        expect(texts).toEqual([['RARE', RARE], ['Shoal, 3 left', '#94a3b8'], ['50%', RARE], ['33%', RARE], ['17%', RARE]]);
+        expect(texts).toEqual([['RARE', RARE], ['Shoal', '#94a3b8'], ['50%', RARE], ['33%', RARE], ['17%', RARE]]);
         expect(names()).toEqual(['fish_rare_swamp_5', 'fish_rare_forest_5', 'fish_rare_steppe_5']);
         expect(frames).toEqual([[RARE, 10, 402, 480, 88]]);
     });
@@ -143,12 +143,12 @@ describe('own cast on the radar', () => {
     test('@verified 2026-12-27: pcap-derived: a fishing chest gives no fish, so the band is one line', async () => {
         await castUntil('win-chest', WAITING);
         show();
-        expect(texts.map(([text]) => text)).toEqual(['WAITING 0.0 s', 'Chest, 1 left']);
+        expect(texts.map(([text]) => text)).toEqual(['WAITING 0.0 s', 'Chest']);
         expect(frames).toEqual([['#cbd5e1', 10, 463, 480, 27]]);
 
         await hook('win-chest');
         show();
-        expect(texts.map(([text]) => text)).toEqual(['CHEST', 'Chest, 0 left']);
+        expect(texts.map(([text]) => text)).toEqual(['CHEST', 'Chest']);
         expect(pictures).toEqual([]);
     });
 
@@ -167,13 +167,13 @@ describe('own cast on the radar', () => {
 
         show();
 
-        expect(texts.map(([text]) => text)).toEqual(['WAITING 0.0 s', 'Shoal, 4 left']);
+        expect(texts.map(([text]) => text)).toEqual(['WAITING 0.0 s', 'Shoal']);
     });
 
     test.each([
-        ['OceanSwarm', 'Shoal, 1 left', ['fish_sea_3', 'fish_sea_4', 'fish_sea_5', 'fish_rare_sea_3', 'fish_rare_sea_5']],
-        ['OceanShark', 'Shark, 1 left', []],
-        ['Fish', 'Single fish, 1 left', ['fish_3', 'fish_4', 'fish_5', 'fish_rare_swamp_3', 'fish_rare_swamp_5']],
+        ['OceanSwarm', 'Shoal', ['fish_sea_3', 'fish_sea_4', 'fish_sea_5', 'fish_rare_sea_3', 'fish_rare_sea_5']],
+        ['OceanShark', 'Shark', []],
+        ['Fish', 'Single fish', ['fish_3', 'fish_4', 'fish_5', 'fish_rare_swamp_3', 'fish_rare_swamp_5']],
     ])('synthetic: the band on a %s', (type, pool, fish) => {
         handler.newFishEvent({0: 1, 1: [0, 0], 2: 1, 3: 0, 4: `FishingNode${type}`});
         handler.castLine({1: [0, 0]});

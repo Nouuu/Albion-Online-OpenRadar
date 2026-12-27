@@ -159,7 +159,7 @@ Cast your line, and a band appears at the bottom of the radar:
 
 | When | What the band says |
 |---|---|
-| **The float waits** | How long you have waited, the spot under the float with what is left in it, and every fish that can bite with its chance. Rare fish are in violet |
+| **The float waits** | How long you have waited, whether the float is in a spot or in open water, and every fish that can bite with its chance. Rare fish are in violet |
 | **A fish bites** | `BITE!`, and the 3 seconds you have to pull. Water rises around the radar |
 | **The fish is on the hook** | `COMMON` or `RARE`, and the fish it can still be. You can land it, or cancel and cast again: a fish you do not land goes back to its spot |
 
