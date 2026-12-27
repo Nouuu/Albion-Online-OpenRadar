@@ -38,6 +38,7 @@ const {RadarRenderer} = await import('./RadarRenderer.js');
 const {DrawingUtils} = await import('./DrawingUtils.js');
 const {HarvestablesDrawing} = await import('../drawings/HarvestablesDrawing.js');
 const {HarvestablesHandler} = await import('../handlers/HarvestablesHandler.js');
+const {MobsHandler} = await import('../handlers/MobsHandler.js');
 const {PlayersHandler} = await import('../handlers/PlayersHandler.js');
 const settingsSync = (await import('./SettingsSync.js')).default;
 
@@ -134,10 +135,13 @@ describe('RadarRenderer HUD gates and zone guard', () => {
         expect(ctx.calls.some(c => c[0] === 'strokeRect' && c[2] === 10 && c[1] !== 10)).toBe(true);
     });
 
-    test('@verified 2026-12-27: synthetic: the zone box of a Mist gives its tier once known', () => {
-        zonesDatabase.setMistOverride('@MISTS@x', '0220');
-        renderer.setMap({id: '@MISTS@x'});
+    test('@verified 2026-12-27: the zone box of a Mist gives its tier once a creature of the Mists is received', async () => {
         mockSettings();
+        installRealDatabasesOnWindow();
+        handlers.mobsHandler = new MobsHandler();
+        const {messages} = await loadFixture('mists', 'faction-mobs');
+        EventRouter.onResponse({253: OperationCodes.Join, 8: '0220', 9: [0, 0]}, vi.fn());
+        EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@x', 9: [0, 0]}, vi.fn());
         const box = () => {
             ctx.calls.length = 0;
             renderer.renderUI();
@@ -145,7 +149,7 @@ describe('RadarRenderer HUD gates and zone guard', () => {
         };
 
         expect(box()).not.toContain('(T');
-        zonesDatabase.setMistTier('@MISTS@x', 5);
+        EventRouter.onEvent(normalizeParams(messages[0].parameters));
         expect(box()).toContain('Mist of Falsestep Marsh (T5)');
     });
 
