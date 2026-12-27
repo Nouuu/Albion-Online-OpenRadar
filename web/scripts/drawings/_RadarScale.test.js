@@ -177,7 +177,7 @@ describe('the map behind', () => {
         expectOnItsSpot(zone, player, thing, thing);
     });
 
-    // pcap-derived: a wisp or an exit of four Mists, then the same one on the image of the plan
+    // pcap-derived
     test.each([
         ['MISTS-007', 0, [-30.5, -102.5], [-30.5, -102.5]],
         ['MISTS-006', 1, [-332.5, 79.5], [79.5, 332.5]],
@@ -188,8 +188,7 @@ describe('the map behind', () => {
         expectOnItsSpot('@MISTS@x', {x: -10, y: 60}, landmark, onImage);
     });
 
-    // The chest of a camp, then the same one on the image of the camp. pcap-derived, then synthetic: the same camp
-    // turned once in the only plan that is not centred on 0
+    // pcap-derived, then synthetic
     test.each([
         ['MISTS-M-PVE-UND-CAMP-03-16', [287.5, -59.5], [-27.5, 4.5], [0.5, -12.5]],
         ['MISTS-M-PVE-UND-CAMP-03-8', [-22.5, 190.5], [-174.5, 152.5], [0.5, -12.5]],

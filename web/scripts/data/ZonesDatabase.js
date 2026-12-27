@@ -3,13 +3,12 @@ import { CATEGORIES } from "../constants/LoggerConstants.js";
 // Every Knightfall Abbey instance has the layout of this zone.
 const ABBEY_ZONE_ID = "DNG-MISTS-UND-WIP-01-01";
 
-// From the plan of a Mist to the world: n quarter turns. 4 - n goes back.
+// Image to world, 4 - n goes back
 function quarterTurn([x, y], n) {
   for (; n > 0; n--) [x, y] = [-y, x];
   return [x, y];
 }
 
-// Of the candidates sorted by hits, the first one unless the second has as many.
 function leader([first, second] = []) {
   return first && first.hits > (second?.hits ?? 0) ? first : null;
 }
@@ -19,7 +18,7 @@ export class ZonesDatabase {
     this.zones = {};
     this.overrides = new Map();
     this.instances = new Map();
-    this.mists = new Map(); // Mist id to {tier, plans, camps, waiting}
+    this.mists = new Map();
     this.unresolved = new Set();
   }
 
@@ -95,20 +94,17 @@ export class ZonesDatabase {
     return true;
   }
 
-  // The server never gives the tier of a Mist in clear: it is read from its mobs.
   setMistTier(mistMapId, tier) {
     this._updateMist(mistMapId, {tier});
   }
 
-  // A Mist is one of the plans of zones.json, turned by quarters. Its wisps and border exits stand at fixed
-  // points of the plan that holds the most of them: most, not all, because a camp can bring wisps of its own.
+  // The plan with the most hits, not with all: a camp can bring wisps of its own
   addMistLandmark(mistMapId, position) {
     const plans = this._countHit(this.mists.get(String(mistMapId))?.plans ?? [], zone => zone.slots, position);
     this._updateMist(mistMapId, {plans});
     this.addMistObjects(mistMapId, []);
   }
 
-  // What fills the slots of a plan changes with each Mist: what stands there names it, once the plan is known.
   addMistObjects(mistMapId, positions) {
     const {camps = {}, waiting = []} = this.mists.get(String(mistMapId)) ?? {};
     const plan = this._mistPlan(mistMapId);
@@ -128,7 +124,6 @@ export class ZonesDatabase {
     this._updateMist(mistMapId, {camps, waiting: []});
   }
 
-  // One more hit for each zone and quarter turn that has a landmark at the position, most hits first.
   _countHit(candidates, isCandidate, position) {
     for (const zoneId of Object.keys(this.zones).filter(id => isCandidate(this.zones[id]))) {
       for (let turns = 0; turns < 4; turns++) {
@@ -190,7 +185,7 @@ export class ZonesDatabase {
   }
 
   // Images are saved under the file prefix (TNL-001 for road TNL-201). Null when no image is shipped:
-  // a Mist whose plan is not known yet, random dungeons, an instance whose zone the server did not name.
+  // a Mist not recognised yet, random dungeons, an instance whose zone the server did not name.
   getMapImageName(zoneId) {
     return this.getZoneFile(this._mapPlan(zoneId).zoneId)?.split("_")[0] ?? null;
   }
@@ -208,12 +203,10 @@ export class ZonesDatabase {
     return {x, y};
   }
 
-  // Quarter turns between the image and the world: only a Mist turns its plan.
   getMapTurns(zoneId) {
     return this._mapPlan(zoneId).turns;
   }
 
-  // The known camps of a Mist, to draw on its map: x and y from the middle of the image of the plan.
   getMapCamps(zoneId) {
     const plan = this._mistPlan(zoneId);
     if (!plan) return [];
@@ -226,7 +219,7 @@ export class ZonesDatabase {
     });
   }
 
-  // An Abbey or a Mist takes its PvP type from the place it was entered from, its map from its own zone.
+  // An Abbey takes its PvP type from the Mists it was entered from, its map from its own zone.
   _mapPlan(zoneId) {
     if (String(zoneId).startsWith("@MISTSDUNGEON@")) return {zoneId: ABBEY_ZONE_ID, turns: 0};
     return this._mistPlan(zoneId) ?? {zoneId, turns: 0};

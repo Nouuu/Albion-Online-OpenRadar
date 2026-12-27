@@ -355,7 +355,8 @@ export function onEvent(Parameters) {
 
         case EventCodes.NewSimpleHarvestableObjectList:
             harvestablesHandler.newSimpleHarvestableObject(Parameters);
-            readMistObjects(Parameters[3]); // 39 [3]: x and y of each node in turn.
+            // 39 [3]: x, y of each node, fixture mists/camp
+            readMistObjects(Parameters[3]);
             break;
 
         case EventCodes.NewHarvestableObject:
@@ -413,13 +414,14 @@ export function onEvent(Parameters) {
 
         case EventCodes.NewMob:
             mobsHandler.NewMobEvent(Parameters);
+            // 123 [1]: type id, [7]: position, fixture mists/camp
             readMistTier(Parameters[1]);
-            readMistObjects(Parameters[7]); // 123 [7]: position.
+            readMistObjects(Parameters[7]);
             break;
 
         case EventCodes.NewMistsWispSpawn:
         case EventCodes.NewMistsBorderExit:
-            // 525 [1] and 537 [1]: position.
+            // 525 [1], 537 [1]: position, fixture mists/landmarks
             readMistLandmark(Parameters[1]);
             break;
 
@@ -433,7 +435,8 @@ export function onEvent(Parameters) {
 
         case EventCodes.NewLootChest:
             chestsHandler.addChestEvent(Parameters);
-            readMistObjects(Parameters[1]); // 392 [1]: position.
+            // 392 [1]: position, fixture mists/camp
+            readMistObjects(Parameters[1]);
             break;
 
         case EventCodes.UpdateLootChest:

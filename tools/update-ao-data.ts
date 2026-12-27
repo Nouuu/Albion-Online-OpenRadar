@@ -463,7 +463,6 @@ function tileAt(attrs: string): Point {
     return [x, y];
 }
 
-/** The tiles in each compound tile of the Mists. */
 export function compoundTiles(xml: string): Map<string, Tile[]> {
     const compounds = new Map<string, Tile[]>();
     for (const [, name, content] of xml.matchAll(/<compoundtile name="(_MISTS_GREEN_[^"]*)">([\s\S]*?)<\/compoundtile>/g)) {
@@ -478,7 +477,6 @@ export function compoundTiles(xml: string): Map<string, Tile[]> {
     return compounds;
 }
 
-/** Where a template puts the tiles of the wanted names, alone or in a compound tile. */
 export function tilePositions(template: string, compounds: Map<string, Tile[]>, wanted: RegExp): Point[] {
     const positions = new Map<string, Point>();
     for (const [, closing, tag, attrs] of template.matchAll(XML_TOKEN)) {
@@ -500,10 +498,7 @@ export function tilePositions(template: string, compounds: Map<string, Tile[]>, 
 
 const SLOT_HALF_SIZE: Record<string, number> = {Small: 40, Medium: 80};
 
-/**
- * The plans of the Mists and the camps that can fill their slots, as zones with the fixed points the server sends.
- * The plans of the resource Mists (MISTS_1xx, 2xx) are left out: no capture holds one.
- */
+// MISTS_1xx and MISTS_2xx, the resource Mists, are left out: no capture holds one
 async function mistZones(): Promise<Record<string, ZoneInfo>> {
     const compounds = compoundTiles(await fetchText('cluster/tiles.xml'));
     const zones: Record<string, ZoneInfo> = {};

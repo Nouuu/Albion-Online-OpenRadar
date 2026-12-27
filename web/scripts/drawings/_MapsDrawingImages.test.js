@@ -95,7 +95,6 @@ describe('MapsDrawing requests the image shipped on disk', () => {
     });
 
     test('every zone but one test zone has its image, and every image has its zone', () => {
-        // A camp of the Mists has one image per height of the ground where it can stand
         const slots = Object.values(zonesDatabase.zones).flatMap(zone => zone.slots ?? []);
         const heights = zone => [...new Set(slots.filter(([, , , half]) => half === zone.bounds.max[0]).map(([, , height]) => height))];
         const wanted = new Set(Object.entries(zonesDatabase.zones).flatMap(([id, zone]) => zone.landmarks && !zone.slots

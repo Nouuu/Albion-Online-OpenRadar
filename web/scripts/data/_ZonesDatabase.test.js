@@ -17,8 +17,8 @@ describe('ZonesDatabase mist overrides', () => {
     });
 
     // @verified 2026-04-29: source: session log 2026-04-26T14-33-25.jsonl event 519
-    // @MISTS@9f9a62f3-... Parameters[4]="3316" (Battlebrae Flatland, BZ T5). The tier of the origin is
-    // dropped (0): the Mist has its own, read from its mobs.
+    // @MISTS@9f9a62f3-... Parameters[4]="3316" (Battlebrae Flatland, BZ T5). The origin's tier is
+    // dropped (0): a Mist has its own.
     test('setMistOverride from BZ origin synthesizes a black-zone clone without tier', () => {
         const ok = zonesDatabase.setMistOverride('@MISTS@9f9a62f3-c9a8-418c-9ad0-440580332ab5', '3316');
 
@@ -419,8 +419,7 @@ describe('ZonesDatabase map image name', () => {
     });
 });
 
-// synthetic instance ids on the real zones.json
-// synthetic: two points of plan 1 turned once, each one also on another plan
+// synthetic
 test('@verified 2026-12-27: the landmarks of a Mist name its plan together', () => {
     zonesDatabase.clearAllMistOverrides();
 
@@ -432,7 +431,8 @@ test('@verified 2026-12-27: the landmarks of a Mist name its plan together', () 
     expect(zonesDatabase.getMapTurns('@MISTS@abc')).toBe(1);
 });
 
-test('@verified 2026-12-27: synthetic: a restored Mist draws nothing when the zones did not load', () => {
+// synthetic
+test('@verified 2026-12-27: a restored Mist draws nothing when the zones did not load', () => {
     const empty = new ZonesDatabase();
     empty.mists.set('@MISTS@abc', {plans: [{zoneId: 'MISTS-001', turns: 1, hits: 1}]});
 
@@ -442,7 +442,7 @@ test('@verified 2026-12-27: synthetic: a restored Mist draws nothing when the zo
     expect(empty.getMapCamps('@MISTS@abc')).toEqual([]);
 });
 
-// synthetic: wisps of a camp that can stand in plan 1. The game data puts none of them on that plan, one of them on plan 6
+// synthetic
 test('@verified 2026-12-27: the wisps of a camp do not change the map of a Mist for long', () => {
     zonesDatabase.clearAllMistOverrides();
     const planAfter = position => {
@@ -456,6 +456,7 @@ test('@verified 2026-12-27: the wisps of a camp do not change the map of a Mist 
     expect(planAfter([-182.5, -55.5])).toBe('MISTS-001');
 });
 
+// synthetic instance ids on the real zones.json
 describe('ZonesDatabase instanced zones', () => {
     beforeEach(() => {
         zonesDatabase.clearAllMistOverrides();

@@ -278,7 +278,7 @@ describe('EventRouter', () => {
             join('0220');
         });
 
-        // pcap-derived: one mob of five Mists, then a summon of tier 6 met in a tier 5 Mist
+        // pcap-derived
         test.each([[0, 5], [1, 6], [2, 6], [3, 7], [4, 8], [5, 0]])('@verified 2026-12-27: mob %i of the fixture gives tier %i', async (index, tier) => {
             join(MIST);
 
@@ -325,7 +325,7 @@ describe('EventRouter', () => {
             join(MIST);
         });
 
-        // pcap-derived: the first landmark of four Mists, one per turn; the second one is a border exit
+        // pcap-derived
         test.each([[0, 'MISTS-007', 0], [1, 'MISTS-006', 1], [2, 'MISTS-001', 2], [3, 'MISTS-015', 3]])(
             '@verified 2026-12-27: landmark %i of the fixture gives %s, %i quarter turns', async (index, plan, turns) => {
                 expect(zonesDatabase.getMapImageName(MIST)).toBeNull();
@@ -337,7 +337,7 @@ describe('EventRouter', () => {
                 expect(zonesDatabase.getZone(MIST)).toMatchObject({name: 'Mist of Falsestep Marsh', pvpType: 'yellow'});
             });
 
-        // pcap-derived: a Mist whose first two landmarks fit two plans
+        // pcap-derived
         test('@verified 2026-12-27: no map while two plans fit', async () => {
             const [first, second, third] = (await mistEvents('landmarks')).slice(4);
 
@@ -370,7 +370,7 @@ describe('EventRouter', () => {
             expect(zonesDatabase.getMapImageName(MIST)).toBeNull();
         });
 
-        // pcap-derived: a wisp of a Mist, then a node, a mob and the chest of its undead camp, each one enough to name it
+        // pcap-derived
         const CAMP = [{imageName: 'MISTS-M-PVE-UND-CAMP-03-16', x: -5, y: -15, side: 160, turns: 0}];
 
         test.each(['NewSimpleHarvestableObjectList', 'NewMob', 'NewLootChest'])('@verified 2026-12-27: %s gives the map of the camp, received after the wisp or before', async event => {
