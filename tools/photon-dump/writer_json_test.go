@@ -7,13 +7,15 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/nospy/albion-openradar/internal/photon"
 )
 
 func TestWriteJSONFixture_NestedHashtableBecomesStringKeyed(t *testing.T) {
 	dir := t.TempDir()
 	out := filepath.Join(dir, "fixture.json")
 
-	nested := map[any]any{
+	nested := photon.Hashtable{
 		byte(5): int64(1),
 		byte(7): "ZONE",
 	}
@@ -50,9 +52,5 @@ func TestWriteJSONFixture_Shape(t *testing.T) {
 		Messages []FixtureMessage `json:"messages"`
 	}
 	require.NoError(t, json.Unmarshal(body, &decoded))
-	require.Len(t, decoded.Messages, 2)
-	require.Equal(t, "event", decoded.Messages[0].Kind)
-	require.Equal(t, float64(27), decoded.Messages[0].Parameters["252"])
-	require.Equal(t, "response", decoded.Messages[1].Kind)
-	require.Equal(t, float64(2), decoded.Messages[1].Parameters["253"])
+	require.Equal(t, messages, decoded.Messages)
 }

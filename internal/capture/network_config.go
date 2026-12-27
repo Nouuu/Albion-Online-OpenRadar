@@ -119,7 +119,7 @@ func MigrateIPTxt(appDir string, resolve IPResolver) (bool, error) {
 		return false, nil
 	}
 	if resolve == nil {
-		return false, fmt.Errorf("no IP resolver provided for migration")
+		return false, errors.New("no IP resolver provided for migration")
 	}
 	entry, err := resolve(ip)
 	if err != nil {

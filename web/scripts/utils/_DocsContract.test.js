@@ -72,8 +72,8 @@ describe('docs contract', () => {
         const flat = normalize(logging);
         expect(flat).toContain('Logger.shouldLog(level, category)');
         expect(flat).toContain('bootInterfaces');
-        expect(flat).toContain('Backend errors are always saved to');
-        expect(flat).toContain('Browser errors are saved only while this browser sends its logs');
+        expect(flat).toContain('Backend errors are always saved in');
+        expect(flat).toContain('browser errors only while Save browser logs is on');
     });
 
     const readme = read('README.md');
@@ -87,14 +87,14 @@ describe('docs contract', () => {
     test('README Radar Controls table lists every radar panel control by its panel label', () => {
         const section = readme.split('## Radar Controls')[1].split(/\r?\n\r?\n/)[1];
         const rows = section.split(/\r?\n/).slice(2).map(line => line.split('|')[1].trim());
-        const panel = SETTINGS.filter(entry => entry.page === 'Radar' && entry.section.startsWith('Radar settings >'))
+        const panel = SETTINGS.filter(entry => entry.key.startsWith('settingRadar'))
             .map(entry => entry.label);
         expect(rows).toEqual(expect.arrayContaining(panel));
         expect(rows).not.toContain('Size');
     });
 
     // @verified 2026-09-25: internal/server/network_api.go, settings_api.go and settings.gohtml host-lock text.
-    test('README carries the current LAN, threat, alert, map background and chest facts', () => {
+    test('README carries the current LAN, threat, alert and map background facts', () => {
         const flat = normalize(readme);
         expect(flat).toContain(normalize(
             'Network interfaces, backend logs and pcap recording can only be changed from the PC running the radar. '
@@ -107,8 +107,10 @@ describe('docs contract', () => {
             + 'sound or pulse the border. Alerts need player detection on.'
         ));
         expect(flat).toContain('Turn off Map background in the radar settings panel on the Radar page.');
-        expect(flat).toMatch(/chest name/i);
-        expect(flat).toMatch(/not drawn/i);
+    });
+
+    test('@verified 2026-12-25: README says chests are coloured by rarity, unknown until revealed and hidden once empty', () => {
+        expect(readme).toContain('Colour-coded by rarity. A chest whose rarity is not revealed yet shows a "?" icon, an empty chest is not drawn');
     });
 
     const players = read('docs/technical/PLAYERS.md');

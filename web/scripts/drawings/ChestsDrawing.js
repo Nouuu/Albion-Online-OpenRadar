@@ -1,9 +1,7 @@
-﻿import {DrawingUtils} from "../utils/DrawingUtils.js";
+﻿import {CHEST_PICTURES} from "../constants/RadarPictures.js";
+import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
 
-// Chest rarity value (from Parameters[5]) -> {asset, settingKey}.
-// 0 = Common, 1 = Uncommon, 2 = Rare, 3 = Epic, 4 = Legendary.
-// Epic has no dedicated asset; reuse the Rare asset.
 const RARITY_TO_ASSET = {
     0: {asset: "green", settingKey: "settingChestsGreen"},
     1: {asset: "blue", settingKey: "settingChestsBlue"},
@@ -12,15 +10,49 @@ const RARITY_TO_ASSET = {
     4: {asset: "legendary", settingKey: "settingChestsYellow"},
 };
 
+const NORMAL_ICON_SIZE = ICON_SIZES.padded;
+
+// The handler clamps out-of-range rarities to Legendary; keep the drawing
+// defensive when a synthetic chest carries one directly. -1 (not unlocked)
+// and null/undefined stay meaningful and are handled below.
+function normalizedRarity(rarity) {
+    return typeof rarity === "number" && rarity > 4 ? 4 : rarity;
+}
+
 export class ChestsDrawing extends DrawingUtils {
-    interpolate(chests, lpX, lpY, t) {
-        for (const chestOne of chests) {
-            this.interpolateEntity(chestOne, lpX, lpY, t);
+    chestImage(chest) {
+        if (chest.secondState === 8) return null;
+
+        const rarity = normalizedRarity(chest.rarity);
+        if (typeof rarity === "number" && RARITY_TO_ASSET.hasOwnProperty(rarity)) {
+            const {asset, settingKey} = RARITY_TO_ASSET[rarity];
+            return settingsSync.getBool(settingKey) ? asset : null;
         }
+
+        if (rarity === -1) {
+            // Explicit unknown rarity: use the generic icon if any chest icon is enabled.
+            return Object.values(CHEST_PICTURES).some(key => settingsSync.getBool(key)) ? "unknown" : null;
+        }
+
+        // Rarity not stored (or null): guess from the chest name.
+        const name = chest.chestName.toLowerCase();
+        if (settingsSync.getBool("settingChestsGreen") && ["standard", "green"].some(sub => name.includes(sub))) {
+            return "green";
+        }
+        if (settingsSync.getBool("settingChestsBlue") && ["uncommon", "blue"].some(sub => name.includes(sub))) {
+            return "blue";
+        }
+        if (settingsSync.getBool("settingChestsPurple") && ["rare", "purple"].some(sub => name.includes(sub))) {
+            return "rare";
+        }
+        if (settingsSync.getBool("settingChestsYellow") && ["legendary", "yellow"].some(sub => name.includes(sub))) {
+            return "legendary";
+        }
+        return null;
     }
 
     rarityAsset(chestOne) {
-        const rarity = chestOne.rarity;
+        const rarity = normalizedRarity(chestOne.rarity);
         if (typeof rarity === "number" && RARITY_TO_ASSET.hasOwnProperty(rarity)) {
             return RARITY_TO_ASSET[rarity];
         }
@@ -29,27 +61,11 @@ export class ChestsDrawing extends DrawingUtils {
 
     invalidate(ctx, chests) {
         for (const chestOne of chests) {
+            const image = this.chestImage(chestOne);
+            if (!image) continue;
             const point = this.transformPoint(chestOne.hX, chestOne.hY);
-
-            const rarity = this.rarityAsset(chestOne);
-            if (rarity) {
-                if (settingsSync.getBool(rarity.settingKey)) {
-                    this.DrawCustomImage(ctx, point.x, point.y, rarity.asset, "Resources", 35);
-                }
-                continue;
-            }
-
-            // Fallback: rarity not stored on the entity, guess from the chest name.
-            const name = chestOne.chestName.toLowerCase();
-            if (settingsSync.getBool("settingChestsGreen") && ["standard", "green"].some(sub => name.includes(sub))) {
-                this.DrawCustomImage(ctx, point.x, point.y, "green", "Resources", 35);
-            } else if (settingsSync.getBool("settingChestsBlue") && ["uncommon", "blue"].some(sub => name.includes(sub))) {
-                this.DrawCustomImage(ctx, point.x, point.y, "blue", "Resources", 35);
-            } else if (settingsSync.getBool("settingChestsPurple") && ["rare", "purple"].some(sub => name.includes(sub))) {
-                this.DrawCustomImage(ctx, point.x, point.y, "rare", "Resources", 35);
-            } else if (settingsSync.getBool("settingChestsYellow") && ["legendary", "yellow"].some(sub => name.includes(sub))) {
-                this.DrawCustomImage(ctx, point.x, point.y, "legendary", "Resources", 35);
-            }
+            const size = image === "unknown" ? ICON_SIZES.padded : NORMAL_ICON_SIZE;
+            this.DrawCustomImage(ctx, point.x, point.y, image, "Resources", size);
         }
     }
 }

@@ -65,7 +65,7 @@ func TestNetworkAPI_ListReturnsCategorized(t *testing.T) {
 	}
 	api := NewNetworkAPI(fm, fm.allInterfaces, "/tmp/notused", func() []string { return []string{"192.168.1.5"} }, &sync.Mutex{})
 	mux := newTestMux(api)
-	req := httptest.NewRequest(http.MethodGet, "/api/network/interfaces", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/network/interfaces", http.NoBody)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -140,7 +140,7 @@ func TestNetworkAPI_StateShape(t *testing.T) {
 	}
 	api := NewNetworkAPI(fm, nil, "/tmp", func() []string { return []string{"192.168.1.1"} }, &sync.Mutex{})
 	mux := newTestMux(api)
-	req := httptest.NewRequest(http.MethodGet, "/api/network/state", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/network/state", http.NoBody)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -229,7 +229,7 @@ func TestNetworkAPI_RefreshGETIs405(t *testing.T) {
 	api := NewNetworkAPI(fm, nil, t.TempDir(), func() []string { return nil }, &sync.Mutex{})
 	mux := newTestMux(api)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/network/refresh", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/network/refresh", http.NoBody)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusMethodNotAllowed {
@@ -242,7 +242,7 @@ func TestNetworkAPI_StatePOSTIs405(t *testing.T) {
 	api := NewNetworkAPI(fm, nil, t.TempDir(), func() []string { return nil }, &sync.Mutex{})
 	mux := newTestMux(api)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/network/state", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/network/state", http.NoBody)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusMethodNotAllowed {
@@ -298,7 +298,7 @@ func TestNetworkAPI_RefreshConcurrentSafe(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 50 {
 		wg.Go(func() {
-			req := httptest.NewRequest(http.MethodGet, "/api/network/interfaces", nil)
+			req := httptest.NewRequest(http.MethodGet, "/api/network/interfaces", http.NoBody)
 			rec := httptest.NewRecorder()
 			mux.ServeHTTP(rec, req)
 			if rec.Code != http.StatusOK {
@@ -337,7 +337,7 @@ func TestIsHost(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "/x", nil)
+			req := httptest.NewRequest(http.MethodPost, "/x", http.NoBody)
 			req.RemoteAddr = tc.remoteAddr
 			if tc.forwarded != "" {
 				req.Header.Set("X-Forwarded-For", tc.forwarded)
@@ -407,7 +407,7 @@ func TestHostOnly_RejectsLANOnThreePostRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read file after: %v", err)
 	}
-	if string(before) != string(after) {
+	if !bytes.Equal(before, after) {
 		t.Errorf("network.json changed by rejected LAN POST")
 	}
 }
@@ -419,7 +419,7 @@ func TestHostOnly_GETsStayOpenFromLAN(t *testing.T) {
 	mux := newTestMux(api)
 
 	for _, path := range []string{"/api/network/interfaces", "/api/network/state"} {
-		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req := httptest.NewRequest(http.MethodGet, path, http.NoBody)
 		req.RemoteAddr = "192.168.1.42:5555"
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, req)
@@ -505,7 +505,7 @@ func TestNetworkSelect_PartialApplyPersistsOpenedOnly(t *testing.T) {
 		t.Errorf("persisted %v, want [a]", got)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/api/network/interfaces", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/network/interfaces", http.NoBody)
 	list := httptest.NewRecorder()
 	mux.ServeHTTP(list, req)
 	var rows []ifaceRow

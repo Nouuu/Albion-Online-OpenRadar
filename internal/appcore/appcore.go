@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
@@ -150,32 +151,27 @@ func New(parentCtx context.Context, cfg Config, manager *capture.Manager, allIfa
 
 func (app *App) createHTTPServer(allIfaces []capture.NetworkInterface, wsHandler *server.WebSocketHandler, log *logger.Logger) (*server.HTTPServer, error) {
 	cfg := app.cfg
-	var hs *server.HTTPServer
-	var err error
+	files := fs.FS(assets.Files)
 	if cfg.DevMode {
 		logger.PrintInfo("MODE", "Development mode: reading files from disk")
-		hs, err = server.NewHTTPServerDev(cfg.Port, cfg.DevAssetsDir, wsHandler, log, cfg.Version, cfg.BuildTime, app.captureManager, allIfaces, app.recorder, cfg.CaptureDir)
+		files = os.DirFS(cfg.DevAssetsDir)
 	} else {
 		logger.PrintInfo("MODE", "Production mode: using embedded assets")
-		hs, err = server.NewHTTPServer(
-			cfg.Port,
-			assets.Images,
-			assets.Scripts,
-			assets.Data,
-			assets.Sounds,
-			assets.Styles,
-			assets.Templates,
-			wsHandler,
-			log,
-			cfg.Version,
-			cfg.BuildTime,
-			app.captureManager,
-			allIfaces,
-			cfg.AppDir,
-			app.recorder,
-			cfg.CaptureDir,
-		)
 	}
+	hs, err := server.NewHTTPServer(&server.HTTPServerConfig{
+		Port:       cfg.Port,
+		Files:      files,
+		DevMode:    cfg.DevMode,
+		Version:    cfg.Version,
+		BuildTime:  cfg.BuildTime,
+		AppDir:     cfg.AppDir,
+		CaptureDir: cfg.CaptureDir,
+		Interfaces: allIfaces,
+		Manager:    app.captureManager,
+		Recorder:   app.recorder,
+		WebSocket:  wsHandler,
+		Logger:     log,
+	})
 	if err != nil {
 		return nil, err
 	}

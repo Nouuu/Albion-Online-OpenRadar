@@ -3,6 +3,7 @@
 package audio
 
 import (
+	"errors"
 	"testing"
 	"testing/fstest"
 )
@@ -128,5 +129,16 @@ func TestPlayStopsTheSoundInProgressAndStartsTheNewOneAtOnce(t *testing.T) {
 	}
 	if second.closed {
 		t.Error("the second clip was closed, want it left sounding")
+	}
+}
+
+// A restart from the console builds the player again in the same process. With no audio
+// device both calls must fail for that reason, not because the first one took the device.
+func TestNewPlayer_WorksAgainAfterARestart(t *testing.T) {
+	_, first := NewPlayer(fstest.MapFS{})
+	_, second := NewPlayer(fstest.MapFS{})
+
+	if !errors.Is(second, first) {
+		t.Errorf("second player: %v, first one: %v", second, first)
 	}
 }

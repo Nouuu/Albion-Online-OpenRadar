@@ -41,7 +41,7 @@ func (a *SettingsAPI) Register(mux *http.ServeMux) {
 }
 
 func (a *SettingsAPI) handleGet(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, a.runtimeLogging())
+	writeJSON(w, a.runtimeLogging())
 }
 
 func (a *SettingsAPI) runtimeLogging() capture.LoggingConfig {
@@ -102,5 +102,5 @@ func (a *SettingsAPI) handlePost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	writeJSON(w, http.StatusOK, a.runtimeLogging())
+	writeJSON(w, a.runtimeLogging())
 }

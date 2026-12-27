@@ -10,7 +10,7 @@ import {registerPage} from '../core/PageController.js';
 import {NetworkSettingsHandler} from '../handlers/NetworkSettingsHandler.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 
-vi.mock('../core/PageController.js', () => ({registerPage: vi.fn(), reinitCurrentPage: vi.fn()}));
+vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
 
 const SETTINGS_PATH = join(dirname(fileURLToPath(import.meta.url)), '../../../internal/templates/pages/settings.gohtml');
 const LOGGING = '/api/settings/logging';
@@ -44,7 +44,7 @@ function click(id) {
 }
 
 beforeAll(() => {
-    window.onGlobalsReady = () => {};
+    window.onGlobalsReady = callback => callback();
     registerBoundPage('settings', {init: initSettingsPage});
     page = registerPage.mock.calls.find(([name]) => name === 'settings')[1];
 });
@@ -109,7 +109,7 @@ describe('settings page actions', () => {
 
         expect(localStorage.getItem('settingPlayersHostile')).toBeNull();
         expect(localStorage.getItem('settingIgnoreList')).toBe('["Griefer"]');
-        expect(window.toast.success).toHaveBeenCalledWith('Settings reset successfully');
+        expect(window.toast.success).toHaveBeenCalledWith('Settings are back to default');
         expect(reload).not.toHaveBeenCalled();
         vi.advanceTimersByTime(500);
         expect(reload).toHaveBeenCalledTimes(1);

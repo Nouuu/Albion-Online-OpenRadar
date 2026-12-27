@@ -1,0 +1,15 @@
+{
+  "scenario": "enter-island.json",
+  "handler": "router",
+  "messages": [
+    {
+      "kind": "response",
+      "parameters": {
+        "0": "@ISLAND@XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "1": "ISLAND-PLAYER-SWAMP-0001f",
+        "2": "XXXXX",
+        "253": 41
+      }
+    }
+  ]
+}

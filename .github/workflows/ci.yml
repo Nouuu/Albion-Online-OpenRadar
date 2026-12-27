@@ -31,9 +31,9 @@ jobs:
           fi
 
       - name: Lint Go
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
-          version: v2.14.0
+          version: v2.16.0
 
       - name: Lint Frontend
         run: npm run lint

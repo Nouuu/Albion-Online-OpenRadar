@@ -9,7 +9,6 @@ const zonesJsonPath = join(here, '..', '..', 'ao-bin-dumps', 'zones.json');
 
 beforeAll(() => {
     zonesDatabase.zones = JSON.parse(readFileSync(zonesJsonPath, 'utf8'));
-    zonesDatabase.loaded = true;
 });
 
 describe('ZonesDatabase mist overrides', () => {
@@ -314,13 +313,6 @@ describe('ZonesDatabase map asset extent', () => {
     test('defaults to 825 for an unknown zone id', () => {
         expect(zonesDatabase.getMapAssetExtent('UNKNOWN_ZONE')).toBe(825);
     });
-
-    // @verified 2026-05-14: synthetic. Mist clones reuse the origin's bounds metadata.
-    test('Mist override carries the origin bounds extent', () => {
-        zonesDatabase.clearAllMistOverrides();
-        zonesDatabase.setMistOverride('@MISTS@extent-carry', 'TEST_OFFSET_BOUNDS');
-        expect(zonesDatabase.getMapAssetExtent('@MISTS@extent-carry')).toBe(170);
-    });
 });
 
 describe('ZonesDatabase map asset center', () => {
@@ -425,13 +417,45 @@ describe('ZonesDatabase map image name', () => {
     test('zone whose id equals its file prefix is unchanged', () => {
         expect(zonesDatabase.getMapImageName('1000')).toBe('1000');
     });
+});
 
-    test('unknown zone falls back to the id', () => {
-        expect(zonesDatabase.getMapImageName('@UNKNOWN@x')).toBe('@UNKNOWN@x');
+// synthetic instance ids on the real zones.json
+describe('ZonesDatabase instanced zones', () => {
+    beforeEach(() => {
+        zonesDatabase.clearAllMistOverrides();
+        zonesDatabase.setInstanceZone('@ISLAND@abc', 'ISLAND-PLAYER-SWAMP-0001f');
     });
 
-    test('mist override keeps its own id', () => {
-        zonesDatabase.setMistOverride('@MISTS@abc', '3316');
-        expect(zonesDatabase.getMapImageName('@MISTS@abc')).toBe('@MISTS@abc');
+    test('an instance answers with the name, bounds and image of its zone', () => {
+        expect(zonesDatabase.getZone('@ISLAND@abc')).toBe(zonesDatabase.zones['ISLAND-PLAYER-SWAMP-0001f']);
+        expect(zonesDatabase.getMapImageName('@ISLAND@abc')).toBe('ISLAND-PLAYER-SWAMP-0001f');
+        expect(zonesDatabase.getMapAssetExtent('@ISLAND@abc')).toBe(360);
+        expect(zonesDatabase.getMapAssetCenter('@ISLAND@abc')).toEqual({x: 210, y: 110});
     });
+
+    test('a lethal Hellgate instance is a black zone', () => {
+        const [lethal] = Object.entries(zonesDatabase.zones).find(([, z]) => z.type === 'DUNGEON_HELL_5V5_LETHAL');
+        zonesDatabase.setInstanceZone('@HELL@abc', lethal);
+        expect(zonesDatabase.isBlackZone('@HELL@abc')).toBe(true);
+    });
+
+    test('a zone sent as something other than text gives no zone instead of an error', () => {
+        zonesDatabase.setInstanceZone('@ISLAND@abc', [1, 2]);
+        expect(zonesDatabase.getZone('@ISLAND@abc')).toBeNull();
+    });
+
+    test.each([['with a known origin', true], ['entered before the radar started', false]])(
+        'every Knightfall Abbey shares one map, %s', (_label, hasOrigin) => {
+            if (hasOrigin) zonesDatabase.setMistOverride('@MISTSDUNGEON@abc', '3316');
+            expect(zonesDatabase.getMapImageName('@MISTSDUNGEON@abc')).toBe('DNG-MISTS-UND-WIP-01-01');
+            expect(zonesDatabase.getMapAssetExtent('@MISTSDUNGEON@abc')).toBe(860);
+            expect(zonesDatabase.getMapAssetCenter('@MISTSDUNGEON@abc')).toEqual({x: 0, y: 100});
+        });
+});
+
+test('@verified 2026-12-25: -1, the map before the first zone, is no zone and logs no warning', () => {
+    window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+    zonesDatabase.unresolved.clear();
+    expect(zonesDatabase.getZone(-1)).toBeNull();
+    expect(window.logger.warn).not.toHaveBeenCalled();
 });

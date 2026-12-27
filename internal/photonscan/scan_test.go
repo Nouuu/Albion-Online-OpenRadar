@@ -1,6 +1,7 @@
 package photonscan
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -68,6 +69,50 @@ func TestScan_ReportsAMissingFile(t *testing.T) {
 	err := Scan(fixture("does-not-exist.pcap"), func(Message) {})
 
 	require.Error(t, err)
+}
+
+// cutShort copies a capture without its last bytes, as when the recorder is killed mid-packet.
+func cutShort(t *testing.T, name string) string {
+	t.Helper()
+	raw, err := os.ReadFile(fixture(name))
+	require.NoError(t, err)
+	path := filepath.Join(t.TempDir(), "cut.pcap")
+	require.NoError(t, os.WriteFile(path, raw[:len(raw)-5], 0o600))
+	return path
+}
+
+func TestPayloads_GivesEveryPacketOfAFlow(t *testing.T) {
+	n := 0
+	err := Payloads(fixture("operations.pcap"), func(payload []byte) {
+		require.NotEmpty(t, payload)
+		n++
+	})
+
+	require.NoError(t, err)
+	require.Positive(t, n)
+}
+
+func TestPayloads_ReportsACaptureCutShort(t *testing.T) {
+	whole, cut := 0, 0
+	require.NoError(t, Payloads(fixture("operations.pcap"), func([]byte) { whole++ }))
+	err := Payloads(cutShort(t, "operations.pcap"), func([]byte) { cut++ })
+
+	require.ErrorIs(t, err, ErrCutShort)
+	require.Equal(t, whole-1, cut, "every packet before the cut is still read")
+}
+
+func TestScan_AcceptsACaptureCutShort(t *testing.T) {
+	n := 0
+	require.NoError(t, Scan(cutShort(t, "operations.pcap"), func(Message) { n++ }))
+	require.Positive(t, n)
+}
+
+func TestInt_ReadsEveryWireInteger(t *testing.T) {
+	for _, v := range []any{byte(7), int16(7), int32(7), int64(7)} {
+		require.Equal(t, 7, Int(v), "%T", v)
+	}
+	require.Equal(t, -1, Int("7"))
+	require.Equal(t, -1, Int(nil))
 }
 
 func TestStringsIn_FlattensNestedValues(t *testing.T) {

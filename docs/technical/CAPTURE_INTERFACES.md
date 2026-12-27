@@ -2,7 +2,7 @@
 
 How OpenRadar selects, opens, and switches network interfaces for packet capture.
 
-*Last verified against code: 2026-09-25.*
+*Last verified against code: 2026-12-27.*
 
 ## Why multi-interface
 
@@ -10,7 +10,7 @@ Albion traffic can change route while the game runs. Toggling ExitLag, switching
 
 ## Storage
 
-`network.json` at `appDir` is the source of truth.
+`network.json` is the source of truth. It sits in `appDir`, the working directory of the radar: the folder it is started from.
 
 ```json
 {
@@ -22,30 +22,30 @@ Albion traffic can change route while the game runs. Toggling ExitLag, switching
 }
 ```
 
-Stable identifier is `{name, description}`, not IP. Migration from the legacy `ip.txt` happens once on first boot if the file exists: the IP is resolved to a `{name, description}` via `pcap.FindAllDevs()`, written to `network.json`, then `ip.txt` is deleted.
+An interface is identified by its `name`, not by its IP. The `description` is there for whoever reads the file. A legacy `ip.txt` is converted at boot: the IP is resolved to a `{name, description}` via `pcap.FindAllDevs()`, written to `network.json`, then `ip.txt` is deleted. It is deleted without a conversion when `network.json` already has interfaces, or when no interface holds that IP, which logs a warning.
 
 ## Manager
 
 `internal/capture/manager.go` owns the active capturer set.
 
 - `NewManager(parentCtx)` creates the manager with no active capturers.
-- `OnPacket(handler)` registers the single shared callback. Photon parser handles duplicate ENet sequence numbers as retransmissions, so the same packet observed twice on different interfaces is idempotent.
+- `OnPacket(handler)` registers the single shared callback. It must be set before the first `Reconfigure`. Each capturer calls it from its own goroutine, so `handlePacket` in `main.go` takes a lock around the parser. The parser does not look at sequence numbers: a packet seen on two interfaces is decoded and sent to the pages twice. Only a repeated fragment of a message still being put back together is dropped.
 - `Reconfigure(target []NetworkInterface)` diffs against the current set:
   - For names in target but not active: open a new `pcap.Handle`, install BPF, start a goroutine.
   - For names active but not in target: cancel the goroutine, close the handle.
   - For names in both: leave untouched.
-  Additions happen before removals so the radar never has zero capturers during a swap.
-- `StartRecording(dir)`, `StopRecording()`, `IsRecording()` propagate to every active capturer and persist the recording-enabled flag so future capturers added by `Reconfigure` start recording too.
-- `State()` returns a snapshot for the HTTP API: list of active interfaces with their category and last error string.
-- `Close(ctx)` cancels every goroutine, waits up to `ctx.Deadline()`, then closes the handles. libpcap is unsafe to close while a `Read` poll is in flight, so handles are closed only after the wait group drains.
+
+  Additions happen before removals so the radar never has zero capturers during a swap. An interface that fails to open does not stop the others: the error names the ones that failed.
+- `StartRecording(dir)`, `StopRecording()`, `IsRecording()` propagate to every active capturer and remember the recording-enabled flag so future capturers added by `Reconfigure` start recording too.
+- `State()` returns a snapshot for the HTTP API: a status (`running` or `awaiting_interfaces`), the active interfaces with their category and start time, and the last error of each interface that failed, by name.
+- `BytesReceived()` adds up the payload bytes of the active capturers, for the terminal dashboard.
+- `Close(ctx)` cancels every goroutine, waits for them until `ctx` ends, then closes the handles. After that, `Reconfigure` returns `ErrClosed`.
 
 ## Open and close ordering
 
-The user-facing prudence is encoded in the lifecycle:
-
-- **Open**: load config, enumerate available interfaces, resolve persisted names against the available set, open handles for the resolved subset, install BPF before starting the read goroutine, only then start packet processing.
+- **Open**: enumerate available interfaces, load config, resolve persisted names against the available set, open handles for the resolved subset, install BPF, only then start the read goroutine.
 - **Close**: cancel the context first, drain the wait group, only then close the handles.
-- **Reconfigure**: take the write lock once, compute the diff, perform additions before removals.
+- **Reconfigure**: take the lock once, compute the diff, perform additions before removals. A removed capturer is cancelled and closed at once. gopacket's `Close` waits for the read in progress.
 
 ## Categorization
 
@@ -53,60 +53,69 @@ The user-facing prudence is encoded in the lifecycle:
 
 | Category | Match (case-insensitive on `name + " " + description`) |
 |---|---|
-| `virtual` | virtualbox, vmware, hyper-v, virtual switch, vethernet, teredo, loopback pseudo, software loopback, wi-fi direct, mobile hotspot, docker, br-, virbr, vmnet, veth, lo |
-| `exitlag` | exit lag |
-| `vpn` | vpn, wireguard, wintun, tap-windows, openvpn, tun, tap, wg, ppp |
-| `wifi` | wi-fi, wireless, 802.11, wlan, wlp, wifi |
-| `ethernet` | ethernet, gigabit, family controller, eth, enp, eno, ens |
+| `virtual` | virtualbox, vmware, hyper-v, virtual switch, vethernet, teredo, loopback pseudo, software loopback, wi-fi direct, mobile hotspot, `docker<n>`, `br-`, `virbr<n>`, `vmnet<n>`, `veth`, `lo` |
+| `exitlag` | exitlag, exit lag |
+| `vpn` | vpn, wireguard, wintun, tap-windows, openvpn, `tun<n>`, `tap<n>`, `wg<n>`, `ppp<n>` |
+| `wifi` | wi-fi, wifi, wireless, 802.11, `wlan<n>`, `wlp<n>` |
+| `ethernet` | ethernet, gigabit, family controller, `eth<n>`, `enp<n>`, `eno<n>`, `ens<n>` |
 | `other` | fallback |
 
-Order matters and first match wins:
+`<n>` is a digit. The names between backticks are the ones of Linux. They match at the start of a word only, and `lo` as a whole word. Order matters and first match wins:
 
 - `virtual` first so "Microsoft Wi-Fi Direct Virtual Adapter" does not tag as wifi.
 - `exitlag` before `vpn` so the user sees a distinct badge for ExitLag.
 - `vpn` before `wifi`/`ethernet` so a VPN over WiFi does not tag as the underlying transport.
 
-`RankCandidates` sorts a list by category priority `ethernet > wifi > exitlag > vpn > virtual > other`. The settings page uses this order; the LAN-candidate rank order has virtual NICs last so a host with multiple physical adapters announces a real LAN URL first.
+`RankCandidates` sorts a list by category priority `ethernet > wifi > exitlag > vpn > virtual > other`. The settings page lists the interfaces in this order. The LAN addresses follow it too, so a host with several adapters announces a real LAN URL before the ones of its virtual adapters.
 
-## Default selection on first boot
+## Default selection at boot
 
-When neither `network.json` nor `ip.txt` exist, the boot path auto-selects every interface that satisfies all three conditions:
+The boot path auto-selects when it has nothing to open: no `network.json`, no interface saved in it, or none of the saved ones present. It takes every interface that satisfies all three conditions:
 
+- `pcap.FindAllDevs()` returns it with an IPv4 address. The first one counts.
 - Category in `{ethernet, wifi, exitlag}`.
-- IPv4 in RFC1918 (`10/8`, `172.16/12`, `192.168/16`).
-- Status UP (`pcap.FindAllDevs()` returns it with at least one IPv4).
+- That IPv4 is in RFC1918 (`10/8`, `172.16/12`, `192.168/16`).
 
-The selected subset is written to `network.json` and the radar logs `Auto-selected interfaces: [...]`. If zero candidates match, the manager enters the `awaiting_interfaces` state and waits for the user to pick from the settings page. The HTTP server keeps running in either case.
+The selection replaces the one in `network.json` and the radar logs `Auto-selected <n> interface(s). Change in /settings if needed.` If zero candidates match, the manager enters the `awaiting_interfaces` state and waits for the user to pick from the settings page. The HTTP server keeps running in either case.
+
+`-ip X.X.X.X` replaces the saved selection for this run only: `network.json` is not written. When no interface holds that address, the radar logs a warning and auto-selects, still without writing.
 
 ## HTTP API
 
 | Method | Path | Purpose | Restriction |
 |---|---|---|---|
 | GET | `/api/network/interfaces` | list available interfaces with `{name, description, address, category, isPersisted, isAvailable}` | none |
-| GET | `/api/network/state` | `{captureInterfaces: [...], isCapturing: bool, lanAddresses: [...]}` | none |
-| POST | `/api/network/interfaces` | body `{names: ["..."]}`, persists and triggers `Manager.Reconfigure` | **host-only** |
+| GET | `/api/network/state` | `{captureInterfaces: [...], isCapturing: bool, lanAddresses: [...], lastErrors: {name: error}, status: "running"}` | none |
+| POST | `/api/network/interfaces` | body `{names: ["..."]}`, runs `Manager.Reconfigure`, then saves the ones that opened | **host-only** |
 | POST | `/api/network/refresh` | re-enumerate `pcap.FindAllDevs()`, return new list | **host-only** |
 
-Both POST routes go through the same `hostOnly` wrapper as the logging settings API: it accepts loopback callers and a remote whose IP equals the connection's local IP, so a phone on the LAN cannot accidentally retarget the host's capture. A rejected call gets 403 "Only the PC running the radar can change this." `X-Forwarded-For` and other forwarding headers are ignored on purpose since OpenRadar does not run behind a proxy.
+The list holds the interfaces present at boot or at the last refresh, so `isAvailable` is always true and a saved interface that is gone is not in it. A POST with a name out of that list answers 400 and changes nothing. When some interfaces fail to open, the others are kept and saved, and the answer is 500 with the errors.
 
-`lanAddresses` returns the set of host IPv4 addresses that are RFC1918 and on a `wifi` or `ethernet` interface, independent of the active capture set.
+Both POST routes go through the same `hostOnly` wrapper as the logging settings API: it accepts loopback callers and a remote whose IP equals the connection's local IP, so a phone on the LAN cannot accidentally retarget the host's capture. A rejected call gets 403 "Only the PC running the radar can change this." `X-Forwarded-For` and other forwarding headers are ignored on purpose since OpenRadar does not run behind a proxy. The cross-origin check on `/api/` also refuses a POST sent by a page of another site, even from the host.
+
+`lanAddresses` returns the RFC1918 IPv4 addresses of every interface of the host that is up, loopback left out, whatever its category and whether the radar captures on it or not.
 
 ## Failure modes
 
 | Scenario | Behavior |
 |---|---|
-| Persisted name missing from `pcap.FindAllDevs()` | skipped silently, logged once. If all are skipped, state goes to `awaiting_interfaces`. |
-| `pcap.OpenLive` error on a name | logged, marked as `lastError` in state, the handle is not opened, others continue. |
-| Handle returns mid-session error (cable unplugged, interface down) | goroutine logs and exits, state updates, UI sees the change on next `/api/network/state` poll. |
-| All handles down | state is `awaiting_interfaces`, UI banner appears. |
-| `Reconfigure([])` | every handle is stopped, state goes to `awaiting_interfaces`. |
+| `pcap.FindAllDevs()` fails, for example without Npcap | the radar prints `Failed to enumerate interfaces` and exits. |
+| Persisted name missing from `pcap.FindAllDevs()` | skipped without a log. If all are skipped, the boot path auto-selects and saves the new selection. |
+| `pcap.OpenLive` error on a name | kept in `lastErrors`, others continue. At boot the radar logs `Some interfaces failed to open`, from the settings page the POST answers 500. |
+| Read error mid-session (cable unplugged, interface down) | not reported. gopacket retries the read every 5 ms, and the interface stays in the active list. Untick it, apply, tick it and apply again to open a new handle, or restart the radar. |
+| No handle open | state is `awaiting_interfaces`. The settings page shows "Capture not running", the terminal dashboard shows `Capture: (awaiting)`. |
+| `Reconfigure([])` | every handle is stopped, state goes to `awaiting_interfaces`. The empty selection is saved, so the next start auto-selects. |
+
+The settings page reads `/api/network/interfaces` and `/api/network/state` again every 5 seconds.
 
 ## ExitLag NDIS LWF
 
-ExitLag installs a NDIS Lightweight Filter rather than a virtual adapter. Three cases are addressed by multi-interface capture:
+What the radar sees depends on the redirection method of ExitLag, in its Settings > Advanced options > Redirection method. With WFP, the default, Npcap does not see the game traffic. The user has to pick NDIS (legacy), and the settings page of the radar says so.
+
+With NDIS (legacy), ExitLag works as a NDIS Lightweight Filter rather than a virtual adapter. Three cases are addressed by multi-interface capture:
 
 - **Below NPF in the stack**: pcap sees the original game-server-bound traffic on the host's physical interface. Covered.
 - **Above NPF**: pcap sees the rewritten traffic, BPF on UDP 5056 still matches. Covered.
 - **Re-route between physical interfaces**: ExitLag moves traffic from WiFi to Ethernet or back. Multi-interface listens to both. Covered.
 
-A fourth case where ExitLag swallows packets entirely from NPF's view would require capture at the WFP layer, which is out of scope for the project.
+Reading the traffic with the WFP method would require capture at the WFP layer, which is out of scope for the project.

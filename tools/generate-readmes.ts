@@ -54,9 +54,10 @@ function createWindowsReadme(exeName: string): string {
 
 ## About
 
-A single Go binary with every asset embedded. Npcap is the only thing you
-install separately. The radar reads Albion's network traffic and draws what it
-finds in your browser. It never touches the game client.
+A single Go binary with every asset embedded. The file is large because it holds
+the map of every zone. Npcap is the only thing you install separately. The radar
+reads Albion's network traffic and draws what it finds in your browser. It never
+touches the game client.
 
 ## Installation
 
@@ -66,8 +67,10 @@ finds in your browser. It never touches the game client.
 
 2. Launch ${exeName}
    A terminal window opens with a live dashboard. Leave it running.
+   Your choice of interfaces (network.json) and the logs go in the folder the
+   radar is started from.
 
-3. Read the URLs it prints
+3. Read the URLs at the top of that window
    http://localhost:5001                  from this PC
    http://<your-lan-ip>:5001  (LAN)       from a phone or a second PC
 
@@ -82,18 +85,20 @@ the radar in a browser and go to Settings -> Network.
 
 ExitLag's default redirection method (WFP) hides Albion's traffic from Npcap,
 so the radar sees nothing. In ExitLag open
-Settings -> Advanced -> Packet redirection method and pick NDIS (Legacy).
+Settings -> Advanced options -> Redirection method and pick NDIS (legacy).
 
 ## Command-line Options
 
   ${exeName} -version     Show version information
   ${exeName} -ip X.X.X.X  Capture on the interface with this IP, this run only
-  ${exeName} -dev         Development mode (read files from disk)
+  ${exeName} -dev         For contributors: read the web files from the source code
 
 ## Nothing is detected
 
-- Confirm Npcap is installed, then restart the radar.
-- Check Settings -> Network. At least one interface must be ticked and active.
+- If the radar closes at once with "Failed to enumerate interfaces", Npcap is
+  missing. Install it and start the radar again.
+- Check Settings -> Network. At least one interface must be ticked and applied,
+  and the page must say "Capturing on".
 - If you use ExitLag, a VPN or a proxy, see the ExitLag section above.
 - Detection often breaks the day Albion ships a patch. Check the releases page
   for a newer build before opening an issue.
@@ -102,7 +107,8 @@ Settings -> Advanced -> Packet redirection method and pick NDIS (Legacy).
 
 That is expected. Albion encrypts live player positions, so the radar cannot
 place other players on the map. It detects them, and lists them with their
-guild, alliance and gear on the Players page. Threat alerts work from that.
+guild, alliance and gear under "Detected players" on the Radar page. Threat
+alerts work from that.
 
 ## Prerequisites
 
@@ -137,9 +143,10 @@ function createLinuxReadme(exeName: string): string {
 
 ## About
 
-A single Go binary with every asset embedded. libpcap is the only thing you
-install separately. The radar reads Albion's network traffic and draws what it
-finds in your browser. It never touches the game client.
+A single Go binary with every asset embedded. The file is large because it holds
+the map of every zone. It needs libpcap, and a sound system for the alert sound.
+The radar reads Albion's network traffic and draws what it finds in your browser.
+It never touches the game client.
 
 ## Installation
 
@@ -154,6 +161,14 @@ finds in your browser. It never touches the game client.
    Arch Linux:
      sudo pacman -S libpcap libcap
 
+   The alert sound uses PulseAudio or PipeWire when one is running. Without
+   them, install ALSA. With none of the three, the radar works without sound.
+
+     Ubuntu/Debian: sudo apt-get install libasound2
+                    (libasound2t64 on Ubuntu 24.04 and newer)
+     Fedora/RHEL:   sudo dnf install alsa-lib
+     Arch Linux:    sudo pacman -S alsa-lib
+
 2. **Make executable**
    chmod +x ${exeName}
 
@@ -162,24 +177,27 @@ finds in your browser. It never touches the game client.
    Option A - Run as root (simple):
      sudo ./${exeName}
 
-   Option B - Grant capabilities (recommended, run as normal user):
-     # Grant network capture capabilities
-     sudo setcap cap_net_raw,cap_net_admin=eip ./${exeName}
+   Option B - Grant the capture capability (recommended, run as normal user):
+     # Grant the network capture capability
+     sudo setcap cap_net_raw=eip ./${exeName}
 
-     # Verify capabilities were applied (optional)
+     # Verify it was applied (optional)
      getcap ./${exeName}
 
      # Run as normal user
      ./${exeName}
 
-   Note: Capabilities are removed if the file is modified or moved.
-   Re-run setcap after updates.
+   Note: a new version or a copy of the file does not have the capability.
+   Run setcap again after an update.
 
-4. **Read the URLs it prints**
+4. **Read the URLs at the top of the dashboard**
    http://localhost:5001                  from this machine
    http://<your-lan-ip>:5001  (LAN)       from a phone or a second machine
 
 5. **Open one of them in a browser, then launch Albion.**
+
+Your choice of interfaces (network.json) and the logs go in the folder the radar
+is started from.
 
 Capture interfaces are picked automatically on first run. To change them, open
 the radar in a browser and go to Settings -> Network.
@@ -188,19 +206,28 @@ the radar in a browser and go to Settings -> Network.
 
   ./${exeName} -version     Show version information
   ./${exeName} -ip X.X.X.X  Capture on the interface with this IP, this run only
-  ./${exeName} -dev         Development mode (read files from disk)
+  ./${exeName} -dev         For contributors: read the web files from the source code
 
 ## Prerequisites
 
-- Linux (Ubuntu 18.04+, Debian 10+, Fedora 32+, Arch, etc.)
+- Linux 64-bit (x86-64) with glibc 2.34 or newer: Ubuntu 22.04+, Debian 12+,
+  Fedora 35+, Arch, etc.
 - libpcap installed
 - libcap installed (for setcap command)
 - Network capture permissions (root or setcap)
+- For the alert sound: PulseAudio, PipeWire or ALSA
 
 ## Troubleshooting
 
-If you get "permission denied" or "no suitable device found":
-  sudo setcap cap_net_raw,cap_net_admin=eip ./${exeName}
+If you get "libpcap.so.0.8: cannot open shared object file", install libpcap.
+If it is installed, your distribution names the library differently. Link it:
+  Fedora/RHEL: sudo ln -s /usr/lib64/libpcap.so.1 /usr/lib64/libpcap.so.0.8
+  Arch Linux:  sudo ln -s /usr/lib/libpcap.so.1 /usr/lib/libpcap.so.0.8
+
+If Settings -> Network says "Capture not running", or answers "You don't have
+permission to perform this capture on that device":
+  sudo setcap cap_net_raw=eip ./${exeName}
+Then start the radar again.
 
 If setcap is not found, install libcap:
   Ubuntu/Debian: sudo apt-get install libcap2-bin
@@ -211,7 +238,8 @@ If setcap doesn't work, run as root:
   sudo ./${exeName}
 
 If nothing is detected at all:
-  - Check Settings -> Network. At least one interface must be ticked and active.
+  - Check Settings -> Network. At least one interface must be ticked and applied,
+    and the page must say "Capturing on".
   - Detection often breaks the day Albion ships a patch. Check the releases page
     for a newer build before opening an issue.
 
@@ -219,7 +247,8 @@ If nothing is detected at all:
 
 That is expected. Albion encrypts live player positions, so the radar cannot
 place other players on the map. It detects them, and lists them with their
-guild, alliance and gear on the Players page. Threat alerts work from that.
+guild, alliance and gear under "Detected players" on the Radar page. Threat
+alerts work from that.
 
 ## Verification
 

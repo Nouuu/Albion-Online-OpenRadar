@@ -8,25 +8,14 @@ const KEY_PATTERN = /^setting(Radar|Players|Alert|Ignore|Enemies|Resources|Chest
 const TABLE = [
     ['settingRadarZoom', 'settingRadarZoom', 'keep'],
     ['settingCanvasSize', 'settingRadarSize', 'rename'],
-    [null, 'settingRadarFitToScreen', 'new'],
     ['settingIconSize', 'settingRadarIconSize', 'rename'],
     ['settingShowMap', 'settingRadarMapBackground', 'fix'],
-    [null, 'settingRadarHudZoneInfo', 'new'],
-    [null, 'settingRadarHudStats', 'new'],
-    [null, 'settingRadarPlayersBeside', 'new'],
-    [null, 'settingRadarKeepAwake', 'new'],
     ['settingResourceCount', 'settingRadarResourceCount', 'rename'],
     ['settingResourceDistance', 'settingRadarResourceDistance', 'rename'],
     ['settingResourceColorBadges', 'settingRadarResourceTierBadges', 'rename'],
-    ['settingResourceClusters', 'settingRadarResourceClusters', 'rename'],
-    ['settingClusterRadius', 'settingRadarClusterRadius', 'fix'],
-    ['settingClusterMinSize', 'settingRadarClusterMinSize', 'fix'],
     ['settingShowPlayers', 'settingPlayersDetect', 'product'],
     ['settingItems', 'settingPlayersShowEquipment', 'product'],
     ['settingShowSpells', 'settingPlayersShowSpells', 'rename'],
-    [null, 'settingPlayersShowGuild', 'new'],
-    [null, 'settingPlayersShowTotalIp', 'new'],
-    [null, 'settingPlayersShowMounted', 'new'],
     ['settingShowPlayerHealthBar', 'settingPlayersShowHealthBars', 'product'],
     ['settingPassivePlayers', 'settingPlayersPassive', 'fix'],
     ['settingFactionPlayers', 'settingPlayersFaction', 'fix'],
@@ -38,21 +27,18 @@ const TABLE = [
     ['settingSoundFile', 'settingAlertSoundFile', 'rename'],
     ['settingSoundVolume', 'settingAlertSoundVolume', 'rename'],
     ['settingSoundCooldown', 'settingAlertSoundCooldown', 'rename'],
-    [null, 'settingDebugPlayersIds', 'new'],
     ['ignoreList', 'settingIgnoreList', 'rename'],
-    ['settingAllEnemies', null, 'remove'],
     ['settingNormalEnemy', 'settingEnemiesNormal', 'rename'],
     ['settingEnchantedEnemy', 'settingEnemiesChampion', 'product'],
     ['settingMiniBossEnemy', 'settingEnemiesMiniBoss', 'product'],
     ['settingBossEnemy', 'settingEnemiesBoss', 'product'],
     ['settingShowMinimumHealthEnemies', 'settingEnemiesMinHealthFilter', 'rename'],
     ['settingTextMinimumHealthEnemies', 'settingEnemiesMinHealth', 'rename'],
-    ['settingBossCrystalSpider', 'settingEnemiesMistsCrystalSpider', 'product'],
     ['settingBossFairyDragon', 'settingEnemiesMistsFairyDragon', 'product'],
     ['settingBossVeilWeaver', 'settingEnemiesMistsVeilWeaver', 'product'],
     ['settingBossGriffin', 'settingEnemiesMistsGriffin', 'product'],
+    ['settingEnemiesMistsCrystalSpider', 'settingEnemiesWorldBossCrystal', 'rename'],
     ['settingAvaloneDrones', 'settingEnemiesAvalonianDrones', 'rename'],
-    ['settingShowEventEnemies', 'settingEnemiesEvent', 'rename'],
     ['settingEnemiesHealthBar', 'settingEnemiesShowHealthBars', 'rename'],
     ['settingShowUnmanagedEnemies', 'settingDebugEnemiesUnidentified', 'rename'],
     ['settingEnemiesID', 'settingDebugEnemiesTypeId', 'rename'],
@@ -72,7 +58,6 @@ const TABLE = [
     ['settingFishing', 'settingResourcesFishing', 'product'],
     ['settingLivingResourcesHealthBar', 'settingResourcesShowHealthBars', 'rename'],
     ['settingLivingResourcesID', 'settingDebugResourcesTypeId', 'rename'],
-    ['livingResourcesID', null, 'remove'],
     ['settingLivingResourcesName', 'settingDebugResourcesDbName', 'rename'],
     ['settingChestGreen', 'settingChestsGreen', 'product'],
     ['settingChestBlue', 'settingChestsBlue', 'product'],
@@ -107,40 +92,47 @@ const TABLE = [
     ['categoryHarvestables', 'settingLogCategoryResources', 'rename'],
     ['categoryDungeons', 'settingLogCategoryDungeons', 'rename'],
     ['categoryFishing', 'settingLogCategoryFishing', 'rename'],
-    ['categoryRendering', null, 'remove'],
     ['settingLogToConsole', 'settingLogToConsole', 'keep'],
     ['settingLogToServer', 'settingLogToServer', 'keep'],
     ['settingServerLogsEnabled', null, 'backend'],
     ['settingPcapRecording', null, 'backend'],
     ['settingWsCoalescing', 'settingDebugWsCoalescing', 'rename'],
-    ['settingWsThrottling', null, 'remove'],
-    [null, 'settingUiRadarSettingsOpen', 'new'],
-    [null, 'settingUiPlayersDisplayOpen', 'new'],
-    [null, 'settingUiPlayersAlertsOpen', 'new'],
-    [null, 'settingUiPlayersTypesOpen', 'new'],
-    [null, 'settingUiPlayersLimitsOpen', 'new'],
-    [null, 'settingUiChestsRaritiesOpen', 'new'],
-    [null, 'settingUiChestsMistsOpen', 'new'],
-    [null, 'settingUiChestsDungeonsOpen', 'new'],
-    [null, 'settingUiIgnoreListAddNameOpen', 'new'],
-    [null, 'settingUiIgnoreListIgnoredNamesOpen', 'new'],
     ['collapse-classic', 'settingUiEnemiesClassicOpen', 'rename'],
-    ['collapse-mists', 'settingUiEnemiesMistsOpen', 'rename'],
-    ['collapse-other', 'settingUiEnemiesOtherOpen', 'rename'],
-    [null, 'settingUiEnemiesDisplayOpen', 'new'],
-    ['collapse-debug', null, 'remove'],
-    ['collapse-fiber', 'settingUiResourcesFiberOpen', 'rename'],
-    ['collapse-hide', 'settingUiResourcesHideOpen', 'rename'],
-    ['collapse-wood', 'settingUiResourcesWoodOpen', 'rename'],
-    ['collapse-ore', 'settingUiResourcesOreOpen', 'rename'],
-    ['collapse-rock', 'settingUiResourcesRockOpen', 'rename'],
-    [null, 'settingUiResourcesOtherOpen', 'new'],
-    [null, 'settingUiResourcesDisplayOpen', 'new'],
     ['collapse-settings-logging', 'settingUiSettingsLoggingOpen', 'rename'],
     ['collapse-settings-debug', 'settingUiSettingsDebugOpen', 'rename'],
     ['collapse-settings-network', 'settingUiSettingsNetworkOpen', 'rename'],
-    [null, 'settingUiSettingsDangerZoneOpen', 'new'],
     ['sidebarCollapsed', 'settingUiSidebarCollapsed', 'rename'],
+    ['settingResourceClusters', null, 'remove'],
+    ['settingRadarResourceClusters', null, 'remove'],
+    ['settingClusterRadius', null, 'remove'],
+    ['settingRadarClusterRadius', null, 'remove'],
+    ['settingClusterMinSize', null, 'remove'],
+    ['settingRadarClusterMinSize', null, 'remove'],
+    ['settingAllEnemies', null, 'remove'],
+    ['settingShowEventEnemies', null, 'remove'],
+    ['settingEnemiesEvent', null, 'remove'],
+    ['livingResourcesID', null, 'remove'],
+    ['categoryRendering', null, 'remove'],
+    ['settingWsThrottling', null, 'remove'],
+    ['settingUiPlayersLimitsOpen', null, 'remove'],
+    ['settingUiIgnoreListAddNameOpen', null, 'remove'],
+    ['settingUiIgnoreListIgnoredNamesOpen', null, 'remove'],
+    ['collapse-mists', null, 'remove'],
+    ['settingUiEnemiesMistsOpen', null, 'remove'],
+    ['collapse-other', null, 'remove'],
+    ['settingUiEnemiesOtherOpen', null, 'remove'],
+    ['collapse-debug', null, 'remove'],
+    ['settingUiResourcesDisplayOpen', null, 'remove'],
+    ['collapse-fiber', null, 'remove'],
+    ['settingUiResourcesFiberOpen', null, 'remove'],
+    ['collapse-hide', null, 'remove'],
+    ['settingUiResourcesHideOpen', null, 'remove'],
+    ['collapse-wood', null, 'remove'],
+    ['settingUiResourcesWoodOpen', null, 'remove'],
+    ['collapse-ore', null, 'remove'],
+    ['settingUiResourcesOreOpen', null, 'remove'],
+    ['collapse-rock', null, 'remove'],
+    ['settingUiResourcesRockOpen', null, 'remove'],
 ];
 
 describe('SettingsRegistry', () => {
@@ -155,18 +147,16 @@ describe('SettingsRegistry', () => {
         expect(SETTINGS.some(e => e.key === 'settingSchemaVersion')).toBe(false);
     });
 
-    test('MIGRATION_ROWS maps the 134 rows of the registry table with their class', () => {
-        expect(MIGRATION_ROWS).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
+    test('@verified 2026-12-26: MIGRATION_ROWS maps every former name to its setting, then lists the removed ones', () => {
+        expect(MIGRATION_ROWS.filter(row => row.legacyKey)).toEqual(TABLE.map(([legacyKey, key, migration]) => ({legacyKey, key, migration})));
     });
 
     test('removed rows have no registry entry', () => {
-        for (const key of ['settingAllEnemies', 'livingResourcesID', 'categoryRendering', 'settingWsThrottling', 'collapse-debug']) {
-            expect(registryEntry(key), key).toBeUndefined();
-        }
+        expect(MIGRATION_ROWS.filter(row => row.migration === 'remove' && registryEntry(row.legacyKey))).toEqual([]);
     });
 
-    test('registryEntry exposes the legacy name', () => {
-        expect(registryEntry('settingPlayersHostile').legacyKey).toBe('settingDangerousPlayers');
+    test('@verified 2026-12-26: a registry entry says nothing of its former name, which only the migration needs', () => {
+        expect(Object.keys(registryEntry('settingPlayersHostile'))).toEqual(['key', 'type', 'default', 'label', 'tooltip', 'scope', 'filter']);
         expect(registryEntry('settingUnknownKey')).toBeUndefined();
     });
 
@@ -179,8 +169,7 @@ describe('SettingsRegistry', () => {
             settingRadarZoom: 1, settingRadarSize: 500, settingRadarFitToScreen: false, settingRadarIconSize: 1,
             settingRadarMapBackground: true, settingRadarHudZoneInfo: true,
             settingRadarHudStats: true, settingRadarPlayersBeside: false, settingRadarKeepAwake: true, settingRadarResourceCount: false, settingRadarResourceDistance: false,
-            settingRadarResourceTierBadges: false, settingRadarResourceClusters: false,
-            settingRadarClusterRadius: 30, settingRadarClusterMinSize: 2,
+            settingRadarResourceTierBadges: false,
             settingPlayersDetect: true, settingPlayersShowEquipment: true, settingPlayersShowSpells: false,
             settingPlayersShowGuild: true, settingPlayersShowTotalIp: true, settingPlayersShowMounted: true,
             settingPlayersShowHealthBars: true, settingPlayersPassive: true, settingPlayersFaction: true,
@@ -191,12 +180,15 @@ describe('SettingsRegistry', () => {
             settingIgnoreList: [],
             settingEnemiesNormal: false, settingEnemiesChampion: true, settingEnemiesMiniBoss: true,
             settingEnemiesBoss: true, settingEnemiesMinHealthFilter: false, settingEnemiesMinHealth: 2100,
-            settingEnemiesMistsCrystalSpider: true, settingEnemiesMistsFairyDragon: true,
-            settingEnemiesMistsVeilWeaver: true, settingEnemiesMistsGriffin: true,
-            settingEnemiesAvalonianDrones: false, settingEnemiesEvent: false, settingEnemiesShowHealthBars: false,
+            settingEnemiesMistsFairyDragon: true, settingEnemiesMistsVeilWeaver: true, settingEnemiesMistsGriffin: true,
+            settingEnemiesWorldBossCrystal: true, settingEnemiesWorldBossKeeper: true, settingEnemiesWorldBossMorgana: true,
+            settingEnemiesWorldBossUndead: true,
+            settingEnemiesAvalonianDrones: false, settingEnemiesShowHealthBars: false,
             settingDebugEnemiesUnidentified: false, settingDebugEnemiesTypeId: false, settingDebugEnemiesTier: false,
             settingDebugEnemiesName: false, settingDebugEnemiesCategoryBadge: false,
             settingResourcesFishing: true, settingResourcesShowHealthBars: false,
+            settingResourcesFishingSingle: true, settingResourcesFishingShoal: true, settingResourcesFishingChest: true,
+            settingResourcesFishingShark: true, settingResourcesFishingRareChance: true,
             settingDebugResourcesTypeId: false, settingDebugResourcesDbName: false,
             settingChestsGreen: true, settingChestsBlue: true, settingChestsPurple: true, settingChestsYellow: true,
             settingMistsSolo: true, settingMistsDuo: true, settingMistsEnchant0: true, settingMistsEnchant1: true,
@@ -206,20 +198,22 @@ describe('SettingsRegistry', () => {
             settingDungeonsSolo: true, settingDungeonsGroup: true, settingDungeonsEnchant0: true,
             settingDungeonsEnchant1: true, settingDungeonsEnchant2: true, settingDungeonsEnchant3: true,
             settingDungeonsEnchant4: true, settingDungeonsCorrupted: true, settingDungeonsHellgate: true,
+            settingDungeonsLairSolo: true, settingDungeonsLairGroup: true,
+            settingChestsHiddenTreasures: true,
+            settingChestsDragons: true,
+            settingChestsCrates: true,
+            settingChestsPowerCores: true,
             settingLogLevel: 'WARN', settingLogCategorySystem: false, settingLogCategoryNetwork: false,
             settingLogCategoryMap: false, settingLogCategoryPlayers: false, settingLogCategoryMobs: false,
             settingLogCategoryResources: false, settingLogCategoryDungeons: false, settingLogCategoryFishing: false,
             settingLogToConsole: false, settingLogToServer: false, settingDebugWsCoalescing: true,
             settingUiRadarSettingsOpen: false,
             settingUiPlayersDisplayOpen: true, settingUiPlayersAlertsOpen: true,
-            settingUiPlayersTypesOpen: true, settingUiPlayersLimitsOpen: true,
-            settingUiChestsRaritiesOpen: true, settingUiChestsMistsOpen: true, settingUiChestsDungeonsOpen: true,
-            settingUiIgnoreListAddNameOpen: true, settingUiIgnoreListIgnoredNamesOpen: true,
-            settingUiEnemiesClassicOpen: true, settingUiEnemiesMistsOpen: true,
-            settingUiEnemiesOtherOpen: false, settingUiEnemiesDisplayOpen: true,
-            settingUiResourcesFiberOpen: true, settingUiResourcesHideOpen: false,
-            settingUiResourcesWoodOpen: false, settingUiResourcesOreOpen: false, settingUiResourcesRockOpen: false,
-            settingUiResourcesOtherOpen: true, settingUiResourcesDisplayOpen: true,
+            settingUiPlayersTypesOpen: true,
+            settingUiChestsRaritiesOpen: true, settingUiChestsTreasuresOpen: true, settingUiChestsMistsOpen: true, settingUiChestsDungeonsOpen: true,
+            settingUiEnemiesClassicOpen: true, settingUiEnemiesWorldBossesOpen: true,
+            settingUiEnemiesDisplayOpen: true,
+            settingUiResourcesTab: 'Fiber', settingUiResourcesOtherOpen: true,
             settingUiSettingsLoggingOpen: false, settingUiSettingsDebugOpen: false,
             settingUiSettingsNetworkOpen: false, settingUiSettingsDangerZoneOpen: true, settingUiSidebarCollapsed: false,
         };
@@ -245,8 +239,6 @@ describe('SettingsRegistry', () => {
             settingRadarZoom: [0.1, 3, 0.1],
             settingRadarSize: [300, 1200, 50],
             settingRadarIconSize: [0.5, 2, 0.1],
-            settingRadarClusterRadius: [10, 100, 5],
-            settingRadarClusterMinSize: [2, 10, 1],
             settingEnemiesMinHealth: [100, 1000000, 100],
             settingPlayersMaxDisplayed: [1, 100, 1],
             settingAlertSoundVolume: [0, 1, 0.05],
@@ -273,14 +265,18 @@ describe('SettingsRegistry', () => {
         for (const [key, unit] of Object.entries(units)) {
             expect(registryEntry(key).unit, key).toBe(unit);
         }
-        expect(registryEntry('settingRadarClusterRadius').unit).toBeUndefined();
+        expect(registryEntry('settingPlayersMaxDisplayed').unit).toBeUndefined();
     });
 
     test('enum entries list their allowed values and hold their default', () => {
-        expect(registryEntry('settingLogLevel').values).toEqual(['OFF', 'ERROR', 'WARN', 'INFO', 'DEBUG']);
         for (const entry of SETTINGS.filter(e => e.type === 'enum')) {
             expect(entry.values, entry.key).toContain(entry.default);
         }
+    });
+
+    test('@verified 2026-12-26: the log level says what each level keeps', () => {
+        expect(registryEntry('settingLogLevel').options).toEqual([['OFF', 'OFF - No logs'], ['ERROR', 'ERROR - Errors only'],
+            ['WARN', 'WARN - Warnings & Errors'], ['INFO', 'INFO - Info, Warnings & Errors'], ['DEBUG', 'DEBUG - Everything']]);
     });
 
     test('enum values are strings, so reads compare the stored text as is', () => {
@@ -293,7 +289,7 @@ describe('SettingsRegistry', () => {
         const entry = registryEntry('settingAlertSoundFile');
         expect(entry.default).toBe(DEFAULT_SOUND);
         expect(entry.values).toEqual(ALERT_SOUNDS.map(s => s.file));
-        expect(entry.options).toEqual(ALERT_SOUNDS);
+        expect(entry.options).toEqual(ALERT_SOUNDS.map(({file, label}) => [file, label]));
     });
 
     test('registry is deep frozen, matrix rows included', () => {
@@ -306,71 +302,20 @@ describe('SettingsRegistry', () => {
     });
 });
 
-describe('SettingsRegistry control location', () => {
-    test('every entry has a page', () => {
-        expect(SETTINGS.filter(entry => !entry.page).map(entry => entry.key)).toEqual([]);
-    });
-
-    test.each([
-        ['settingRadarZoom', 'Radar', 'Radar settings > View'],
-        ['settingRadarHudStats', 'Radar', 'Radar settings > Display'],
-        ['settingRadarPlayersBeside', 'Radar', 'Radar settings > Display'],
-        ['settingRadarKeepAwake', 'Radar', 'Radar settings > Display'],
-        ['settingUiRadarSettingsOpen', 'Radar', 'Radar settings'],
-        ['settingPlayersDetect', 'Players', 'Display'],
-        ['settingPlayersShowGuild', 'Players', 'Display'],
-        ['settingPlayersShowTotalIp', 'Players', 'Display'],
-        ['settingPlayersShowMounted', 'Players', 'Display'],
-        ['settingUiPlayersDisplayOpen', 'Players', 'Display'],
-        ['settingAlertSoundFile', 'Players', 'Alerts'],
-        ['settingUiPlayersAlertsOpen', 'Players', 'Alerts'],
-        ['settingUiPlayersTypesOpen', 'Players', 'Player types'],
-        ['settingUiPlayersLimitsOpen', 'Players', 'Limits'],
-        ['settingIgnoreList', 'Ignore List', ''],
-        ['settingUiIgnoreListAddNameOpen', 'Ignore List', 'Add name'],
-        ['settingUiIgnoreListIgnoredNamesOpen', 'Ignore List', 'Ignored names'],
-        ['settingEnemiesMistsGriffin', 'Enemies', 'Mists bosses'],
-        ['settingEnemiesEvent', 'Enemies', 'Other'],
-        ['settingUiEnemiesClassicOpen', 'Enemies', 'Classic'],
-        ['settingUiEnemiesDisplayOpen', 'Enemies', 'Display'],
-        ['settingResourcesLivingRock', 'Resources', 'Rock > Living'],
-        ['settingResourcesFishing', 'Resources', 'Other'],
-        ['settingUiResourcesOtherOpen', 'Resources', 'Other'],
-        ['settingUiResourcesDisplayOpen', 'Resources', 'Display'],
-        ['settingMistsWisps', 'Chests', 'Mists'],
-        ['settingUiChestsRaritiesOpen', 'Chests', 'Chests'],
-        ['settingUiChestsMistsOpen', 'Chests', 'Mists'],
-        ['settingDungeonsHellgate', 'Chests', 'Dungeons'],
-        ['settingUiChestsDungeonsOpen', 'Chests', 'Dungeons'],
-        ['settingDebugEnemiesTier', 'Settings', 'Debug > Enemies'],
-        ['settingDebugPlayersIds', 'Settings', 'Debug > Players'],
-        ['settingDebugPcapRecording', 'Settings', 'Debug > Network traffic'],
-        ['settingLogLevel', 'Settings', 'Logging'],
-        ['settingUiSettingsNetworkOpen', 'Settings', 'Network'],
-        ['settingUiSettingsDangerZoneOpen', 'Settings', 'Danger Zone'],
-        ['settingUiSidebarCollapsed', 'Layout', 'Sidebar'],
-    ])('%s is on page %s, section %s', (key, page, section) => {
-        expect(registryEntry(key)).toMatchObject({page, section});
-    });
-
-    test('enemy filter keys are the 10 bools of Enemies Classic, Mists bosses and Other', () => {
-        const keys = SETTINGS
-            .filter(entry => entry.page === 'Enemies' && ['Classic', 'Mists bosses', 'Other'].includes(entry.section))
-            .filter(entry => entry.type === 'bool' && entry.scope === 'setting' && entry.key !== 'settingEnemiesMinHealthFilter')
-            .map(entry => entry.key)
-            .sort();
-
-        expect(keys).toEqual([
-            'settingEnemiesAvalonianDrones',
-            'settingEnemiesBoss',
-            'settingEnemiesChampion',
-            'settingEnemiesEvent',
-            'settingEnemiesMiniBoss',
-            'settingEnemiesMistsCrystalSpider',
-            'settingEnemiesMistsFairyDragon',
-            'settingEnemiesMistsGriffin',
-            'settingEnemiesMistsVeilWeaver',
-            'settingEnemiesNormal',
-        ]);
+describe('SettingsRegistry filters', () => {
+    test('@verified 2026-12-26: a filter picks what the radar, the player list or the log shows', () => {
+        const levels = [0, 1, 2, 3, 4];
+        const expected = [
+            ...['Hostile', 'Faction', 'Passive'].map(name => `settingPlayers${name}`),
+            ...['Normal', 'Champion', 'MiniBoss', 'Boss', 'AvalonianDrones', 'MistsFairyDragon', 'MistsVeilWeaver', 'MistsGriffin',
+                'WorldBossCrystal', 'WorldBossKeeper', 'WorldBossMorgana', 'WorldBossUndead'].map(name => `settingEnemies${name}`),
+            ...['Green', 'Blue', 'Purple', 'Yellow', 'HiddenTreasures', 'Dragons', 'Crates', 'PowerCores'].map(name => `settingChests${name}`),
+            ...['Solo', 'Group', 'Corrupted', 'Hellgate', 'LairSolo', 'LairGroup', ...levels.map(e => `Enchant${e}`)].map(name => `settingDungeons${name}`),
+            ...['Solo', 'Duo', 'Wisps', 'WispCages', 'KnightfallAbbey', ...levels.map(e => `Enchant${e}`)].map(name => `settingMists${name}`),
+            ...['Single', 'Shoal', 'Chest', 'Shark'].map(name => `settingResourcesFishing${name}`),
+            ...['System', 'Network', 'Map', 'Players', 'Mobs', 'Resources', 'Dungeons', 'Fishing'].map(name => `settingLogCategory${name}`),
+        ];
+        expect(SETTINGS.filter(entry => entry.filter).map(entry => entry.key).sort()).toEqual(expected.sort());
+        expect(expected).toHaveLength(56);
     });
 });

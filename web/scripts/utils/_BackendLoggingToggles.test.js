@@ -6,12 +6,12 @@ const {BackendLoggingToggles} = await import('./BackendLoggingToggles.js');
 function buildContainer(isHost = 'true') {
     document.body.innerHTML = `
         <div data-is-host="${isHost}">
-            <label>
-                <input type="checkbox" id="settingDebugBackendLogs" data-setting="settingDebugBackendLogs">
-            </label>
-            <label>
-                <input type="checkbox" id="settingDebugPcapRecording" data-setting="settingDebugPcapRecording">
-            </label>
+            <div data-row="settingDebugBackendLogs">
+                <label><input type="checkbox" id="settingDebugBackendLogs" data-setting="settingDebugBackendLogs"></label>
+            </div>
+            <div data-row="settingDebugPcapRecording">
+                <label><input type="checkbox" id="settingDebugPcapRecording" data-setting="settingDebugPcapRecording"></label>
+            </div>
         </div>`;
     return document.querySelector('[data-is-host]');
 }
@@ -91,7 +91,8 @@ describe('BackendLoggingToggles', () => {
 
         expect(container.querySelector('#settingDebugBackendLogs').disabled).toBe(true);
         expect(container.querySelector('#settingDebugPcapRecording').disabled).toBe(true);
-        expect(container.textContent).toContain('Radar backend unreachable');
+        expect([...container.querySelectorAll('[data-row] > [data-backend-reason]')].map(el => el.textContent)).toEqual(['Cannot reach the radar PC', 'Cannot reach the radar PC']);
+        expect(container.textContent).toContain('Cannot reach the radar PC');
     });
 
     test('a non-host container stays disabled after a successful GET', async () => {

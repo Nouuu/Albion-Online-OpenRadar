@@ -7,7 +7,7 @@ import {MapDrawing} from '../drawings/MapsDrawing.js';
 import {WispCageDrawing} from '../drawings/WispCageDrawing.js';
 import {MistsWispDrawing} from '../drawings/MistsWispDrawing.js';
 import {FishingDrawing} from '../drawings/FishingDrawing.js';
-import {MistsDungeonDrawing} from '../drawings/MistsDungeonDrawing.js';
+import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 
 import {PlayersHandler} from '../handlers/PlayersHandler.js';
 import {WispCageHandler} from '../handlers/WispCageHandler.js';
@@ -15,12 +15,12 @@ import {FishingHandler} from '../handlers/FishingHandler.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 import {ChestsHandler} from '../handlers/ChestsHandler.js';
 import {HarvestablesHandler} from '../handlers/HarvestablesHandler.js';
-import {MistsDungeonHandler} from '../handlers/MistsDungeonHandler.js';
+import {TreasuresHandler} from '../handlers/TreasuresHandler.js';
 import {MapH} from './Map.js';
 import {DungeonsHandler} from '../handlers/DungeonsHandler.js';
 import {DrawingUtils} from './DrawingUtils.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
-import {createRadarRenderer} from './RadarRenderer.js';
+import {RadarRenderer} from './RadarRenderer.js';
 import {destroyEventQueue, getEventQueue} from './WebSocketEventQueue.js';
 import pictureInPictureManager from './PictureInPictureManager.js';
 import {destroyRadarSettingsPanel, initRadarSettingsPanel} from './RadarSettingsPanel.js';
@@ -34,58 +34,31 @@ import * as EventRouter from '../core/EventRouter.js';
 import * as PlayerListRenderer from '../core/PlayerListRenderer.js';
 
 let isInitialized = false;
-let isDestroying = false;
 let radarRenderer = null;
 let eventQueue = null;
 let playerListIntervalId = null;
 let cleanupIntervalId = null;
-let buttonClickHandler = null;
 
 let handlers = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, fishing: null, mistsDungeon: null
+    dungeons: null, wispCage: null, fishing: null, treasures: null
 };
 
 let drawings = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, mistsWisp: null, fishing: null, maps: null,
-    mistsDungeon: null
+    dungeons: null, wispCage: null, mistsWisp: null, fishing: null, maps: null, treasures: null
 };
 
 let drawingUtils = null;
 let map = null;
 
-const STALE_ENTITY_MAX_AGE = 300000;
-const STATIC_ENTITY_MAX_AGE = 30 * 60 * 1000;
+const ENTITY_MAX_AGE = 30 * 60 * 1000;
 
 export function cleanupStaleEntities() {
-    const cleanedPlayers = handlers.players?.cleanupStaleEntities?.(STALE_ENTITY_MAX_AGE) || 0;
-    const cleanedMobs = handlers.mobs?.cleanupStaleEntities?.(STALE_ENTITY_MAX_AGE) || 0;
-    const cleanedFishing = handlers.fishing?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
-    const cleanedChests = handlers.chests?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
-    const cleanedDungeons = handlers.dungeons?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
-    const cleanedCages = handlers.wispCage?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
-    const cleanedPortals = handlers.mistsDungeon?.cleanupStaleEntities?.(STATIC_ENTITY_MAX_AGE) || 0;
-
-    const activePlayerIds = new Set(handlers.players?.getFilteredPlayers?.().map(p => p.id) || []);
-    const cleanedRenderCache = PlayerListRenderer.cleanupStaleCache(activePlayerIds);
-
-    if (cleanedPlayers || cleanedMobs || cleanedFishing
-        || cleanedChests || cleanedDungeons || cleanedCages || cleanedPortals || cleanedRenderCache) {
-        window.logger?.debug(CATEGORIES.SYSTEM, 'StaleEntityCleanup', {
-            players: cleanedPlayers,
-            mobs: cleanedMobs,
-            fishing: cleanedFishing,
-            chests: cleanedChests,
-            dungeons: cleanedDungeons,
-            cages: cleanedCages,
-            portals: cleanedPortals,
-            renderCache: cleanedRenderCache
-        });
-    }
+    for (const handler of Object.values(handlers)) handler?.cleanupStaleEntities?.(ENTITY_MAX_AGE);
 }
 
-function initializeRadarRenderer() {
+function initializeRadarRenderer(namedHandlers) {
     const canvas = document.getElementById('drawCanvas');
     const context = canvas?.getContext('2d');
 
@@ -98,17 +71,8 @@ function initializeRadarRenderer() {
         radarRenderer.stop();
     }
 
-    radarRenderer = createRadarRenderer({
-        handlers: {
-            harvestablesHandler: handlers.harvestables,
-            mobsHandler: handlers.mobs,
-            playersHandler: handlers.players,
-            chestsHandler: handlers.chests,
-            dungeonsHandler: handlers.dungeons,
-            wispCageHandler: handlers.wispCage,
-            fishingHandler: handlers.fishing,
-            mistsDungeonHandler: handlers.mistsDungeon
-        },
+    radarRenderer = new RadarRenderer({
+        handlers: namedHandlers,
         drawings: {
             mapsDrawing: drawings.maps,
             harvestablesDrawing: drawings.harvestables,
@@ -119,7 +83,7 @@ function initializeRadarRenderer() {
             wispCageDrawing: drawings.wispCage,
             fishingDrawing: drawings.fishing,
             mistsWispDrawing: drawings.mistsWisp,
-            mistsDungeonDrawing: drawings.mistsDungeon
+            treasuresDrawing: drawings.treasures
         },
         drawingUtils
     });
@@ -133,39 +97,21 @@ function initializeRadarRenderer() {
     return true;
 }
 
-export function clearHandlers(preserveSession = false) {
-    handlers.chests.chestsList = [];
-    handlers.dungeons.dungeonList = [];
-    handlers.fishing.Clear();
-    handlers.harvestables.Clear();
-    handlers.mobs.Clear();
-    handlers.players.Clear();
-    handlers.wispCage.Clear();
-    handlers.mistsDungeon.Clear();
-
-    if (!preserveSession) {
-        try {
-            sessionStorage.removeItem('lastMapDisplayed');
-        } catch (e) {
-            window.logger?.warn(CATEGORIES.MAP, 'SessionStorageClearFailed', {error: e?.message});
-        }
-    }
+export function clearHandlers() {
+    for (const handler of Object.values(handlers)) handler.Clear();
 }
 
-export async function initRadar() {
+async function initRadar(signal) {
     if (isInitialized) {
         window.logger?.warn(CATEGORIES.SYSTEM, 'RadarAlreadyInitialized', {});
         return;
-    }
-
-    while (isDestroying) {
-        await new Promise(resolve => setTimeout(resolve, 10));
     }
 
     window.logger?.info(CATEGORIES.SYSTEM, 'RadarInitializing', {});
 
     try {
         await DatabaseLoader.load();
+        if (signal.aborted) return;
 
         drawingUtils = new DrawingUtils();
         map = new MapH(-1);
@@ -173,11 +119,11 @@ export async function initRadar() {
         handlers.dungeons = new DungeonsHandler();
         handlers.chests = new ChestsHandler();
         handlers.mobs = new MobsHandler();
-        handlers.harvestables = new HarvestablesHandler(handlers.mobs);
+        handlers.harvestables = new HarvestablesHandler();
         handlers.players = new PlayersHandler();
         handlers.wispCage = new WispCageHandler();
         handlers.fishing = new FishingHandler();
-        handlers.mistsDungeon = new MistsDungeonHandler();
+        handlers.treasures = new TreasuresHandler();
 
         drawings.maps = new MapDrawing();
         drawings.harvestables = new HarvestablesDrawing();
@@ -188,24 +134,23 @@ export async function initRadar() {
         drawings.wispCage = new WispCageDrawing();
         drawings.mistsWisp = new MistsWispDrawing();
         drawings.fishing = new FishingDrawing();
-        drawings.mistsDungeon = new MistsDungeonDrawing();
+        drawings.treasures = new TreasuresDrawing();
 
-        window.harvestablesHandler = handlers.harvestables;
-        window.mobsHandler = handlers.mobs;
         window.playersHandler = handlers.players;
         window.handlers = handlers;
 
+        const namedHandlers = {
+            playersHandler: handlers.players,
+            mobsHandler: handlers.mobs,
+            harvestablesHandler: handlers.harvestables,
+            chestsHandler: handlers.chests,
+            dungeonsHandler: handlers.dungeons,
+            fishingHandler: handlers.fishing,
+            wispCageHandler: handlers.wispCage,
+            treasuresHandler: handlers.treasures
+        };
         EventRouter.init({
-            handlers: {
-                playersHandler: handlers.players,
-                mobsHandler: handlers.mobs,
-                harvestablesHandler: handlers.harvestables,
-                chestsHandler: handlers.chests,
-                dungeonsHandler: handlers.dungeons,
-                fishingHandler: handlers.fishing,
-                wispCageHandler: handlers.wispCage,
-                mistsDungeonHandler: handlers.mistsDungeon
-            },
+            handlers: namedHandlers,
             map,
             radarRenderer: null
         });
@@ -228,24 +173,18 @@ export async function initRadar() {
                     EventRouter.onEvent(params);
                     break;
                 case 'response':
-                    EventRouter.onResponse(params, () => clearHandlers(true));
+                    EventRouter.onResponse(params, clearHandlers);
                     break;
             }
         });
 
-        initializeRadarRenderer();
+        initializeRadarRenderer(namedHandlers);
         EventRouter.setRadarRenderer(radarRenderer);
 
         playerListIntervalId = setInterval(() => {
             PlayerListRenderer.update(handlers.players);
         }, 1500);
         cleanupIntervalId = setInterval(cleanupStaleEntities, 60000);
-
-        const buttonElement = document.getElementById('button');
-        if (buttonElement) {
-            buttonClickHandler = () => clearHandlers();
-            buttonElement.addEventListener('click', buttonClickHandler);
-        }
 
         isInitialized = true;
         window.logger?.info(CATEGORIES.SYSTEM, 'RadarInitialized', {});
@@ -259,7 +198,7 @@ export async function initRadar() {
 
     } catch (error) {
         window.logger?.error(CATEGORIES.SYSTEM, 'RadarInitFailed', {error: error.message});
-        if (window.toast) window.toast.error('Failed to initialize radar');
+        if (window.toast) window.toast.error('The radar could not start');
         throw error;
     }
 }
@@ -270,14 +209,7 @@ export function destroyRadar() {
         return;
     }
 
-    isDestroying = true;
     window.logger?.info(CATEGORIES.SYSTEM, 'RadarDestroying', {});
-
-    const buttonElement = document.getElementById('button');
-    if (buttonElement && buttonClickHandler) {
-        buttonElement.removeEventListener('click', buttonClickHandler);
-        buttonClickHandler = null;
-    }
 
     if (playerListIntervalId) {
         clearInterval(playerListIntervalId);
@@ -302,15 +234,13 @@ export function destroyRadar() {
     eventQueue = null;
 
     WebSocketManager.disconnect();
-    clearHandlers(true);
+    clearHandlers();
 
     Object.keys(handlers).forEach(k => handlers[k] = null);
     Object.keys(drawings).forEach(k => drawings[k] = null);
     drawingUtils = null;
     map = null;
 
-    window.harvestablesHandler = null;
-    window.mobsHandler = null;
     window.playersHandler = null;
     window.handlers = null;
     window.radarRenderer = null;
@@ -319,7 +249,6 @@ export function destroyRadar() {
     EventRouter.reset();
 
     isInitialized = false;
-    isDestroying = false;
     window.logger?.info(CATEGORIES.SYSTEM, 'RadarDestroyed', {});
 }
 
@@ -356,7 +285,7 @@ export async function initRadarPage({root, signal}) {
         pageRoot = null;
     }, {once: true});
 
-    await initRadar();
+    await initRadar(signal);
 }
 
 export async function destroyRadarPage() {

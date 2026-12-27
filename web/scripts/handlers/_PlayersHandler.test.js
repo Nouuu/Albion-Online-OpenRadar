@@ -449,8 +449,6 @@ describe('PlayersHandler', () => {
         });
 
         // @verified 2026-08-02 (PLAY-2): a player on the ignore list stays silent when their faction flips to hostile.
-        // This used to assert the opposite against alreadyIgnoredPlayers, a field nothing ever populated, while the
-        // list the Ignore List page actually writes was never read at all.
         test('synthetic PLAY-2: ignored player does not trigger alert on faction change in red zone', () => {
             zonesDatabase.getPvpType.mockReturnValue('red');
             settingsSync.getJSON.mockImplementation(k => k === 'settingIgnoreList' ? ['Alice'] : null);
@@ -525,7 +523,15 @@ describe('PlayersHandler', () => {
     // ---------------------------------------------------------------------------
     // Health updates (events 91 and 6)
     // ---------------------------------------------------------------------------
-    describe('UpdatePlayerHealth (event 91)', () => {
+    describe('UpdatePlayerHealth (events 91 and 96)', () => {
+        // synthetic: the values of a capture where a player goes down, at 83 of 2147, and the health is left out
+        test('@verified 2026-12-26: a health left out of the event is 0', () => {
+            handler.handleNewPlayerEvent(1, {1: 'Bob', 8: '', 53: 0, 51: null, 40: [], 43: []});
+            handler.UpdatePlayerHealth({0: 1, 2: 83, 3: 2147});
+            handler.UpdatePlayerHealth({0: 1, 3: 2147, 5: 357.8});
+            expect([handler.playersList[0].currentHealth, handler.playersList[0].initialHealth]).toEqual([0, 2147]);
+        });
+
         // @verified 2026-04-18: both currentHealth and initialHealth stored for known player.
         test('synthetic: sets currentHealth and initialHealth for known player', () => {
             handler.handleNewPlayerEvent(1, {1: 'Bob', 8: '', 53: 0, 51: null, 40: [], 43: []});
@@ -648,15 +654,13 @@ describe('PlayersHandler', () => {
             expect(handler.playersList[0].id).toBe(2);
         });
 
-        // @verified 2026-04-18: Clear empties playersList and resets alreadyIgnoredPlayers.
-        test('synthetic: Clear empties playersList and resets alreadyIgnoredPlayers', () => {
+        // @verified 2026-04-18: Clear empties playersList.
+        test('synthetic: Clear empties playersList', () => {
             handler.handleNewPlayerEvent(1, {1: 'A', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.alreadyIgnoredPlayers = [{id: 1}];
 
             handler.Clear();
 
             expect(handler.getSize()).toBe(0);
-            expect(handler.alreadyIgnoredPlayers).toEqual([]);
         });
 
         // @verified 2026-04-18: cleanupStaleEntities removes players older than maxAgeMs and returns count.
@@ -671,21 +675,6 @@ describe('PlayersHandler', () => {
             expect(removed).toBe(1);
             expect(handler.getSize()).toBe(1);
             expect(handler.playersList[0].id).toBe(2);
-        });
-
-        // @verified 2026-04-18: enforceMaxSize removes oldest entries above the limit.
-        test('synthetic: enforceMaxSize trims oldest entries and returns removed count', () => {
-            handler.handleNewPlayerEvent(1, {1: 'Old', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.handleNewPlayerEvent(2, {1: 'Middle', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.handleNewPlayerEvent(3, {1: 'New', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.playersList[0].lastUpdateTime = Date.now() - 3000;
-            handler.playersList[1].lastUpdateTime = Date.now() - 2000;
-            handler.playersList[2].lastUpdateTime = Date.now() - 1000;
-
-            const removed = handler.enforceMaxSize(2);
-
-            expect(removed).toBe(1);
-            expect(handler.getSize()).toBe(2);
         });
 
         // @verified 2026-04-18: getSize returns the current player count.
@@ -731,6 +720,26 @@ describe('PlayersHandler', () => {
     // getPlayersByType
     // ---------------------------------------------------------------------------
     describe('getPlayersByType', () => {
+        // synthetic: five passive players arrive first, then one of a faction, then one hostile
+        describe('more players around than the list may show', () => {
+            const listed = max => {
+                settingsSync.getNumber.mockImplementation(k => k === 'settingPlayersMaxDisplayed' ? max : registryDefault(k));
+                [0, 0, 0, 0, 0, 3, 255].forEach((faction, i) => handler.handleNewPlayerEvent(i + 1, {1: `P${i + 1}`, 8: '', 53: faction, 51: null, 40: [], 43: []}));
+                const {hostile, faction, passive} = handler.getPlayersByType();
+                return [hostile, faction, passive].map(players => players.map(p => p.id));
+            };
+
+            test.each([[5, [[7], [6], [1, 2, 3]]], [2, [[7], [6], []]], [1, [[7], [], []]], [50, [[7], [6], [1, 2, 3, 4, 5]]]])('@verified 2026-12-26: a list of %i keeps hostile players first, then factions, then passive ones as they came', (max, expected) => {
+                zonesDatabase.getPvpType.mockReturnValue('yellow');
+                expect(listed(max)).toEqual(expected);
+            });
+
+            test('@verified 2026-12-26: in a black zone everyone is hostile and the first ones that came stay', () => {
+                zonesDatabase.getPvpType.mockReturnValue('black');
+                expect(listed(3)).toEqual([[1, 2, 3], [], []]);
+            });
+        });
+
         // @verified 2026-04-18: in black zone, all players land in hostile bucket, faction and passive buckets are empty.
         test('synthetic: black zone places all players in hostile bucket', () => {
             zonesDatabase.getPvpType.mockReturnValue('black');

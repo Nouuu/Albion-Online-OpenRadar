@@ -11,7 +11,6 @@ const browserGlobals = {
     lucide: "readonly",
     htmx: "readonly",
     // App globals exposed in base.gohtml
-    CATEGORIES: "readonly",
     settingsSync: "readonly",
     logger: "readonly"
 };
@@ -104,35 +103,6 @@ export default [
             "html/html-extensions": [".gohtml"],
             "html/indent": "+4",
             "html/report-bad-indent": "off"
-        }
-    },
-
-    // Node.js tools/scripts (JS)
-    {
-        files: ["tools/**/*.js"],
-        languageOptions: {
-            ecmaVersion: 2022,
-            sourceType: "module",
-            globals: globals.node
-        },
-        plugins: {
-            import: importPlugin
-        },
-        rules: {
-            "no-unused-vars": ["error", {
-                "argsIgnorePattern": "^_",
-                "varsIgnorePattern": "^_"
-            }],
-            "import/no-duplicates": "warn"
-        }
-    },
-
-    // Map download Chrome extension (browser)
-    {
-        files: ["tools/map-download-extension/**/*.js"],
-        languageOptions: {
-            sourceType: "script",
-            globals: globals.browser
         }
     },
 

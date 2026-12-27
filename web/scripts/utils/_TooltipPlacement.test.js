@@ -82,6 +82,18 @@ describe('bindTooltipPlacement', () => {
         expect(tip.classList.contains('tooltip-bottom')).toBe(true);
     });
 
+    test('@verified 2026-12-26: a phone turned while a text is open puts it back inside the screen', () => {
+        const {root, tip} = mount();
+        const controller = new AbortController();
+        bindTooltipPlacement(root, controller.signal);
+        tip.querySelector('i').dispatchEvent(new MouseEvent('mouseover', {bubbles: true}));
+        tip.getBoundingClientRect = () => ({left: 184, top: 400, right: 196, bottom: 412, width: 12, height: 12});
+        window.dispatchEvent(new Event('resize'));
+        controller.abort();
+        expect(tip.style.getPropertyValue('--tt-nudge')).toBe('0px');
+        expect(tip.classList.contains('tooltip-bottom')).toBe(false);
+    });
+
     test('keyboard focus on the icon places it the same way', () => {
         const {root, tip} = mount();
         const controller = new AbortController();

@@ -1,6 +1,8 @@
 // synthetic: chest entities constructed to cover each rarity gate in ChestsDrawing.
+// pcap-derived: chest spawns from captures, run through the real handler
 
 import {describe, test, expect, beforeEach, vi} from 'vitest';
+import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 
 vi.mock('../utils/SettingsSync.js', () => ({
     default: {
@@ -10,6 +12,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {ChestsDrawing} = await import('./ChestsDrawing.js');
+const {ChestsHandler} = await import('../handlers/ChestsHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
 
 describe('ChestsDrawing', () => {
@@ -25,62 +28,57 @@ describe('ChestsDrawing', () => {
         ctx = {};
     });
 
-    // @verified 2026-04-23: setting key is settingChestsGreen.
-    test('settingChestsGreen=true with standard chestName renders green asset', () => {
-        settingsSync.getBool.mockImplementation(key => key === 'settingChestsGreen');
-        const chest = {hX: 10, hY: 20, chestName: 'TREASURE_STANDARD_01'};
+    const TOGGLES = {0: 'settingChestsGreen', 1: 'settingChestsBlue', 2: 'settingChestsPurple', 3: 'settingChestsPurple', 4: 'settingChestsYellow'};
+    const ICONS = {0: 'green', 1: 'blue', 2: 'rare', 3: 'rare', 4: 'legendary'};
 
-        drawing.invalidate(ctx, [chest]);
+    for (const rarity of [0, 1, 2, 3, 4]) {
+        test(`@verified 2026-12-04: rarity ${rarity} draws ${ICONS[rarity]} when ${TOGGLES[rarity]} is on`, () => {
+            settingsSync.getBool.mockImplementation(key => key === TOGGLES[rarity]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'green', 'Resources', 35);
-    });
+            drawing.invalidate(ctx, [{hX: 10, hY: 20, chestName: 'ANY_NAME', rarity, secondState: 4}]);
 
-    // @verified 2026-04-23: setting key is settingChestsBlue.
-    test('settingChestsBlue=true with uncommon chestName renders blue asset', () => {
-        settingsSync.getBool.mockImplementation(key => key === 'settingChestsBlue');
-        const chest = {hX: 10, hY: 20, chestName: 'TREASURE_UNCOMMON_02'};
+            expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, ICONS[rarity], 'Resources', 26);
+        });
 
-        drawing.invalidate(ctx, [chest]);
+        test(`@verified 2026-12-04: rarity ${rarity} draws nothing when ${TOGGLES[rarity]} is off`, () => {
+            settingsSync.getBool.mockImplementation(key => key !== TOGGLES[rarity]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'blue', 'Resources', 35);
-    });
+            drawing.invalidate(ctx, [{hX: 10, hY: 20, chestName: 'ANY_NAME', rarity, secondState: 4}]);
 
-    // @verified 2026-04-23: setting key is settingChestsPurple.
-    test('settingChestsPurple=true with rare chestName renders rare asset', () => {
-        settingsSync.getBool.mockImplementation(key => key === 'settingChestsPurple');
-        const chest = {hX: 10, hY: 20, chestName: 'TREASURE_RARE_03'};
+            expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
+        });
+    }
 
-        drawing.invalidate(ctx, [chest]);
+    for (const toggle of new Set(Object.values(TOGGLES))) {
+        test(`@verified 2026-12-04: hidden rarity draws the unknown icon when only ${toggle} is on`, () => {
+            settingsSync.getBool.mockImplementation(key => key === toggle);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'rare', 'Resources', 35);
-    });
+            drawing.invalidate(ctx, [{hX: 1, hY: 2, chestName: 'MISTS_GREEN_01', rarity: -1, secondState: 4}]);
 
-    // @verified 2026-04-23: setting key is settingChestsYellow.
-    test('settingChestsYellow=true with legendary chestName renders legendary asset', () => {
-        settingsSync.getBool.mockImplementation(key => key === 'settingChestsYellow');
-        const chest = {hX: 10, hY: 20, chestName: 'TREASURE_LEGENDARY_04'};
+            expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'unknown', 'Resources', 26);
+        });
+    }
 
-        drawing.invalidate(ctx, [chest]);
-
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'legendary', 'Resources', 35);
-    });
-
-    // @verified 2026-04-23: color-named suffix (green/blue/rare/legendary keywords) also triggers the corresponding branch.
-    test('chestName with color keyword triggers matching rarity branch', () => {
-        settingsSync.getBool.mockImplementation(() => true);
-        const chest = {hX: 5, hY: 5, chestName: 'SWAMP_RED_LOOTCHEST_GREEN_01'};
-
-        drawing.invalidate(ctx, [chest]);
-
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 5, 5, 'green', 'Resources', 35);
-    });
-
-    // @verified 2026-04-23: all settings off skip every chest entirely.
-    test('all settings off skips every chest', () => {
+    test('@verified 2026-12-04: hidden rarity draws nothing when all chest toggles are off', () => {
         settingsSync.getBool.mockImplementation(() => false);
-        const chest = {hX: 10, hY: 20, chestName: 'TREASURE_STANDARD_01'};
 
-        drawing.invalidate(ctx, [chest]);
+        drawing.invalidate(ctx, [{hX: 1, hY: 2, chestName: 'X', rarity: -1, secondState: 4}]);
+
+        expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
+    });
+
+    test('@verified 2026-12-26: an out-of-range rarity clamps to legendary', () => {
+        settingsSync.getBool.mockImplementation(key => key === 'settingChestsYellow');
+
+        drawing.invalidate(ctx, [{hX: 1, hY: 2, chestName: 'X', rarity: 7, secondState: 4}]);
+
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'legendary', 'Resources', 26);
+    });
+
+    test('@verified 2026-12-04: an emptied chest (second state 8) draws nothing', () => {
+        settingsSync.getBool.mockImplementation(() => true);
+
+        drawing.invalidate(ctx, [{hX: 1, hY: 2, chestName: 'X', rarity: 1, secondState: 8}]);
 
         expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
     });
@@ -92,7 +90,7 @@ describe('ChestsDrawing', () => {
 
         drawing.invalidate(ctx, [chest]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'green', 'Resources', 35);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'green', 'Resources', 26);
     });
 
     // @verified 2026-12-16: chest with stored rarity 1 (Uncommon) renders blue asset via settingChestsBlue.
@@ -102,7 +100,7 @@ describe('ChestsDrawing', () => {
 
         drawing.invalidate(ctx, [chest]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'blue', 'Resources', 35);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'blue', 'Resources', 26);
     });
 
     // @verified 2026-12-16: chest with stored rarity 2 (Rare) renders rare asset via settingChestsPurple.
@@ -112,7 +110,7 @@ describe('ChestsDrawing', () => {
 
         drawing.invalidate(ctx, [chest]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'rare', 'Resources', 35);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'rare', 'Resources', 26);
     });
 
     // @verified 2026-12-16: chest with stored rarity 3 (Epic) renders rare asset via settingChestsPurple.
@@ -122,7 +120,7 @@ describe('ChestsDrawing', () => {
 
         drawing.invalidate(ctx, [chest]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'rare', 'Resources', 35);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'rare', 'Resources', 26);
     });
 
     // @verified 2026-12-16: chest with stored rarity 4 (Legendary) renders legendary asset via settingChestsYellow.
@@ -132,7 +130,7 @@ describe('ChestsDrawing', () => {
 
         drawing.invalidate(ctx, [chest]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'legendary', 'Resources', 35);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'legendary', 'Resources', 26);
     });
 
     // @verified 2026-12-16: rarity gate off skips the chest even when rarity is stored.
@@ -152,7 +150,7 @@ describe('ChestsDrawing', () => {
 
         drawing.invalidate(ctx, [chest]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 5, 5, 'green', 'Resources', 35);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 5, 5, 'green', 'Resources', 26);
     });
 
     // @verified 2026-12-16: stored rarity takes precedence over a mismatching chest name.
@@ -162,7 +160,7 @@ describe('ChestsDrawing', () => {
 
         drawing.invalidate(ctx, [chest]);
 
-        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'legendary', 'Resources', 35);
+        expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 1, 2, 'legendary', 'Resources', 26);
         expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(1);
     });
 
@@ -173,5 +171,36 @@ describe('ChestsDrawing', () => {
         drawing.interpolate(chests, 0, 0, 0.5);
 
         expect(drawing.interpolateEntity).toHaveBeenCalledTimes(2);
+    });
+
+    async function drawFixture(scenario) {
+        settingsSync.getBool.mockImplementation(() => true);
+        const handler = new ChestsHandler();
+        const fx = await loadFixture('chests', scenario);
+        for (const msg of fx.messages) {
+            const p = normalizeParams(msg.parameters);
+            if (p[252] === 393) handler.updateChestEvent(p);
+            else handler.addChestEvent(p);
+        }
+        drawing.invalidate(ctx, handler.chestsList);
+        return drawing.DrawCustomImage.mock.calls.map(c => c[3]);
+    }
+
+    test('@verified 2026-12-04: states fixture draws four unknown chests and one blue, and skips the emptied chest', async () => {
+        const icons = await drawFixture('states');
+
+        expect(icons.filter(i => i === 'unknown')).toHaveLength(4);
+        expect(icons.filter(i => i === 'blue')).toHaveLength(1);
+        expect(icons).toHaveLength(5);
+    });
+
+    test('@verified 2026-12-04: locked fixture draws four unknown chests and no green, Mists name included', async () => {
+        const icons = await drawFixture('locked');
+
+        expect(icons).toEqual(['unknown', 'unknown', 'unknown', 'unknown']);
+    });
+
+    test('@verified 2026-12-25: update fixture: the emptied rare chest leaves the radar, the unlocked one takes the colour of its rarity', async () => {
+        expect(await drawFixture('update')).toEqual(['green']);
     });
 });

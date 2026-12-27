@@ -167,30 +167,6 @@ func TestLog_ErrorWritesToErrorsEvenWhenDisabled(t *testing.T) {
 	}
 }
 
-func TestLog_CriticalWritesToErrorsEvenWhenDisabled(t *testing.T) {
-	dir := t.TempDir()
-	l := New(dir, false)
-	defer l.Stop()
-
-	l.Critical("CAT", "ev", map[string]any{"k": 1}, nil)
-	l.Flush()
-
-	errLines := readErrorLines(t, dir)
-	if len(errLines) != 1 {
-		t.Fatalf("errors file: want 1 line, got %d", len(errLines))
-	}
-	if !strings.Contains(errLines[0], "CAT.ev") {
-		t.Fatalf("errors line: want CAT.ev, got %q", errLines[0])
-	}
-
-	sessionLines := readSessionLines(t, dir)
-	for _, line := range sessionLines {
-		if strings.Contains(line, "CAT") && strings.Contains(line, "ev") {
-			t.Fatalf("sessions file: unexpected CAT.ev entry when disabled: %q", line)
-		}
-	}
-}
-
 func TestLog_ErrorWhenEnabledHitsBothFiles(t *testing.T) {
 	dir := t.TempDir()
 	l := New(dir, true)
@@ -220,41 +196,12 @@ func TestLog_ErrorWhenEnabledHitsBothFiles(t *testing.T) {
 	}
 }
 
-func TestLog_CriticalWhenEnabledHitsBothFiles(t *testing.T) {
-	dir := t.TempDir()
-	l := New(dir, true)
-	defer l.Stop()
-
-	l.Critical("CAT", "ev", map[string]any{"k": 1}, nil)
-	l.Flush()
-
-	errLines := readErrorLines(t, dir)
-	if len(errLines) != 1 {
-		t.Fatalf("errors file: want 1 line, got %d", len(errLines))
-	}
-	if !strings.Contains(errLines[0], "CAT.ev") {
-		t.Fatalf("errors line: want CAT.ev, got %q", errLines[0])
-	}
-
-	sessionLines := readSessionLines(t, dir)
-	found := false
-	for _, line := range sessionLines {
-		if strings.Contains(line, "CAT") && strings.Contains(line, "ev") {
-			found = true
-			break
-		}
-	}
-	if !found {
-		t.Fatalf("sessions file: want CAT.ev entry when enabled, got lines: %v", sessionLines)
-	}
-}
-
-func TestLog_InfoWhenDisabledWritesNothing(t *testing.T) {
+func TestLog_DebugWhenDisabledWritesNothing(t *testing.T) {
 	dir := t.TempDir()
 	l := New(dir, false)
 	defer l.Stop()
 
-	l.Info("CAT", "ev", map[string]any{"k": 1}, nil)
+	l.Debug("CAT", "ev", map[string]any{"k": 1}, nil)
 	l.Flush()
 
 	sessionLines := readSessionLines(t, dir)
@@ -267,6 +214,53 @@ func TestLog_InfoWhenDisabledWritesNothing(t *testing.T) {
 	errLines := readErrorLines(t, dir)
 	if len(errLines) != 0 {
 		t.Fatalf("errors file: want 0 lines, got %d: %v", len(errLines), errLines)
+	}
+}
+
+func TestFlush_SkipsOnlyTheEntryThatCannotBeEncoded(t *testing.T) {
+	dir := t.TempDir()
+	l := New(dir, false)
+	defer l.Stop()
+
+	l.WriteLogs([]any{"before", make(chan int), "after"})
+	l.Flush()
+
+	if got := readDebugLines(t, dir); len(got) != 2 || got[0] != `"before"` || got[1] != `"after"` {
+		t.Fatalf("debug lines = %q, want before and after", got)
+	}
+}
+
+// synthetic
+func TestStop_ReturnsOnceTheLastEntriesAreWritten(t *testing.T) {
+	dir := t.TempDir()
+	l := New(dir, true)
+
+	for range 200 {
+		l.Debug("CAT", "ev", nil, nil)
+	}
+	l.WriteLogs([]any{"from a page"})
+	l.Stop()
+
+	if got := len(readSessionLines(t, dir)); got != 200 {
+		t.Errorf("session lines after Stop = %d, want 200", got)
+	}
+	if got := len(readDebugLines(t, dir)); got != 1 {
+		t.Errorf("page lines after Stop = %d, want 1", got)
+	}
+}
+
+func TestGetStats_CountsFlushedAndWaitingEntries(t *testing.T) {
+	l := New(t.TempDir(), true)
+	defer l.Stop()
+
+	l.Debug("CAT", "ev", nil, nil)
+	l.WriteLogs([]any{"a", "b"})
+	l.Flush()
+	l.WriteLogs([]any{"c"})
+
+	got := l.GetStats()
+	if got.TotalEntries != 3 || got.TotalBatches != 1 || got.BufferSize != 1 {
+		t.Fatalf("stats = %+v, want 3 entries, 1 batch, 1 waiting", got)
 	}
 }
 

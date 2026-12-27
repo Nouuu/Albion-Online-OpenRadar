@@ -1,0 +1,90 @@
+{
+  "scenario": "kinds.json",
+  "handler": "fishing",
+  "messages": [
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 396,
+        "1": [
+          52,
+          74.5
+        ],
+        "2": 1,
+        "252": 360,
+        "3": 0,
+        "4": "FishingNodeChest"
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 1323,
+        "1": [
+          277,
+          -61.7
+        ],
+        "2": 0,
+        "252": 360,
+        "3": 5,
+        "4": "FishingNodeOceanSwarm"
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 1323,
+        "1": [
+          277,
+          -61.7
+        ],
+        "2": 0,
+        "252": 360,
+        "3": 5,
+        "4": "FishingNodeOceanSwarm"
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 46,
+        "1": [
+          -155.1,
+          -84.5
+        ],
+        "2": 1,
+        "252": 360,
+        "3": 0,
+        "4": "FishingNodeFish"
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 48,
+        "1": [
+          -235.8,
+          -120.1
+        ],
+        "2": 5,
+        "252": 360,
+        "3": 0,
+        "4": "FishingNodeSwarm"
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 1904,
+        "1": [
+          110.5,
+          -237.3
+        ],
+        "2": 2,
+        "252": 360,
+        "3": 3,
+        "4": "FishingNodeSwarm"
+      }
+    }
+  ]
+}

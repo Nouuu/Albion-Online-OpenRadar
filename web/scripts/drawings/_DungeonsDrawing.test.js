@@ -1,7 +1,7 @@
 // pcap-derived fixture: web/scripts/__fixtures__/ws/dungeons/spawn.json, dispatched through EventRouter.onEvent
 // synthetic: message 1 (T7_KEEPER) with Parameters[3] and Parameters[9] swapped, for the type/enchant matrix
 
-import {describe, test, expect, beforeEach, vi} from 'vitest';
+import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
@@ -20,10 +20,8 @@ vi.mock('../utils/ImageCache.js', () => ({
 }));
 
 const {DungeonsHandler} = await import('../handlers/DungeonsHandler.js');
-const {MistsDungeonHandler} = await import('../handlers/MistsDungeonHandler.js');
 const {MobsHandler} = await import('../handlers/MobsHandler.js');
 const {DungeonsDrawing} = await import('./DungeonsDrawing.js');
-const {MistsDungeonDrawing} = await import('./MistsDungeonDrawing.js');
 const {MistsWispDrawing} = await import('./MistsWispDrawing.js');
 const EventRouter = await import('../core/EventRouter.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
@@ -39,7 +37,6 @@ function newCtx() {
 
 describe('DungeonsDrawing', () => {
     let dungeonsHandler;
-    let mistsDungeonHandler;
     let drawing;
     let ctx;
 
@@ -51,7 +48,6 @@ describe('DungeonsDrawing', () => {
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
 
         dungeonsHandler = new DungeonsHandler();
-        mistsDungeonHandler = {addPortal: vi.fn()};
         drawing = new DungeonsDrawing();
         ctx = newCtx();
 
@@ -59,7 +55,7 @@ describe('DungeonsDrawing', () => {
         EventRouter.init({
             handlers: {
                 playersHandler: {}, mobsHandler: {}, harvestablesHandler: {}, chestsHandler: {},
-                dungeonsHandler, fishingHandler: {}, wispCageHandler: {}, mistsDungeonHandler,
+                dungeonsHandler, fishingHandler: {}, wispCageHandler: {},
             },
             map: {id: -1, hX: 0, hY: 0, isBZ: false},
             radarRenderer: null,
@@ -71,9 +67,8 @@ describe('DungeonsDrawing', () => {
         }
     });
 
-    test('pcap-derived: T7_KEEPER and MISTS_DUO_BLACK land in dungeonsHandler, Knightfall routes to mistsDungeonHandler instead', () => {
-        expect(dungeonsHandler.dungeonList.map(d => d.id).sort((a, b) => a - b)).toEqual([5418, 41517]);
-        expect(mistsDungeonHandler.addPortal).toHaveBeenCalledWith(2579, 205, 225, 'MISTS_DUNGEON_SOLO_YELLOW');
+    test('@verified 2026-12-26: pcap-derived: T7_KEEPER, MISTS_DUO_BLACK and the Knightfall abbey land in dungeonsHandler', () => {
+        expect(dungeonsHandler.dungeonList.map(d => [d.id, d.drawName]).sort((a, b) => a[0] - b[0])).toEqual([[2579, 'mists_abbey'], [5418, expect.stringMatching(/^group_/)], [41517, expect.stringMatching(/^mistportal_duo/)]]);
     });
 
     test('pcap-derived: settingDungeonsGroup=false drops the T7_KEEPER image, MISTS_DUO_BLACK still drawn', () => {
@@ -82,7 +77,7 @@ describe('DungeonsDrawing', () => {
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
         expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(false);
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(true);
     });
 
     test('pcap-derived: settingDungeonsGroup back to true draws T7_KEEPER again with no new event', () => {
@@ -101,7 +96,7 @@ describe('DungeonsDrawing', () => {
 
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(false);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(false);
         expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(true);
     });
 
@@ -113,7 +108,7 @@ describe('DungeonsDrawing', () => {
         settingsSync.getBool.mockReturnValue(true);
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(true);
     });
 
     test('pcap-derived: settingMistsEnchant2=false drops the MISTS_DUO_BLACK image', () => {
@@ -121,7 +116,7 @@ describe('DungeonsDrawing', () => {
 
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(false);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(false);
     });
 
     test('pcap-derived: settingMistsEnchant2 back to true draws MISTS_DUO_BLACK again with no new event', () => {
@@ -132,14 +127,14 @@ describe('DungeonsDrawing', () => {
         settingsSync.getBool.mockReturnValue(true);
         drawing.draw(ctx, dungeonsHandler.dungeonList);
 
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(true);
     });
 
     test('@verified 2026-10-08: pcap-derived: settingDungeonsEnchant1=false drops the 5418 T7_KEEPER image, back to true draws it again with no new event', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingDungeonsEnchant1');
         drawing.draw(ctx, dungeonsHandler.dungeonList);
         expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(false);
-        expect(drawnSrcs(ctx).some(s => s.includes('group_2.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('mistportal_duo_2.webp'))).toBe(true);
         ctx.calls.length = 0;
 
         settingsSync.getBool.mockReturnValue(true);
@@ -150,9 +145,9 @@ describe('DungeonsDrawing', () => {
 });
 
 // pcap-derived fixtures: dungeons/spawn.json (Knightfall entrance 2579) and mists/portal-wisp-spawn.json (wisps 2505 and
-// 5306), dispatched through EventRouter.onEvent into a real MistsDungeonHandler and MobsHandler
+// 5306), dispatched through EventRouter.onEvent into a real DungeonsHandler and MobsHandler
 describe('Mists drawings fed by EventRouter', () => {
-    let mistsDungeonHandler;
+    let dungeonsHandler;
     let mobsHandler;
     let ctx;
 
@@ -163,15 +158,15 @@ describe('Mists drawings fed by EventRouter', () => {
         settingsSync.getNumber.mockReturnValue(500);
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
 
-        mistsDungeonHandler = new MistsDungeonHandler();
+        dungeonsHandler = new DungeonsHandler();
         mobsHandler = new MobsHandler();
         ctx = newCtx();
 
         EventRouter.reset();
         EventRouter.init({
             handlers: {
-                playersHandler: {}, mobsHandler, harvestablesHandler: {}, chestsHandler: {},
-                dungeonsHandler: new DungeonsHandler(), fishingHandler: {}, wispCageHandler: {}, mistsDungeonHandler,
+                playersHandler: {updateLocalPlayerPosition: vi.fn()}, mobsHandler, harvestablesHandler: {}, chestsHandler: {},
+                dungeonsHandler, fishingHandler: {}, wispCageHandler: {},
             },
             map: {id: -1, hX: 0, hY: 0, isBZ: false},
             radarRenderer: null,
@@ -187,18 +182,45 @@ describe('Mists drawings fed by EventRouter', () => {
         }
     });
 
+    afterEach(() => vi.useRealTimers());
+
+    const times = (drawing, list) => {
+        ctx.calls.length = 0;
+        drawing.draw(ctx, list);
+        return ctx.calls.filter(c => c[0] === 'fillText').map(c => c[1]);
+    };
+
+    test('pcap-derived: a Mists portal and the Abbey show the time left before they close, a dungeon without a closing time shows none', () => {
+        expect(dungeonsHandler.dungeonList).toHaveLength(3);
+        vi.useFakeTimers({now: Date.parse('2026-09-03T19:30:46Z')});
+        expect(times(new DungeonsDrawing(), dungeonsHandler.dungeonList).sort()).toEqual(['0:32', '5:23']);
+        vi.setSystemTime(Date.parse('2026-09-03T19:31:18Z'));
+        expect(times(new DungeonsDrawing(), dungeonsHandler.dungeonList)).toEqual(['4:51']);
+        expect(drawnSrcs(ctx)).toHaveLength(3);
+    });
+
+    test('synthetic: the time left follows the server clock of the Move requests, not a PC clock 12 seconds ahead', () => {
+        vi.useFakeTimers({now: Date.parse('2026-09-03T19:30:58Z')});
+        const move = time => EventRouter.onRequest({253: 22, 0: (Date.parse(time) + 62135596800000) * 1e4, 1: [0, 0]});
+        move('2026-09-03T19:30:46Z');
+        expect(times(new DungeonsDrawing(), dungeonsHandler.dungeonList)).toContain('0:32');
+        move('2026-09-03T19:30:58Z');
+        expect(times(new DungeonsDrawing(), dungeonsHandler.dungeonList)).toContain('0:20');
+    });
+
     test('@verified 2026-10-08: pcap-derived: settingMistsKnightfallAbbey=false hides the 2579 Knightfall portal, back to true draws it with no new event', () => {
-        const drawing = new MistsDungeonDrawing();
-        expect(mistsDungeonHandler.portalList.map(p => p.id)).toEqual([2579]);
+        const drawing = new DungeonsDrawing();
+        const abbey = '/images/Resources/mists_abbey.webp';
 
         settingsSync.getBool.mockImplementation(key => key !== 'settingMistsKnightfallAbbey');
-        drawing.draw(ctx, mistsDungeonHandler.portalList);
-        expect(drawnSrcs(ctx)).toEqual([]);
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+        expect(drawnSrcs(ctx)).toHaveLength(2);
+        expect(drawnSrcs(ctx)).not.toContain(abbey);
 
         settingsSync.getBool.mockReturnValue(true);
-        drawing.draw(ctx, mistsDungeonHandler.portalList);
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
 
-        expect(drawnSrcs(ctx)).toEqual(['/images/Resources/mists_abbey.webp']);
+        expect(drawnSrcs(ctx)).toContain(abbey);
     });
 
     test('@verified 2026-10-08: pcap-derived: settingMistsWisps=false hides the 2505 and 5306 wisps, back to true draws both with no new event', () => {
@@ -213,6 +235,99 @@ describe('Mists drawings fed by EventRouter', () => {
         drawing.invalidate(ctx, mobsHandler.mistList);
 
         expect(drawnSrcs(ctx)).toEqual(['/images/Resources/mist_0.webp', '/images/Resources/mist_2.webp']);
+    });
+});
+
+describe('boss lair drawing fed by EventRouter', () => {
+    let dungeonsHandler;
+    let drawing;
+    let ctx;
+
+    beforeEach(async () => {
+        vi.clearAllMocks();
+        settingsSync.getBool.mockReturnValue(true);
+        settingsSync.getFloat.mockReturnValue(1);
+        settingsSync.getNumber.mockReturnValue(500);
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+
+        dungeonsHandler = new DungeonsHandler();
+        drawing = new DungeonsDrawing();
+        ctx = newCtx();
+
+        EventRouter.reset();
+        EventRouter.init({
+            handlers: {
+                playersHandler: {}, mobsHandler: {}, harvestablesHandler: {}, chestsHandler: {},
+                dungeonsHandler, fishingHandler: {}, wispCageHandler: {},
+            },
+            map: {id: -1, hX: 0, hY: 0, isBZ: false},
+            radarRenderer: null,
+        });
+
+        const lair = await loadFixture('dungeons', 'lair');
+        for (const msg of lair.messages) {
+            EventRouter.onEvent(normalizeParams(msg.parameters));
+        }
+        const spawn = await loadFixture('dungeons', 'spawn');
+        const keeper = spawn.messages.find(m => m.parameters['3'] === 'T7_KEEPER');
+        EventRouter.onEvent({...normalizeParams(keeper.parameters), 252: 324});
+        EventRouter.onEvent({...normalizeParams(lair.messages[0].parameters), 0: 900001, 3: 'T6_MORGANA_BOSSROOM_VETERAN'});
+    });
+
+    test('@verified 2026-12-05: pcap-derived: the solo lair reaches the router, the list and the canvas as lair_solo', () => {
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(true);
+    });
+
+    test('@verified 2026-12-05: pcap-derived and synthetic: settingDungeonsLairSolo=false drops the solo lair only, back to true draws it with no new event', () => {
+        settingsSync.getBool.mockImplementation(key => key !== 'settingDungeonsLairSolo');
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(false);
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_group.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(true);
+        ctx.calls.length = 0;
+
+        settingsSync.getBool.mockReturnValue(true);
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(true);
+    });
+
+    test('@verified 2026-12-05: pcap-derived and synthetic: all five dungeon enchant settings off still draw the solo lair', () => {
+        settingsSync.getBool.mockImplementation(key => !key.startsWith('settingDungeonsEnchant'));
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_group.webp'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(false);
+    });
+
+    test('@verified 2026-12-05: synthetic: settingDungeonsLairGroup=false drops the group lair only, back to true draws it with no new event', () => {
+        settingsSync.getBool.mockImplementation(key => key !== 'settingDungeonsLairGroup');
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_group.webp'))).toBe(false);
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_solo.webp'))).toBe(true);
+        ctx.calls.length = 0;
+
+        settingsSync.getBool.mockReturnValue(true);
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_group.webp'))).toBe(true);
+    });
+
+    test('@verified 2026-12-05: pcap-derived and synthetic: both lair settings off hide every lair and leave regular dungeons drawn', async () => {
+        const lair = await loadFixture('dungeons', 'lair');
+        EventRouter.onEvent({...normalizeParams(lair.messages[0].parameters), 0: 900002, 3: 'T5_PORTAL_SOLO', 9: 0});
+        settingsSync.getBool.mockImplementation(key => key !== 'settingDungeonsLairSolo' && key !== 'settingDungeonsLairGroup');
+        drawing.draw(ctx, dungeonsHandler.dungeonList);
+
+        expect(drawnSrcs(ctx).some(s => s.includes('lair_'))).toBe(false);
+        expect(drawnSrcs(ctx).some(s => s.includes('dungeon_0'))).toBe(true);
+        expect(drawnSrcs(ctx).some(s => s.includes('group_1.webp'))).toBe(true);
     });
 });
 
@@ -244,7 +359,7 @@ describe('synthetic dungeon type variants at draw time (message 1 with Parameter
         ['Dungeons Group enchant 0', 'T5_MORGANA', 0, ['settingDungeonsGroup', 'settingDungeonsEnchant0'], 'group_0'],
         ['Dungeons Group enchant 3', 'T5_MORGANA', 3, ['settingDungeonsGroup', 'settingDungeonsEnchant3'], 'group_3'],
         ['Dungeons Group enchant 4', 'T5_MORGANA', 4, ['settingDungeonsGroup', 'settingDungeonsEnchant4'], 'group_4'],
-        ['Mists Solo', 'MISTS_SOLO_YELLOW', 0, ['settingMistsSolo', 'settingMistsEnchant0'], 'dungeon_0'],
+        ['Mists Solo', 'MISTS_SOLO_YELLOW', 0, ['settingMistsSolo', 'settingMistsEnchant0'], 'mistportal_solo_0'],
     ].flatMap(([label, name, enchant, gateKeys, drawName]) => gateKeys.map(gateKey => [label, gateKey, name, enchant, drawName])))(
         'synthetic: %s keeps the entry and %s alone off hides it at draw time', (label, gateKey, name, enchant, drawName) => {
         handler.dungeonEvent({...baseParams, 3: name, 9: enchant});
