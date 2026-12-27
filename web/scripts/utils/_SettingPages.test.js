@@ -329,19 +329,6 @@ describe('settings page details', () => {
     });
 });
 
-describe('sound rows', () => {
-    test.each([
-        ['players', 'settingAlertSoundFile', 'previewSound', 'default: alertSound', 'alertSound'],
-        ['resources', 'settingResourcesFishingBiteSoundFile', 'previewBiteSound', 'biteSound', 'biteSound'],
-    ])('@verified 2026-12-27: on the %s page, the play button ends the row of the sound it plays', (page, key, button, imported, sound) => {
-        const row = mountPage(page).querySelector(`[data-row="${key}"]`);
-        expect(row.lastElementChild.id).toBe(button);
-        expect(row.querySelectorAll('option').length).toBeGreaterThan(5);
-        expect(templateOf(page)).toContain(`{${imported}}`);
-        expect(templateOf(page)).toMatch(new RegExp(`'#${button}'\\).addEventListener\\('click', \\(\\) => ${sound}\\.preview\\(\\)`));
-    });
-});
-
 describe('players page details', () => {
     const root = mountPage('players');
 

@@ -22,3 +22,10 @@ export const receive = ({kind, parameters}) => {
     if (kind === 'request') EventRouter.onRequest(parameters);
     else EventRouter.onEvent(parameters);
 };
+
+export const playUntil = (fishingHandler, messages, state) => {
+    for (const message of messages) {
+        receive(message);
+        if (fishingHandler.ownFloat?.state === state) return;
+    }
+};

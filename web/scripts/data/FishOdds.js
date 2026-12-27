@@ -24,16 +24,14 @@ const RARES_BY_BIOME = {
 const SEA_RARES = {sea: 1};
 
 const FISH_FAMILIES = [
-    {rare: false, tiers: [1, 2], hookValues: [1, 3.5]},
-    {rare: false, tiers: [3, 4], hookValues: [2, 4]},
-    {rare: false, tiers: [5, 6], hookValues: [1.2, 30]},
-    {rare: true, tiers: [3], hookValues: [1.5, 3]},
-    {rare: true, tiers: [5], hookValues: [1.1, 35]},
+    {rare: false, tiers: [1, 2], pullSpeed: 1, releaseSpeed: 3.5},
+    {rare: false, tiers: [3, 4], pullSpeed: 2, releaseSpeed: 4},
+    {rare: false, tiers: [5, 6], pullSpeed: 1.2, releaseSpeed: 30},
+    {rare: true, tiers: [3], pullSpeed: 1.5, releaseSpeed: 3},
+    {rare: true, tiers: [5], pullSpeed: 1.1, releaseSpeed: 35},
 ];
 
 const totalChance = fish => fish.reduce((total, {chance}) => total + chance, 0);
-
-const sameTier = one => other => one.tier === other.tier && one.rare === other.rare;
 
 const familyOf = ({rare, tier}) => FISH_FAMILIES.find(family => family.rare === rare && family.tiers.includes(tier));
 
@@ -65,14 +63,25 @@ export function zoneFish(mapId, atSea) {
 }
 
 export function waitingFish(fish) {
-    const firstOfEachTier = fish.filter((one, index) => fish.findIndex(sameTier(one)) === index);
-    return firstOfEachTier.map(first => ({...first, chance: totalChance(fish.filter(sameTier(first)))}));
+    const shown = [];
+    for (const one of fish) {
+        const sameTier = shown.find(({rare, tier}) => rare === one.rare && tier === one.tier);
+        if (sameTier) sameTier.chance += one.chance;
+        else shown.push({...one});
+    }
+    return shown;
 }
 
 export function fishOnHook(fish, hookValues) {
-    const hookedFamily = FISH_FAMILIES.find(family =>
-        family.hookValues.every((value, index) => value === hookValues[index]));
+    const hookedFamily = FISH_FAMILIES.find(({pullSpeed, releaseSpeed}) =>
+        pullSpeed === hookValues.pullSpeed && releaseSpeed === hookValues.releaseSpeed);
     const possible = fish.filter(one => familyOf(one) === hookedFamily);
     const chanceLeft = totalChance(possible);
     return possible.map(one => ({...one, chance: 100 * one.chance / chanceLeft}));
+}
+
+export function possibleFish(mapId, {pool, atSea, hookValues}) {
+    if (pool?.kind === 'Chest' || pool?.kind === 'Shark') return [];
+    const fish = zoneFish(mapId, atSea);
+    return hookValues ? fishOnHook(fish, hookValues) : waitingFish(fish);
 }

@@ -2,6 +2,7 @@ import {describe, test, expect, beforeAll, afterEach} from 'vitest';
 import {existsSync} from 'node:fs';
 import zonesDatabase from './ZonesDatabase.js';
 import {readJSON} from '../__fixtures__/realDatabases.js';
+import {loadCast} from '../__fixtures__/fishingCast.js';
 import {loadFixture} from '../__fixtures__/loader.js';
 import {zoneFish, waitingFish, fishOnHook} from './FishOdds.js';
 
@@ -14,9 +15,8 @@ const MIST = '@MISTS@1';
 const odds = fish => Object.fromEntries(fish.map(({picture, chance}) => [picture, Number(chance.toFixed(1))]));
 
 const hookValuesOf = async scenario => {
-    const {messages} = await loadFixture('fishing', `cast-${scenario}`);
-    const {3: pullSpeed, 5: releaseSpeed} = messages.find(({parameters}) => parameters['252'] === 361).parameters;
-    return [pullSpeed, releaseSpeed];
+    const {3: pullSpeed, 5: releaseSpeed} = (await loadCast(scenario)).find(({parameters}) => parameters[252] === 361).parameters;
+    return {pullSpeed, releaseSpeed};
 };
 
 describe('FishOdds', () => {
@@ -143,7 +143,7 @@ describe('FishOdds', () => {
         });
 
         test('synthetic: values never seen leave the fish of no known family', () => {
-            const hooked = fishOnHook(zoneFish(T7_SWAMP, false), [9, 9]);
+            const hooked = fishOnHook(zoneFish(T7_SWAMP, false), {pullSpeed: 9, releaseSpeed: 9});
 
             expect(odds(hooked)).toEqual({fish_7: 94.5, fish_rare_swamp_7: 2.7, fish_rare_forest_7: 1.8, fish_rare_steppe_7: 0.9});
         });

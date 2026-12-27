@@ -3,7 +3,7 @@
 
 import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {loadCast, receive, routeFishingMessages} from '../__fixtures__/fishingCast.js';
+import {loadCast, playUntil, receive, routeFishingMessages} from '../__fixtures__/fishingCast.js';
 
 vi.mock('../utils/SettingsSync.js', () => ({
     default: {
@@ -175,13 +175,6 @@ describe('FishingHandler', () => {
             return handler.ownFloat?.state;
         });
 
-        const playUntil = (messages, state) => {
-            for (const message of messages) {
-                receive(message);
-                if (handler.ownFloat?.state === state) return;
-            }
-        };
-
         beforeEach(() => routeFishingMessages(handler));
 
         test.each(['win-t1', 'win-t3', 'win-t5', 'win-t3-rare', 'win-t5-rare', 'win-chest'])(
@@ -203,7 +196,7 @@ describe('FishingHandler', () => {
 
         test('@verified 2026-12-27: pcap-derived: a lost fish gives its catch back to the pool', async () => {
             const messages = await loadCast('lost');
-            playUntil(messages, HOOKED);
+            playUntil(handler, messages, HOOKED);
             const {pool} = handler.ownFloat;
             expect(pool.sizeSpawned).toBe(0);
 
@@ -242,14 +235,14 @@ describe('FishingHandler', () => {
             ['win-t3-rare', [1.5, 3]],
             ['win-t5-rare', [1.1, 35]],
             ['win-chest', [0.75, 60]],
-        ])('@verified 2026-12-27: pcap-derived: the hook brings the values of the mini-game (%s)', async (scenario, [first, second]) => {
+        ])('@verified 2026-12-27: pcap-derived: the hook brings the values of the mini-game (%s)', async (scenario, [pullSpeed, releaseSpeed]) => {
             const messages = await loadCast(scenario);
-            playUntil(messages, HOOKED);
+            playUntil(handler, messages, HOOKED);
             expect(handler.ownFloat.hookValues).toBeUndefined();
 
-            playUntil(messages.slice(-3), CAUGHT);
+            playUntil(handler, messages.slice(-3), CAUGHT);
 
-            expect(handler.ownFloat.hookValues).toEqual([expect.closeTo(first, 5), expect.closeTo(second, 5)]);
+            expect(handler.ownFloat.hookValues).toEqual({pullSpeed, releaseSpeed});
         });
 
         test.each([
@@ -257,13 +250,13 @@ describe('FishingHandler', () => {
             ['win-t5', 'Fish', 1],
             ['win-chest', 'Chest', 1],
         ])('@verified 2026-12-27: pcap-derived: the float knows the pool under it (%s)', async (scenario, kind, sizeSpawned) => {
-            playUntil(await loadCast(scenario), WAITING);
+            playUntil(handler, await loadCast(scenario), WAITING);
 
             expect(handler.ownFloat.pool).toMatchObject({kind, sizeSpawned});
         });
 
         test('@verified 2026-12-27: pcap-derived: a float that lands beside a lone fish is in open water', async () => {
-            playUntil(await loadCast('cancelled'), WAITING);
+            playUntil(handler, await loadCast('cancelled'), WAITING);
 
             expect(handler.fishes).toHaveLength(1);
             expect(handler.ownFloat.pool).toBeUndefined();
@@ -299,11 +292,11 @@ describe('FishingHandler', () => {
         test('@verified 2026-12-27: pcap-derived: the clock starts again at each change of the float', async () => {
             vi.useFakeTimers({now: 1000});
             const messages = await loadCast('missed-then-win');
-            playUntil(messages, WAITING);
+            playUntil(handler, messages, WAITING);
             expect(handler.ownFloat.stateSince).toBe(1000);
 
             vi.setSystemTime(2500);
-            playUntil(messages.slice(3), BITING);
+            playUntil(handler, messages.slice(3), BITING);
 
             expect(handler.ownFloat.stateSince).toBe(2500);
             vi.useRealTimers();
@@ -367,17 +360,17 @@ describe('FishingHandler', () => {
 
         test('@verified 2026-12-27: pcap-derived: a pool the page learns of during the cast is the one under the float', async () => {
             const [, ...withoutThePool] = await loadCast('win-chest');
-            playUntil(withoutThePool, WAITING);
+            playUntil(handler, withoutThePool, WAITING);
             expect(handler.ownFloat.pool).toBeUndefined();
 
-            playUntil(withoutThePool.slice(2), HOOKED);
+            playUntil(handler, withoutThePool.slice(2), HOOKED);
 
             expect(handler.ownFloat.pool.kind).toBe('Chest');
         });
 
         test('@verified 2026-12-27: pcap-derived: a zone change ends the cast, in the water or on its way', async () => {
             const messages = await loadCast('win-t5');
-            playUntil(messages, WAITING);
+            playUntil(handler, messages, WAITING);
             handler.Clear();
             expect(handler.ownFloat).toBeNull();
 

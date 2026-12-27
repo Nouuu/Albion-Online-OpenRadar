@@ -1,7 +1,7 @@
 import {DrawingUtils, ICON_SIZES} from "../utils/DrawingUtils.js";
 import settingsSync from "../utils/SettingsSync.js";
-import zonesDatabase from "../data/ZonesDatabase.js";
-import {fishOnHook, waitingFish, zoneFish} from "../data/FishOdds.js";
+import zonesDatabase, {quarterTurn} from "../data/ZonesDatabase.js";
+import {possibleFish} from "../data/FishOdds.js";
 import {FLOAT_STATES} from "../handlers/FishingHandler.js";
 import {RARE_FISH_COLOR} from "../constants/RadarPictures.js";
 
@@ -33,20 +33,20 @@ const secondsSince = time => (Date.now() - time) / 1000;
 
 const waterText = pool => POOL_NAMES[pool?.kind] ?? 'Open water';
 
-const chanceText = chance => `${Number(chance.toFixed(chance < 10 ? 1 : 0))}%`;
-
-function possibleFish({pool, atSea, hookValues})
+function chanceText(chance)
 {
-    if (pool?.kind === 'Chest' || pool?.kind === 'Shark') return [];
-    const fish = zoneFish(window.currentMapId, atSea);
-    return hookValues ? fishOnHook(fish, hookValues) : waitingFish(fish);
+    const decimals = chance < 10 ? 1 : 0;
+    const rounded = Number(chance.toFixed(decimals));
+    return `${rounded}%`;
 }
 
 function hookTitle(pool, fish)
 {
     if (pool?.kind === 'Chest') return 'CHEST';
-    const families = new Set(fish.map(({rare}) => rare ? 'RARE' : 'COMMON'));
-    return families.size === 1 ? [...families][0] : 'HOOKED';
+    if (!fish.length) return 'HOOKED';
+    if (fish.every(({rare}) => rare)) return 'RARE';
+    if (fish.every(({rare}) => !rare)) return 'COMMON';
+    return 'HOOKED';
 }
 
 const waitingBand = ({stateSince, pool}) => ({
@@ -103,9 +103,8 @@ function shorePoint(lap, depth)
     const bend = Math.max(0, along - SIDE) / CORNER;
     const across = Math.min(along, SIDE) - SIDE / 2 + Math.sin(bend) * (CORNER - depth);
     const out = SIDE / 2 + Math.cos(bend) * (CORNER - depth);
-    const heading = Math.floor(quarters) * Math.PI / 2;
-    const [cos, sin] = [Math.cos(heading), Math.sin(heading)];
-    return [DRAWN_SIZE / 2 + across * cos + out * sin, DRAWN_SIZE / 2 + across * sin - out * cos];
+    const [x, y] = quarterTurn([across, -out], Math.floor(quarters));
+    return [DRAWN_SIZE / 2 + x, DRAWN_SIZE / 2 + y];
 }
 
 function traceShore(ctx, [first, ...others])
@@ -155,7 +154,7 @@ export class FishingDrawing extends DrawingUtils
         const describeBand = BAND_BY_STATE[ownFloat.state];
         if (!describeBand) return;
 
-        const fish = possibleFish(ownFloat);
+        const fish = possibleFish(window.currentMapId, ownFloat);
         const {title, strong, color, detail, detailColor, timeLeft} = describeBand(ownFloat, fish);
         const height = fish.length ? BAND.height : BAND.heightWithoutFish;
         const width = BAND.right - BAND.left;

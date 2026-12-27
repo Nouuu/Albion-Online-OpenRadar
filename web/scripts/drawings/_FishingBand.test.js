@@ -1,5 +1,5 @@
 import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
-import {loadCast, receive, routeFishingMessages} from '../__fixtures__/fishingCast.js';
+import {loadCast, playUntil, receive, routeFishingMessages} from '../__fixtures__/fishingCast.js';
 import {defaultZonesDatabase as zonesDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 
@@ -47,12 +47,7 @@ describe('own cast on the radar', () => {
         vi.useRealTimers();
     });
 
-    async function castUntil(scenario, state) {
-        for (const message of await loadCast(scenario)) {
-            receive(message);
-            if (handler.ownFloat?.state === state) return;
-        }
-    }
+    const castUntil = async (scenario, state) => playUntil(handler, await loadCast(scenario), state);
 
     async function hook(scenario) {
         const messages = await loadCast(scenario);

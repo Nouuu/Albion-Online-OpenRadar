@@ -4,7 +4,7 @@ import { CATEGORIES } from "../constants/LoggerConstants.js";
 const ABBEY_ZONE_ID = "DNG-MISTS-UND-WIP-01-01";
 
 // Image to world, 4 - n goes back
-function quarterTurn([x, y], n) {
+export function quarterTurn([x, y], n) {
   for (; n > 0; n--) [x, y] = [-y, x];
   return [x, y];
 }

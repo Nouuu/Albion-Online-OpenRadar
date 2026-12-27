@@ -1,4 +1,5 @@
 import settingsSync from './SettingsSync.js';
+import threatSound, {biteSound} from './AlertSound.js';
 import {registerPage} from '../core/PageController.js';
 import {SETTINGS, registryEntry} from './SettingsRegistry.js';
 import {buildSettingRows} from './SettingRows.js';
@@ -20,21 +21,26 @@ function showValue(el, entry, value) {
     el.value = String(value);
 }
 
+const PREVIEWS = {threat: threatSound, bite: biteSound};
+
+function countBoxes(root) {
+    const boxes = [...root.querySelectorAll('.setting-cell input, [data-row] .checkbox')];
+    return {on: boxes.filter(box => box.checked).length, total: boxes.length};
+}
+
 function showTabCount(control) {
     const panel = control.closest('[data-panel]');
     const tab = panel?.parentElement.querySelector(`[data-tab="${panel.dataset.panel}"]`);
     if (!tab) return;
-    const boxes = [...panel.querySelectorAll('.setting-cell input, [data-row] .checkbox')];
-    const on = boxes.filter(box => box.checked).length;
+    const {on, total} = countBoxes(panel);
     tab.toggleAttribute('data-off', !on);
-    tab.querySelector('[data-count]').textContent = `${on}/${boxes.length}`;
+    tab.querySelector('[data-count]').textContent = `${on}/${total}`;
 }
 
 const KINDS = {
     checkbox: {
         show(el, entry, value) {
             el.checked = value;
-            showTabCount(el);
         },
         listen(el, entry, sync, signal) {
             el.addEventListener('change', () => sync.setBool(entry.key, el.checked), {signal});
@@ -74,10 +80,8 @@ const KINDS = {
                 box.checked = state === 'all';
                 box.indeterminate = state === 'some';
             }
-            const cells = card.querySelectorAll('.setting-cell');
-            const ticked = card.querySelectorAll('.setting-cell :checked');
-            card.querySelector('[data-count]').textContent = `${ticked.length}/${cells.length}`;
-            showTabCount(card);
+            const {on, total} = countBoxes(card);
+            card.querySelector('[data-count]').textContent = `${on}/${total}`;
         },
         listen(card, entry, sync, signal) {
             card.addEventListener('change', ({target}) => {
@@ -189,6 +193,7 @@ function render(root, sync, key) {
         const kind = KINDS[kindOf(el, entry)];
         if (!kind || (el === document.activeElement && el.type !== 'checkbox')) continue;
         kind.show(el, entry, value);
+        showTabCount(el);
     }
     for (const readout of root.querySelectorAll(`[data-value-for="${key}"]`)) {
         readout.textContent = formatReadout(entry, value);
@@ -214,6 +219,11 @@ function onButton(root, sync, event) {
     const preset = event.target.closest('[data-preset]');
     if (preset && root.contains(preset)) {
         applyPreset(root, preset.dataset.preset, sync);
+        return;
+    }
+    const preview = event.target.closest('[data-preview-sound]');
+    if (preview && root.contains(preview)) {
+        PREVIEWS[preview.dataset.previewSound].preview();
         return;
     }
     const button = event.target.closest('[data-nudge], [data-reset]');

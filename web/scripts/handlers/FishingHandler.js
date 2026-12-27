@@ -49,7 +49,7 @@ export class FishingHandler
 
     updateFloat({0: id, 1: [x, y], 4: state})
     {
-        const [castX, castY] = this.castPoint ?? [];
+        const [castX, castY] = this.castPoint;
         if (x !== castX || y !== castY) return;
 
         const pool = this.poolAt(x, y);
@@ -68,7 +68,7 @@ export class FishingHandler
     hookFish({3: pullSpeed, 5: releaseSpeed})
     {
         if (!this.ownFloat) return;
-        this.ownFloat.hookValues = [pullSpeed, releaseSpeed];
+        this.ownFloat.hookValues = {pullSpeed, releaseSpeed};
     }
 
     poolAt(x, y)
@@ -142,7 +142,7 @@ export class FishingHandler
     Clear()
     {
         this.fishes = [];
-        this.castPoint = null;
+        this.castPoint = [];
         this.ownFloat = null;
     }
 

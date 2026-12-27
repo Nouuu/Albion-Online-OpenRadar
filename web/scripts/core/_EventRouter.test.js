@@ -5,6 +5,7 @@ import {dirname, join} from 'node:path';
 import * as EventRouter from './EventRouter.js';
 import {EventCodes} from '../utils/EventCodes.js';
 import {OperationCodes} from '../utils/OperationCodes.js';
+import {loadCast} from '../__fixtures__/fishingCast.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
@@ -1264,8 +1265,7 @@ describe('EventRouter', () => {
     });
 
     describe('own fishing cast', () => {
-        const castMessage = async code => (await loadFixture('fishing', 'cast-win-t5')).messages
-            .map(message => normalizeParams(message.parameters))
+        const castMessage = async code => (await loadCast('win-t5')).map(({parameters}) => parameters)
             .find(parameters => [parameters[252], parameters[253]].includes(code));
 
         test('@verified 2026-12-27: pcap-derived: request 318 throws the line', async () => {
