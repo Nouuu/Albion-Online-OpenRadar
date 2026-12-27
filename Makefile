@@ -229,14 +229,18 @@ mobile-aar: | $(DIST) ## gomobile bind the Go core into android/app/libs/mobilec
 build-apk: mobile-aar | $(DIST) ## Build installable APK into dist/ (RELEASE=1 for release build)
 ifeq ($(RELEASE),1)
 	cd android && ./gradlew assembleRelease -Popenradar.versionName=$(VERSION)
-	cp android/app/build/outputs/apk/release/app-release*.apk $(DIST)/OpenRadar-android-$(VERSION).apk
+	# Copy each ABI split APK with an abi suffix so they are distinguishable.
+	for apk in android/app/build/outputs/apk/release/app-release-*.apk; do \
+		abi=$$(basename "$$apk" | sed -e 's/^app-release-//' -e 's/\.apk$$//'); \
+		cp "$$apk" $(DIST)/OpenRadar-android-$(VERSION)-$$abi.apk; \
+	done
 else
 	cd android && ./gradlew assembleDebug -Popenradar.versionName=$(VERSION)
 	cp android/app/build/outputs/apk/debug/app-debug.apk $(DIST)/OpenRadar-android-$(VERSION).apk
 endif
 	@echo ""
-	@echo "APK built: $(DIST)/OpenRadar-android-$(VERSION).apk"
-	@ls -lh $(DIST)/OpenRadar-android-$(VERSION).apk
+	@echo "APK built: $(DIST)/OpenRadar-android-$(VERSION)-*.apk"
+	@ls -lh $(DIST)/OpenRadar-android-$(VERSION)-*.apk 2>/dev/null || ls -lh $(DIST)/OpenRadar-android-$(VERSION).apk
 
 all-in-one: ## Full release artifacts (both binaries + READMEs + checksums)
 	trap '$(MAKE) restore-assets' EXIT; \
