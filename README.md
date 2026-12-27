@@ -316,6 +316,7 @@ The other pages are in the [user guide](docs/USER_GUIDE.md).
 
 | Version                                            | Headline                                                             |
 |----------------------------------------------------|----------------------------------------------------------------------|
+| [v2.4.1](docs/releases/RELEASE_2.4.1.md)           | Android per-ABI split APKs (~227 MB each), EventRouter sync          |
 | [v2.4.0](docs/releases/RELEASE_2.4.0.md)           | One year: sharp maps, treasures of the zone, countdowns, new pages   |
 | [v2.3.0](docs/releases/RELEASE_2.3.0.md)           | Dragonfire and 12 October fixes, backend alert sound, new settings   |
 | [v2.2.3](docs/releases/RELEASE_2.2.3.md)           | Fresh game data on upgrade, equipment ids, alert gate                |
@@ -381,7 +382,7 @@ make test             # Go tests + Vitest
 
 make build-linux      # -> dist/OpenRadar-linux-amd64   (native on Linux, Docker elsewhere)
 make build-windows    # -> dist/OpenRadar-windows-amd64.exe (Docker on Linux/macOS)
-make build-apk        # -> dist/OpenRadar-android-<version>.apk (needs the Android rows above; RELEASE=1 for release)
+make build-apk        # -> dist/OpenRadar-android-<version>-<abi>.apk (one per ABI; RELEASE=1 for release)
 make all-in-one       # both desktop binaries + platform READMEs + checksums-sha256.txt
 
 # Optional: control the Android PCAP-over-TCP receiver (port 5057) at build time
