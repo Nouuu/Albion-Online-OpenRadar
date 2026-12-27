@@ -189,7 +189,7 @@ describe('TreasuresDrawing', () => {
 
     test('@verified 2026-12-26: a castle chest shows its colour from afar and follows its own checkbox', () => {
         const castle = type => draw({...lists[LISTS.solo], 2: [type], 3: [0], 4: [1], 5: [300, 300], 6: [0]}, 0, 0).names;
-        expect([362, 363, 364, 365, 366, 367, 368, 369].map(type => castle(type)[0])).toEqual(['green', 'blue', 'rare', 'rare', 'green', 'blue', 'rare', 'rare']);
+        expect([362, 363, 364, 365, 366, 367, 368, 369].map(type => castle(type)[0])).toEqual(['green', 'blue', 'rare', 'legendary', 'green', 'blue', 'rare', 'legendary']);
         radar.settings = {settingChestsBlue: false};
         expect([castle(363), castle(364)]).toEqual([[], ['rare']]);
     });
