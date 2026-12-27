@@ -31,6 +31,7 @@ Everything that ships with the repo, and what each file is for.
 
 | Version | Notes |
 |---|---|
+| [v2.4.1](./releases/RELEASE_2.4.1.md) | Android per-ABI split APKs (~227 MB each), EventRouter sync from upstream |
 | [v2.4.0](./releases/RELEASE_2.4.0.md) | one year: zone maps, treasures of the zone, countdowns, rebuilt pages |
 | [v2.3.0](./releases/RELEASE_2.3.0.md) | Dragonfire and 12 October fixes, backend alert sound, new settings |
 | [v2.2.3](./releases/RELEASE_2.2.3.md) | fresh game data on upgrade, equipment ids, alert gate, ignore list |

@@ -94,8 +94,13 @@ make install-mobile-tools   # gomobile + gobind install, go get -tool gobind, go
 
 ```bash
 make build-apk
-# -> dist/OpenRadar-android-<version>.apk  (debug build, signed with the debug key, installable as-is)
+# -> dist/OpenRadar-android-<version>-<abi>.apk  (debug build, one APK per ABI,
+#    signed with the debug key, installable as-is)
 ```
+
+The build now produces **one APK per ABI** (`arm64-v8a`, `armeabi-v7a`,
+`x86_64`) instead of a single fat APK. Each file only carries the native
+libraries for its own ABI, so each download is ~227 MB instead of ~600 MB+.
 
 For a release build:
 
@@ -104,32 +109,35 @@ make build-apk RELEASE=1
 ```
 
 An installable release build needs a signing key. Create
-`android/keystore.properties` (already git-ignored) or use `assembleDebug`,
-which is signed with the stable debug key and installs fine:
+`android/keystore.properties` (already git-ignored) at the `android/` root:
 
 ```properties
-storeFile=/path/to/keystore.jks
+storeFile=keystore.jks
 storePassword=secret
 keyAlias=openradar
 keyPassword=secret
 ```
 
-> The APK is large (~180 MB) because `libgojni.so` (~63 MB per ABI) embeds the
-> full web assets (item icons etc., ~62 MB) for each ABI (arm64-v8a +
-> armeabi-v7a + x86_64). For a slim APK for modern phones only, limit
-> `-target=android/arm64` in the gomobile step and `abiFilters 'arm64-v8a'` in
-> `android/app/build.gradle` — size drops to ~65 MB.
+The `storeFile` path is resolved relative to `android/`, so `keystore.jks`
+lives next to `keystore.properties`. Without it, the release build falls back
+to the debug key and still produces an installable APK.
+
+> Each split APK is ~227 MB (down from ~600 MB+ for one fat APK containing all
+> three ABIs). The embedded web assets (`web/images`, ~257 MB) are compiled into
+> the Go binary once per ABI. For a slim APK for modern phones only, limit
+> `-target=android/arm64` in the gomobile step — then only `arm64-v8a` is
+> built.
 
 Manual build without the Makefile (the same steps `make build-apk` performs):
 
 ```bash
 make assets                                     # .gz files for go:embed
 gomobile bind -target=android/arm64,android/arm,android/amd64 -androidapi 26 \
-  -ldflags "-s -w -X github.com/nospy/albion-openradar/mobilecore.Version=2.3.0 \
+  -ldflags "-s -w -X github.com/nospy/albion-openradar/mobilecore.Version=2.4.1 \
     -X github.com/nospy/albion-openradar/mobilecore.BuildTime=2026-01-01T00:00:00Z" \
   -o android/app/libs/mobilecore.aar ./mobilecore
 make restore-assets
-cd android && ./gradlew assembleDebug
+cd android && ./gradlew assembleRelease
 ```
 
 Quick verification of a build:
@@ -138,15 +146,17 @@ Quick verification of a build:
 $ANDROID_HOME/build-tools/35.0.0/aapt2 dump badging \
   dist/OpenRadar-android-*.apk | head -5
 $ANDROID_HOME/build-tools/35.0.0/apksigner verify dist/OpenRadar-android-*.apk
-sha256sum dist/OpenRadar-android-<version>.apk
+sha256sum dist/OpenRadar-android-<version>-<abi>.apk
 ```
 
 ## Install & Use
 
 ```bash
-adb install dist/OpenRadar-android-<version>.apk
-# or copy the APK to the phone and open it from a file manager
+adb install dist/OpenRadar-android-<version>-<abi>.apk
+# or copy the APK for your phone's ABI to the phone and open it from a file manager
 # (allow "install from unknown sources" for that file manager first).
+# Choose the right ABI: arm64-v8a for most modern phones, armeabi-v7a for older 32-bit,
+# x86_64 for emulators.
 ```
 
 1. Open **OpenRadar**. The Go server starts automatically; wait for the WebView
