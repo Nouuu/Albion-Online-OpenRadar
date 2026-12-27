@@ -4,7 +4,7 @@ How to read the radar, and what each page is for. If you have not installed it y
 
 The pictures come from real game sessions, replayed with made-up player names.
 
-**On this page**: [First start](#first-start) · [Reading the radar](#reading-the-radar) · [Radar settings](#radar-settings) · [Players](#players) · [Resources](#resources) · [Enemies](#enemies) · [Chests](#chests) · [Dungeons & Mists](#dungeons--mists) · [Ignore list](#ignore-list) · [Settings](#settings) · [Phone and second PC](#phone-and-second-pc) · [Picture-in-Picture](#picture-in-picture)
+**On this page**: [First start](#first-start) · [Reading the radar](#reading-the-radar) · [Radar settings](#radar-settings) · [Players](#players) · [Resources](#resources) · [Fishing](#fishing) · [Enemies](#enemies) · [Chests](#chests) · [Dungeons & Mists](#dungeons--mists) · [Ignore list](#ignore-list) · [Settings](#settings) · [Phone and second PC](#phone-and-second-pc) · [Picture-in-Picture](#picture-in-picture)
 
 ---
 
@@ -38,7 +38,7 @@ You are the blue dot in the center. The rings are 5, 10 and 20 meters away. The 
 | Yellow, orange or red marker | A champion, a mini-boss or a boss |
 | Round portrait | A named boss, an Avalonian drone, or a chest you break open |
 | Chest in color | A loot chest. Green, blue, purple or yellow for its rarity, a "?" until the game reveals it |
-| Fish | A fishing spot. Two fish for a shoal. The violet label is the best rare fish of the zone and its odds |
+| Fish | A fishing spot. Two fish for a shoal, with how many are left when **Resource count** is on. See [Fishing](#fishing) for what can bite |
 | Wisp | Catch it to open an entrance to the Mists |
 
 Dungeons, boss lairs, Hellgates and Mists entrances each have their own picture. You can see them all on the [Dungeons & Mists](#dungeons--mists) page.
@@ -147,7 +147,27 @@ Pick a family at the top, then click the pictures you want on the radar. To go f
 
 **Static** resources do not move. **Living** ones are creatures you kill first, then gather. T4 to T8 are on by default.
 
-Fishing is at the bottom, with one checkbox per kind of spot.
+The last tab is [Fishing](#fishing).
+
+---
+
+## Fishing
+
+![The radar while the float waits, when a fish bites, and with a fish on the hook](images/fishing_minigame.png)
+
+Cast your line, and a band appears at the bottom of the radar:
+
+| When | What the band says |
+|---|---|
+| **The float waits** | How long you have waited, the spot under the float with what is left in it, and every fish that can bite with its chance. Rare fish are in violet |
+| **A fish bites** | `BITE!`, and the 3 seconds you have to pull. Water rises around the radar |
+| **The fish is on the hook** | `COMMON` or `RARE`, and the fish it can still be. You can land it, or cancel and cast again: a fish you do not land goes back to its spot |
+
+The chances come from the game files, by tier and biome of the zone. They fit 263 fish hooked in tier 4 to 6 zones, in swamps and in the Mists. The other tiers, the other biomes, the sea and the cities have not been checked in game. A fishing chest or a shark has no list of fish.
+
+The game never says which fish waits in the water. The radar knows no more than you do until the fish is on the hook.
+
+In **Resources**, the **Fishing** tab has one checkbox per kind of spot, and a switch each for the odds, the waves and a sound at the bite. The sound is off by default. It plays on the PC running the radar, with its own volume, and stays silent for one second after a threat alert.
 
 ---
 

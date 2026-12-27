@@ -54,7 +54,7 @@ New here? The [user guide](docs/USER_GUIDE.md) explains every page, and what eac
   </tr>
   <tr>
     <td align="center"><strong>Dungeons and boss lairs</strong><br>by type and enchantment</td>
-    <td align="center"><strong>Fishing</strong><br>kind of spot, catches left, rare fish odds</td>
+    <td align="center"><strong>Fishing</strong><br>kind of spot, catches left</td>
     <td align="center"><strong>Mists entrances</strong><br>solo or duo, time before they close</td>
   </tr>
 </table>
@@ -195,7 +195,7 @@ call and your risk.
 | **Zones**     | 1,423 zones. Safe, Yellow, Red or Black decides which players raise an alert                    |
 | **Mists**     | Wisps, wisp cages, Solo and Duo entrances by rarity, Knightfall Abbey. Map, camps and tier of the current Mist. Time left before an entrance or the current Mist closes |
 | **Dungeons**  | Solo and Group, one filter per enchantment. Corrupted, Hellgate, solo and group boss lairs |
-| **Fishing**   | Single fish, shoals, chests and sharks, one checkbox each. Catches left, best rare fish of the zone and its odds |
+| **Fishing**   | Single fish, shoals, chests and sharks, one checkbox each. Catches left. While you fish: what can bite with its odds, an alert at the bite, then what is on the hook |
 | **Chests**    | Colour-coded by rarity. A chest whose rarity is not revealed yet shows a "?" icon, an empty chest is not drawn |
 | **Treasures** | Hidden Treasures, rich deposits, and everything the zone announces: chests, smuggler crates, dragon portals, Fire Dragon, power cores, turbulent Mists. Far ones sit on the edge of the radar with an arrow, a distance and the time left before they open |
 

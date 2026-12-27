@@ -15,7 +15,7 @@
 | Dungeons | working | one filter per type (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), E0-E4 on Solo and Group |
 | Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed. An emptied chest leaves the radar |
 | Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar, with a countdown for what is not open yet. What a power core or turbulent Mists release (event 486) shows until it is picked up. The fixed resource areas of the zone show too |
-| Fishing | working | spots told apart by kind (#217) with the catches left. The fish tile and the rare fish odds follow the zone tier, in the Mists too |
+| Fishing | working | spots told apart by kind (#217) with the catches left. The fish tile follows the zone tier, in the Mists too. During the own cast: odds of each fish, alert at the bite, family of the fish on the hook. Odds of tiers 7 and 8, the sea, the cities, the Roads and the biomes other than the swamp are not checked against catches |
 
 ## Backlog
 
