@@ -119,7 +119,7 @@ describe('legends against the drawings', () => {
 
     test.each(['settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple', 'settingChestsYellow'])('@verified 2026-12-26: %s shows the only chest it lets through', key => {
         on = [key];
-        expect(images(key)).toEqual(paint(() => new ChestsDrawing().invalidate({}, [0, 1, 2, 3].map(rarity => ({...at, rarity})))));
+        expect(images(key)).toEqual(paint(() => new ChestsDrawing().invalidate({}, [0, 1, 2, 3, 4].map(rarity => ({...at, rarity})))));
     });
 
     test('@verified 2026-12-26: the note on unknown chests shows what the radar paints for them', () => {

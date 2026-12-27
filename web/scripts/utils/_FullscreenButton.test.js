@@ -37,8 +37,14 @@ beforeEach(async () => {
 
 afterEach(() => {
     vi.unstubAllGlobals();
+    delete window.OpenRadarNative;
     document.body.innerHTML = '';
 });
+
+function stubNativeBridge(toggleResult = true) {
+    window.OpenRadarNative = {toggleFullscreen: vi.fn(() => toggleResult)};
+    return window.OpenRadarNative;
+}
 
 describe('visibility', () => {
     test('hidden when the browser reports no fullscreen support', () => {
@@ -75,6 +81,21 @@ describe('visibility', () => {
         expect(button.style.display).toBe('none');
     });
 
+    test('shown on the radar page when the native bridge exists even if the web API is missing (Android WebView)', () => {
+        stub(document, 'fullscreenEnabled', false);
+        stubNativeBridge();
+        const button = mountButton('radar');
+        FullscreenButton.initFullscreenButton(button);
+        expect(button.style.display).toBe('flex');
+    });
+
+    test('hidden outside the radar page even with the native bridge', () => {
+        stubNativeBridge();
+        const button = mountButton('settings');
+        FullscreenButton.initFullscreenButton(button);
+        expect(button.style.display).toBe('none');
+    });
+
     test('ignores htmx:afterSettle for another target', () => {
         const button = mountButton('radar');
         FullscreenButton.initFullscreenButton(button);
@@ -102,6 +123,37 @@ describe('click toggles fullscreen', () => {
         expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
     });
 
+    test('delegates to the native bridge instead of the web API when present (WebView)', () => {
+        stub(document, 'fullscreenEnabled', false);
+        const bridge = stubNativeBridge(true);
+        const button = mountButton();
+        FullscreenButton.initFullscreenButton(button);
+        button.click();
+        expect(bridge.toggleFullscreen).toHaveBeenCalledTimes(1);
+        expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
+        expect(button.querySelector('span').textContent).toBe('Exit Fullscreen');
+    });
+
+    test('renders the enter label again when the native bridge reports inactive', () => {
+        const bridge = stubNativeBridge(true);
+        const button = mountButton();
+        FullscreenButton.initFullscreenButton(button);
+        button.click();
+        bridge.toggleFullscreen.mockReturnValue(false);
+        button.click();
+        expect(button.querySelector('span').textContent).toBe('Fullscreen');
+    });
+
+    test('native fullscreen change events re-render the button', () => {
+        stubNativeBridge(true);
+        const button = mountButton();
+        FullscreenButton.initFullscreenButton(button);
+        document.dispatchEvent(new CustomEvent('openRadarFullscreenChange', {detail: {isActive: true}}));
+        expect(button.querySelector('span').textContent).toBe('Exit Fullscreen');
+        document.dispatchEvent(new CustomEvent('openRadarFullscreenChange', {detail: {isActive: false}}));
+        expect(button.querySelector('span').textContent).toBe('Fullscreen');
+    });
+
     test('a rejected request is logged through window.logger', async () => {
         stub(document.documentElement, 'requestFullscreen', vi.fn(() => Promise.reject(new Error('denied'))));
         const button = mountButton();
@@ -118,7 +170,7 @@ describe('fullscreenchange rendering', () => {
         FullscreenButton.initFullscreenButton(button);
         stub(document, 'fullscreenElement', document.documentElement);
         document.dispatchEvent(new Event('fullscreenchange'));
-        expect(button.querySelector('span').textContent).toBe('Exit fullscreen');
+        expect(button.querySelector('span').textContent).toBe('Exit Fullscreen');
         expect(button.querySelector('[data-lucide]').dataset.lucide).toBe('minimize');
         expect(window.lucide.createIcons).toHaveBeenCalledWith({root: button});
     });
@@ -167,5 +219,14 @@ describe('header.gohtml string contract', () => {
 
     test('holds the init call', () => {
         expect(header).toContain('initFullscreenButton');
+    });
+
+    test('holds the PiP button', () => {
+        expect(header).toContain('id="pipToggleBtn"');
+    });
+
+    test('shows the PiP button via the native bridge when the web PiP API is missing (Android WebView)', () => {
+        expect(header).toContain('OpenRadarNative');
+        expect(header).toContain('togglePictureInPicture');
     });
 });

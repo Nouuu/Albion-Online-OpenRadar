@@ -23,10 +23,33 @@ const accepted = () => stubFetch({ok: true, status: 204});
 const refused = (status) => stubFetch({ok: false, status});
 const sent = (fetchMock, call = 0) => JSON.parse(fetchMock.mock.calls[call][1].body);
 
+// The Android shell injects window.OpenRadarNative (see FullscreenButton.js);
+// its Go audio player is a stub, so alerts there must play in the WebView.
+const stubNativeBridge = () => {
+    window.OpenRadarNative = {toggleFullscreen: vi.fn(() => false)};
+};
+
+const stubAudio = ({rejects = false} = {}) => {
+    const instances = [];
+    class FakeAudio {
+        constructor(src) {
+            this.src = src;
+            this.volume = 1;
+            this.play = vi.fn(() => rejects
+                ? Promise.reject(new Error('NotAllowedError'))
+                : Promise.resolve());
+            instances.push(this);
+        }
+    }
+    vi.stubGlobal('Audio', FakeAudio);
+    return instances;
+};
+
 describe('AlertSound', () => {
     let toast;
 
     beforeEach(() => {
+        delete window.OpenRadarNative;
         toast = {warning: vi.fn(), error: vi.fn(), info: vi.fn(), success: vi.fn()};
         window.toast = toast;
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
@@ -35,6 +58,7 @@ describe('AlertSound', () => {
     });
 
     afterEach(() => {
+        delete window.OpenRadarNative;
         vi.unstubAllGlobals();
     });
 
@@ -97,6 +121,60 @@ describe('AlertSound', () => {
         await sound.preview();
 
         expect(sent(fetchMock).volume).toBe(expected);
+    });
+
+    // @verified 2026-12-15: on Android the Go player is a stub that always
+    // answers 503, and the WebView is on the same phone as the server
+    // (loopback only), so the alert must play locally and never ask the backend.
+    test('synthetic: in the Android WebView an alert plays locally, not via the backend', async () => {
+        stubNativeBridge();
+        const instances = stubAudio();
+        const fetchMock = accepted();
+        const sound = new AlertSound();
+
+        await sound.play();
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(instances).toHaveLength(1);
+        expect(instances[0].src).toBe('/sounds/player.wav');
+        expect(instances[0].volume).toBe(1);
+        expect(instances[0].play).toHaveBeenCalledTimes(1);
+        expect(window.logger.warn).not.toHaveBeenCalled();
+        expect(toast.warning).not.toHaveBeenCalled();
+    });
+
+    // @verified 2026-12-15: local playback honours the selected file and the
+    // stored volume; preview at stored zero still previews audibly at full volume.
+    test('synthetic: in the Android WebView preview plays the selected file at full volume when stored is zero', async () => {
+        stubNativeBridge();
+        const instances = stubAudio();
+        settingsSync.get.mockReturnValue('brass.wav');
+        settingsSync.getFloat.mockReturnValue(0);
+        accepted();
+        const sound = new AlertSound();
+
+        await sound.preview();
+
+        expect(instances).toHaveLength(1);
+        expect(instances[0].src).toBe('/sounds/brass.wav');
+        expect(instances[0].volume).toBe(1);
+        expect(instances[0].play).toHaveBeenCalledTimes(1);
+    });
+
+    // @verified 2026-12-15: a WebView-blocked local playback is still reported
+    // once, instead of silently swallowing the threat alert.
+    test('synthetic: in the Android WebView a blocked local playback raises the warning', async () => {
+        stubNativeBridge();
+        stubAudio({rejects: true});
+        const fetchMock = accepted();
+        const sound = new AlertSound();
+
+        await sound.play();
+        await sound.play();
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(window.logger.warn).toHaveBeenCalled();
+        expect(toast.warning).toHaveBeenCalledTimes(1);
     });
 
     // @verified 2026-08-23: a machine with no audio device is the one failure the player cannot fix from here.

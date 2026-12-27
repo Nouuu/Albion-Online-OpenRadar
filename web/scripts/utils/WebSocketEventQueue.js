@@ -14,6 +14,22 @@ export class WebSocketEventQueue {
         this.flushCallback = null;
         this.rafId = null;  // Track RAF for cleanup
         this.joinTimer = null;
+        this.onVisibilityChange = () => {
+            if (this.eventQueue.size === 0) return;
+            if (!document.hidden) {
+                this.flush();
+                return;
+            }
+
+            if (this.rafId !== null) {
+                cancelAnimationFrame(this.rafId);
+                this.rafId = null;
+                this.flushScheduled = false;
+            }
+            // A hidden tab gets no animation frame: flush now instead of piling up.
+            this.flush();
+        };
+        document.addEventListener('visibilitychange', this.onVisibilityChange);
     }
 
     get enableCoalescing() {
@@ -86,7 +102,7 @@ export class WebSocketEventQueue {
     }
 
     scheduleFlush() {
-        // A hidden tab gets no animation frame: alerts would wait and events pile up
+        // A hidden tab gets no animation frame: flush now instead of piling up.
         if (document.hidden) return this.flush();
         if (this.flushScheduled) return;
         this.flushScheduled = true;
@@ -94,7 +110,10 @@ export class WebSocketEventQueue {
     }
 
     flush() {
-        this.rafId = null;
+        if (this.rafId !== null) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+        }
         this.flushScheduled = false;
         if (this.joinTimer !== null || this.eventQueue.size === 0) return;
 
@@ -107,7 +126,8 @@ export class WebSocketEventQueue {
     }
 
     destroy() {
-        // Cancel pending RAF first
+        document.removeEventListener('visibilitychange', this.onVisibilityChange);
+        // Cancel pending frame first
         if (this.rafId !== null) {
             cancelAnimationFrame(this.rafId);
             this.rafId = null;

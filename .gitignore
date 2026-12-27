@@ -1,5 +1,58 @@
-# Logs et fichiers de diagnostic
-logs
+# ============================================================================
+# .gitignore OpenRadar
+#
+# IMPORTANT NOTE:
+# - The entries below only prevent UNTRACKED files from being committed.
+#   Files that are already tracked will continue to be committed, even if they
+#   match the patterns here. Verify using: git ls-files -i --exclude-standard
+# - Lockfiles (e.g., package-lock.json, go.sum) are intentionally NOT ignored.
+# - Do not ignore "*.jar" or "*.properties" globally: files like gradle-wrapper.jar
+#   and android/gradle.properties are valid files that must be committed.
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# SECURITY: credentials & secrets — NEVER COMMIT
+# Use .env.example (without actual values) or GitHub Secrets instead.
+# ----------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Private keys, security certificates, and other credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.pkcs12
+*.keytab
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+id_ecdsa
+id_ecdsa.*
+id_dsa
+id_dsa.*
+.netrc
+.npmrc
+credentials
+credentials.json
+service-account*.json
+/secrets/
+
+# Android signing: the keystore and its password configuration are confidential
+*.jks
+*.keystore
+keystore.properties
+key.properties
+
+# ----------------------------------------------------------------------------
+# RUNTIME DATA & LOCAL CAPTURE (privacy: player IP/interface, raw packets)
+# Application recordings are written to logs/captures/ (see internal/appcore).
+# ----------------------------------------------------------------------------
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -10,103 +63,157 @@ LOGS.json
 diff_*.txt
 TYPEIDS_SUSPECTS.json
 .browser_opened
-
-# Local-only tooling and configuration
-.serena/
-.claude/
-
-# Diagnostic reports (https://nodejs.org/api/report.html)
+captures/
+capture_*.pcap
+capture_*.pcapng
+/*.pcap
+/*.pcapng
+/network.json
+/network.json.tmp
+ip.txt
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
-# Caches, outputs de build et artefacts
-coverage
-*.lcov
-.grunt
-bower_components
-build/
-dist/
-app.cjs
-dist.7z
+# File pcap di internal/photon/testdata/ yang sudah ter-track TIDAK terpengaruh
+# pola di atas (pola capture mentah hanya untuk root & awalan "capture_").
+
+# ----------------------------------------------------------------------------
+# DEPENDENCIES
+# ----------------------------------------------------------------------------
+node_modules/
+jspm_packages/
+bower_components/
+.npm/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+.yarn/install-state.gz
+.yarn-integrity
+.pnp.*
+__pycache__/
+*.py[cod]
+.venv/
+
+# ----------------------------------------------------------------------------
+# BUILD ARTIFACTS: Go
+# ----------------------------------------------------------------------------
+/radar
+/OpenRadar*
 *.exe
+*.test
+*.syso
+*.so
+*.dylib
+*.dll
+tmp/
+
+# Coverage & profil test
+coverage/
+coverage.out
+*.coverprofile
+*.lcov
+*.prof
+
+# ----------------------------------------------------------------------------
+# BUILD ARTIFACTS: Android / Gradle / gomobile
+# ----------------------------------------------------------------------------
+.gradle/
+android/.gradle/
+build/
+android/app/build/
+.cxx/
+.externalNativeBuild/
+local.properties
+*.apk
+*.aab
+*.apks
+# Output "make mobile-aar" (gomobile) — file besar hasil generate, bukan source
+android/app/libs/mobilecore.aar
+android/app/libs/mobilecore-sources.jar
+
+# ----------------------------------------------------------------------------
+# BUILD ARTIFACTS: distribution & build output archives (output located in dist/)
+# ----------------------------------------------------------------------------
+dist/
+out/
+app.cjs
 *.zip
 *.7z
 *.tar.gz
-.optimized
-.npm
-.cache
-.parcel-cache
-.next
-out
-.nuxt
-.web_modules
-.vuepress/dist
-.temp
-.docusaurus
-.serverless/
-.fusebox/
-.dynamodb/
-.tern-port
-.yarn/cache
-.yarn/unplugged
-.yarn/build-state.yml
-.yarn/install-state.gz
-.pnp.*
+*.tgz
+dist.7z
+ZIP PACKAGE/
+HELPER PACKAGE/
+VERSION
+web/styles/tailwind.css
+web/ao-bin-dumps/*.gz
 
-# Dépendances et modules
-node_modules/
-jspm_packages/
-
-# Fichiers de configuration et historiques
-.env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
+# -------------------------------------------------------------------------------
+# JS FRAMEWORK CACHE (in case the frontend tooling changes)
+# -------------------------------------------------------------------------------
 .eslintcache
 .stylelintcache
 *.tsbuildinfo
-.lock-wscript
-.node_repl_history
-*.pid
-*.seed
-*.pid.lock
+.cache/
+.parcel-cache/
+.next/
+.nuxt/
+.web_modules/
+.vuepress/dist/
+.temp/
+.docusaurus/
+.serverless/
+.grunt/
+.tern-port
+.optimized
 
-# Fichiers de test, pack, REPL, etc.
-*.tgz
-.yarn-integrity
-server-scripts/ip.txt
-
-# IDE
-.idea/
-.vscode/
-
-# Build artifacts
-tmp/
-ip.txt
-nul
-VERSION
-web/styles/tailwind.css
-
-# Packages et helpers
-ZIP PACKAGE/
-HELPER PACKAGE/
-
-# Serena MCP local memories (kept out of git)
-/.serena/memories/project_summary.md
-/.serena/memories/style_and_conventions.md
-/.serena/memories/suggested_commands.md
-/.serena/.gitignore
-/.serena/project.yml
-/cmd/radar/resource.syso
-
-# Claude-specific files (local only, never commit)
+# ----------------------------------------------------------------------------
+# LOCAL TOOLING & SPEC KIT (not for public repo)
+# ----------------------------------------------------------------------------
+.serena/
+.claude/
 /CLAUDE.md
-
-# Local full-session Photon captures (never committed, always anonymized then split)
-captures/
-/network.json
-
-# Spec Kit workspace (local only)
 /specs/
 /.specify/
 /work
+
+# ----------------------------------------------------------------------------
+# OPERATING SYSTEM & EDITOR
+# ----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+.history/
+*.swp
+*.swo
+*~
+
+# ----------------------------------------------------------------------------
+# TEMPORARY FILES / OTHER JUNK
+# ----------------------------------------------------------------------------
+*.tmp
+*.bak
+*.orig
+*.rej
+*.pid
+*.pid.lock
+*.seed
+.lock-wscript
+.node_repl_history
+nul
+
+# ----------------------------------------------------------------------------
+# Docs SuperPowers
+# ----------------------------------------------------------------------------
+docs/superpowers/
+.superpowers/
+
+# ---------------------------------------------------------------------------
+# Albion Online
+# ---------------------------------------------------------------------------
+AlbionOnline/
