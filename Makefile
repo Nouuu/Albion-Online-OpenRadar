@@ -229,14 +229,15 @@ mobile-aar: | $(DIST) ## gomobile bind the Go core into android/app/libs/mobilec
 build-apk: mobile-aar | $(DIST) ## Build installable APK into dist/ (RELEASE=1 for release build)
 ifeq ($(RELEASE),1)
 	cd android && ./gradlew assembleRelease -Popenradar.versionName=$(VERSION)
-	# Locate release APK(s) - prefer per-ABI splits, fall back to single APK.
-	APK_FILES=$$(find android/app/build/outputs/apk/release -maxdepth 1 -name 'app-release*.apk' 2>/dev/null | sort); \
+	# Locate release APK(s) - prefer per-ABI splits (app-{abi}-release.apk),
+	# fall back to single universal APK (app-release.apk).
+	APK_FILES=$$(find android/app/build/outputs/apk/release -maxdepth 1 -name 'app*.apk' 2>/dev/null | sort); \
 	if [ -n "$$APK_FILES" ]; then \
 		for apk in $$APK_FILES; do \
 			name=$$(basename "$$apk"); \
 			case "$$name" in \
 				app-release.apk) abi="universal" ;; \
-				app-release-*.apk) abi=$$(echo "$$name" | sed -e 's/^app-release-//' -e 's/\.apk$$//') ;; \
+				app-*-release.apk) abi=$$(echo "$$name" | sed -e 's/^app-//' -e 's/-release\.apk$$//') ;; \
 				*) abi="unknown" ;; \
 			esac; \
 			cp "$$apk" $(DIST)/OpenRadar-android-$(VERSION)-$$abi.apk; \
