@@ -229,7 +229,7 @@ mobile-aar: | $(DIST) ## gomobile bind the Go core into android/app/libs/mobilec
 build-apk: mobile-aar | $(DIST) ## Build installable APK into dist/ (RELEASE=1 for release build)
 ifeq ($(RELEASE),1)
 	cd android && ./gradlew assembleRelease -Popenradar.versionName=$(VERSION)
-	cp android/app/build/outputs/apk/release/app-release.apk $(DIST)/OpenRadar-android-$(VERSION).apk
+	cp android/app/build/outputs/apk/release/app-release*.apk $(DIST)/OpenRadar-android-$(VERSION).apk
 else
 	cd android && ./gradlew assembleDebug -Popenradar.versionName=$(VERSION)
 	cp android/app/build/outputs/apk/debug/app-debug.apk $(DIST)/OpenRadar-android-$(VERSION).apk
