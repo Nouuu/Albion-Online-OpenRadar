@@ -1,6 +1,6 @@
 // synthetic: hand-built upstream harvestables, spells.xml and treasuredistribution.xml shapes, tests the transforms only.
 import {describe, expect, test} from 'vitest';
-import {diffHarvestablePositions, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, resourceAreas} from './update-ao-data';
+import {compoundTiles, diffHarvestablePositions, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, resourceAreas, tilePositions} from './update-ao-data';
 
 const input = {
     'AO-Harvestables': {
@@ -132,6 +132,42 @@ describe('minifyMobs world boss marker', () => {
     test('@verified 2026-12-05: no MinimapDisplay gives no wb key', () => {
         const row = minifyMobs({Mobs: {Mob: [mob()]}})[0];
         expect('wb' in row).toBe(false);
+    });
+});
+
+describe('fixed points of the plans and camps of the Mists', () => {
+    const compounds = compoundTiles('<tiles><compoundtile name="_MISTS_GREEN_30x30_A"><layer id="4" name="ROAM"><tile name="ROAMING_MEDIUM_NODE" pos="-10 0 10" /></layer>'
+        + '<layer id="11" name="WISP"><tile name="WISP_SPAWN_TREE_D" pos="-0.5 4 -2.5" roty="90" /></layer><tile name="ROCK_NODE" pos="1 0 2" /></compoundtile>'
+        + '<compoundtile name="_FOREST_30x30_A"><tile name="ROCK_NODE" pos="0 0 0" /></compoundtile></tiles>');
+    const placed = (attrs: string, wanted = /WISP/) => tilePositions(`<template><tiles><compoundtile name="_MISTS_GREEN_30x30_A" ${attrs} /></tiles></template>`, compounds, wanted);
+
+    test('@verified 2026-12-27: a tile stands at its position, once: a border exit is listed twice', () => {
+        const xml = '<criticalscenemember><tile name="MistsBorderExit" pos="355.5 4 29.5" roty="180"><mistsborderexit size="15 15" spawnpos="15.00006 -6.3E-06" /></tile></criticalscenemember>'
+            + '<tiles><criticaltile name="MistsBorderExit" pos="355.5 4 29.5" roty="180" id="mistsborderexit_03" type="mistsborderexit" /><tile name="ROCK" pos="1 0 1" /></tiles>';
+        expect(tilePositions(xml, compounds, /MistsBorderExit/)).toEqual([[355.5, 29.5]]);
+    });
+
+    test.each([
+        ['', [99.5, -52.5]],
+        ['roty="90"', [97.5, -49.5]],
+        ['roty="180"', [100.5, -47.5]],
+        ['roty="270"', [102.5, -50.5]],
+    ])('@verified 2026-12-27: a tile turns with the compound tile that holds it: %s', (roty, position) => {
+        expect(placed(`pos="100 8 -50" ${roty} activelayers="2 4 11"`)).toEqual([position]);
+    });
+
+    test('@verified 2026-12-27: only the active layers of a compound tile count, and what is in no layer', () => {
+        expect(placed('pos="0 0 0" activelayers="4"')).toEqual([]);
+        expect(placed('pos="0 0 0" activelayers="4"', /NODE/)).toEqual([[-10, 10], [1, 2]]);
+        expect(placed('pos="0 0 0"', /NODE/)).toEqual([[1, 2]]);
+    });
+
+    test('@verified 2026-12-27: positions keep one decimal', () => {
+        expect(placed('pos="-95.00001 8 3.74" activelayers=""', /ROCK/)).toEqual([[-94, 5.7]]);
+    });
+
+    test('@verified 2026-12-27: compound tiles of the other biomes are left out', () => {
+        expect([...compounds.keys()]).toEqual(['_MISTS_GREEN_30x30_A']);
     });
 });
 

@@ -37,6 +37,9 @@ const LABELS = {
     settingAlertFlash: 'Screen flash',
     settingAlertBorder: 'Red border on threat',
     settingAlertSound: 'Sound alert',
+    settingResourcesFishingBiteSound: 'Sound alert',
+    settingResourcesFishingBiteSoundFile: 'Sound',
+    settingResourcesFishingBiteSoundVolume: 'Volume',
     settingEnemiesShowHealthBars: 'Health bars',
     settingResourcesShowHealthBars: 'Health bars',
     settingResourcesFishing: 'Fishing pools',
@@ -73,7 +76,8 @@ const LABELS = {
     settingResourcesFishingShoal: 'Shoals',
     settingResourcesFishingChest: 'Fishing chests',
     settingResourcesFishingShark: 'Sharks',
-    settingResourcesFishingRareChance: 'Rare fish chance',
+    settingResourcesFishingOdds: 'Fish odds',
+    settingResourcesFishingBiteWaves: 'Bite waves',
     settingLogToServer: 'Save browser logs',
     settingDebugBackendLogs: 'Save backend logs',
     settingDebugWsCoalescing: 'Merge updates per frame',
@@ -97,11 +101,11 @@ const TOOLTIPS = {
     settingPlayersHostile: 'Players flagged hostile, which means everyone in black zones. You still get alerts for them when this is off.',
     settingAlertFlash: 'Flashes when a threat shows up: a hostile player in yellow and red zones, anyone in black zones. Ignored names never count.',
     settingAlertSound: 'Played on the radar PC, for the same threats as the screen flash.',
+    settingResourcesFishingBiteSound: 'Played on the radar PC when a fish bites.',
     settingAlertBorder: 'A red border pulses around the radar for as long as a threat is in range. Same threats as the screen flash.',
     settingAlertSoundCooldown: 'Shortest time between two sounds. At zero, every alert plays one.',
     settingEnemiesChampion: 'Also covers the solo mobs of random dungeons.',
     settingEnemiesMinHealthFilter: 'Goes by max HP, for unidentified mobs too. Drones, named bosses and living resources always stay.',
-    settingEnemiesAvalonianDrones: 'Not confirmed in game yet.',
     settingMistsWisps: 'Catch one and it opens an entrance to the Mists.',
     settingMistsWispCages: 'Each type has its own picture: Morgana, Undead or Heretic.',
     settingDungeonsLairSolo: 'Boss lair opened with a Lair Map, in a monster camp.',
@@ -110,7 +114,8 @@ const TOOLTIPS = {
     settingChestsDragons: 'Dragon portals and the open world Fire Dragon.',
     settingChestsCrates: 'Piles the game announces in the zone.',
     settingChestsPowerCores: 'Hideout and wisp power cores.',
-    settingResourcesFishingRareChance: 'Best rare fish for the tier of the zone, and the odds of catching it. This comes from game data: the game never says which pool has one.',
+    settingResourcesFishingOdds: 'At the bottom of the radar while you fish: what can bite, then what is on the hook.',
+    settingResourcesFishingBiteWaves: 'Water rises around the radar when a fish bites. You have 3 seconds to pull.',
     settingEnemiesWorldBossCrystal: 'Crystal Spider, Crystal Cobra and Crystal Beetle.',
     settingEnemiesWorldBossKeeper: 'Earthmother, Seer and the event Keeper bosses.',
     settingEnemiesWorldBossMorgana: 'Demon Prince and Knight.',
@@ -127,7 +132,7 @@ const TOOLTIPS = {
 
 const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowMounted',
     'settingEnemiesNormal', 'settingEnemiesMiniBoss',
-    'settingEnemiesBoss', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver',
+    'settingEnemiesBoss', 'settingEnemiesAvalonianDrones', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver',
     'settingEnemiesMistsGriffin', 'settingResourcesFishing', 'settingResourcesFishingSingle', 'settingResourcesFishingShoal',
     'settingResourcesFishingChest', 'settingResourcesFishingShark', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
     'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo',
@@ -339,6 +344,20 @@ describe('reduced motion', () => {
         const animated = [...css.matchAll(/^([^\s@}][^{}]*)\{\s*animation: [^}]*}/gm)].map(([, selector]) => selector.trim());
         expect(animated.length).toBeGreaterThan(2);
         expect(silenced.split(/,(?![^(]*\))/).map(selector => selector.trim()).sort()).toEqual(animated.sort());
+    });
+});
+
+describe('checkbox animation', () => {
+    test('@verified 2026-12-27: only the boxes one can see are animated, not the wide one that folds a section', () => {
+        const css = readFileSync(join(ROOT, 'web/styles/app.css'), 'utf8');
+        const [, selector] = css.match(/^([^\s{}][^{}]*)\{ animation: checkmark/m);
+        const root = mountPage('players');
+        root.querySelectorAll('input[type="checkbox"]').forEach(box => box.setAttribute('checked', ''));
+
+        const animated = [...root.querySelectorAll(selector.trim())];
+
+        expect(animated.length).toBeGreaterThan(5);
+        expect(animated.filter(box => box.matches('.collapse > input'))).toEqual([]);
     });
 });
 

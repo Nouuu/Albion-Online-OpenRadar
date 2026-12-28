@@ -136,7 +136,7 @@ items that have none. The card shows the icons of the same slots.
 | `web/scripts/data/ZonesDatabase.js` | PvP type of the zone |
 | `web/scripts/drawings/PlayersDrawing.js` | interpolation only, `invalidate` is a no-op |
 | `web/scripts/utils/RadarRenderer.js` | threat border, flash on the canvas |
-| `web/scripts/utils/AlertSound.js` | asks the Go process to play the threat sound (plays locally in the Android WebView, where the Go player is a stub) |
+| `web/scripts/utils/AlertSound.js` | asks the Go process to play the threat sound, and the sound of a fishing bite (plays locally in the Android WebView, where the Go player is a stub) |
 | `internal/server/alert_api.go` | `POST /api/alert/play` |
 | `internal/audio/player.go` | native playback, one sound at a time |
 | `internal/templates/pages/players.gohtml` | settings UI |

@@ -10,7 +10,7 @@ vi.mock('./SettingsSync.js', () => ({
     },
 }));
 
-const {AlertSound} = await import('./AlertSound.js');
+const {AlertSound, biteSound} = await import('./AlertSound.js');
 const settingsSync = (await import('./SettingsSync.js')).default;
 
 const stubFetch = (response) => {
@@ -73,6 +73,21 @@ describe('AlertSound', () => {
         expect(fetchMock.mock.calls[0][0]).toBe('/api/alert/play');
         expect(fetchMock.mock.calls[0][1].method).toBe('POST');
         expect(sent(fetchMock)).toEqual({file: 'player.wav', volume: 1});
+    });
+
+    test('@verified 2026-12-27: synthetic: a bite plays its own sound at its own volume, a threat keeps its own', async () => {
+        const stored = {settingAlertSoundFile: 'brass.wav', settingAlertSoundVolume: 0.8, settingResourcesFishingBiteSoundFile: 'coin.wav', settingResourcesFishingBiteSoundVolume: 0.3};
+        settingsSync.get.mockImplementation(key => stored[key]);
+        settingsSync.getFloat.mockImplementation(key => stored[key]);
+        const fetchMock = accepted();
+
+        await biteSound.play();
+        await biteSound.preview();
+        await new AlertSound().play();
+
+        expect([0, 1, 2].map(call => sent(fetchMock, call))).toEqual([
+            {file: 'coin.wav', volume: 0.3}, {file: 'coin.wav', volume: 0.3}, {file: 'brass.wav', volume: 0.8},
+        ]);
     });
 
     // @verified 2026-08-23: two threats are two alerts, the backend decides what to do with the overlap.
@@ -197,7 +212,7 @@ describe('AlertSound', () => {
         await sound.play();
 
         expect(window.logger.warn).toHaveBeenCalledWith(
-            expect.anything(), 'ThreatSoundFailed', expect.objectContaining({status: 404}));
+            expect.anything(), 'AlertSoundFailed', expect.objectContaining({status: 404}));
     });
 
     // @verified 2026-08-23: a radar that stopped answering must not swallow the alert silently.
@@ -235,6 +250,6 @@ describe('AlertSound', () => {
         expect(toast.warning).not.toHaveBeenCalled();
         expect(window.logger.warn).not.toHaveBeenCalled();
         expect(window.logger.debug).toHaveBeenCalledWith(
-            expect.anything(), 'ThreatSoundPlayed', expect.anything());
+            expect.anything(), 'AlertSoundPlayed', expect.anything());
     });
 });

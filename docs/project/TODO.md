@@ -11,11 +11,11 @@
 | Mobs | working | real health from the first sight. Mists bosses (#127) and world bosses drawn with their portrait, one filter per world boss family |
 | Players | partial | faction, guild, alliance, equipment, spells and item power. The ignore list gates the alerts (#161). The health bar is missing on most cards, see the backlog. Positions are never drawn, see permanent limitations |
 | Zones | working | name, tier, map and PvP type, which drives the alerts. Roads of Avalon count as black. The Mists take the type of the zone they were entered from, black when that zone is red. A random dungeon takes the type of the zone it was entered from |
-| Mists | working | Solo and Duo portals with rarity and closing countdown, feu follets, wisp cages, Knightfall Abbey, closing countdown of the current Mist (#170) |
+| Mists | working | Solo and Duo portals with rarity and closing countdown, feu follets, wisp cages, Knightfall Abbey, map, tier and closing countdown of the current Mist (#170) |
 | Dungeons | working | one filter per type (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), E0-E4 on Solo and Group |
 | Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed. An emptied chest leaves the radar |
 | Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar, with a countdown for what is not open yet. What a power core or turbulent Mists release (event 486) shows until it is picked up. The fixed resource areas of the zone show too |
-| Fishing | working | spots told apart by kind (#217) with the catches left. The fish tile and the rare fish odds follow the zone tier. Neither shows in the Mists, whose tier the radar does not know |
+| Fishing | working | spots told apart by kind (#217) with the catches left. The fish tile follows the zone tier, in the Mists too. During the own cast: odds of each fish, alert at the bite, family of the fish on the hook. Odds of tiers 7 and 8, the sea, the cities, the Roads and the biomes other than the swamp are not checked against catches |
 
 ## Backlog
 
@@ -100,7 +100,6 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
   the other two come from the same list of names.
 - **A group boss lair**. Solo lairs were seen in game. The group one is tested with a made-up message only.
 - **A shark**. Its tile is tested with a made-up message only.
-- **Avalonian drones**. No recent capture holds one, and their filter is off by default.
 - **Fire Dragon countdown**. No capture lists one, so its marker shows no time.
 - **How long a released power core or wisp stays on the ground**. Event 486 carries the time it appeared in `[11]`, not
   the time it goes, so it has no countdown. Needs a capture that stays next to one nobody picks up.
@@ -114,14 +113,20 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
   animals. Captures prove it for deposits. One animal listed with 0 was met with no enchant, none listed above 0 was met.
 - **Rarity of a feu follet**. The radar shows `NewMob` `[34]` as E0 to E4. One portal with the value 2 was noted as Uncommon
   in game. Needs captures that pair a value with the rarity the game shows.
-- **Mists events nobody reads**. 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance`, 525 `NewMistsWispSpawn`
-  and 531 `MistsEntranceDataChanged` reach the page. What they could add to the radar is not known. In captures, 531 `[2]`
+- **Mists events nobody reads**. 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance` and 531
+  `MistsEntranceDataChanged` reach the page. What they could add to the radar is not known. In captures, 531 `[2]`
   repeats the closing time the portal already had.
+- **Resource Mists**. The game data holds eight smaller plans for them (`MISTS_100` to `MISTS_203`). No capture holds
+  such a Mist, so they are not in `zones.json` and these Mists show no map.
 - **Event 38**. `NewSimpleHarvestableObject`, one node in a short form, never showed up in captures. The radar does not route
   it.
 
 ## Tech debt
 
+- **A bite sound can cut a threat sound across two pages**. The one second of silence after a threat is kept by each page, so a
+  phone page with the bite sound on does not know of a threat sound asked by the page of the PC.
+- **Open water beside the sea**. With no spot in range, the fishing band gives the freshwater fish. Of the 68 world zones with
+  sea, 38 have fresh water too, and nothing in the messages tells which water the float is in.
 - **Kernel packet drops are not reported**. The log line went away when several cards could be captured at once. Restoring
   it needs `pcap.Stats` added up across `Manager`, marked `TODO(#91)` in `cmd/radar/main.go`. It would help to tell why a
   capture misses traffic.
@@ -141,7 +146,10 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
 
 - **Player live positions**. Encrypted by XOR with a KeySync `XorCode` that is itself wrapped in Photon AES. Out of
   scope without a MITM proxy. See [PLAYER_POSITIONS_MITM.md](../technical/PLAYER_POSITIONS_MITM.md).
-- **No map in the Mists and in random dungeons**. Their layout changes with each instance. An island entered before the
-  radar started has no map either. Turn the map background off in the radar settings panel.
+- **No map in random dungeons**. Their layout changes with each instance. An island entered before the radar started has
+  no map either. Turn the map background off in the radar settings panel.
+- **Far camps on the map of a Mist**. Each plan has five places that the game fills with a camp, a pond or a special exit,
+  differently in each Mist. The server never says in clear with what: the radar finds out from what stands there, within
+  about 50 units, and draws plain woods until then.
 - **Event 46 timing**. `HarvestableChangeState` can skip sizes or arrive late depending on server batching. The radar
   shows what the wire delivers. See [HARVEST_EVENTS.md](../technical/HARVEST_EVENTS.md).

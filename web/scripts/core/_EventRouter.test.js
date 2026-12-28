@@ -5,6 +5,7 @@ import {dirname, join} from 'node:path';
 import * as EventRouter from './EventRouter.js';
 import {EventCodes} from '../utils/EventCodes.js';
 import {OperationCodes} from '../utils/OperationCodes.js';
+import {loadCast} from '../__fixtures__/fishingCast.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
@@ -66,7 +67,7 @@ describe('EventRouter', () => {
             },
             chestsHandler: {removeChest: vi.fn(), addChestEvent: vi.fn(), updateChestEvent: vi.fn()},
             dungeonsHandler: {removeDungeon: vi.fn(), dungeonEvent: vi.fn()},
-            fishingHandler: {removeFish: vi.fn(), newFishEvent: vi.fn(), fishingEnd: vi.fn()},
+            fishingHandler: {removeFish: vi.fn(), newFishEvent: vi.fn(), fishingEnd: vi.fn(), castLine: vi.fn(), updateFloat: vi.fn(), hookFish: vi.fn()},
             wispCageHandler: {removeCage: vi.fn(), newCageEvent: vi.fn(), cageOpenedEvent: vi.fn()},
             treasuresHandler: {updateList: vi.fn(), updateReleased: vi.fn(), removeReleased: vi.fn()}
         };
@@ -91,6 +92,10 @@ describe('EventRouter', () => {
         }
         return calls;
     }
+
+    const MIST = '@MISTS@x';
+    const join = id => EventRouter.onResponse({253: OperationCodes.Join, 8: id, 9: [0, 0]}, clearHandlers);
+    const mistEvents = async scenario => (await loadFixture('mists', scenario)).messages.map(m => normalizeParams(m.parameters));
 
     // -------------------------------------------------------------------------
     // onRequest opMove
@@ -263,6 +268,143 @@ describe('EventRouter', () => {
 
             expect(reopened.id).toBe('@MISTS@x');
             expect(reopened.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+        });
+    });
+
+    describe('Tier of a Mist', () => {
+        beforeEach(() => {
+            sessionStorage.clear();
+            zonesDatabase.clearAllMistOverrides();
+            installRealDatabasesOnWindow();
+            join('0220');
+        });
+
+        // pcap-derived
+        test.each([[0, 5], [1, 6], [2, 6], [3, 7], [4, 8], [5, 0]])('@verified 2026-12-27: mob %i of the fixture gives tier %i', async (index, tier) => {
+            join(MIST);
+
+            EventRouter.onEvent((await mistEvents('faction-mobs'))[index]);
+
+            expect(zonesDatabase.getZoneTier(MIST)).toBe(tier);
+            expect(zonesDatabase.getZone(MIST).name).toBe('Mist of Falsestep Marsh');
+        });
+
+        test('@verified 2026-12-27: synthetic: the tier is known with an unknown origin', async () => {
+            map.id = -1;
+            join(MIST);
+
+            EventRouter.onEvent((await mistEvents('faction-mobs'))[3]);
+
+            expect(zonesDatabase.getZoneTier(MIST)).toBe(7);
+        });
+
+        test('@verified 2026-12-27: synthetic: the same mob outside a Mist leaves the tier of the zone alone', async () => {
+            join('5100');
+
+            EventRouter.onEvent((await mistEvents('faction-mobs'))[4]);
+
+            expect(zonesDatabase.getZoneTier('5100')).toBe(6);
+        });
+
+        test('@verified 2026-12-27: synthetic: a reload of the page keeps the tier', async () => {
+            join(MIST);
+            EventRouter.onEvent((await mistEvents('faction-mobs'))[3]);
+            zonesDatabase.clearAllMistOverrides();
+            expect(zonesDatabase.getZoneTier(MIST)).toBe(0);
+
+            EventRouter.restoreMapFromSession();
+
+            expect(zonesDatabase.getZoneTier(MIST)).toBe(7);
+        });
+    });
+
+    describe('Map of a Mist', () => {
+        beforeEach(() => {
+            sessionStorage.clear();
+            zonesDatabase.clearAllMistOverrides();
+            join('0220');
+            join(MIST);
+        });
+
+        // pcap-derived
+        test.each([[0, 'MISTS-007', 0], [1, 'MISTS-006', 1], [2, 'MISTS-001', 2], [3, 'MISTS-015', 3]])(
+            '@verified 2026-12-27: landmark %i of the fixture gives %s, %i quarter turns', async (index, plan, turns) => {
+                expect(zonesDatabase.getMapImageName(MIST)).toBeNull();
+
+                EventRouter.onEvent((await mistEvents('landmarks'))[index]);
+
+                expect(zonesDatabase.getMapImageName(MIST)).toBe(plan);
+                expect(zonesDatabase.getMapTurns(MIST)).toBe(turns);
+                expect(zonesDatabase.getZone(MIST)).toMatchObject({name: 'Mist of Falsestep Marsh', pvpType: 'yellow'});
+            });
+
+        // pcap-derived
+        test('@verified 2026-12-27: no map while two plans fit', async () => {
+            const [first, second, third] = (await mistEvents('landmarks')).slice(4);
+
+            EventRouter.onEvent(first);
+            EventRouter.onEvent(second);
+            expect(zonesDatabase.getMapImageName(MIST)).toBeNull();
+            EventRouter.onEvent(third);
+
+            expect(zonesDatabase.getMapImageName(MIST)).toBe('MISTS-008');
+        });
+
+        test('@verified 2026-12-27: synthetic: a reload of the page keeps what the landmarks received so far tell', () => {
+            const landmark = position => EventRouter.onEvent({0: 1, 1: position, 252: EventCodes.NewMistsWispSpawn});
+            const reload = () => {
+                zonesDatabase.clearAllMistOverrides();
+                expect(zonesDatabase.getMapImageName(MIST)).toBeNull();
+                EventRouter.restoreMapFromSession();
+            };
+            landmark([99.5, 297.5]);
+            reload();
+            landmark([110.5, 232.5]);
+            reload();
+
+            expect(zonesDatabase.getMapImageName(MIST)).toBe('MISTS-001');
+        });
+
+        test('@verified 2026-12-27: synthetic: a border exit of a resource Mist fits no plan', () => {
+            EventRouter.onEvent({0: 1, 1: [-7.5, 62.5], 252: EventCodes.NewMistsBorderExit});
+
+            expect(zonesDatabase.getMapImageName(MIST)).toBeNull();
+        });
+
+        // pcap-derived
+        const CAMP = [{imageName: 'MISTS-M-PVE-UND-CAMP-03-16', x: -5, y: -15, side: 160, turns: 0}];
+
+        test.each(['NewSimpleHarvestableObjectList', 'NewMob', 'NewLootChest'])('@verified 2026-12-27: %s gives the map of the camp, received after the wisp or before', async event => {
+            const [wisp, ...objects] = await mistEvents('camp');
+            const object = objects.find(({252: code}) => code === EventCodes[event]);
+
+            for (const messages of [[wisp, object], [object, wisp]]) {
+                zonesDatabase.clearAllMistOverrides();
+                messages.forEach(EventRouter.onEvent);
+
+                expect(zonesDatabase.getMapImageName(MIST)).toBe('MISTS-013');
+                expect(zonesDatabase.getMapCamps(MIST)).toEqual(CAMP);
+            }
+        });
+
+        test('@verified 2026-12-27: a reload of the page keeps the camps', async () => {
+            (await mistEvents('camp')).forEach(EventRouter.onEvent);
+            zonesDatabase.clearAllMistOverrides();
+            expect(zonesDatabase.getMapCamps(MIST)).toEqual([]);
+
+            EventRouter.restoreMapFromSession();
+
+            expect(zonesDatabase.getMapCamps(MIST)).toEqual(CAMP);
+        });
+
+        test('@verified 2026-12-27: synthetic: what is received outside a Mist changes no map and is not kept', async () => {
+            join('5100');
+
+            (await mistEvents('camp')).forEach(EventRouter.onEvent);
+
+            expect(zonesDatabase.getMapImageName('5100')).toBe('5100');
+            expect(zonesDatabase.getMapTurns('5100')).toBe(0);
+            expect(zonesDatabase.mists.size).toBe(0);
         });
     });
 
@@ -1122,6 +1264,35 @@ describe('EventRouter', () => {
         });
     });
 
+    describe('own fishing cast', () => {
+        const castMessage = async code => (await loadCast('win-t5')).map(({parameters}) => parameters)
+            .find(parameters => [parameters[252], parameters[253]].includes(code));
+
+        test('@verified 2026-12-27: pcap-derived: request 318 throws the line', async () => {
+            const cast = await castMessage(318);
+
+            EventRouter.onRequest(cast);
+
+            expect(handlers.fishingHandler.castLine).toHaveBeenCalledWith(cast);
+        });
+
+        test('@verified 2026-12-27: pcap-derived: event 359 updates the float', async () => {
+            const landing = await castMessage(359);
+
+            EventRouter.onEvent(landing);
+
+            expect(handlers.fishingHandler.updateFloat).toHaveBeenCalledWith(landing);
+        });
+
+        test('@verified 2026-12-27: pcap-derived: event 361 hooks the fish', async () => {
+            const miniGame = await castMessage(361);
+
+            EventRouter.onEvent(miniGame);
+
+            expect(handlers.fishingHandler.hookFish).toHaveBeenCalledWith(miniGame);
+        });
+    });
+
     describe('onEvent UpdateLootChest', () => {
         test('@verified 2026-12-25: pcap-derived: a chest update goes to chestsHandler.updateChestEvent', async () => {
             const p = (await loadFixture('chests', 'update')).messages.map(m => normalizeParams(m.parameters)).find(m => m[252] === 393);
@@ -1549,7 +1720,6 @@ describe('EventRouter', () => {
     // In the captures, the PvP type of a dungeon entrance is always the one of the zone it stands in.
     describe('Random dungeons', () => {
         const DUNGEON = '@RANDOMDUNGEON@75f0cd5b-7953-47bf-b92d-d6780a345c3b';
-        const join = id => EventRouter.onResponse({253: OperationCodes.Join, 8: id, 9: [0, 0]}, clearHandlers);
 
         beforeEach(() => {
             sessionStorage.clear();

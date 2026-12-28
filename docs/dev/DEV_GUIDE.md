@@ -88,7 +88,7 @@ The radar is reachable from any device on the same LAN. The header of the termin
 
 The frontend builds the WebSocket URL from `window.location`, so a phone or second laptop loading `http://<server-ip>:5001` gets a working radar without configuration. Network interfaces, backend logs and pcap recording can only be changed from the PC running the radar. Another device can open Settings, but those controls are disabled, and the server answers 403 to a request that tries anyway.
 
-The threat alert sound plays on the machine running the radar, never on the machine showing the page. `POST /api/alert/play` hands a file name and a volume to the Go process, which owns the audio device. A LAN visitor sees the preview button work and hears nothing locally. This is deliberate: a browser tab that is not in front cannot be relied on to make a sound, and the player watching the game is on the capture host. The one exception is the Android single APK: there the Go player is a stub (`internal/audio/player_android.go`) and the WebView runs on the same phone as the loopback-only server, so `AlertSound.js` detects the injected `window.OpenRadarNative` bridge and plays `/sounds/<file>` locally instead of POSTing to the backend.
+The sounds, for a threat and for a bite, play on the machine running the radar, never on the machine showing the page. `POST /api/alert/play` hands a file name and a volume to the Go process, which owns the audio device. A LAN visitor sees the preview button work and hears nothing locally. This is deliberate: a browser tab that is not in front cannot be relied on to make a sound, and the player watching the game is on the capture host. The one exception is the Android single APK: there the Go player is a stub (`internal/audio/player_android.go`) and the WebView runs on the same phone as the loopback-only server, so `AlertSound.js` detects the injected `window.OpenRadarNative` bridge and plays `/sounds/<file>` locally instead of POSTing to the backend.
 
 ## Build system
 
@@ -354,7 +354,7 @@ Files by feature:
 | Static resources | `HarvestablesHandler.js` | `HarvestablesDrawing.js` |
 | Chests | `ChestsHandler.js` | `ChestsDrawing.js` |
 | Dungeons | `DungeonsHandler.js` | `DungeonsDrawing.js` |
-| Fishing | `FishingHandler.js` | `FishingDrawing.js` |
+| Fishing | `FishingHandler.js`, which also follows the own cast | `FishingDrawing.js`, with the odds of `data/FishOdds.js` |
 | Wisp cages | `WispCageHandler.js` | `WispCageDrawing.js` |
 | Mists wisps (feu follets) | `MobsHandler.mistList` (shared) | `MistsWispDrawing.js` |
 | Knightfall Abbey | `DungeonsHandler.js` | `DungeonsDrawing.js` |
@@ -441,8 +441,10 @@ make refresh-assets       # all of the above
 The zone maps in `web/images/Maps/` are committed files, no command refreshes them. One WebP per zone file, named after
 its prefix (`TNL-001.webp`), square, north down, covering the `bounds` of the zone in `zones.json`.
 
-No target refreshes the rare fish odds (`BEST_RARE` in `FishingDrawing.js`). Recompute them by hand from the
-`T<n>_FISHING_ZONE_*_BASE_*_LOOT` lists of `loot.xml` in ao-bin-dumps.
+No target refreshes the fish odds (`RARE_SHARES` and `RARES_BY_BIOME` in `web/scripts/data/FishOdds.js`). After a game
+update, compare them with the `T<n>_FISHING_ZONE_*_BASE_*_LOOT` lists of `loot.xml` in ao-bin-dumps: common fish share what
+the rares leave, over the tier of the zone and the two below. Cities, islands and the inside of a hideout have lists of
+their own (`FISHING_ZONE_*CITY_LOOT`, `_ISLAND_LOOT`, `_HIDEOUT_LOOT`), equal to tier 4 for a city and tier 2 for the others.
 
 ### Add a new HTTP API
 

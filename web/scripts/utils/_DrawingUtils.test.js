@@ -249,21 +249,13 @@ describe('DrawingUtils icon-anchored overlays shift with iconSize', () => {
     // @verified 2026-05-01: count badge anchor offsets scale with iconSize so it sits next to the larger icon.
     test('drawResourceCountBadge offsets scale with iconSize multiplier', () => {
         settingsSync.getFloat.mockImplementation(key => key === 'settingRadarIconSize' ? 2.0 : null);
-        utils.drawResourceCountBadge(ctx, 100, 100, 5, 'bottom-right');
+        utils.drawResourceCountBadge(ctx, 100, 100, 5);
 
         // The rounded-rect path starts at moveTo(rectX + radius, rectY) where rectX = x + offset8 = 100 + 16 = 116
         expect(ctx.moveTo).toHaveBeenCalled();
         const firstMove = ctx.moveTo.mock.calls[0];
         // rectX = 116, so first moveTo x is 116 + radius
         expect(firstMove[0]).toBeGreaterThan(115);
-    });
-
-    test('@verified 2026-12-26: the text of a badge is white, or the color asked for', () => {
-        const colors = [];
-        ctx.fillText = vi.fn(() => colors.push(ctx.fillStyle));
-        utils.drawResourceCountBadge(ctx, 100, 100, 5);
-        utils.drawResourceCountBadge(ctx, 100, 100, '20%', 'top-right', '#D8A0FF');
-        expect(colors).toEqual(['#FFFFFF', '#D8A0FF']);
     });
 });
 

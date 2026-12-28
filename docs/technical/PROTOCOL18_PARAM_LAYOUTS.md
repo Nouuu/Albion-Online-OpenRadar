@@ -52,14 +52,18 @@ params[252] byte(3)     added by PostProcessEvent
 | 284 | `LocalTreasuresUpdate` | see [Zone treasure list](#zone-treasure-list-284) |
 | 324 | `NewRandomDungeonExit` | `[0]` id, `[1]` X/Y, `[3]` name, `[9]` enchant. On Mists entrances only: `[16]` `MISTS_*` tag, read when `[3]` is empty, and `[19]` closing time |
 | 357 | `FishingFinished` | `[0]` spot id. Not in the captures |
+| 359 | `NewFloatObject` | a float in the water, sent again at each change: `[0]` id, `[1]` X/Y, `[4]` state |
 | 360 | `NewFishingZoneObject` | `[0]` id, `[1]` X/Y, `[2]` fish count the radar draws (it hides the spot at 0), `[3]` the rest of the spot (logged only), `[4]` model name. An empty `[4]` is skipped |
+| 361 | `FishingMiniGame` | the fight starts, sent for the local player only: `[3]` and `[5]` float32, which together tell the family of the fish |
 | 364 | `ChangeFlaggingFinished` | `[0]` id, `[1]` new flag, same values as `NewCharacter` `[53]` |
 | 392 | `NewLootChest` | `[0]` id, `[1]` X/Y, `[3]` name, `[4]` name used instead when `[3]` contains "mist", `[5]` state, `[20]` guid string that links a treasure chest to the zone treasure list, left out on other chests, `[21]` rarity, `[23]` second state |
 | 393 | `UpdateLootChest` | `[0]` id, `[1]` state, `[13]` rarity, left out at 0, `[16]` second state |
 | 486 | `NewPowerCrystalObject` | an object on the ground: `[0]` id, `[1]` X/Y, `[3]` kind (1 and 2 power core, 4 and 5 Mists wisp, 8 smuggler crate), `[4]` rarity, `[9]` true once picked up. A Leave follows 5 seconds after the pickup |
 | 521 | `MistsPlayerJoinedInfo` | `[2]` place the immediate return exit leads to, `[3]` true when that place is a Mists instance, left out otherwise, `[4]` world zone the border exits lead to (logged only), `[5]` closing time of the current instance. See [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
+| 525 | `NewMistsWispSpawn` | a place where a wisp can appear: `[0]` id, `[1]` X/Y, `[2]` angle, 90, 180, 270 or left out. It gives the plan of the Mist, see [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
 | 532 | `NewCagedObject` | `[0]` id, `[2]` X/Y, `[4]` cage name, `[5]` state (0 protected, 1 closed, 2 open) |
 | 533 | `CagedObjectStateUpdated` | `[0]` id. The router drops the cage without reading the state in `[1]`, always 2 in the captures |
+| 537 | `NewMistsBorderExit` | `[0]` id, `[1]` X/Y. Read like 525 |
 
 The router also has empty cases for 26, 27, 28, 30, 32, 35, 59, 60, 81 and 82 (inventory, items, fame, silver, harvest start and cancel). It reads nothing from them.
 
@@ -68,6 +72,20 @@ The router also has empty cases for 26, 27, 28, 30, 32, 35, 59, 60, 81 and 82 (i
 - **Chest state** (`NewLootChest` `[5]` and `[23]`, `UpdateLootChest` `[1]` and `[16]`): 0 to 5 locked, 6 unlocked, 7 open, 8 empty. The radar hides a chest whose second state is 8.
 - **Chest rarity** (`NewLootChest` `[21]`, `UpdateLootChest` `[13]`): -1 none yet, 0 standard, 1 uncommon, 2 rare, 3 legendary.
 - **Fishing spot** (`NewFishingZoneObject` `[4]`): `FishingNodeFish`, `FishingNodeSwarm`, `FishingNodeOceanSwarm` or `FishingNodeChest` in the captures. `[2]` plus `[3]` is 5 on a swarm and 1 on a lone fish or a chest.
+- **Float state** (`NewFloatObject` `[4]`): 1 waits, 2 a fish bites, 3 hooked, 4 caught, 5 escaped. A bite nobody answers goes back to 1 after 3 seconds, and another fish can bite on the same cast. A Leave follows every ending.
+- **Fishing spot count** (`NewFishingZoneObject` `[2]`): it goes down at the hook, and back up when the fish is lost or the catch is cancelled.
+- **Family of the fish** (`FishingMiniGame` `[3]` and `[5]`), against the fish received in 239 catches, without an exception:
+
+| `[3]` | `[5]` | Fish |
+|---:|---:|---|
+| 1 | 3.5 | common T1 or T2 |
+| 2 | 4 | common T3 or T4 |
+| 1.2 | 30 | common T5 or T6 |
+| 1.5 | 3 | rare T3 |
+| 1.1 | 35 | rare T5 |
+| 0.75 | 60 | a fishing chest |
+
+The common and rare fish of T7 and T8, and sharks, are not in the captures.
 
 ### Keys that are easy to misread
 
@@ -109,6 +127,7 @@ The server sends the list right after the Join response and again when it change
 | Kind | Code | Name | Keys the radar reads |
 |---|---:|---|---|
 | request | 22 | `Move` | `[0]` server time, `[1]` X/Y of the local player |
+| request | 318 | `FishingCast` | `[1]` X/Y where the line goes. The float of the local player appears at exactly that point (445 floats in the captures), which tells it from the float of another player |
 | request | 477 | `MistsUseStaticEntrance` | read only when `[1]` is 8. `[2]` is the chosen mode: present reads as lethal, absent as non-lethal. Not in the captures |
 | response | 0 | Photon key exchange | no key. `WebSocketEventQueue` holds the events back until the Join response |
 | response | 2 | `Join` | `[8]` map id, `[9]` X/Y of the local player |
@@ -116,7 +135,7 @@ The server sends the list right after the Join response and again when it change
 
 Entering a player island gives `[0]` as `@ISLAND@<guid>` and `[1]` as a zone such as `ISLAND-PLAYER-SWAMP-0001f`. The Join that follows carries the instance id alone.
 
-`TestLivePcap_RouterContract` in `internal/photon/live_pcap_test.go` pins request 22 and responses 2 and 41 on two fixtures in `internal/photon/testdata/`: `move_map_change.pcap` (584 packets) and `router/enter-island.pcap`. When the router reads a new operation, add a row to its `cases` table. Anonymize a new fixture with `tools/anonymize-pcap` before you commit it.
+`TestLivePcap_RouterContract` in `internal/photon/live_pcap_test.go` pins requests 22 and 318 and responses 2 and 41 on fixtures in `internal/photon/testdata/`: `move_map_change.pcap` (584 packets), `router/enter-island.pcap` and `fishing/cast.pcap`. It also pins the float and the mini-game. When the router reads a new operation, add a row to its `cases` table. Anonymize a new fixture with `tools/anonymize-pcap` before you commit it.
 
 ## Messages the parser skips
 

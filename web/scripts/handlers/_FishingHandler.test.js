@@ -1,17 +1,21 @@
 // pcap-derived fixture: web/scripts/__fixtures__/ws/fishing/spawn.json
 // synthetic: inline parameter objects
 
-import {describe, test, expect, beforeEach, vi} from 'vitest';
+import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {loadCast, playUntil, receive, routeFishingMessages} from '../__fixtures__/fishingCast.js';
 
 vi.mock('../utils/SettingsSync.js', () => ({
     default: {
         getBool: vi.fn(() => true),
+        get: vi.fn(() => 'pop.wav'),
+        getFloat: vi.fn(() => 1),
     },
 }));
 
-const {FishingHandler} = await import('./FishingHandler.js');
+const {FishingHandler, FLOAT_STATES} = await import('./FishingHandler.js');
 const settingsSync = (await import('../utils/SettingsSync.js')).default;
+const {default: threatSound, biteSound} = await import('../utils/AlertSound.js');
 
 describe('FishingHandler', () => {
     let handler;
@@ -20,6 +24,7 @@ describe('FishingHandler', () => {
         vi.clearAllMocks();
         settingsSync.getBool.mockReturnValue(true);
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        vi.spyOn(biteSound, 'play').mockResolvedValue();
         handler = new FishingHandler();
     });
 
@@ -159,6 +164,223 @@ describe('FishingHandler', () => {
             expect(removed).toBe(1);
             expect(handler.fishes).toHaveLength(1);
             expect(handler.fishes[0].id).toBe(2);
+        });
+    });
+
+    describe('own cast', () => {
+        const {WAITING, BITING, HOOKED, CAUGHT, ESCAPED} = FLOAT_STATES;
+
+        const statesAfterEach = messages => messages.map(message => {
+            receive(message);
+            return handler.ownFloat?.state;
+        });
+
+        beforeEach(() => routeFishingMessages(handler));
+
+        test.each(['win-t1', 'win-t3', 'win-t5', 'win-t3-rare', 'win-t5-rare', 'win-chest'])(
+            '@verified 2026-12-27: pcap-derived: the float of a won cast is followed until it leaves (%s)', async scenario => {
+                const messages = await loadCast(scenario);
+
+                expect(statesAfterEach(messages)).toEqual([
+                    undefined, undefined, WAITING, BITING, BITING, HOOKED, HOOKED, CAUGHT, undefined,
+                ]);
+            });
+
+        test('@verified 2026-12-27: pcap-derived: after a missed bite the same float waits again', async () => {
+            const messages = await loadCast('missed-then-win');
+
+            expect(statesAfterEach(messages)).toEqual([
+                undefined, undefined, WAITING, BITING, WAITING, BITING, BITING, HOOKED, HOOKED, CAUGHT, undefined,
+            ]);
+        });
+
+        test('@verified 2026-12-27: pcap-derived: a lost fish gives its catch back to the pool', async () => {
+            const messages = await loadCast('lost');
+            playUntil(handler, messages, HOOKED);
+            const {pool} = handler.ownFloat;
+            expect(pool.sizeSpawned).toBe(0);
+
+            const states = statesAfterEach(messages.slice(-3));
+
+            expect(states).toEqual([ESCAPED, ESCAPED, undefined]);
+            expect(pool.sizeSpawned).toBe(1);
+        });
+
+        test('@verified 2026-12-27: pcap-derived: a cast cancelled before the bite leaves nothing', async () => {
+            const messages = await loadCast('cancelled');
+
+            expect(statesAfterEach(messages)).toEqual([undefined, undefined, WAITING, undefined]);
+        });
+
+        test('@verified 2026-12-27: pcap-derived: the float of another player is never the own one', async () => {
+            const messages = await loadCast('other-player');
+            const castPoint = messages.find(({kind}) => kind === 'request').parameters[1];
+            const floats = messages.filter(({parameters}) => parameters[252] === 359);
+            const ownIds = floats.filter(({parameters}) => parameters[1][0] === castPoint[0]).map(({parameters}) => parameters[0]);
+            const allIds = floats.map(({parameters}) => parameters[0]);
+
+            const seen = messages.map(message => {
+                receive(message);
+                return handler.ownFloat?.id;
+            });
+
+            expect(new Set(allIds).size).toBe(2);
+            expect(new Set(seen.filter(Boolean))).toEqual(new Set(ownIds));
+        });
+
+        test.each([
+            ['win-t1', [1, 3.5]],
+            ['win-t3', [2, 4]],
+            ['win-t5', [1.2, 30]],
+            ['win-t3-rare', [1.5, 3]],
+            ['win-t5-rare', [1.1, 35]],
+            ['win-chest', [0.75, 60]],
+        ])('@verified 2026-12-27: pcap-derived: the hook brings the values of the mini-game (%s)', async (scenario, [pullSpeed, releaseSpeed]) => {
+            const messages = await loadCast(scenario);
+            playUntil(handler, messages, HOOKED);
+            expect(handler.ownFloat.hookValues).toBeUndefined();
+
+            playUntil(handler, messages.slice(-3), CAUGHT);
+
+            expect(handler.ownFloat.hookValues).toEqual({pullSpeed, releaseSpeed});
+        });
+
+        test.each([
+            ['win-t5-rare', 'Swarm', 4],
+            ['win-t5', 'Fish', 1],
+            ['win-chest', 'Chest', 1],
+        ])('@verified 2026-12-27: pcap-derived: the float knows the pool under it (%s)', async (scenario, kind, sizeSpawned) => {
+            playUntil(handler, await loadCast(scenario), WAITING);
+
+            expect(handler.ownFloat.pool).toMatchObject({kind, sizeSpawned});
+        });
+
+        test('@verified 2026-12-27: pcap-derived: a float that lands beside a lone fish is in open water', async () => {
+            playUntil(handler, await loadCast('cancelled'), WAITING);
+
+            expect(handler.fishes).toHaveLength(1);
+            expect(handler.ownFloat.pool).toBeUndefined();
+        });
+
+        test.each([
+            ['FishingNodeFish', 2],
+            ['FishingNodeChest', 2],
+            ['FishingNodeOceanShark', 2],
+            ['FishingNodeSwarm', 4],
+            ['FishingNodeOceanSwarm', 5],
+        ])('synthetic: a %s holds the points up to %d away', (type, radius) => {
+            handler.newFishEvent({0: 1, 1: [10, 10], 2: 1, 3: 0, 4: type});
+
+            expect(handler.poolAt(10, 10 + radius)?.id).toBe(1);
+            expect(handler.poolAt(10, 10.1 + radius)).toBeUndefined();
+        });
+
+        test.each([
+            ['on a sea shoal', ['OceanSwarm'], true],
+            ['on a freshwater shoal, with a sea shoal elsewhere', ['Swarm', 'OceanSwarm'], false],
+            ['in open water, with a sea shoal elsewhere', [null, 'OceanSwarm'], true],
+            ['in open water, with a freshwater shoal elsewhere', [null, 'Swarm'], false],
+        ])('synthetic: the water under a float %s', (_, [here, elsewhere], atSea) => {
+            if (here) handler.newFishEvent({0: 1, 1: [0, 0], 2: 1, 3: 0, 4: `FishingNode${here}`});
+            if (elsewhere) handler.newFishEvent({0: 2, 1: [90, 90], 2: 1, 3: 0, 4: `FishingNode${elsewhere}`});
+            handler.castLine({1: [0, 0]});
+            handler.updateFloat({0: 3, 1: [0, 0], 4: WAITING});
+
+            expect(handler.ownFloat.atSea).toBe(atSea);
+        });
+
+        test('@verified 2026-12-27: pcap-derived: the clock starts again at each change of the float', async () => {
+            vi.useFakeTimers({now: 1000});
+            const messages = await loadCast('missed-then-win');
+            playUntil(handler, messages, WAITING);
+            expect(handler.ownFloat.stateSince).toBe(1000);
+
+            vi.setSystemTime(2500);
+            playUntil(handler, messages.slice(3), BITING);
+
+            expect(handler.ownFloat.stateSince).toBe(2500);
+            vi.useRealTimers();
+        });
+
+        describe('bite sound', () => {
+            const playCast = async scenario => (await loadCast(scenario)).forEach(receive);
+
+            beforeEach(() => {
+                threatSound.playedAt = -Infinity;
+            });
+
+            afterEach(() => vi.useRealTimers());
+
+            test.each([
+                ['win-t5', 1],
+                ['missed-then-win', 2],
+                ['other-player', 1],
+                ['cancelled', 0],
+            ])('@verified 2026-12-27: pcap-derived: one sound per bite on the own line (%s: %i)', async (scenario, bites) => {
+                await playCast(scenario);
+
+                expect(biteSound.play).toHaveBeenCalledTimes(bites);
+            });
+
+            test('@verified 2026-12-27: pcap-derived: no sound when it is off', async () => {
+                settingsSync.getBool.mockImplementation(key => key !== 'settingResourcesFishingBiteSound');
+
+                await playCast('win-t5');
+
+                expect(biteSound.play).not.toHaveBeenCalled();
+            });
+
+            test.each([[999, 0], [1000, 1]])('@verified 2026-12-27: pcap-derived: %i ms after a threat sound, %i bite sound', async (wait, sounds) => {
+                vi.useFakeTimers({now: 5000});
+                vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ok: true}));
+                await threatSound.play();
+                vi.advanceTimersByTime(wait);
+
+                await playCast('win-t5');
+
+                expect(biteSound.play).toHaveBeenCalledTimes(sounds);
+                vi.unstubAllGlobals();
+            });
+        });
+
+        test('@verified 2026-12-27: pcap-derived: a radar page opened after the cast shows nothing', async () => {
+            const messages = await loadCast('win-t5');
+            const afterTheCast = messages.slice(messages.findIndex(({kind}) => kind === 'request') + 1);
+
+            expect(statesAfterEach(afterTheCast)).toEqual(afterTheCast.map(() => undefined));
+        });
+
+        test('@verified 2026-12-27: pcap-derived: a new cast starts afresh when the end of the last one was missed', async () => {
+            const won = await loadCast('win-t5-rare');
+            won.slice(0, -1).forEach(receive);
+            const next = await loadCast('cancelled');
+
+            expect(statesAfterEach(next)).toEqual([CAUGHT, undefined, WAITING, undefined]);
+        });
+
+        test('@verified 2026-12-27: pcap-derived: a pool the page learns of during the cast is the one under the float', async () => {
+            const [, ...withoutThePool] = await loadCast('win-chest');
+            playUntil(handler, withoutThePool, WAITING);
+            expect(handler.ownFloat.pool).toBeUndefined();
+
+            playUntil(handler, withoutThePool.slice(2), HOOKED);
+
+            expect(handler.ownFloat.pool.kind).toBe('Chest');
+        });
+
+        test('@verified 2026-12-27: pcap-derived: a zone change ends the cast, in the water or on its way', async () => {
+            const messages = await loadCast('win-t5');
+            playUntil(handler, messages, WAITING);
+            handler.Clear();
+            expect(handler.ownFloat).toBeNull();
+
+            const [pool, cast, landing] = messages;
+            receive(pool);
+            receive(cast);
+            handler.Clear();
+            receive(landing);
+
+            expect(handler.ownFloat).toBeNull();
         });
     });
 });

@@ -39,7 +39,6 @@
 
 <!-- Page-specific scripts (inline for HTMX support) -->
 {{if eq .Page "radar"}}{{template "scripts/radar" .}}
-{{else if eq .Page "players"}}{{template "scripts/players" .}}
 {{else if eq .Page "settings"}}{{template "scripts/settings" .}}
 {{else}}<script>
     import('/scripts/utils/SettingControls.js').then(({registerBoundPage}) => registerBoundPage('{{.Page}}'));

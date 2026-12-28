@@ -2,7 +2,7 @@ import {describe, test, expect, beforeAll, beforeEach, vi} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
-import zonesDatabase from './ZonesDatabase.js';
+import zonesDatabase, {ZonesDatabase} from './ZonesDatabase.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const zonesJsonPath = join(here, '..', '..', 'ao-bin-dumps', 'zones.json');
@@ -17,8 +17,8 @@ describe('ZonesDatabase mist overrides', () => {
     });
 
     // @verified 2026-04-29: source: session log 2026-04-26T14-33-25.jsonl event 519
-    // @MISTS@9f9a62f3-... Parameters[4]="3316" (Battlebrae Flatland, BZ T5). Tier intentionally
-    // dropped (0) because the Mist instance tier is not derivable from any captured event.
+    // @MISTS@9f9a62f3-... Parameters[4]="3316" (Battlebrae Flatland, BZ T5). The origin's tier is
+    // dropped (0): a Mist has its own.
     test('setMistOverride from BZ origin synthesizes a black-zone clone without tier', () => {
         const ok = zonesDatabase.setMistOverride('@MISTS@9f9a62f3-c9a8-418c-9ad0-440580332ab5', '3316');
 
@@ -417,6 +417,43 @@ describe('ZonesDatabase map image name', () => {
     test('zone whose id equals its file prefix is unchanged', () => {
         expect(zonesDatabase.getMapImageName('1000')).toBe('1000');
     });
+});
+
+// synthetic
+test('@verified 2026-12-27: the landmarks of a Mist name its plan together', () => {
+    zonesDatabase.clearAllMistOverrides();
+
+    zonesDatabase.addMistLandmark('@MISTS@abc', [99.5, 297.5]);
+    expect(zonesDatabase.getMapImageName('@MISTS@abc')).toBeNull();
+    zonesDatabase.addMistLandmark('@MISTS@abc', [110.5, 232.5]);
+
+    expect(zonesDatabase.getMapImageName('@MISTS@abc')).toBe('MISTS-001');
+    expect(zonesDatabase.getMapTurns('@MISTS@abc')).toBe(1);
+});
+
+// synthetic
+test('@verified 2026-12-27: a restored Mist draws nothing when the zones did not load', () => {
+    const empty = new ZonesDatabase();
+    empty.mists.set('@MISTS@abc', {plans: [{zoneId: 'MISTS-001', turns: 1, hits: 1}]});
+
+    empty.addMistObjects('@MISTS@abc', [[1, 2]]);
+
+    expect(empty.getMapImageName('@MISTS@abc')).toBeNull();
+    expect(empty.getMapCamps('@MISTS@abc')).toEqual([]);
+});
+
+// synthetic
+test('@verified 2026-12-27: the wisps of a camp do not change the map of a Mist for long', () => {
+    zonesDatabase.clearAllMistOverrides();
+    const planAfter = position => {
+        zonesDatabase.addMistLandmark('@MISTS@abc', position);
+        return zonesDatabase.getMapImageName('@MISTS@abc');
+    };
+
+    expect(planAfter([-45.5, -57.5])).toBe('MISTS-006');
+    expect(planAfter([355.5, 29.5])).toBeNull();
+    expect(planAfter([-355.5, 30.5])).toBe('MISTS-001');
+    expect(planAfter([-182.5, -55.5])).toBe('MISTS-001');
 });
 
 // synthetic instance ids on the real zones.json

@@ -2,6 +2,8 @@ import {ALERT_SOUNDS, DEFAULT_SOUND} from './AlertSoundCatalog.js';
 
 export const FAMILIES = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'];
 
+export const RESOURCE_TABS = [...FAMILIES, 'Fishing'];
+
 const ENCHANTS = ['e0', 'e1', 'e2', 'e3', 'e4'];
 
 const DEFAULT_MATRIX = Object.fromEntries(ENCHANTS.map(e => [e, [false, false, false, true, true, true, true, true]]));
@@ -12,6 +14,9 @@ const MATRIX_ROWS = FAMILIES.flatMap(resource => ['Static', 'Living'].map(kind =
     [`settingResources${kind}${resource}`, 'json', DEFAULT_MATRIX, `setting${kind}${resource}Enchants`, 'product', {shape: 'matrix'}]));
 
 const choices = options => ({options, values: options.map(([value]) => value)});
+
+const SOUND_CHOICES = choices(ALERT_SOUNDS.map(({file, label}) => [file, label]));
+const VOLUME_BOUNDS = {min: 0, max: 1, step: 0.05, unit: '%'};
 
 // Key, type, default, former name, migration. A 'filter' is a boolean that picks what the radar, the player list or the log shows
 const ROWS = [
@@ -41,9 +46,8 @@ const ROWS = [
     ['settingAlertFlash', 'bool', false, 'settingFlash', 'rename'],
     ['settingAlertBorder', 'bool', false, 'settingFlashDangerousPlayer', 'rename'],
     ['settingAlertSound', 'bool', false, 'settingSound', 'rename'],
-    ['settingAlertSoundFile', 'enum', DEFAULT_SOUND, 'settingSoundFile', 'rename',
-        choices(ALERT_SOUNDS.map(({file, label}) => [file, label]))],
-    ['settingAlertSoundVolume', 'float', 1, 'settingSoundVolume', 'rename', {min: 0, max: 1, step: 0.05, unit: '%'}],
+    ['settingAlertSoundFile', 'enum', DEFAULT_SOUND, 'settingSoundFile', 'rename', SOUND_CHOICES],
+    ['settingAlertSoundVolume', 'float', 1, 'settingSoundVolume', 'rename', VOLUME_BOUNDS],
     ['settingAlertSoundCooldown', 'int', 500, 'settingSoundCooldown', 'rename', {min: 0, max: 3000, step: 100, unit: ' ms'}],
     ['settingDebugPlayersIds', 'bool', false, null, 'new'],
     ['settingIgnoreList', 'json', [], 'ignoreList', 'rename', {shape: 'stringList'}],
@@ -73,7 +77,11 @@ const ROWS = [
     ['settingResourcesFishingShoal', 'filter', true, null, 'new'],
     ['settingResourcesFishingChest', 'filter', true, null, 'new'],
     ['settingResourcesFishingShark', 'filter', true, null, 'new'],
-    ['settingResourcesFishingRareChance', 'bool', true, null, 'new'],
+    ['settingResourcesFishingOdds', 'bool', true, null, 'new'],
+    ['settingResourcesFishingBiteWaves', 'bool', true, null, 'new'],
+    ['settingResourcesFishingBiteSound', 'bool', false, null, 'new'],
+    ['settingResourcesFishingBiteSoundFile', 'enum', 'pop.wav', null, 'new', SOUND_CHOICES],
+    ['settingResourcesFishingBiteSoundVolume', 'float', 1, null, 'new', VOLUME_BOUNDS],
     ['settingResourcesShowHealthBars', 'bool', false, 'settingLivingResourcesHealthBar', 'rename'],
     ['settingDebugResourcesTypeId', 'bool', false, 'settingLivingResourcesID', 'rename'],
     ['settingDebugResourcesDbName', 'bool', false, 'settingLivingResourcesName', 'rename'],
@@ -133,7 +141,9 @@ const ROWS = [
     ['settingUiEnemiesClassicOpen', 'bool', true, 'collapse-classic', 'rename'],
     ['settingUiEnemiesWorldBossesOpen', 'bool', true, null, 'new'],
     ['settingUiEnemiesDisplayOpen', 'bool', true, null, 'new'],
-    ['settingUiResourcesTab', 'enum', 'Fiber', null, 'new', {values: FAMILIES}],
+    ['settingUiResourcesTab', 'enum', 'Fiber', null, 'new', {values: RESOURCE_TABS}],
+    ['settingUiResourcesPoolsOpen', 'bool', true, null, 'new'],
+    ['settingUiResourcesMinigameOpen', 'bool', true, null, 'new'],
     ['settingUiResourcesOtherOpen', 'bool', true, null, 'new'],
     ['settingUiSettingsLoggingOpen', 'bool', false, 'collapse-settings-logging', 'rename'],
     ['settingUiSettingsDebugOpen', 'bool', false, 'collapse-settings-debug', 'rename'],
@@ -148,7 +158,7 @@ const REMOVED_KEYS = [
     'settingRadarClusterMinSize', 'settingAllEnemies', 'settingShowEventEnemies', 'settingEnemiesEvent', 'livingResourcesID',
     'categoryRendering', 'settingWsThrottling', 'settingUiPlayersLimitsOpen', 'settingUiIgnoreListAddNameOpen',
     'settingUiIgnoreListIgnoredNamesOpen', 'collapse-mists', 'settingUiEnemiesMistsOpen', 'collapse-other', 'settingUiEnemiesOtherOpen',
-    'collapse-debug', 'settingUiResourcesDisplayOpen',
+    'collapse-debug', 'settingUiResourcesDisplayOpen', 'settingResourcesFishingRareChance',
     ...FAMILIES.flatMap(family => [`collapse-${family.toLowerCase()}`, `settingUiResources${family}Open`]),
 ];
 
@@ -205,7 +215,7 @@ const TEXTS = {
     settingEnemiesWorldBossKeeper: ['Keeper', 'Earthmother, Seer and the event Keeper bosses.'],
     settingEnemiesWorldBossMorgana: ['Morgana', 'Demon Prince and Knight.'],
     settingEnemiesWorldBossUndead: ['Undead', 'General and Harvester.'],
-    settingEnemiesAvalonianDrones: ['Avalonian drones', 'Not confirmed in game yet.'],
+    settingEnemiesAvalonianDrones: ['Avalonian drones'],
     settingEnemiesShowHealthBars: ['Health bars'],
     settingDebugEnemiesUnidentified: ['Unidentified enemies', 'Mobs the radar does not know, usually new ones after a game update. The type filters do not apply to them.'],
     settingDebugEnemiesTypeId: ['ID'],
@@ -218,7 +228,11 @@ const TEXTS = {
     settingResourcesFishingShoal: ['Shoals'],
     settingResourcesFishingChest: ['Fishing chests'],
     settingResourcesFishingShark: ['Sharks'],
-    settingResourcesFishingRareChance: ['Rare fish chance', 'Best rare fish for the tier of the zone, and the odds of catching it. This comes from game data: the game never says which pool has one.'],
+    settingResourcesFishingOdds: ['Fish odds', 'At the bottom of the radar while you fish: what can bite, then what is on the hook.'],
+    settingResourcesFishingBiteWaves: ['Bite waves', 'Water rises around the radar when a fish bites. You have 3 seconds to pull.'],
+    settingResourcesFishingBiteSound: ['Sound alert', 'Played on the radar PC when a fish bites.'],
+    settingResourcesFishingBiteSoundFile: ['Sound'],
+    settingResourcesFishingBiteSoundVolume: ['Volume'],
     settingResourcesShowHealthBars: ['Health bars'],
     settingDebugResourcesTypeId: ['ID', 'Internal type ID, written on static and living resources.'],
     settingDebugResourcesDbName: ['DB name', 'Name the radar finds for that ID. Use it to check that its data still matches the game.'],
@@ -254,7 +268,9 @@ const TEXTS = {
     settingUiEnemiesWorldBossesOpen: ['Named bosses'],
     settingUiEnemiesDisplayOpen: ['Health'],
     settingUiResourcesTab: ['Resource family'],
-    settingUiResourcesOtherOpen: ['Fishing and health bars'],
+    settingUiResourcesPoolsOpen: ['Pools'],
+    settingUiResourcesMinigameOpen: ['Fishing minigame'],
+    settingUiResourcesOtherOpen: ['Health'],
     settingUiSettingsLoggingOpen: ['Logs'],
     settingUiSettingsDebugOpen: ['Debug'],
     settingUiSettingsNetworkOpen: ['Network'],
