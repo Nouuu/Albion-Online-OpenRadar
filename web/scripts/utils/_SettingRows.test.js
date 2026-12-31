@@ -44,7 +44,7 @@ describe('setting rows', () => {
 
     test('@verified 2026-12-26: a number with a unit is a slider with minus, plus, readout and reset', () => {
         const sliders = SETTINGS.filter(entry => entry.unit).map(entry => entry.key);
-        expect(sliders).toEqual(['settingRadarZoom', 'settingRadarSize', 'settingRadarIconSize', 'settingAlertSoundVolume', 'settingAlertSoundCooldown']);
+        expect(sliders).toEqual(['settingRadarZoom', 'settingRadarSize', 'settingRadarIconSize', 'settingAlertSoundVolume', 'settingAlertSoundCooldown', 'settingAlertFactionSoundVolume']);
         for (const key of sliders) {
             const el = row(key);
             const {min, max, step, label} = registryEntry(key);

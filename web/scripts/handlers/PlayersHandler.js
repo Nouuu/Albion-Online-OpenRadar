@@ -5,6 +5,17 @@ import alertSound from "../utils/AlertSound.js";
 
 const TRACKING_CAP = 100;
 
+// Faction IDs: 0=passive, 1-6=faction city, 255=hostile
+const FACTION_ALARM_KEYS = [
+    null,
+    'settingAlertFactionMartlock',
+    'settingAlertFactionLymhurst',
+    'settingAlertFactionBridgewatch',
+    'settingAlertFactionFortSterling',
+    'settingAlertFactionThetford',
+    'settingAlertFactionCaerleon',
+];
+
 class Player {
     constructor(posX, posY, id, nickname, guildName1, faction, allianceName, equipments, spells) {
         this.posX = posX;
@@ -89,7 +100,7 @@ export class PlayersHandler {
         this.lastThreatSoundAt = -Infinity;
     }
 
-    playThreatSound() {
+    playThreatSound(faction = 0) {
         const at = Date.now();
         const cooldown = settingsSync.getNumber('settingAlertSoundCooldown');
         const sinceLastMs = at - this.lastThreatSoundAt;
@@ -98,6 +109,10 @@ export class PlayersHandler {
             return;
         }
         this.lastThreatSoundAt = at;
+        if (faction >= 1 && faction <= 6) {
+            // Faction alarms use the faction sound and volume settings.
+            return alertSound.play(settingsSync.get('settingAlertFactionSoundFile'), settingsSync.getFloat('settingAlertFactionSoundVolume'));
+        }
         return alertSound.play();
     }
 
@@ -285,7 +300,10 @@ export class PlayersHandler {
         if (!mapId) return false;
         const player = this.playersList.find(p => p.id === id);
         if (!player || this.isIgnored(player)) return false;
-        return this.isPlayerThreat(player.faction, zonesDatabase.getPvpType(mapId));
+        if (!this.isPlayerThreat(player.faction, zonesDatabase.getPvpType(mapId))) return false;
+        // A faction-flagged player only alerts when its own faction alarm is on.
+        const alarmKey = FACTION_ALARM_KEYS[player.faction];
+        return alarmKey ? settingsSync.getBool(alarmKey) : true;
     }
 
     triggerHostileAlert(id) {
@@ -296,7 +314,8 @@ export class PlayersHandler {
         }
 
         if (settingsSync.getBool('settingAlertSound')) {
-            this.playThreatSound();
+            const player = this.playersList.find(p => p.id === id);
+            this.playThreatSound(player?.faction ?? 0);
         }
         return true;
     }

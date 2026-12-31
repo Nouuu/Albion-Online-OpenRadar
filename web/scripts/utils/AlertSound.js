@@ -19,13 +19,18 @@ export class AlertSound {
         this.current = null;
     }
 
-    async play() {
-        await this.emit(settingsSync.getFloat('settingAlertSoundVolume'));
+    async play(file = null, volume = null) {
+        await this.emit(file ?? this.resolve().file, volume ?? settingsSync.getFloat('settingAlertSoundVolume'));
     }
 
     async preview() {
         const volume = settingsSync.getFloat('settingAlertSoundVolume');
-        await this.emit(volume > 0 ? volume : 1);
+        await this.emit(this.resolve().file, volume > 0 ? volume : 1);
+    }
+
+    async previewFaction() {
+        const volume = settingsSync.getFloat('settingAlertFactionSoundVolume');
+        await this.emit(settingsSync.get('settingAlertFactionSoundFile'), volume > 0 ? volume : 1);
     }
 
     resolve() {
@@ -36,8 +41,7 @@ export class AlertSound {
         return findSound(DEFAULT_SOUND);
     }
 
-    async emit(volume) {
-        const file = this.resolve().file;
+    async emit(file, volume) {
         if (isNativeWebView()) return this.playLocally(file, volume);
         try {
             const {ok, status} = await fetch('/api/alert/play', {

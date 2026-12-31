@@ -52,7 +52,10 @@ const PAGES = {
             ['Player cards', ['settingPlayersShowEquipment', 'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowTotalIp',
                 'settingPlayersShowMounted', 'settingPlayersShowHealthBars']],
             ['Alerts', ['Screen', 'settingAlertFlash', 'settingAlertBorder'],
-                ['Sound', 'settingAlertSound', 'settingAlertSoundFile', 'settingAlertSoundVolume', 'settingAlertSoundCooldown']],
+                ['Sound', 'settingAlertSound', 'settingAlertSoundFile', 'settingAlertSoundVolume', 'settingAlertSoundCooldown'],
+                ['Faction alarms', 'settingAlertFactionMartlock', 'settingAlertFactionLymhurst', 'settingAlertFactionFortSterling',
+                    'settingAlertFactionThetford', 'settingAlertFactionBridgewatch', 'settingAlertFactionCaerleon'],
+                ['settingAlertFactionSoundFile', 'settingAlertFactionSoundVolume']],
         ],
     },
     resources: {

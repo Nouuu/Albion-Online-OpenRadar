@@ -1038,4 +1038,118 @@ describe('PlayersHandler', () => {
             expect(handler.getFilteredPlayers()).toHaveLength(8);
         });
     });
+
+    // ---------------------------------------------------------------------------
+    // Faction alarms
+    // ---------------------------------------------------------------------------
+    describe('faction alarms (per-faction toggles and faction sound)', () => {
+        beforeEach(() => {
+            vi.clearAllMocks();
+            settingsSync.getBool.mockReturnValue(true);
+            settingsSync.getNumber.mockImplementation(key => registryDefault(key));
+            zonesDatabase.getPvpType.mockReturnValue('safe');
+
+            window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+            window.currentMapId = '1205'; // red zone
+            vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ok: true, status: 204}));
+
+            handler = new PlayersHandler();
+        });
+
+        afterEach(() => {
+            vi.unstubAllGlobals();
+            document.body.querySelectorAll('.bg-error\\/60').forEach(el => el.remove());
+        });
+
+        // @verified 2026-12-31: a faction-flagged player in a red zone plays sound when their faction alarm is on (default).
+        test('synthetic: Martlock faction player in red zone plays sound with faction alarm on', () => {
+            zonesDatabase.getPvpType.mockReturnValue('red');
+            const playSpy = vi.spyOn(handler, 'playThreatSound').mockImplementation(() => {});
+
+            handler.handleNewPlayerEvent(1, {1: 'Martlocker', 8: '', 53: 1, 51: null, 40: [], 43: []});
+
+            expect(playSpy).toHaveBeenCalled();
+        });
+
+        // @verified 2026-12-31: a faction-flagged player whose faction alarm is off does not alert.
+        test('synthetic: faction player with their faction alarm off does not alert', () => {
+            zonesDatabase.getPvpType.mockReturnValue('red');
+            settingsSync.getBool.mockImplementation(k => k !== 'settingAlertFactionLymhurst');
+            const playSpy = vi.spyOn(handler, 'playThreatSound').mockImplementation(() => {});
+            const flashSpy = vi.spyOn(handler, 'triggerScreenFlash').mockImplementation(() => {});
+
+            handler.handleNewPlayerEvent(1, {1: 'Lymhurster', 8: '', 53: 2, 51: null, 40: [], 43: []});
+
+            expect(playSpy).not.toHaveBeenCalled();
+            expect(flashSpy).not.toHaveBeenCalled();
+        });
+
+        // @verified 2026-12-31: hostile players (255) still alert even when every faction alarm is off.
+        test('synthetic: hostile player alerts even with all faction alarms off', () => {
+            zonesDatabase.getPvpType.mockReturnValue('red');
+            settingsSync.getBool.mockImplementation(k => {
+                if (k.startsWith('settingAlertFaction')) return false;
+                return true;
+            });
+            const playSpy = vi.spyOn(handler, 'playThreatSound').mockImplementation(() => {});
+
+            handler.handleNewPlayerEvent(1, {1: 'Hostile', 8: '', 53: 255, 51: null, 40: [], 43: []});
+
+            expect(playSpy).toHaveBeenCalled();
+        });
+
+        // @verified 2026-12-31: passive players (0) are never gated by faction toggles.
+        test('synthetic: passive player alerts with all faction alarms off in black zone', () => {
+            zonesDatabase.getPvpType.mockReturnValue('black');
+            settingsSync.getBool.mockImplementation(k => {
+                if (k.startsWith('settingAlertFaction')) return false;
+                return true;
+            });
+            const playSpy = vi.spyOn(handler, 'playThreatSound').mockImplementation(() => {});
+
+            handler.handleNewPlayerEvent(1, {1: 'Passive', 8: '', 53: 0, 51: null, 40: [], 43: []});
+
+            expect(playSpy).toHaveBeenCalled();
+        });
+
+        // @verified 2026-12-31: passive-to-faction transition only alerts when the target faction alarm is on.
+        test('synthetic: passive-to-faction transition only alerts when the target faction alarm is on', () => {
+            zonesDatabase.getPvpType.mockReturnValue('red');
+            const playSpy = vi.spyOn(handler, 'playThreatSound').mockImplementation(() => {});
+
+            handler.handleNewPlayerEvent(1, {1: 'Player', 8: '', 53: 0, 51: null, 40: [], 43: []});
+            handler.updatePlayerFaction(1, 3);
+            expect(playSpy).toHaveBeenCalled();
+
+            playSpy.mockClear();
+            settingsSync.getBool.mockImplementation(k => k !== 'settingAlertFactionBridgewatch');
+            handler.handleNewPlayerEvent(2, {1: 'Other', 8: '', 53: 0, 51: null, 40: [], 43: []});
+            handler.updatePlayerFaction(2, 3);
+            expect(playSpy).not.toHaveBeenCalled();
+        });
+
+        // @verified 2026-12-31: a faction alert plays the faction sound file at the faction volume.
+        test('synthetic: a faction alert uses the faction sound and volume settings', () => {
+            zonesDatabase.getPvpType.mockReturnValue('red');
+            settingsSync.get.mockImplementation(k => k === 'settingAlertFactionSoundFile' ? 'drums.wav' : registryDefault(k));
+            settingsSync.getFloat.mockImplementation(k => k === 'settingAlertFactionSoundVolume' ? 0.5 : registryDefault(k));
+
+            handler.handleNewPlayerEvent(1, {1: 'Factioner', 8: '', 53: 4, 51: null, 40: [], 43: []});
+
+            const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+            expect(body).toEqual({file: 'drums.wav', volume: 0.5});
+        });
+
+        // @verified 2026-12-31: a hostile alert plays the main sound file at the main volume (not faction).
+        test('synthetic: a hostile alert uses the main sound and volume settings', () => {
+            zonesDatabase.getPvpType.mockReturnValue('red');
+            settingsSync.get.mockImplementation(k => k === 'settingAlertSoundFile' ? 'brass.wav' : registryDefault(k));
+            settingsSync.getFloat.mockImplementation(k => k === 'settingAlertSoundVolume' ? 0.8 : registryDefault(k));
+
+            handler.handleNewPlayerEvent(1, {1: 'Hostile', 8: '', 53: 255, 51: null, 40: [], 43: []});
+
+            const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+            expect(body).toEqual({file: 'brass.wav', volume: 0.8});
+        });
+    });
 });
