@@ -27,7 +27,7 @@
 - [ ] **Most player cards have no health bar**. The radar learns the maximum health only from a regeneration event, which
       came for 77 of 2457 players in recent captures. `NewCharacter` carries the health at `[22]` and the maximum at `[23]`,
       and the radar reads neither. `HealthUpdates` (7), several hits on one target in one message, reaches mobs only.
-- [ ] **Alert on enemy faction players** (#188). Outside black zones, only a hostile player raises an alert.
+- [x] **Alert on enemy faction players** (#188 / #270). Outside black zones, faction-flagged players (factions 1–6) raise alerts when their toggle is on; hostile (255) and passive (0) are unaffected. Per-faction toggles, sound picker, and volume control added. Settings UI matches `faction-alert.png`.
 - [ ] **Leave out your own group, guild and alliance** (#234). The ignore list stops the alert for a name typed by hand,
       and the player still shows in the list.
 
@@ -71,11 +71,10 @@
 
 ### Platforms
 
-- [x] **macOS**. Native build via `make build-darwin` (amd64 + arm64, Homebrew libpcap, macOS host only). See
-      [docs/DARWIN.md](../DARWIN.md). Builds are produced by CI on `macos-latest` and attached to releases.
+- [x] **macOS**. Native build via `make build-darwin` (amd64 + arm64, Homebrew libpcap, macOS host only). Local builds on a macOS host still work; CI macOS job has been commented out since macOS builds cannot run on a Linux host.
 - [x] **iPhone/iPad**. Native iOS app via `make mobile-ios-framework` (gomobile `bind -target=ios/arm64`) + Swift/WKWebView
       shell + NetworkExtension VPN tunnel. Requires macOS host, Xcode, paid Apple Developer account, physical iOS device
-      (iOS 15+). See [docs/IOS.md](../IOS.md).
+      (iOS 15+). See [docs/IOS.md](../IOS.md). Local build on macOS host still works; CI iOS build has been commented out.
 
 ### Testing
 

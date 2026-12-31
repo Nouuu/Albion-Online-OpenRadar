@@ -77,7 +77,7 @@ mute every threat. Ignored players still render in the list. Only the alert, and
 | `pvpType` | Threat |
 |---|---|
 | `safe` | never |
-| `yellow`, `red` | only `faction === 255` |
+| `yellow`, `red` | hostile (255) and faction-flagged (1-6) players; faction-flagged players only alert when their own faction alarm toggle is on |
 | `black` | every player |
 
 `zonesDatabase.getPvpType` gives the type: the `pvpType` of the zone in `zones.json`, with two exceptions. Every
@@ -100,6 +100,21 @@ The sound plays on the PC that runs the radar, through `POST /api/alert/play`. `
 `settingAlertSoundVolume` and `settingAlertSoundCooldown` (500 ms by default) set it. The first failure shows a warning
 toast, the next ones only go to the log. A hidden tab handles events as they arrive, without waiting for an animation
 frame, so the sound is not delayed.
+
+### Faction alarms
+
+Faction-flagged players (`faction` 1–6) raise alerts in yellow/red zones when their own toggle is on. `FACTION_ALARM_KEYS`
+maps faction id to `settingAlertFactionMartlock`, `settingAlertFactionLymhurst`, `settingAlertFactionBridgewatch`,
+`settingAlertFactionFortSterling`, `settingAlertFactionThetford`, `settingAlertFactionCaerleon` (all default `true`).
+`isAlertThreat` requires the player's own faction alarm before an alert fires for it; hostile (255) and passive (0)
+players are unaffected by the toggles.
+
+When the threat is faction-flagged, `playThreatSound(faction)` plays `settingAlertFactionSoundFile` (enum from the
+`ALERT_SOUNDS` catalog, default `player.wav`) at `settingAlertFactionSoundVolume` (float, min 0 max 1 step 0.05, unit
+`%`) instead of the main alert sound settings. Hostile players keep `settingAlertSoundFile` / `settingAlertSoundVolume`.
+
+The settings live on the Players settings page under **Faction alarms**, matching `faction-alert.png`: one toggle per
+faction city plus the faction sound picker row with its preview button (`#previewFactionSound`).
 
 ## Player record shape
 

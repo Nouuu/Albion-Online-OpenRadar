@@ -257,8 +257,12 @@ Who raises an alert depends on where you are:
 | Zone type      | Alerts on                                     |
 |----------------|-----------------------------------------------|
 | Safe           | nothing                                       |
-| Yellow, Red    | hostile-flagged players only (faction warfare flags do not alert) |
+| Yellow, Red    | hostile-flagged players; faction-flagged players too (each faction's alarm toggle) |
 | Black          | every player                                  |
+
+Faction-flagged players (factions 1–6) raise their own alert outside black zones when
+**Settings -> Players -> "Faction alarms"** has their toggle on. Each faction gets its own
+toggle, plus a shared faction alert sound picker and volume slider — matches `faction-alert.png`.
 
 Three places follow their own rule:
 

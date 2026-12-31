@@ -135,7 +135,7 @@ Most cards have no health bar, because the radar only learns the health of a pla
 | **Red border on threat** | Pulses around the radar for as long as the threat is there |
 | **Sound alert** | Plays on the PC running the radar. You can pick one of eight sounds, and set the volume and the cooldown |
 
-In a black zone, any player is a threat. In a yellow or red zone, only hostile players are. In a safe zone, nobody is. The Mists, the Roads of Avalon and random dungeons have [their own rules](../README.md#threat-alerts).
+In a black zone, any player is a threat. In a yellow or red zone, hostile players are a threat, and faction-flagged players raise their own alarm when **Faction alarms** on the Players page has that faction toggled on (each of the six cities has a toggle plus a shared faction sound and volume). In a safe zone, nobody is. The Mists, the Roads of Avalon and random dungeons have [their own rules](../README.md#threat-alerts).
 
 ---
 
