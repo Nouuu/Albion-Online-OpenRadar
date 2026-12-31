@@ -211,55 +211,55 @@ jobs:
           path: dist/OpenRadar-android-*.apk
           retention-days: 1
 
-  macos:
-    needs: [lint, test]
-    runs-on: macos-latest
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/setup
-        with:
-          fetch-depth: "0"
-
-      - name: Install libpcap (macOS, CGO)
-        run: brew install libpcap
-
-      - name: Install gomobile
-        run: |
-          go install golang.org/x/mobile/cmd/gomobile@latest
-          gomobile init
-          echo "$HOME/go/bin" >> $GITHUB_PATH
-
-      - name: Prepare embedded assets
-        run: |
-          npm ci
-          npm run build
-          npx tsx tools/compress-game-data.ts web/ao-bin-dumps --delete-originals
-
-      - name: Build macOS binaries
-        run: make build-darwin VERSION=${{ env.VERSION }}
-
-      - name: Build iOS framework
-        run: make mobile-ios-framework VERSION=${{ env.VERSION }}
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: macos-dist
-          path: dist/
-          retention-days: 1
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ios-framework
-          path: ios/Frameworks/
-          retention-days: 1
+#   macos:
+#     needs: [lint, test]
+#     runs-on: macos-latest
+#     timeout-minutes: 45
+#     permissions:
+#       contents: read
+#     steps:
+#       - uses: actions/checkout@v6
+#         with:
+#           fetch-depth: 0
+#       - uses: ./.github/actions/setup
+#         with:
+#           fetch-depth: "0"
+#
+#       - name: Install libpcap (macOS, CGO)
+#         run: brew install libpcap
+#
+#       - name: Install gomobile
+#         run: |
+#           go install golang.org/x/mobile/cmd/gomobile@latest
+#           gomobile init
+#           echo "$HOME/go/bin" >> $GITHUB_PATH
+#
+#       - name: Prepare embedded assets
+#         run: |
+#           npm ci
+#           npm run build
+#           npx tsx tools/compress-game-data.ts web/ao-bin-dumps --delete-originals
+#
+#       - name: Build macOS binaries
+#         run: make build-darwin VERSION=${{ env.VERSION }}
+#
+#       - name: Build iOS framework
+#         run: make mobile-ios-framework VERSION=${{ env.VERSION }}
+#
+#       - uses: actions/upload-artifact@v7
+#         with:
+#           name: macos-dist
+#           path: dist/
+#           retention-days: 1
+#
+#       - uses: actions/upload-artifact@v7
+#         with:
+#           name: ios-framework
+#           path: ios/Frameworks/
+#           retention-days: 1
 
   release:
-    needs: [build, enhance-windows, android, macos]
+    needs: [build, enhance-windows, android]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -286,15 +286,15 @@ jobs:
           name: android-apk
           path: dist
 
-      - name: Download macOS binaries
-        uses: actions/download-artifact@v7
-        with:
-          name: macos-dist
-          path: dist
+#       - name: Download macOS binaries
+#         uses: actions/download-artifact@v7
+#         with:
+#           name: macos-dist
+#           path: dist
 
-      - name: Regenerate checksums (Windows .exe + macOS changed)
+      - name: Regenerate checksums (Windows .exe changed)
         working-directory: dist
-        run: sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe OpenRadar-android-*.apk OpenRadar-darwin-amd64 OpenRadar-darwin-arm64 README-linux.txt README-windows.txt README-darwin.txt > checksums-sha256.txt
+        run: sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe OpenRadar-android-*.apk README-linux.txt README-windows.txt > checksums-sha256.txt
 
       - name: Generate release notes
         uses: orhun/git-cliff-action@v4
@@ -316,9 +316,6 @@ jobs:
             dist/OpenRadar-linux-amd64 \
             dist/OpenRadar-windows-amd64.exe \
             dist/OpenRadar-android-*.apk \
-            dist/OpenRadar-darwin-amd64 \
-            dist/OpenRadar-darwin-arm64 \
             dist/README-linux.txt \
             dist/README-windows.txt \
-            dist/README-darwin.txt \
             dist/checksums-sha256.txt

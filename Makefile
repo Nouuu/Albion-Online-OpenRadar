@@ -220,10 +220,10 @@ ifeq ($(HOST_OS),darwin)
 ifneq ($(ASSETS_READY),1)
 build-darwin: frontend-assets
 endif
-	CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 \
-		go build -ldflags="$(LDFLAGS)" -o $(DIST)/OpenRadar-darwin-amd64 ./cmd/radar
-	CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 \
-		go build -ldflags="$(LDFLAGS)" -o $(DIST)/OpenRadar-darwin-arm64 ./cmd/radar
+# 	CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 \
+# 		go build -ldflags="$(LDFLAGS)" -o $(DIST)/OpenRadar-darwin-amd64 ./cmd/radar
+# 	CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 \
+# 		go build -ldflags="$(LDFLAGS)" -o $(DIST)/OpenRadar-darwin-arm64 ./cmd/radar
 else
 	@echo "skipping build-darwin: macOS host required (Apple EULA blocks macOS Docker images; libpcap via Homebrew)"
 endif
@@ -252,16 +252,16 @@ mobile-aar: | $(DIST) ## gomobile bind the Go core into android/app/libs/mobilec
 
 mobile-ios-framework: | $(DIST) ## gomobile bind -> ios/Frameworks/mobilecore.framework (macOS host only)
 ifeq ($(HOST_OS),darwin)
-	trap '$(MAKE) restore-assets' EXIT; \
-	$(MAKE) assets && \
-	mkdir -p ios/Frameworks && \
-	export PATH="$$HOME/go/bin:$$PATH"; \
-	command -v gomobile >/dev/null || { echo "gomobile not found: run 'make install-mobile-tools'"; exit 1; }; \
-	gomobile bind -target=ios/arm64 \
-		-ldflags "-s -w -X $(MOBILECORE_PKG).Version=$(VERSION) -X $(MOBILECORE_PKG).BuildTime=$(BUILD_TIME) -X $(MOBILECORE_PKG).RelayDefaultAddr=$(RELAY_ADDR)" \
-		-o ios/Frameworks/mobilecore.framework ./mobilecore
-	@echo ""
-	@echo "iOS framework built: ios/Frameworks/mobilecore.framework"
+# 	trap '$(MAKE) restore-assets' EXIT; \
+# 	$(MAKE) assets && \
+# 	mkdir -p ios/Frameworks && \
+# 	export PATH="$$HOME/go/bin:$$PATH"; \
+# 	command -v gomobile >/dev/null || { echo "gomobile not found: run 'make install-mobile-tools'"; exit 1; }; \
+# 	gomobile bind -target=ios/arm64 \
+# 		-ldflags "-s -w -X $(MOBILECORE_PKG).Version=$(VERSION) -X $(MOBILECORE_PKG).BuildTime=$(BUILD_TIME) -X $(MOBILECORE_PKG).RelayDefaultAddr=$(RELAY_ADDR)" \
+# 		-o ios/Frameworks/mobilecore.framework ./mobilecore
+# 	@echo ""
+# 	@echo "iOS framework built: ios/Frameworks/mobilecore.framework"
 else
 	@echo "skipping mobile-ios-framework: macOS host required (Xcode + iOS SDK only available on macOS)"
 endif
