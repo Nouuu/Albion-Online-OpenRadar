@@ -128,7 +128,9 @@ export class PlayersHandler {
 
     isPlayerThreat(faction, pvpType) {
         if (pvpType === 'safe') return false;
-        return pvpType === 'black' || faction === 255;
+        if (pvpType === 'black') return true;
+        // Faction-flagged players (1-6) are enemies in faction warfare zones.
+        return faction === 255 || (faction >= 1 && faction <= 6);
     }
 
     updateItems(id, Parameters) {
@@ -262,12 +264,13 @@ export class PlayersHandler {
         const player = this.playersList.find(p => p.id === id);
         if (!player) return;
 
-        const wasHostile = player.isHostile();
+        const wasThreat = this.isPlayerThreat(player.faction, zonesDatabase.getPvpType(window.currentMapId));
         player.faction = newFaction;
         player.touch();
 
-        // Trigger alert if player BECAME hostile
-        if (!wasHostile && player.isHostile() && this.triggerHostileAlert(id)) {
+        // Trigger alert if the player became a threat, whether hostile or faction-flagged
+        if (!wasThreat && this.isAlertThreat(id)) {
+            this.triggerHostileAlert(id);
             window.logger?.info(CATEGORIES.PLAYERS, 'PlayerBecameHostile', {
                 id: player.id,
                 nickname: player.nickname,
