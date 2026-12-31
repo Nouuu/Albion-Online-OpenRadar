@@ -1136,7 +1136,7 @@ describe('PlayersHandler', () => {
 
             handler.handleNewPlayerEvent(1, {1: 'Factioner', 8: '', 53: 4, 51: null, 40: [], 43: []});
 
-            const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+            const body = JSON.parse(globalThis.fetch.mock.calls[0][1].body);
             expect(body).toEqual({file: 'drums.wav', volume: 0.5});
         });
 
@@ -1148,7 +1148,7 @@ describe('PlayersHandler', () => {
 
             handler.handleNewPlayerEvent(1, {1: 'Hostile', 8: '', 53: 255, 51: null, 40: [], 43: []});
 
-            const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+            const body = JSON.parse(globalThis.fetch.mock.calls[0][1].body);
             expect(body).toEqual({file: 'brass.wav', volume: 0.8});
         });
     });
