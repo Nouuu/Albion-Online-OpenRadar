@@ -33,10 +33,6 @@ type segmentedPackage struct {
 	bytesWritten int
 	payload      []byte
 	createdAt    time.Time
-	// seenOffsets deduplicates repeated fragments under UDP loss/retransmit.
-	// Without it, a duplicate fragment would bump bytesWritten twice and
-	// trigger premature completion with a partially zeroed payload.
-	seenOffsets map[int]struct{}
 }
 
 type PhotonParser struct {
@@ -181,16 +177,14 @@ func (p *PhotonParser) handleSendFragment(body []byte) {
 			totalLength: totalLen,
 			payload:     make([]byte, totalLen),
 			createdAt:   time.Now(),
-			seenOffsets: make(map[int]struct{}),
 		}
 		p.pendingSegments[startSeq] = seg
 	}
 
 	end := fragOffset + len(data)
-	if _, dup := seg.seenOffsets[fragOffset]; !dup && fragOffset >= 0 && end <= len(seg.payload) {
+	if fragOffset >= 0 && end <= len(seg.payload) {
 		copy(seg.payload[fragOffset:end], data)
 		seg.bytesWritten += len(data)
-		seg.seenOffsets[fragOffset] = struct{}{}
 	}
 
 	if seg.bytesWritten >= seg.totalLength {
