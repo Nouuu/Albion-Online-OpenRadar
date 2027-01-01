@@ -29,10 +29,6 @@ class Player {
         this.lastUpdateTime = Date.now();
     }
 
-    setMounted(mounted) {
-        this.mounted = mounted;
-    }
-
     isHostile() {
         return this.faction === 255;
     }
@@ -205,15 +201,11 @@ export class PlayersHandler {
     }
 
     handleMountedPlayerEvent(id, {2: mountId}) {
-        this.updatePlayerMounted(id, Boolean(mountId));
-    }
-
-    updatePlayerMounted(id, mounted) {
         const player = this.playersList.find(p => p.id === id);
-        if (player) {
-            player.setMounted(mounted);
-            player.touch();
-        }
+        if (!player) return;
+
+        player.mounted = Boolean(mountId);
+        player.touch();
     }
 
     removePlayer(id) {

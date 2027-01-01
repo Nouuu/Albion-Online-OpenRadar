@@ -148,7 +148,7 @@ describe('player equipment resolves to the correct items', () => {
         window.settingsSync = {getBool: () => true};
         const id = 900500;
         handler.handleNewPlayerEvent(id, {1: 'Merged', 8: 'Some Guild', 53: 0, 51: null, 40: [], 43: []});
-        handler.updatePlayerMounted(id, true);
+        handler.handleMountedPlayerEvent(id, {2: 3050});
 
         document.body.innerHTML = '<div id="playersList"><div id="playersPassive"><div id="passiveList"></div></div></div>';
         renderer.reset();
