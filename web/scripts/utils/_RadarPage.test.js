@@ -725,7 +725,7 @@ describe('zone remembered by the program', () => {
             send('response', joinZone('@MISTS@chosen').dictionary.parameters);
             await frame();
 
-            expect(zoneBox()).toBe(shown);
+            expect(zoneBox()).toBe(shown.replace(' of Brecilien', ''));
         });
 
         test('pcap-derived choice with the operation number of today, synthetic zones: its PvP type holds without the zone before, through the next places and a reload', async () => {
@@ -769,6 +769,46 @@ describe('zone remembered by the program', () => {
         await frame();
 
         expect(zoneBox()).toBe('Dungeon of Greenshore Bay 💀');
+    });
+
+    test('pcap-derived player, synthetic Join: a page whose program was started again forgets its zone and empties its lists', async () => {
+        const player = (await loadFixture('players', 'spawn')).messages[0].parameters;
+        await page.init();
+        send('response', joinZone('0220').dictionary.parameters);
+        send('event', player);
+        await frame();
+
+        receiveTrail([]);
+
+        expect(zoneBox()).toBe('Zone unknown ❔');
+        expect(window.handlers.players.playersList).toEqual([]);
+        await page.destroy();
+        await page.init();
+        expect(zoneBox()).toBe('Zone unknown ❔');
+    });
+
+    test.each([
+        ['a Mist', ['0000'], '@MISTS@seen', 'Mist ❔'],
+        ['a random dungeon', ['0000'], '@RANDOMDUNGEON@seen', 'Dungeon ❔'],
+        ['a Knightfall Abbey', ['0220', '@MISTS@before'], '@MISTSDUNGEON@seen', 'Knightfall Abbey ❔'],
+    ])('synthetic Joins: %s is the first place of a program started again, and the page does not name it after its old zone', async (_, before, seen, shown) => {
+        await page.init();
+        for (const zone of before) send('response', joinZone(zone).dictionary.parameters);
+
+        receiveTrail([joinZone(seen)]);
+
+        expect(zoneBox()).toBe(shown);
+    });
+
+    test('pcap-derived player: a page in an Unknown zone that lost its connection keeps its lists', async () => {
+        const player = (await loadFixture('players', 'spawn')).messages[0].parameters;
+        await page.init();
+        send('event', player);
+        await frame();
+
+        receiveTrail([]);
+
+        expect(window.handlers.players.playersList).toHaveLength(1);
     });
 
     describe('while the PvP type is unknown', () => {

@@ -541,10 +541,18 @@ export function onResponse(Parameters, clearHandlersCallback) {
     }
 }
 
+function forgetZone(clearHandlersCallback) {
+    if (map.id === -1) return;
+    applyMapChange(-1, 'ZoneForgotten');
+    clearHandlersCallback();
+}
+
 function followZoneTrail(trail, clearHandlersCallback) {
     const lastJoin = trail.findLastIndex(({params: {253: operation}}) => operation === OperationCodes.Join);
     const {8: joinedZone} = trail[lastJoin]?.params ?? {};
-    const missed = joinedZone === map.id ? trail.slice(lastJoin + 1) : trail;
+    const isSameZone = joinedZone === map.id;
+    if (!isSameZone) forgetZone(clearHandlersCallback);
+    const missed = isSameZone ? trail.slice(lastJoin + 1) : trail;
     for (const {code, params} of missed) route(code, params, clearHandlersCallback);
 }
 

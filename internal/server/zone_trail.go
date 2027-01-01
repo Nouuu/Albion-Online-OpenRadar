@@ -15,7 +15,7 @@ type zoneTrail struct {
 func (t *zoneTrail) read() []any {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return t.messages
+	return append([]any{}, t.messages...)
 }
 
 func (t *zoneTrail) add(code string, message any) {

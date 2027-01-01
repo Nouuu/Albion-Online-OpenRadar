@@ -100,7 +100,7 @@ func TestNewPage_GetsTheLastZoneTreasures(t *testing.T) {
 	ws.BroadcastEvent(zoneTreasures(28600))
 	ws.flushBatch()
 
-	conn := openPage(t, ws)
+	conn := openPageWithoutZone(t, ws)
 
 	msg := nextMessage(t, conn)
 	require.Contains(t, msg, `"type":"batch"`)
@@ -142,6 +142,13 @@ func zoneMessages(t *testing.T, message string) []string {
 		}
 	}
 	return seen
+}
+
+func openPageWithoutZone(t *testing.T, ws *WebSocketHandler) *websocket.Conn {
+	t.Helper()
+	conn := openPage(t, ws)
+	require.Empty(t, zoneMessages(t, nextMessage(t, conn)))
+	return conn
 }
 
 func TestNewPage_GetsWhatLedToTheZoneThenItsTreasures_PcapDerived(t *testing.T) {
@@ -210,11 +217,16 @@ func TestNewPage_GetsTheChoiceMadeAtTheMistEntranceOfBrecilien_Synthetic(t *test
 	require.Equal(t, []string{"join 5001", "request 477 1", "join @MISTS@lethal"}, zoneMessages(t, nextMessage(t, openPage(t, ws))))
 }
 
-// synthetic
-func TestNewPage_GetsNothingBeforeTheFirstList(t *testing.T) {
+func TestNewPage_LearnsThatTheProgramKnowsNoZone_Synthetic(t *testing.T) {
+	trail := nextMessage(t, openPage(t, newQuietHandler()))
+
+	require.JSONEq(t, `{"type":"zoneTrail","messages":[]}`, trail)
+}
+
+func TestNewPage_GetsNoTreasuresBeforeTheFirstList_Synthetic(t *testing.T) {
 	ws := newQuietHandler()
 
-	conn := openPage(t, ws)
+	conn := openPageWithoutZone(t, ws)
 	require.Eventually(t, func() bool { return ws.ClientCount() == 1 }, 2*time.Second, 5*time.Millisecond)
 	ws.BroadcastEvent(zoneTreasures(20731))
 	ws.flushBatch()
@@ -228,7 +240,7 @@ func TestNewPage_GetsNothingBeforeTheFirstList(t *testing.T) {
 // synthetic
 func TestWebSocket_ClosesOnAMessageOverTheLimit(t *testing.T) {
 	ws := newQuietHandler()
-	conn := openPage(t, ws)
+	conn := openPageWithoutZone(t, ws)
 
 	require.NoError(t, conn.WriteMessage(websocket.TextMessage, make([]byte, maxClientMessage+1)))
 
@@ -241,7 +253,7 @@ func TestWebSocket_ClosesOnAMessageOverTheLimit(t *testing.T) {
 // synthetic: the heaviest real batch is 200 log lines and about 170 KB
 func TestWebSocket_KeepsAPageThatSendsAHeavyLogBatch(t *testing.T) {
 	ws := newQuietHandler()
-	conn := openPage(t, ws)
+	conn := openPageWithoutZone(t, ws)
 	line := `{"level":"DEBUG","data":"` + strings.Repeat("x", 4000) + `"}`
 
 	require.NoError(t, conn.WriteMessage(websocket.TextMessage,
@@ -354,7 +366,7 @@ func TestCloseAllClients_WaitsForTheBatchGoingOut(t *testing.T) {
 // synthetic
 func TestFlushBatch_OneMessageThatCannotBeEncodedDoesNotTakeTheOthers(t *testing.T) {
 	ws := newQuietHandler()
-	conn := openPage(t, ws)
+	conn := openPageWithoutZone(t, ws)
 	require.Eventually(t, func() bool { return ws.ClientCount() == 1 }, 2*time.Second, 5*time.Millisecond)
 
 	ws.BroadcastEvent(&photon.EventData{Code: 1, Parameters: map[byte]any{0: "before"}})

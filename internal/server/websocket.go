@@ -214,9 +214,7 @@ func (ws *WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (ws *WebSocketHandler) sendZone(conn *websocket.Conn) {
-	if trail := ws.zoneTrail.read(); len(trail) > 0 {
-		sendToNewPage(conn, WSBatchMessage{Type: "zoneTrail", Messages: trail})
-	}
+	sendToNewPage(conn, WSBatchMessage{Type: "zoneTrail", Messages: ws.zoneTrail.read()})
 	if treasures := ws.zoneTreasures.Load(); treasures != nil {
 		sendToNewPage(conn, WSBatchMessage{Type: "batch", Messages: []any{wsMessage{"event", treasures}}})
 	}
