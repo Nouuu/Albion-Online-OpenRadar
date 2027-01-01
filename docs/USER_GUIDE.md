@@ -26,7 +26,7 @@ There is no Save button. Your choices are saved as you make them, in the browser
 
 ![Radar page with the player list beside the radar](images/radar_1.png)
 
-You are the blue dot in the center. The rings are 5, 10 and 20 meters away. The box at the top left gives the zone, its tier and its PvP type. The one at the top right counts what is on the radar.
+You are the blue dot in the center. The rings are 15, 30 and 60 meters away. The box at the top left gives the zone, its tier and its PvP type. The one at the top right counts what is on the radar.
 
 **What is around you**
 
@@ -59,7 +59,7 @@ Four examples:
     <td width="50%"><img src="images/mists.png" alt="Inside a Mist"></td>
   </tr>
   <tr>
-    <td><strong>Treasures of the zone.</strong> At the lower left, a dragon portal 233 m away opens in 28 minutes, next to smuggler crates. At the lower right, a chest opens in under two minutes.</td>
+    <td><strong>Treasures of the zone.</strong> At the lower left, a dragon portal 698 m away opens in 28 minutes, next to smuggler crates. At the lower right, a chest opens in under two minutes.</td>
     <td><strong>Inside a Mist.</strong> The zone box shows its tier and how long it has left. You can see a wisp cage, fishing spots, and what a turbulent Mists release left on the ground.</td>
   </tr>
   <tr>

@@ -3,6 +3,7 @@
 import {describe, test, expect, beforeAll, beforeEach, vi} from 'vitest';
 import * as EventRouter from '../core/EventRouter.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import {installRealDatabasesOnWindow, loadRealZonesDatabase, defaultZonesDatabase} from '../__fixtures__/realDatabases.js';
 
 vi.mock('../utils/SettingsSync.js', () => ({
@@ -14,6 +15,7 @@ vi.mock('../utils/SettingsSync.js', () => ({
 }));
 
 const {HarvestablesDrawing} = await import('../drawings/HarvestablesDrawing.js');
+const {MobsDrawing} = await import('../drawings/MobsDrawing.js');
 const {HarvestablesHandler} = await import('./HarvestablesHandler.js');
 const {MobsHandler} = await import('./MobsHandler.js');
 const {EnemyType} = await import('../constants/RadarPictures.js');
@@ -23,8 +25,8 @@ function allTrue() {
     return {e0: Array(8).fill(true), e1: Array(8).fill(true), e2: Array(8).fill(true), e3: Array(8).fill(true), e4: Array(8).fill(true)};
 }
 
-function buildDrawing() {
-    const drawing = new HarvestablesDrawing();
+function buildDrawing(Drawing = HarvestablesDrawing) {
+    const drawing = new Drawing();
     drawing.DrawCustomImage = vi.fn();
     drawing.drawResourceBadge = vi.fn();
     drawing.transformPoint = vi.fn((x, y) => ({x, y}));
@@ -34,6 +36,15 @@ function buildDrawing() {
     drawing.calculateDistance = vi.fn(() => 10);
     drawing.getScaledSize = vi.fn(s => s);
     return drawing;
+}
+
+function textsDrawn(Drawing, entities, x, y) {
+    const {drawDistanceIndicator, calculateDistance} = Drawing.prototype;
+    const drawing = Object.assign(buildDrawing(Drawing), {drawDistanceIndicator, calculateDistance});
+    const ctx = createRecordingContext();
+    drawing.interpolate(entities, x, y, 1);
+    drawing.invalidate(ctx, entities);
+    return ctx.calls.filter(c => c[0] === 'fillText').map(c => c[1]);
 }
 
 async function fixtureParams(handler, scenario, pick) {
@@ -162,5 +173,24 @@ describe('harvestable detection flow', () => {
         expect(node).toMatchObject({stringType: 'Rock', position: 13, tier: 7, rareState: 1});
         expect(node.count).toBe(1);
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith({}, expect.any(Number), expect.any(Number), 'rock_7_1', 'Resources', 26);
+    });
+
+    test('pcap-derived: a node 20 units to one side and 15 to the other shows its distance, 25 m', async () => {
+        const p = await fixtureParams('harvestables', 'treasure', q => q[0] === 25584);
+        settingsSync.getJSON.mockImplementation(key => key === 'settingResourcesStaticRock' ? allTrue() : null);
+        settingsSync.getBool.mockImplementation(key => key === 'settingRadarResourceDistance');
+
+        EventRouter.onEvent(p);
+
+        expect(textsDrawn(HarvestablesDrawing, harvestablesHandler.getHarvestableList(), 229, -68)).toEqual(['25m']);
+    });
+
+    test('pcap-derived: a living creature 24 units to one side and 18 to the other shows its distance, 30 m', async () => {
+        const p = await fixtureParams('mobs', 'spawn', q => q[1] === 396);
+        settingsSync.getBool.mockImplementation(key => key === 'settingRadarResourceDistance');
+
+        EventRouter.onEvent(p);
+
+        expect(textsDrawn(MobsDrawing, mobsHandler.getMobList(), -98.41, 74.26)).toEqual(['30m']);
     });
 });

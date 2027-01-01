@@ -122,7 +122,7 @@ describe('RadarRenderer HUD gates and zone guard', () => {
         expect(fillRects).toEqual([['fillRect', 0, 0, 500, 500]]);
 
         expect(ctx.calls.some(c => (c[0] === 'fillRect' || c[0] === 'strokeRect') && c[1] === 10 && c[2] === 10)).toBe(false);
-        expect(ctx.calls.some(c => c[0] === 'fillText' && c[1] === '10m')).toBe(true);
+        expect(ctx.calls.some(c => c[0] === 'fillText' && c[1] === '30m')).toBe(true);
 
         nowSpy.mockRestore();
     });
@@ -368,21 +368,19 @@ describe('RadarRenderer and DrawingUtils single zoom source', () => {
         return Object.fromEntries(canvas.calls.filter(c => c[0] === 'arc').map((c, i) => [labels[i], c[3]]));
     }
 
-    test.each([[400, 1], [500, 1], [500, 0.5], [1000, 1], [1000, 0.5]])('@verified 2026-12-25: radar %i px, zoom %d: an entity 10 m away sits on the 10 m ring', (size, zoom) => {
+    test.each([[400, 1], [500, 1], [500, 0.5], [1000, 1], [1000, 0.5]])('synthetic: radar %i px, zoom %d: one game unit is one meter, an entity 30 units away sits on the 30 m ring', (size, zoom) => {
         const rings = ringsAt(size, zoom);
-        const units = renderer.drawingUtils.metersToGameUnits(10);
-        const point = renderer.drawingUtils.transformPoint(units, 0);
+        const point = renderer.drawingUtils.transformPoint(30, 0);
 
-        expect(renderer.drawingUtils.convertGameUnitsToMeters(units)).toBe(10);
-        expect(rings['10m']).toBeCloseTo(Math.hypot(point.x - size / 2, point.y - size / 2), 6);
-        expect(rings['5m']).toBeCloseTo(rings['10m'] / 2, 6);
+        expect(rings['30m']).toBeCloseTo(Math.hypot(point.x - size / 2, point.y - size / 2), 6);
+        expect(rings['15m']).toBeCloseTo(rings['30m'] / 2, 6);
     });
 
     test('@verified 2026-12-25: a ring that does not fit in the radar is not drawn, whatever the window width', () => {
         window.innerWidth = 390;
-        expect(Object.keys(ringsAt(500, 1))).toEqual(['5m', '10m', '20m']);
-        expect(Object.keys(ringsAt(500, 1.5))).toEqual(['5m', '10m']);
-        expect(Object.keys(ringsAt(500, 3))).toEqual(['5m']);
+        expect(Object.keys(ringsAt(500, 1))).toEqual(['15m', '30m', '60m']);
+        expect(Object.keys(ringsAt(500, 1.5))).toEqual(['15m', '30m']);
+        expect(Object.keys(ringsAt(500, 3))).toEqual(['15m']);
     });
 
     test.each([300, 500, 1000])('@verified 2026-12-25: radar %i px, any zoom: ring labels stay inside the radar, off the player dot and apart from each other', (size) => {

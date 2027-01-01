@@ -408,11 +408,12 @@ describe('HarvestablesDrawing distance badge against its tooltip', () => {
 
     test.each([
         [6, 'hidden'],
-        [27, 'rgba(0,200,0,0.85)'],
+        [7, 'rgba(0,200,0,0.85)'],
+        [29, 'rgba(0,200,0,0.85)'],
         [30, 'rgba(255,200,0,0.85)'],
-        [57, 'rgba(255,200,0,0.85)'],
+        [59, 'rgba(255,200,0,0.85)'],
         [60, 'rgba(255,100,0,0.85)'],
-    ])('%s game units draws %s: hidden within 2 m, green under 10 m, yellow 10 to 19 m, orange from 20 m', (distance, fill) => {
+    ])('synthetic: %s game units draws %s: hidden within 6 m, green under 30 m, yellow 30 to 59 m, orange from 60 m', (distance, fill) => {
         expect(badgeFill(distance)).toBe(fill);
     });
 });

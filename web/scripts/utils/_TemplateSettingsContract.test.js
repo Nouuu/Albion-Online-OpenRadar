@@ -99,7 +99,7 @@ const TOOLTIPS = {
     settingRadarPlayersBeside: 'Shows the player list to the right of the radar when the window is wide enough.',
     settingRadarKeepAwake: 'Stops the screen from sleeping while the radar page is open. Uses more battery on phones.',
     settingRadarResourceCount: 'How much is left to gather or catch, going by the game data. Your bonuses are not counted.',
-    settingRadarResourceDistance: 'In meters: green under 10, yellow from 10 to 19, orange from 20. Hidden when you are within 2 m.',
+    settingRadarResourceDistance: 'In meters: green under 30, yellow from 30 to 59, orange from 60. Hidden when you are within 6 m.',
     settingRadarResourceTierBadges: 'Colored squares with the tier instead of pictures, one color per resource. Living creatures have a gold border.',
     settingPlayersDetect: 'Lists the players around you. When it is off, you get no list, no count and no alerts.',
     settingPlayersShowTotalIp: 'Average item power of the gear the player wears.',

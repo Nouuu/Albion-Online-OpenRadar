@@ -113,7 +113,7 @@ describe('TreasuresDrawing', () => {
     test('@verified 2026-12-25: far treasures are pinned on the edge with their icon and their distance in metres', () => {
         const {names, texts, images, calls} = draw('rocks', 0, -30);
         expect(names).toEqual(['rock_5_1', 'rock_5_1', 'unknown']);
-        expect(texts).toEqual(['127m', '60m', '16:43']);
+        expect(texts).toEqual(['382m', '179m', '16:43']);
         expect(calls.filter(c => c[0] === 'arc')).toHaveLength(2);
         for (const {x, y} of images.slice(0, 2)) expect(Math.max(Math.abs(x - 250), Math.abs(y - 250))).toBeCloseTo(218, 6);
     });
@@ -242,14 +242,14 @@ describe('TreasuresDrawing', () => {
         test('@verified 2026-12-25: pcap-derived: the time left before a portal and a chest open shows in orange under the distance', () => {
             at('21:46:48');
             const drawn = draw(list, 0, 0);
-            expect(labels(drawn)).toEqual([['78m', 'white'], ['12:10', ORANGE], ['125m', 'white'], ['3:01', ORANGE]]);
+            expect(labels(drawn)).toEqual([['235m', 'white'], ['12:10', ORANGE], ['375m', 'white'], ['3:01', ORANGE]]);
             const heights = drawn.calls.filter(c => c[0] === 'fillText').map(c => c[3]);
             expect([heights[1] - heights[0], heights[3] - heights[2]]).toEqual([12, 12]);
         });
 
         test('@verified 2026-12-25: pcap-derived: an open chest has no time, an open portal shows in green when it closes, then goes', () => {
             at('21:59:57');
-            expect(labels(draw(list, 0, 0))).toEqual([['78m', 'white'], ['9:01', GREEN], ['125m', 'white']]);
+            expect(labels(draw(list, 0, 0))).toEqual([['235m', 'white'], ['9:01', GREEN], ['375m', 'white']]);
             at('22:08:58');
             expect(draw(list, 0, 0).names).toEqual(['unknown']);
         });
@@ -277,7 +277,7 @@ describe('TreasuresDrawing', () => {
             expect(drawn.names).toEqual(['log_6_0']);
             expect(labels(drawn)).toContainEqual(['0:41', ORANGE]);
             radar.settings = {settingChestsGreen: false, settingChestsBlue: false, settingChestsPurple: false, settingChestsYellow: false};
-            expect(labels(draw(locked, 20, -100))).toEqual([['29m', 'white']]);
+            expect(labels(draw(locked, 20, -100))).toEqual([['86m', 'white']]);
         });
 
         test('turbulent Mists count down in orange to their opening, far and near, then show no time', async () => {
@@ -304,7 +304,7 @@ describe('TreasuresDrawing', () => {
         expect(onSpot.names).toEqual(['power_core_wisp']);
         expect([onSpot.images[0].x, onSpot.images[0].y]).toEqual([250, 250]);
         expect(onSpot.texts).toEqual([]);
-        expect(paint(handler.treasureList, 0, 0).texts).toEqual(['69m']);
+        expect(paint(handler.treasureList, 0, 0).texts).toEqual(['207m']);
         radar.settings = {settingChestsPowerCores: false};
         expect(paint(handler.treasureList, 191, 81).names).toEqual([]);
     });
@@ -314,7 +314,7 @@ describe('TreasuresDrawing', () => {
 
         test('@verified 2026-12-25: a resource area points from the edge with its distance, then sits on its spot', () => {
             near.chests.addChest(1, 192, -202, 'without a guid');
-            expect(drawArea(0, 0)).toMatchObject({names: ['area_fiber'], texts: ['93m']});
+            expect(drawArea(0, 0)).toMatchObject({names: ['area_fiber'], texts: ['279m']});
             expect(drawArea(180, -190)).toMatchObject({names: ['area_fiber'], texts: []});
         });
 

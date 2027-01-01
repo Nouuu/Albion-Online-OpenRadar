@@ -203,7 +203,7 @@ export class RadarRenderer {
     renderDistanceRings(ctx) {
         const canvasSize = ctx.canvas.width;
         const center = canvasSize / 2;
-        const distances = [5, 10, 20];
+        const distances = [15, 30, 60];
         const labelScale = Math.max(1, canvasSize / 500);
 
         ctx.save();
@@ -212,7 +212,7 @@ export class RadarRenderer {
         ctx.lineWidth = 1;
 
         distances.forEach(dist => {
-            const radius = this.drawingUtils.metersToGameUnits(dist) * this.drawingUtils.getPixelsPerUnit();
+            const radius = dist * this.drawingUtils.getPixelsPerUnit();
             if (radius < 26 * labelScale || radius > center - 5) return;
 
             ctx.beginPath();

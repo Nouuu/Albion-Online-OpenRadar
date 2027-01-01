@@ -74,7 +74,7 @@ export class TreasuresDrawing extends DrawingUtils {
             if (treasure.h) this.drawHalo(ctx, x, y);
             this.DrawCustomImage(ctx, x, y, image, 'Resources', size);
             if (!inside) this.drawArrow(ctx, x, y, angle);
-            const distance = `${this.convertGameUnitsToMeters(Math.hypot(treasure.hX, treasure.hY))}m`;
+            const distance = `${Math.round(Math.hypot(treasure.hX, treasure.hY))}m`;
             this.drawLabels(ctx, x, y, Math.sin(angle) > 0.5, [inside ? null : [distance, this.textColor], countdownOf(treasure)]);
         }
     }
