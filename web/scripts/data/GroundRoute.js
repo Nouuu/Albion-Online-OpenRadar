@@ -195,10 +195,9 @@ function curve(before, corner, after, meters) {
     });
 }
 
-function isOnSameGround(spread, corner, points) {
-    const kindAt = place => spread.cells[cellAt(place, spread.width)];
-    const isSameKind = points.every(point => kindAt(point) === kindAt(corner));
-    return isSameKind && costOfWay(spread, points) < Infinity;
+function isOnSameGround({cells, width}, corner, points) {
+    const kind = cells[cellAt(corner, width)];
+    return points.every(point => cells[cellAt(point, width)] === kind);
 }
 
 function bendAt(spread, before, corner, after) {
