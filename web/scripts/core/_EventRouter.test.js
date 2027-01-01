@@ -1573,7 +1573,7 @@ describe('EventRouter', () => {
             vi.useRealTimers();
             sessionStorage.clear();
 
-            expect(zonesDatabase.getPvpType('@MISTS@post-expiry')).toBe('safe');
+            expect(zonesDatabase.getPvpType('@MISTS@post-expiry')).toBe('unknown');
         });
 
         // @verified 2026-05-14: synthetic. Transit through a real zone clears the chain.
@@ -1793,10 +1793,11 @@ describe('EventRouter', () => {
             expect(sessionStorage.getItem('activeMistOverride')).toBeNull();
         });
 
-        test('@characterization 2026-12-27: a radar started inside a dungeon does not know its type and answers safe', () => {
+        test('synthetic: a radar started inside a dungeon does not know its PvP type', () => {
             join(DUNGEON);
 
-            expect(zonesDatabase.getPvpType(DUNGEON)).toBe('safe');
+            expect(zonesDatabase.getPvpType(DUNGEON)).toBe('unknown');
+            expect(map.isBZ).toBe(false);
         });
     });
 

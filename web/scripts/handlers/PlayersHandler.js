@@ -267,11 +267,9 @@ export class PlayersHandler {
 
     isAlertThreat(id) {
         if (!settingsSync.getBool('settingPlayersDetect')) return false;
-        const mapId = window.currentMapId;
-        if (!mapId) return false;
         const player = this.playersList.find(p => p.id === id);
         if (!player || this.isIgnored(player)) return false;
-        return this.isPlayerThreat(player.faction, zonesDatabase.getPvpType(mapId));
+        return this.isPlayerThreat(player.faction, zonesDatabase.getPvpType(window.currentMapId));
     }
 
     triggerHostileAlert(id) {

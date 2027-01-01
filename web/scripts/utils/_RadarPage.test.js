@@ -752,4 +752,60 @@ describe('zone remembered by the program', () => {
 
         expect(zoneBox()).toBe('Dungeon of Greenshore Bay 💀');
     });
+
+    describe('while the PvP type is unknown', () => {
+        const ALERTS = ['settingAlertFlash', 'settingAlertBorder', 'settingAlertSound'];
+        const places = [
+            ['an Unknown zone', async () => []],
+            ['a Mist entered from a place the radar did not see', async () => (await messagesOf('mists', 'unseen-origin')).slice(0, 3)],
+            ['a Mist reached from that one', () => messagesOf('mists', 'unseen-origin')],
+            ['a Knightfall Abbey', async () => (await messagesOf('router', 'zone-trail-abbey')).slice(3, 4)],
+            ['a random dungeon (synthetic Join)', async () => [joinZone('@RANDOMDUNGEON@75f0cd5b-7953-47bf-b92d-d6780a345c3b')]],
+            ['a zone that is not in the zone data (synthetic Join)', async () => [joinZone('9999')]],
+        ];
+
+        beforeEach(async () => {
+            vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ok: true, status: 204})));
+            delete window.currentMapId;
+            await page.init();
+            ALERTS.forEach(key => settingsSync.setBool(key, true));
+        });
+
+        afterEach(() => ALERTS.forEach(key => settingsSync.remove(key)));
+
+        async function arrive(messages) {
+            for (const {code, dictionary} of messages) {
+                send(code, dictionary.parameters);
+                await frame();
+            }
+        }
+
+        function alerts() {
+            const {uiCanvas} = window.radarRenderer.contexts;
+            uiCanvas.calls.length = 0;
+            window.radarRenderer.renderUI();
+            return {
+                flash: document.querySelector('.bg-error\\/60') !== null,
+                border: uiCanvas.calls.some(([name, x, y]) => name === 'strokeRect' && x === 3 && y === 3),
+                sound: fetch.mock.calls.some(([url]) => url === '/api/alert/play'),
+            };
+        }
+
+        test.each(places)('pcap-derived: in %s only a Hostile player raises the alerts, and each is listed by its flag', async (_, messages) => {
+            const [[passive], [faction], [hostile]] = await Promise.all(['spawn', 'faction-spawn', 'hostile-spawn'].map(scenario => messagesOf('players', scenario)));
+            await arrive(await messages());
+
+            await arrive([passive, faction]);
+            expect(alerts()).toEqual({flash: false, border: false, sound: false});
+
+            await arrive([hostile]);
+            expect(alerts()).toEqual({flash: true, border: true, sound: true});
+
+            PlayerListRenderer.update(window.handlers.players);
+            await frame();
+            const listed = id => [...document.querySelectorAll(`#${id} [data-player-id]`)].map(card => Number(card.dataset.playerId));
+            expect([listed('hostileList'), listed('factionList'), listed('passiveList')])
+                .toEqual([hostile, faction, passive].map(({dictionary}) => [dictionary.parameters['0']]));
+        });
+    });
 });

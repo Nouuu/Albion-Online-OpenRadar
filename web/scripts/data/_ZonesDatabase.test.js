@@ -53,7 +53,7 @@ describe('ZonesDatabase mist overrides', () => {
 
         expect(ok).toBe(false);
         expect(zonesDatabase.getZone('@MISTS@deadbeef')).toBeNull();
-        expect(zonesDatabase.getPvpType('@MISTS@deadbeef')).toBe('safe');
+        expect(zonesDatabase.getPvpType('@MISTS@deadbeef')).toBe('unknown');
     });
 
     // @verified 2026-04-29: synthetic. Independence between override map and base zones map.
@@ -231,14 +231,18 @@ describe('ZonesDatabase Avalon Roads pvpType', () => {
     });
 });
 
+test('every zone of the data answers with its own PvP type, black on the Roads of Avalon', () => {
+    for (const [id, {type, pvpType}] of Object.entries(zonesDatabase.zones)) {
+        expect(zonesDatabase.getPvpType(id), id).toBe(type.startsWith('TUNNEL_') ? 'black' : pvpType);
+    }
+});
+
 describe('ZonesDatabase unresolved map ids', () => {
     beforeEach(() => {
         zonesDatabase.forgetUnresolved();
         window.logger = {debug: () => {}, info: () => {}, warn: vi.fn(), error: () => {}};
     });
 
-    // @verified 2026-09-04: an id the database cannot place answers safe, which disables the threat
-    // gate, the flash and the sound at once. Silent is the one thing it must not be.
     test('an unknown map id is recorded', () => {
         expect(zonesDatabase.getZone('NOPE-9999')).toBeNull();
 

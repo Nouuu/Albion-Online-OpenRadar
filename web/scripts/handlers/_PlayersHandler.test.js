@@ -104,18 +104,6 @@ describe('PlayersHandler', () => {
             expect(handler.playersList[0].faction).toBe(5);
         });
 
-        // @suspect 2026-04-18 PLAY-1 (issue #65): hostile player in unknown zone does not trigger alert because zonesDatabase falls back to 'safe' for missing zones, and isPlayerThreat returns false for 'safe'.
-        test('synthetic hostile in unknown zone: alert should fire but does not', () => {
-            zonesDatabase.getPvpType.mockReturnValue('safe');
-            window.currentMapId = 'UNMAPPED_AVALON_HIDEOUT';
-            const playSpy = vi.spyOn(handler, 'playThreatSound').mockImplementation(() => {});
-
-            handler.handleNewPlayerEvent(1, {1: 'Hostile', 8: '', 53: 255, 51: null, 40: [], 43: []});
-
-            expect(handler.getSize()).toBe(1);
-            expect(playSpy).not.toHaveBeenCalled();
-        });
-
         // @verified 2026-04-18: duplicate id does not add second entity to list.
         test('synthetic: duplicate spawn for same id keeps list size at 1', () => {
             const params = {1: 'Alice', 8: '', 53: 0, 51: null, 40: [], 43: []};
@@ -201,17 +189,6 @@ describe('PlayersHandler', () => {
             handler.handleNewPlayerEvent(1, {1: 'Passive', 8: '', 53: 0, 51: null, 40: [], 43: []});
 
             expect(playSpy).toHaveBeenCalled();
-        });
-
-        // @verified 2026-04-18: alert gate requires mapId to be truthy; null mapId blocks both flash and sound.
-        test('synthetic: missing mapId suppresses alert even in red zone', () => {
-            zonesDatabase.getPvpType.mockReturnValue('red');
-            window.currentMapId = null;
-            const playSpy = vi.spyOn(handler, 'playThreatSound').mockImplementation(() => {});
-
-            handler.handleNewPlayerEvent(1, {1: 'Hostile', 8: '', 53: 255, 51: null, 40: [], 43: []});
-
-            expect(playSpy).not.toHaveBeenCalled();
         });
 
         // @verified 2026-04-18: when both settingAlertFlash and settingAlertSound are false, no DOM flash element is created and no audio fires.

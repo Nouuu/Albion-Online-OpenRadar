@@ -44,8 +44,6 @@ export class ZonesDatabase {
     return this._applyAvalonRoadsRule(raw);
   }
 
-  // An unresolved id answers safe, which disables the threat gate, the flash and the sound at
-  // once. Recorded once per id because lookups run per detection and per frame.
   _recordUnresolved(id) {
     if (this.unresolved.has(id)) return;
     this.unresolved.add(id);
@@ -157,7 +155,7 @@ export class ZonesDatabase {
   }
 
   getPvpType(zoneId) {
-    return this.getZone(zoneId)?.pvpType || "safe";
+    return this.getZone(zoneId)?.pvpType ?? "unknown";
   }
 
   isBlackZone(zoneId) {
