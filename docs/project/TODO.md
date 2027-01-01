@@ -1,7 +1,7 @@
 # OpenRadar Roadmap
 
 **Last release**: 2.4.0
-**Last update**: 2026-12-27
+**Last update**: 2027-01-01
 
 ## Detection systems status
 
@@ -9,9 +9,9 @@
 |---|---|---|
 | Resources | working | family from the node's `harvestables.xml` position, count from the game data yields, T1-T8 with enchants. The filters apply when drawing. A node stays until the game removes it (#100) |
 | Mobs | working | real health from the first sight. Mists bosses (#127) and world bosses drawn with their portrait, one filter per world boss family |
-| Players | partial | faction, guild, alliance, equipment, spells and item power. The ignore list gates the alerts (#161). Positions are never drawn, see permanent limitations |
-| Zones | working | name, tier, map and PvP type, which drives the alerts. Roads of Avalon count as black. The Mists take the type of the zone they were entered from, black when that zone is red. A random dungeon takes the type of the zone it was entered from |
-| Mists | working | Solo and Duo portals with rarity and closing countdown, feu follets, wisp cages, Knightfall Abbey, map, tier and closing countdown of the current Mist (#170) |
+| Players | partial | faction, guild, alliance, equipment, spells, item power and health. Alerts on hostile players, and on the enemy factions ticked (#188, #270). The ignore list gates them (#161). Positions are never drawn, see permanent limitations |
+| Zones | working | name, tier, map and PvP type, which drives the alerts. A page that opens or comes back shows the current zone. A radar started in the middle of a zone says so, and learns it from the map opened in the game. Roads of Avalon count as black. A random dungeon takes the type of the zone it was entered from |
+| Mists | working | Solo and Duo portals with rarity and closing countdown, feu follets, wisp cages, Knightfall Abbey, map, tier and closing countdown of the current Mist (#170). Its PvP type is the one of the zone it was entered from, black when that zone is red. When the radar did not see that zone, the game names it at the entry, or a wisp or a mob tells the type |
 | Dungeons | working | one filter per type (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), E0-E4 on Solo and Group |
 | Chests | working | coloured by rarity (#29), "?" icon while the rarity is not revealed. An emptied chest leaves the radar |
 | Treasures | working | Hidden Treasures and other breakable chests drawn with their portrait (#212). Rich deposits carry a halo and follow the resource checkboxes. The zone list (event 284) points to far treasures from the edge of the radar, with a countdown for what is not open yet. What a power core or turbulent Mists release (event 486) shows until it is picked up. The fixed resource areas of the zone show too |
@@ -21,12 +21,13 @@
 
 ### Players and alerts
 
-- [ ] **No alert when the radar starts inside an instance**. A Mist, a Knightfall Abbey or a random dungeon takes its PvP type
-      from the zone it was entered from. When the radar did not see that zone, it answers safe and nothing alerts. The same
-      goes for any zone id it does not know (#65).
-- [ ] **Alert on enemy faction players** (#188). Outside black zones, only a hostile player raises an alert.
+- [ ] **Alerts while another page than the radar is open**. The player opens the settings or the ignore list, and nothing warns
+      them until they come back. About 5 percent of the messages would be enough, the work is in the start and the stop of
+      the page.
 - [ ] **Leave out your own group, guild and alliance** (#234). The ignore list stops the alert for a name typed by hand,
-      and the player still shows in the list.
+      and the player still shows in the list. A lead for the group: `PartyJoined` (230) should list its members, ids in `[8]`
+      and names in `[9]`, `PartyPlayerJoined` (232) the one who joins in `[1]` and `[2]`, `PartyPlayerLeft` (234) the one
+      who leaves in `[1]`, and `NewCharacter` `[7]` the same kind of id. No capture holds a group: record one first.
 
 ### Detection
 
@@ -77,9 +78,9 @@
       entity shows. Page navigation is covered only by unit tests and a manual pass today.
 - [ ] **Anonymizer leaves some identity data**. `tools/anonymize-pcap/` does not touch the per-player entries of
       `AccessStatus` `[4]`, nor byte arrays: NewCharacter `[7]`, `[9]`, `[52]` (16 bytes) and `[16]`, `[17]` (8 bytes) keep
-      their values in `players/spawn.json`. A few long names cut between two packets stay readable, and the fixture test
-      refuses them. Field indexes are fixed numbers a patch can shift: check every new fixture with
-      `tools/photon-strings/`.
+      their values in three player fixtures: `spawn.json`, `faction-spawn.json` and `naked-spawn.json`. A few long names cut
+      between two packets stay readable, and the fixture test refuses them. Field indexes are fixed numbers a patch can
+      shift: check every new fixture with `tools/photon-strings/`.
 - [ ] **Tests that make up what they could read**. Older tests of `_PlayersHandler.test.js` fake the PvP type of a zone
       instead of reading the real zones database. `mockSettings` in `_RadarRendererHud.test.js` falls back to `false`, `500`
       and `1` instead of the registry defaults.
@@ -115,6 +116,8 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
 - **Mists events nobody reads**. 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance` and 531
   `MistsEntranceDataChanged` reach the page. What they could add to the radar is not known. In captures, 531 `[2]`
   repeats the closing time the portal already had.
+- **PvP type of a Knightfall Abbey or a random dungeon the radar was started in**. It stays unknown until the player leaves.
+  The captures hold one abbey and two random dungeons, and nothing in them tells it.
 - **Resource Mists**. The game data holds eight smaller plans for them (`MISTS_100` to `MISTS_203`). No capture holds
   such a Mist, so they are not in `zones.json` and these Mists show no map.
 - **Event 38**. `NewSimpleHarvestableObject`, one node in a short form, never showed up in captures. The radar does not route
@@ -125,6 +128,14 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
 
 ## Tech debt
 
+- **A radar started with the world map open can take the wrong zone**. It cannot know that the world map is already open, so it
+  takes the map picked there for the one of the player. It is right again at the next zone change, but a random dungeon entered
+  from there keeps the PvP type of the wrong zone.
+- **A radar started just as the player enters a Mist can take the Mist before**. Event 521 then comes without its Join, and the
+  radar reads the way back in `[2]` as the current place. It lasts until the next zone change. The time between the two
+  messages is 0.8 second in all over 34 Mists.
+- **What tells the PvP type of a Mist stays in the page that saw it**. When the radar was started inside the Mist, a page
+  opened later on another device says that the type is unknown until it meets a wisp or a mob of its own.
 - **A mounted player can show up without the badge**. The message on the mount sometimes comes just before the one on the player,
   4 times in 8178 in captures. The radar does not know the player yet and drops it, so the card says nothing until the next
   mount.
