@@ -17,6 +17,9 @@ let pendingMistChoice = null;
 let isWorldMapOpen = false;
 let isZoneLearned = false;
 
+const PVP_TYPE_BY_WISP_COLOR = {YELLOW: 'yellow', BLACK: 'black'};
+const PVP_TYPE_BY_MIST_TIER = {5: 'yellow', 8: 'black'};
+
 // Sanctuary chain tracking
 const MIST_CHAIN_TTL_MS = 30 * 60 * 1000;
 let lastActiveMistOverride = null;
@@ -126,6 +129,12 @@ function learnMistOrigin(zoneId) {
     syncMapIsBZ();
 }
 
+function learnMistPvpType(pvpType) {
+    if (zonesDatabase.getPvpType(map.id) !== 'unknown') return;
+    overrideMist(map.id, undefined, pvpType);
+    syncMapIsBZ();
+}
+
 function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     const previousMapId = map.id;
     const isOriginSure = !isZoneLearned || isRandomDungeonId(newMapId);
@@ -209,6 +218,14 @@ function readMistTier(mobTypeId) {
     if (!tier) return;
     zonesDatabase.setMistTier(map.id, tier);
     persistMapToSession();
+}
+
+function readMistPvpType({1: mobTypeId, 33: wispName}) {
+    if (!isPlainMistId(map.id)) return;
+    const wispColor = wispName?.split('_').at(-1);
+    const mistTier = window.mobsDatabase?.getMobInfo(mobTypeId)?.mistTier;
+    const pvpType = PVP_TYPE_BY_WISP_COLOR[wispColor] ?? PVP_TYPE_BY_MIST_TIER[mistTier];
+    if (pvpType) learnMistPvpType(pvpType);
 }
 
 function readMistLandmark(position) {
@@ -446,6 +463,7 @@ export function onEvent(Parameters) {
             mobsHandler.NewMobEvent(Parameters);
             // 123 [1]: type id, [7]: position, fixture mists/camp
             readMistTier(Parameters[1]);
+            readMistPvpType(Parameters);
             readMistObjects(Parameters[7]);
             break;
 

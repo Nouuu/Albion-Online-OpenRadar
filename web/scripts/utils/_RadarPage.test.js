@@ -1002,6 +1002,135 @@ describe('zone remembered by the program', () => {
         });
     });
 
+    describe('a clue to the PvP type of a Mist', () => {
+        const clues = {};
+
+        beforeEach(async () => {
+            vi.useFakeTimers({toFake: ['Date'], now: new Date('2027-01-02')});
+            vi.stubGlobal('mobsDatabase', loadRealMobsDatabase());
+            const [yellow, soloBlack, duoBlack, tiers] = await Promise.all(['clue-yellow', 'clue-solo-black', 'clue-duo-black', 'faction-mobs'].map(scenario => messagesOf('mists', scenario)));
+            Object.assign(clues, {
+                mapOfMist: yellow[2],
+                yellowWisp: yellow[4], blackWisp: soloBlack[3], duoBlackWisp: duoBlack[1],
+                tier5Mob: yellow[3], tier6Mob: tiers[1], tier7Mob: tiers[3], tier8Mob: soloBlack[1],
+                nextMist: yellow[5], nextMistJoined: yellow[6],
+            });
+            await page.init();
+            receiveTrail([]);
+        });
+
+        const meet = (...names) => arrive(names.map(name => clues[name]));
+
+        test.each([
+            ['a yellow wisp', 'yellowWisp', 'Mist 🔶'],
+            ['a solo black wisp', 'blackWisp', 'Mist 💀'],
+            ['a duo black wisp', 'duoBlackWisp', 'Mist 💀'],
+            ['a faction mob of tier 5', 'tier5Mob', 'Mist (T5) 🔶'],
+            ['a faction mob of tier 8', 'tier8Mob', 'Mist (T8) 💀'],
+        ])('pcap-derived, synthetic order: %s tells it', async (_, clue, shown) => {
+            await meet('mapOfMist');
+            expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist ❔'));
+
+            await meet(clue);
+
+            expect(zoneBoxLines()).toEqual([shown]);
+        });
+
+        test.each([
+            [6, 'tier6Mob', 'Mist (T6) ❔'],
+            [7, 'tier7Mob', 'Mist (T7) ❔'],
+        ])('pcap-derived, synthetic order: a faction mob of tier %i tells nothing', async (_, mob, shown) => {
+            await meet('mapOfMist', mob);
+
+            expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn(shown));
+        });
+
+        test.each([
+            ['a yellow wisp, before a black one and a mob of tier 8', ['yellowWisp', 'blackWisp', 'tier8Mob'], 'Mist (T8) 🔶'],
+            ['a mob of tier 8, before a yellow wisp and a mob of tier 5', ['tier8Mob', 'yellowWisp', 'tier5Mob'], 'Mist (T8) 💀'],
+        ])('pcap-derived, synthetic order: the first clue wins, %s', async (_, seen, shown) => {
+            await meet('mapOfMist', ...seen);
+
+            expect(zoneBoxLines()).toEqual([shown]);
+        });
+
+        test('pcap-derived, synthetic order: a wisp in a zone of the world names the Mist it leads to, so it tells nothing of the zone nor of the Mist entered next', async () => {
+            const [mapOfZone] = await messagesOf('router', 'map-request-red');
+            await arrive([mapOfZone]);
+
+            await meet('yellowWisp');
+            expect(zoneBoxLines()).toEqual(['Stumprot Swamp (T6) ⚔️']);
+
+            await meet('nextMist');
+            expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist ❔'));
+        });
+
+        test.each([
+            ['black', 'zone-trail-black', 'yellowWisp', 'Mist of Greenshore Peninsula 💀'],
+            ['yellow', 'zone-trail', 'blackWisp', 'Mist of Bonepool Marsh 🔶'],
+        ])('pcap-derived, synthetic order: a Mist entered from a %s zone keeps the PvP type of its origin', async (_, scenario, clue, shown) => {
+            const [world, entry] = await messagesOf('router', scenario);
+            await arrive([world, entry]);
+
+            await meet(clue);
+
+            expect(zoneBoxLines()).toEqual([shown]);
+        });
+
+        test.each([
+            ['non-lethal', 'a black wisp', 'brec-op473-solo-nonlethal', 'blackWisp', 'Mist 🔶'],
+            ['lethal', 'a yellow wisp', 'brec-op473-solo-lethal', 'yellowWisp', 'Mist 💀'],
+        ])('pcap-derived choice with the operation number of today, synthetic order: the %s choice made in Brecilien wins over %s', async (_, __, scenario, clue, shown) => {
+            const [choice] = await messagesOf('mists', scenario);
+            choice.dictionary.parameters[253] = OperationCodes.MistsUseStaticEntrance;
+            await arrive([choice]);
+
+            await meet('nextMist', clue);
+
+            expect(zoneBoxLines()).toEqual([shown]);
+        });
+
+        test('pcap-derived: the next Mist keeps it, before and after the game names the origin', async () => {
+            await meet('mapOfMist', 'yellowWisp', 'nextMist');
+            expect(zoneBoxLines()).toEqual(['Mist 🔶']);
+
+            await meet('nextMistJoined');
+            expect(zoneBoxLines()).toEqual(['Mist of Yew Wood 🔶']);
+        });
+
+        test('pcap-derived clue, synthetic Joins: the abbey and the way back keep it, through a reload of the page', async () => {
+            await meet('mapOfMist', 'blackWisp');
+            await arrive([joinZone('@MISTSDUNGEON@abbey')]);
+            expect(zoneBoxLines()).toEqual(['Knightfall Abbey 💀']);
+
+            await reloadPage();
+            expect(zoneBoxLines()).toEqual(['Knightfall Abbey 💀']);
+
+            await arrive([joinZone('@MISTS@back')]);
+            expect(zoneBoxLines()).toEqual(['Mist 💀']);
+        });
+
+        test('pcap-derived: a page reloaded in the Mist keeps it', async () => {
+            await meet('mapOfMist', 'tier5Mob');
+
+            await reloadPage();
+            receiveTrail([clues.mapOfMist]);
+
+            expect(zoneBoxLines()).toEqual(['Mist (T5) 🔶']);
+        });
+
+        test('pcap-derived, synthetic order: it turns black, and the passive player already there counts for the border, without a late sound or flash', async () => {
+            turnAlertsOn();
+            await meet('mapOfMist');
+            await arrive(await messagesOf('players', 'spawn'));
+            expect(alerts()).toEqual({flash: false, border: false, sound: false});
+
+            await meet('blackWisp');
+
+            expect(alerts()).toEqual({flash: false, border: true, sound: false});
+        });
+    });
+
     describe('the map opened in an Unknown zone', () => {
         const UNKNOWN = ['Zone unknown ❔', 'Open this zone\'s map in game', 'Alerts only for hostile players'];
 
