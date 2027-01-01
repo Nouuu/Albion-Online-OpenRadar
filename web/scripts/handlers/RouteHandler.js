@@ -6,6 +6,7 @@ import {zonesToCross} from '../data/ZoneRoute.js';
 import settingsSync from '../utils/SettingsSync.js';
 
 const DESTINATION = 'settingRouteDestination';
+const AVOID_ENEMIES = 'settingRouteAvoidEnemies';
 const CITY_PORTALS = 'settingRouteCityPortals';
 const ON_FOOT = ['exit'];
 const BY_CITY_PORTALS = ['exit', 'portal', 'journey'];
@@ -85,7 +86,7 @@ export class RouteHandler {
         this.position = position;
         const avoided = Object.keys(AVOID).filter(pvpType => settingsSync.getBool(AVOID[pvpType]));
         const cityPortals = settingsSync.getBool(CITY_PORTALS);
-        const chosenFor = [zone, cityPortals, ...avoided].join();
+        const chosenFor = [zone, settingsSync.getBool(AVOID_ENEMIES), cityPortals, ...avoided].join();
         if (chosenFor === this.chosenFor) return;
         if (!zonesDatabase.zones[zone]?.links) {
             this.chosenFor = chosenFor;
