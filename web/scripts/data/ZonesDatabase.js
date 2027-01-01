@@ -3,6 +3,22 @@ import { CATEGORIES } from "../constants/LoggerConstants.js";
 // Every Knightfall Abbey instance has the layout of this zone.
 const ABBEY_ZONE_ID = "DNG-MISTS-UND-WIP-01-01";
 
+const INSTANCE_NAMES = {"@MISTS@": "Mist", "@MISTSDUNGEON@": "Knightfall Abbey", "@RANDOMDUNGEON@": "Dungeon", "@ISLAND@": "Island"};
+
+const MIST_PVP_TYPE_BY_ORIGIN = {yellow: "yellow", red: "black", black: "black"};
+
+function instanceName(zoneId) {
+  const [prefix] = String(zoneId).match(/^@\w+@/) ?? [];
+  return INSTANCE_NAMES[prefix];
+}
+
+function nameFromOrigin(instanceId, origin) {
+  const name = instanceName(instanceId);
+  if (!origin) return name;
+  if (name === "Knightfall Abbey") return `${name} (Mist of ${origin.name})`;
+  return `${name} of ${origin.name}`;
+}
+
 // Image to world, 4 - n goes back
 export function quarterTurn([x, y], n) {
   for (; n > 0; n--) [x, y] = [-y, x];
@@ -44,8 +60,6 @@ export class ZonesDatabase {
     return this._applyAvalonRoadsRule(raw);
   }
 
-  // An unresolved id answers safe, which disables the threat gate, the flash and the sound at
-  // once. Recorded once per id because lookups run per detection and per frame.
   _recordUnresolved(id) {
     if (this.unresolved.has(id)) return;
     this.unresolved.add(id);
@@ -73,29 +87,35 @@ export class ZonesDatabase {
 
   setMistOverride(mistMapId, originZoneId, forcedPvpType) {
     const origin = this.getZone(originZoneId);
-    if (!origin) {
+    if (!origin && !forcedPvpType) {
       window.logger?.warn(CATEGORIES.MAP, "MistOverrideUnknownOrigin", {
         mistMapId,
         originZoneId,
       });
-      return false;
+      return;
     }
-    const isAbbey = String(mistMapId).startsWith("@MISTSDUNGEON@");
     const isDungeon = String(mistMapId).startsWith("@RANDOMDUNGEON@");
-    // Red zones are lethal full-loot; Mists entered from them are lethal black, not red.
-    const inheritedPvpType = origin.pvpType === "red" && !isDungeon ? "black" : origin.pvpType;
+    const pvpType = forcedPvpType ?? origin.pvpType;
+    const mistPvpType = MIST_PVP_TYPE_BY_ORIGIN[pvpType] ?? "unknown";
     this.overrides.set(String(mistMapId), {
-      name: isAbbey ? `Knightfall Abbey (Mist of ${origin.name})` : `${isDungeon ? "Dungeon" : "Mist"} of ${origin.name}`,
+      name: nameFromOrigin(mistMapId, origin),
       type: "MISTS",
-      pvpType: forcedPvpType || inheritedPvpType,
+      pvpType: isDungeon ? pvpType : mistPvpType,
       tier: 0,
-      originZoneId: String(originZoneId),
+      originZoneId: origin ? String(originZoneId) : undefined,
     });
-    return true;
   }
 
   setMistTier(mistMapId, tier) {
     this._updateMist(mistMapId, {tier});
+  }
+
+  setMistClosingTime(mistMapId, closesAt) {
+    this._updateMist(mistMapId, {closesAt});
+  }
+
+  getMistClosingTime(mistMapId) {
+    return this.mists.get(String(mistMapId))?.closesAt;
   }
 
   // The plan with the most hits, not with all: a camp can bring wisps of its own
@@ -157,11 +177,7 @@ export class ZonesDatabase {
   }
 
   getPvpType(zoneId) {
-    return this.getZone(zoneId)?.pvpType || "safe";
-  }
-
-  isBlackZone(zoneId) {
-    return this.getPvpType(zoneId) === "black";
+    return this.getZone(zoneId)?.pvpType ?? "unknown";
   }
 
   isRedZone(zoneId) {
@@ -173,7 +189,7 @@ export class ZonesDatabase {
   }
 
   getZoneName(zoneId) {
-    return this.getZone(zoneId)?.name || zoneId;
+    return this.getZone(zoneId)?.name ?? instanceName(zoneId) ?? zoneId;
   }
 
   getZoneTier(zoneId) {

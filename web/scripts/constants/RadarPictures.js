@@ -34,6 +34,17 @@ export const CHEST_PICTURES = {
 
 export const CAGE_PICTURES = {MOR: "cage_mor", UNDEAD: "cage_und", HERETICS: "cage_her"};
 
+export const FACTIONS = [
+    {id: 1, city: 'Martlock', crest: 'MARTLOCK', setting: 'settingAlertFactionMartlock'},
+    {id: 2, city: 'Lymhurst', crest: 'LYMHURST', setting: 'settingAlertFactionLymhurst'},
+    {id: 3, city: 'Bridgewatch', crest: 'BRIDGEWATCH', setting: 'settingAlertFactionBridgewatch'},
+    {id: 4, city: 'Fort Sterling', crest: 'FORTSTERLING', setting: 'settingAlertFactionFortSterling'},
+    {id: 5, city: 'Thetford', crest: 'THETFORD', setting: 'settingAlertFactionThetford'},
+    {id: 6, city: 'Caerleon', crest: 'CAERLEON', setting: 'settingAlertFactionCaerleon'},
+];
+
+export const factionOf = flag => FACTIONS.find(({id}) => id === flag);
+
 export const ENTRANCES = {
     solo: {setting: "settingDungeonsSolo", enchants: "settingDungeonsEnchant", picture: "dungeon_"},
     group: {setting: "settingDungeonsGroup", enchants: "settingDungeonsEnchant", picture: "group_"},

@@ -57,7 +57,7 @@ describe('DungeonsDrawing', () => {
                 playersHandler: {}, mobsHandler: {}, harvestablesHandler: {}, chestsHandler: {},
                 dungeonsHandler, fishingHandler: {}, wispCageHandler: {},
             },
-            map: {id: -1, hX: 0, hY: 0, isBZ: false},
+            map: {id: -1, hX: 0, hY: 0},
             radarRenderer: null,
         });
 
@@ -168,7 +168,7 @@ describe('Mists drawings fed by EventRouter', () => {
                 playersHandler: {updateLocalPlayerPosition: vi.fn()}, mobsHandler, harvestablesHandler: {}, chestsHandler: {},
                 dungeonsHandler, fishingHandler: {}, wispCageHandler: {},
             },
-            map: {id: -1, hX: 0, hY: 0, isBZ: false},
+            map: {id: -1, hX: 0, hY: 0},
             radarRenderer: null,
         });
 
@@ -260,7 +260,7 @@ describe('boss lair drawing fed by EventRouter', () => {
                 playersHandler: {}, mobsHandler: {}, harvestablesHandler: {}, chestsHandler: {},
                 dungeonsHandler, fishingHandler: {}, wispCageHandler: {},
             },
-            map: {id: -1, hX: 0, hY: 0, isBZ: false},
+            map: {id: -1, hX: 0, hY: 0},
             radarRenderer: null,
         });
 

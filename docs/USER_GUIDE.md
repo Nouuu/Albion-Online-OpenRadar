@@ -4,7 +4,7 @@ How to read the radar, and what each page is for. If you have not installed it y
 
 The pictures come from real game sessions, replayed with made-up player names.
 
-**On this page**: [First start](#first-start) · [Reading the radar](#reading-the-radar) · [Radar settings](#radar-settings) · [Players](#players) · [Resources](#resources) · [Fishing](#fishing) · [Enemies](#enemies) · [Chests](#chests) · [Dungeons & Mists](#dungeons--mists) · [Ignore list](#ignore-list) · [Settings](#settings) · [Phone and second PC](#phone-and-second-pc) · [Picture-in-Picture](#picture-in-picture)
+**On this page**: [First start](#first-start) · [Reading the radar](#reading-the-radar) · [Zone unknown or wrong map](#zone-unknown-or-wrong-map) · [Radar settings](#radar-settings) · [Players](#players) · [Resources](#resources) · [Fishing](#fishing) · [Enemies](#enemies) · [Chests](#chests) · [Dungeons & Mists](#dungeons--mists) · [Ignore list](#ignore-list) · [Settings](#settings) · [Phone and second PC](#phone-and-second-pc) · [Picture-in-Picture](#picture-in-picture)
 
 ---
 
@@ -12,7 +12,7 @@ The pictures come from real game sessions, replayed with made-up player names.
 
 1. Start OpenRadar. A terminal window opens. Keep it open: closing it stops the radar.
 2. Open one of the addresses at the top of that window in your browser.
-3. Launch Albion. If you are already in game, change zone once, because the radar finds out where you are when you enter a zone.
+3. Launch Albion. If you are already in game, open the map of your zone there: the radar has missed your arrival, and the map [tells it where you are](#zone-unknown-or-wrong-map).
 
 <img src="images/OpenRadar.gif" alt="Terminal dashboard: logs, stats and configuration" width="700">
 
@@ -76,6 +76,46 @@ You will not see other players on the map, because the game encrypts their posit
 
 ---
 
+## Zone unknown or wrong map
+
+**Radar lost? Open the map of your zone in the game.** It is the quickest way to put the radar right, without changing zone.
+
+The radar learns where you are each time you enter a zone. If you start it in the middle of one, it has missed your arrival. The box at the top left says `Zone unknown`, and your resources and mobs have no map under them.
+
+![The same spot before and after the map of the zone was opened in the game](images/zone_unknown.webp)
+
+As soon as you open the map, the radar has:
+
+- the name of the zone, its tier and its PvP type,
+- its map, under your resources and mobs,
+- the right alerts for that PvP type, see [Alerts](#alerts),
+- the fish that can bite there, with their chances.
+
+If nothing changes:
+
+- Close the world map first. The radar ignores a map you open from there, because it can be the map of any zone.
+- You probably opened the same map less than 30 seconds ago. Wait 30 seconds, then open it again.
+
+### The radar shows another zone
+
+Once the zone is known, you can look at any other map: the radar stays where you are. So if it shows the wrong zone, opening the map is not enough. This can happen if you started the radar with the world map open, then picked another zone there.
+
+Press `r` in the terminal window to restart the radar, close the world map, then open the map of your zone. Entering another zone puts it right too.
+
+### Started inside a Mist, an abbey or a random dungeon
+
+These places take their PvP type from the zone you came from. If you start the radar inside one of them, it has missed that zone. The map then gives the name only, and the box says `PvP type unknown`.
+
+![A Mist whose PvP type is unknown, then known](images/mist_unknown.webp)
+
+In a Mist, the first wisp tells the type, or the first Heretic, Morgana or Undead mob of tier 5 or 8. In an abbey or a dungeon, it stays unknown until you leave. An island shows as `Island`, without its map.
+
+If you only restarted the radar and its page stayed open, the map is enough. The page gets back what it already knew: the PvP type and, in a Mist, the tier, the map and the time left.
+
+**Be careful while the zone or its PvP type is unknown: only hostile players raise an alert.** In a black Mist, nearly everyone shows as passive, so the radar stays silent for most of the players who can attack you.
+
+---
+
 ## Radar settings
 
 ![Radar settings panel](images/radar_3.png)
@@ -89,7 +129,8 @@ The panel is under the radar.
 | **Max size** | Makes the radar bigger, up to 1200 px. You see the same ground, only larger |
 | **Fit to screen** | Makes the radar as large as the window allows |
 | **Players beside radar** | Puts the player list to the right, when the window is wide enough |
-| **Map background, Zone info box, Stats box** | Show or hide each of them |
+| **Map background, Stats box** | Show or hide each of them |
+| **Zone info box** | Shows the zone, its tier, its PvP type and the time left in a Mist. When it is off, the box still comes back while the [zone or its PvP type is unknown](#zone-unknown-or-wrong-map) |
 | **Resource count, Resource distance** | Add what is left on a node, and how far it is |
 | **Tier color badges** | Replace the resource pictures with colored squares |
 | **Keep screen awake** | On touch screens, keeps the screen on while the radar is open |
@@ -104,7 +145,7 @@ The same spot, with three ways to show resources:
 
 ![Player list with a hostile and a faction player](images/radar_2.png)
 
-The list on the Radar page shows who is around, with their guild, alliance, gear and average item power. You can add their spells on the Players page. In a black zone, everyone counts as hostile.
+The list on the Radar page shows who is around, with their guild, alliance, gear, average item power and health. You can add their spells on the Players page. In a black zone, everyone counts as hostile.
 
 <table>
 <tr>
@@ -117,7 +158,7 @@ The list on the Radar page shows who is around, with their guild, alliance, gear
 
 On the Players page, you choose who is listed, what a card shows, and how the radar warns you.
 
-Most cards have no health bar, because the radar only learns the health of a player once it changes.
+A card has its health bar as soon as the player shows up, and the bar follows every hit.
 
 </td>
 </tr>
@@ -135,7 +176,15 @@ Most cards have no health bar, because the radar only learns the health of a pla
 | **Red border on threat** | Pulses around the radar for as long as the threat is there |
 | **Sound alert** | Plays on the PC running the radar. You can pick one of eight sounds, and set the volume and the cooldown |
 
-In a black zone, any player is a threat. In a yellow or red zone, only hostile players are. In a safe zone, nobody is. The Mists, the Roads of Avalon and random dungeons have [their own rules](../README.md#threat-alerts).
+In a black zone, any player is a threat. In a yellow or red zone, hostile players are, and so are the players of the enemy factions you ticked. In a safe zone, nobody is. While the PvP type is [unknown](#zone-unknown-or-wrong-map), only hostile players are. The Mists, the Roads of Avalon and random dungeons have [their own rules](../README.md#threat-alerts).
+
+### Enemy factions
+
+The Alerts section of the Players page starts with the six faction cities. None is ticked at first. Tick the ones you want to be warned about, and turn on at least one of the three alerts above.
+
+Players who fight for a ticked city then raise the same alerts as a hostile player, in yellow and red zones. In a black zone they already do, like everyone else.
+
+![Red border in a yellow zone, for a player who fights for Thetford](images/alert_faction.png)
 
 ---
 
@@ -313,7 +362,7 @@ The addresses to open on a phone are at the bottom of that section.
 
 ![The radar on a phone, upright and turned](images/phone.png)
 
-Open the `(LAN)` address on any device connected to the same network.
+Open the `(LAN)` address on any device connected to the same network. You can do it at any time: the page starts with the zone that the radar on the PC already knows.
 
 On a phone, turn on **Players beside radar** and hold it sideways. On most phones, the player list then fits next to the radar.
 

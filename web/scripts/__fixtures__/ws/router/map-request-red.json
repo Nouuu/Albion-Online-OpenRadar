@@ -1,0 +1,14 @@
+{
+  "scenario": "map-request-red.json",
+  "handler": "router",
+  "messages": [
+    {
+      "kind": "request",
+      "parameters": {
+        "0": "0208",
+        "253": 197,
+        "255": 9
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 How OpenRadar detects wisps (feu follets), Mists entrances, wisp cages and Mists bosses, and how it knows the map, the tier, the PvP type and the closing time of a Mist.
 
-*Last verified against code: 2026-12-27.*
+*Last verified against code: 2027-01-01.*
 
 ## Detection surface
 
@@ -25,7 +25,7 @@ The wisp route is gated on the `MISTS_` prefix of `[33]`. A `NewMob` without it 
 Wisps and entrances are named `MISTS_<TYPE>_<COLOR>`:
 
 - `<TYPE>` is `SOLO` or `DUO`.
-- `<COLOR>` is the PvP tag, `YELLOW` or `BLACK` in captures. **It is not the rarity.**
+- `<COLOR>` is the PvP type of the Mist it leads to, `YELLOW` or `BLACK` in captures. **It is not the rarity.**
 
 The rarity is a number from 0 to 4, shown as E0 to E4 in the settings: `Parameters[34]` of `NewMob`, `Parameters[9]` of `NewRandomDungeonExit`. A missing key reads 0. The type id of a wisp gives its name: each value seen in captures always came with the same rarity in the mob table.
 
@@ -80,14 +80,14 @@ A cage announced with `Parameters[5]` at 2 is already open and cannot be used: t
 
 ## Current Mist: map id and closing time
 
-The Join response sets the map. `MistsPlayerJoinedInfo` (521) follows it on every Mists instance (Mist or Mists dungeon):
+The Join response sets the map. In an [unknown zone](./PLAYERS.md#unknown-zone), the map of the Mist opened in the game does. `MistsPlayerJoinedInfo` (521) follows the Join on every Mists instance (Mist or Mists dungeon):
 
 - `Parameters[2]` = the place the immediate return exit leads back to, never the current instance.
 - `Parameters[3]` = `true` when that place is a Mists instance (`@MISTS@` or `@MISTSDUNGEON@`), absent for a world zone.
-- `Parameters[4]` = the world zone the border exits lead to.
+- `Parameters[4]` = the world zone the border exits lead to. It gives the name and the PvP type when the radar lacks them, see [PvP type of a Mist](#pvp-type-of-a-mist).
 - `Parameters[5]` = closing time of the current instance, in ticks of 100 ns.
 
-`EventRouter.onEvent` keeps the closing time in `map.mistClosesAt`, and in `sessionStorage` so a page reload keeps it. A map change clears it. `RadarRenderer.renderZoneInfo` writes the time left in the zone box (`settingRadarHudZoneInfo`). The router applies `Parameters[2]` as the map only when `Parameters[3]` is true and the map is not a Mists instance.
+`EventRouter.onEvent` keeps the closing time with the tier and the plan of the Mist (`zonesDatabase.setMistClosingTime`), and in `sessionStorage` so a page reload keeps it. Entering a world zone clears it. `RadarRenderer.renderZoneInfo` writes the time left in the zone box (`settingRadarHudZoneInfo`). The router applies `Parameters[2]` as the map only when `Parameters[3]` is true and the map is not a Mists instance. The event comes once, after the Join: a radar started later in the Mist has no closing time for it.
 
 Countdowns run on the server clock, because the PC clock can be several seconds off. `syncClock` in `TreasuresHandler.js` measures the gap from `Parameters[0]` of each `Move` request of the local player, and `serverNow` applies it. Until the first `Move`, the gap is 0.
 
@@ -119,27 +119,44 @@ The creatures of the Mists carry it: a mob whose name holds `_MOB_ROAMING_MISTS_
 
 They come with the zone. Other mobs are ignored: a summoned one can be of the next tier.
 
-The plan, the camps and the tier are saved with the current map, so a page reload keeps them. Entering a world zone forgets them.
+The plan, the camps, the tier and the closing time are saved with the id of the Mist, so a page reload keeps them. Entering a world zone forgets them.
+
+Starting the program again does not forget them. The page shows an unknown zone, and keeps what it knew under the id of the Mist. When the map opened in the game names that id, the page has its name, PvP type, tier, plan, camps and closing time back at once. The answer of the server to that map request holds none of them. A Knightfall Abbey and a random dungeon get their name and their PvP type back the same way. A page opened for the first time in the Mist waits for its clues.
+
+## What was seen before the map was opened
+
+While the zone is unknown, `EventRouter` keeps what could tell something about a Mist: the mobs, the wisps, the nodes, the chests and the fixed points of the plans. When the map opened in the game names a Mist, it reads them all as if they came now, so the plan, the camps, the tier and the PvP type show at once. It forgets them when the map names another place, when the player changes zone first, and when the page connects again.
+
+These clues stay in the page. The program remembers the zone, not the mobs: a page opened later on another device waits for its own.
 
 ## PvP type of a Mist
 
-An instance id is in no zone table. `EventRouter.applyMapChange` stores an override for it with `zonesDatabase.setMistOverride`, which gives the zone name and the PvP type the alerts use:
+An instance id is in no zone table. `EventRouter` stores an override for it with `zonesDatabase.setMistOverride`, which gives the zone name and the PvP type the alerts use. A Mist is yellow, black or unknown, never safe nor red. On entry, the first of these that applies gives the type:
 
-- From a world zone, the Mist takes the type of that zone. A red zone gives `black`.
-- From another Mist, it takes the type of that Mist.
-- Through a static entrance, the player picks the mode. The `MistsUseStaticEntrance` request (477) carries it at `Parameters[2]`: absent gives `yellow`, present gives `black`. The router reads it only when `Parameters[1]` is 8, the entrance of Brecilien in the captures. The choice wins over the two rules above and expires after 30 seconds.
-- A Knightfall Abbey takes the type of the Mist it was entered from, and the next Mist takes it too, when that first Mist was entered less than 30 minutes before.
-- A random dungeon (`@RANDOMDUNGEON@`) goes through the same code. It takes the type of the place it was entered from, and a red zone stays `red`. Back in the Mist, the Mist keeps its type.
+1. **The mode picked in Brecilien.** The `MistsUseStaticEntrance` request (477) carries it at `Parameters[2]`: absent gives `yellow`, present gives `black`. The router reads it only when `Parameters[1]` is 8, the entrance of Brecilien in the captures. It expires after 30 seconds.
+2. **The Mist before.** A Mist entered from another Mist, or from a Knightfall Abbey, takes its type.
+3. **The world zone it was entered from.** A yellow zone gives `yellow`, a red or black one gives `black`. A safe one gives the name only: the type stays unknown. A zone known only from its map does not count, because that map could be the one of another zone.
 
-Entering a world zone clears the overrides. A Mist whose origin the radar does not know gets no override: it reads as `safe` and raises no alert.
+What comes next completes it:
+
+4. **The zone named by event 521.** `Parameters[4]` is read when the origin was not seen or when the type is unknown. It follows the rule of point 3, and a safe zone leaves a type already known as it is.
+5. **The first clue met in the Mist**, only while the type is unknown. The last word of a wisp tag (`[33]` of `NewMob`) gives it, `YELLOW` or `BLACK`. So does the `mistTier` of a creature: tier 5 gives `yellow`, tier 8 gives `black`, tiers 6 and 7 tell nothing. In captures, the wisps were right in 52 Mists out of 52, the creatures in 37 out of 37. In a world zone, a wisp names the type of the Mist it leads to, so it is not read there.
+
+The type is `unknown` when none of them applies. A radar started inside an abbey or a random dungeon learns it only once the player leaves, unless its page saw the entry and stayed open. The name is `Mist`, `Knightfall Abbey` or `Dungeon` alone when the origin is not known either.
+
+**Knightfall Abbey.** It takes the name and the type of the Mist it was entered from, then those of event 521 as in point 4. No clue is read there.
+
+**Random dungeon** (`@RANDOMDUNGEON@`). It goes through the same code, without the points 1, 4 and 5. It takes the type of the place it was entered from, a red zone stays `red` and a safe one stays `safe`. A zone known only from its map counts here. Back in the Mist, the Mist keeps its type.
+
+The overrides are saved in the page with the rest, so a reload keeps them. When the player has left that place in the meantime, the page plays what came after it, and the next places take its type as if the page had stayed open. The program sends the messages of points 1 to 4 to each page that connects, so a page opened in the Mist finds the same type. Entering a world zone clears the overrides.
 
 ## Reference event codes
 
 | Code | Symbol | Status |
 |---|---|---|
-| 123 | NewMob | Routed. Wisps (tag at `[33]`, rarity at `[34]`) and bosses. |
+| 123 | NewMob | Routed. Wisps (tag at `[33]`, rarity at `[34]`) and bosses. Gives the tier and the PvP type of the current Mist. |
 | 324 | NewRandomDungeonExit | Routed. Mists and Abbey entrances. |
-| 521 | MistsPlayerJoinedInfo | Routed. Sent after each Mists Join; carries the closing time of the instance. |
+| 521 | MistsPlayerJoinedInfo | Routed. Sent after each Mists Join; carries the closing time of the instance, and the world zone its exits lead to. |
 | 532 | NewCagedObject | Routed. Wisp cages. |
 | 533 | CagedObjectStateUpdated | Routed. Cage opened. |
 | 520 | NewMistsImmediateReturnExit | Not routed. |

@@ -34,7 +34,7 @@ describe('fresh profile full flow', () => {
         EventRouter.reset();
         EventRouter.init({
             handlers: {playersHandler, dungeonsHandler, chestsHandler},
-            map: {id: -1, hX: 0, hY: 0, isBZ: false},
+            map: {id: -1, hX: 0, hY: 0},
             radarRenderer: {setLocalPlayerPosition: vi.fn(), setMap: vi.fn()},
         });
 

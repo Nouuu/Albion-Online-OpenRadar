@@ -5,6 +5,16 @@ import zonesDatabase from "../data/ZonesDatabase.js";
 import {formatTime} from '../drawings/TreasuresDrawing.js';
 import {serverNow} from '../handlers/TreasuresHandler.js';
 
+const PVP_MARKS = {
+    black: {icon: '\u{1F480}', color: '#ff4444'},
+    red: {icon: '\u{2694}\uFE0F', color: '#ff8800'},
+    yellow: {icon: '\u{1F536}', color: '#ffff00'},
+    safe: {icon: '\u{1F6E1}\uFE0F', color: '#44ff44'},
+    unknown: {icon: '\u{2754}', color: '#ffffff'},
+};
+const MAP_WANTED = 'Open this zone\'s map in game';
+const ALERT_LIMIT = 'Alerts only for hostile players';
+
 export class RadarRenderer {
     constructor(dependencies) {
         this.handlers = dependencies.handlers;
@@ -165,7 +175,7 @@ export class RadarRenderer {
         this.renderDistanceRings(ctx);
         const {ownFloat} = this.handlers.fishingHandler;
         if (ownFloat) this.drawings.fishingDrawing.drawOwnCast(ctx, ownFloat);
-        if (settingsSync.getBool('settingRadarHudZoneInfo')) this.renderZoneInfo(ctx);
+        this.renderZoneInfo(ctx);
         if (settingsSync.getBool('settingRadarHudStats')) this.renderStatsBox(ctx);
         this.renderThreatBorder(ctx);
         this.renderFlashOverlay(ctx);
@@ -221,41 +231,47 @@ export class RadarRenderer {
         ctx.restore();
     }
 
+    zoneLine(icon) {
+        const {id} = this.map;
+        const tier = zonesDatabase.getZoneTier(id);
+        const left = zonesDatabase.getMistClosingTime(id) - serverNow();
+        const timer = left > 0 ? ` ⏳ ${formatTime(left)}` : '';
+        return `${zonesDatabase.getZoneName(id)}${tier ? ` (T${tier})` : ''} ${icon}${timer}`;
+    }
+
+    zoneInfoLines(pvpType, icon) {
+        if (this.map.id === -1) return [`Zone unknown ${icon}`, MAP_WANTED, ALERT_LIMIT];
+        const isShown = settingsSync.getBool('settingRadarHudZoneInfo');
+        const isUnknown = pvpType === 'unknown';
+        if (isShown && isUnknown) return [this.zoneLine(icon), 'PvP type unknown', ALERT_LIMIT];
+        if (isShown) return [this.zoneLine(icon)];
+        if (isUnknown) return [`PvP type unknown ${icon}`, ALERT_LIMIT];
+        return [];
+    }
+
     renderZoneInfo(ctx) {
-        if (!this.map || this.map.id === -1) return;
-
-        const zone = zonesDatabase.getZone(this.map.id);
-        const zoneName = zone?.name || this.map.id;
-        const tier = zonesDatabase.getZoneTier(this.map.id);
-        const pvpType = zone?.pvpType || 'safe';
-
-        const pvpStyles = {
-            'black': {icon: '\u{1F480}', color: '#ff4444'},
-            'red': {icon: '\u{2694}\uFE0F', color: '#ff8800'},
-            'yellow': {icon: '\u{1F536}', color: '#ffff00'},
-            'safe': {icon: '\u{1F6E1}\uFE0F', color: '#44ff44'}
-        };
-        const style = pvpStyles[pvpType] || pvpStyles.safe;
+        const pvpType = zonesDatabase.getPvpType(this.map.id);
+        const {icon, color} = PVP_MARKS[pvpType];
+        const lines = this.zoneInfoLines(pvpType, icon);
+        if (lines.length === 0) return;
 
         const scale = Math.min(1, ctx.canvas.width / 500);
         const fontPx = Math.max(8, Math.round(11 * scale));
-        const boxH = Math.round(22 * scale) + 4;
-        const left = this.map.mistClosesAt - serverNow();
-        const timer = left > 0 ? ` ⏳ ${formatTime(left)}` : '';
-        const zoneText = `${zoneName}${tier ? ` (T${tier})` : ''} ${style.icon}${timer}`;
+        const lineHeight = Math.round(15 * scale) + 1;
+        const boxH = Math.round(22 * scale) + 4 + lineHeight * (lines.length - 1);
         ctx.font = `bold ${fontPx}px monospace`;
-        const textWidth = ctx.measureText(zoneText).width;
+        const textWidth = Math.max(...lines.map(line => ctx.measureText(line).width));
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
         ctx.fillRect(10, 10, textWidth + 16, boxH);
-        ctx.strokeStyle = style.color;
+        ctx.strokeStyle = color;
         ctx.lineWidth = 1;
         ctx.strokeRect(10, 10, textWidth + 16, boxH);
 
-        ctx.fillStyle = style.color;
+        ctx.fillStyle = color;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(zoneText, 18, 16);
+        lines.forEach((line, index) => ctx.fillText(line, 18, 16 + index * lineHeight));
     }
 
     /**

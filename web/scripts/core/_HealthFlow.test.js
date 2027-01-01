@@ -2,6 +2,7 @@
 // synthetic: the spawn of the player, whose real one carries a name
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {cardAfter, openPlayerList} from '../__fixtures__/playerCard.js';
 import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 import {PlayersHandler} from '../handlers/PlayersHandler.js';
@@ -41,5 +42,43 @@ describe('health told by the game, from the event to the entity', () => {
         const [player] = playersHandler.playersList;
         const seen = await play('players', 'health', () => [player.currentHealth, player.initialHealth]);
         expect(seen).toEqual([[1327, 2995], [1247, 2995]]);
+    });
+
+    describe('on the player card', () => {
+        beforeEach(openPlayerList);
+
+        async function shownAfter(parameters) {
+            const card = await cardAfter(parameters, playersHandler);
+            return card.querySelector('[data-health-text]')?.textContent;
+        }
+
+        test.each([
+            {
+                title: 'a player who comes in hurt has a health bar at once, and it follows each change',
+                scenario: 'hurt-spawn',
+                bar: ['88%', '92%', '100%', '100%', '96%', '93%'],
+            },
+            {
+                title: 'two hits in one message leave the health after the last one, and the bar goes at death',
+                scenario: 'several-hits',
+                bar: ['74%', '30%', '38%', '17%', undefined],
+            },
+            {
+                title: 'hits and heals in one message leave the health after the last one, before and after a death',
+                scenario: 'hits-and-heals',
+                bar: ['23%', '3%', undefined, undefined, '100%', '93%', '78%'],
+            },
+        ])('pcap-derived: $title', async ({scenario, bar}) => {
+            const {messages} = await loadFixture('players', scenario);
+            const shown = [];
+            for (const {parameters} of messages) shown.push(await shownAfter(parameters));
+            expect(shown).toEqual(bar);
+        });
+
+        test('synthetic: a player already listed who spawns again shows the health and the maximum of the new spawn', async () => {
+            const [{parameters: spawn}] = (await loadFixture('players', 'hurt-spawn')).messages;
+            await shownAfter(spawn);
+            expect(await shownAfter({...spawn, 22: 616, 23: 1232})).toBe('50%');
+        });
     });
 });

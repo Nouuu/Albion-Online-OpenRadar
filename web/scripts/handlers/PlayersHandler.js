@@ -1,4 +1,5 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
+import {factionOf} from "../constants/RadarPictures.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
 import settingsSync from "../utils/SettingsSync.js";
 import alertSound from "../utils/AlertSound.js";
@@ -6,7 +7,7 @@ import alertSound from "../utils/AlertSound.js";
 const TRACKING_CAP = 100;
 
 class Player {
-    constructor(posX, posY, id, nickname, guildName1, faction, allianceName, equipments, spells) {
+    constructor(posX, posY, id, nickname, guildName1, faction, allianceName, equipments, spells, health, maxHealth) {
         this.posX = posX;
         this.posY = posY;
         this.id = id;
@@ -16,8 +17,8 @@ class Player {
         this.faction = faction ?? 0; // 0=passive, 1-6=faction city, 255=hostile
         this.hX = 0;
         this.hY = 0;
-        this.currentHealth = 0;
-        this.initialHealth = 0;
+        this.currentHealth = health;
+        this.initialHealth = maxHealth;
         this.equipments = equipments || null;
         this.spells = spells || null;
         this.mounted = false;
@@ -29,10 +30,6 @@ class Player {
         this.lastUpdateTime = Date.now();
     }
 
-    setMounted(mounted) {
-        this.mounted = mounted;
-    }
-
     isHostile() {
         return this.faction === 255;
     }
@@ -42,7 +39,7 @@ class Player {
     }
 
     isFactionPlayer() {
-        return this.faction >= 1 && this.faction <= 6;
+        return factionOf(this.faction) !== undefined;
     }
 
     // Equipment slots: 0=MainHand, 1=OffHand, 2=Head, 3=Armor, 4=Shoes, 5=Bag, 6=Cape, 7=Mount, 8=Potion, 9=Food
@@ -128,7 +125,10 @@ export class PlayersHandler {
 
     isPlayerThreat(faction, pvpType) {
         if (pvpType === 'safe') return false;
-        return pvpType === 'black' || faction === 255;
+        if (pvpType === 'black' || faction === 255) return true;
+        if (pvpType === 'unknown') return false;
+        const playerFaction = factionOf(faction);
+        return playerFaction !== undefined && settingsSync.getBool(playerFaction.setting);
     }
 
     updateItems(id, Parameters) {
@@ -158,6 +158,7 @@ export class PlayersHandler {
         const allianceName = Parameters[51] || null;
         const equipments = Parameters[40] || null;
         const spells = Parameters[43] || null;
+        const {22: health, 23: maxHealth} = Parameters;
 
         const hasAllianceName = Parameters[51] !== undefined;
         const hasFaction = Parameters[53] !== undefined;
@@ -174,9 +175,11 @@ export class PlayersHandler {
             if (guildName !== undefined) existingPlayer.guildName = guildName;
             if (hasAllianceName) existingPlayer.allianceName = allianceName;
             if (hasFaction) existingPlayer.faction = faction;
+            existingPlayer.currentHealth = health;
+            existingPlayer.initialHealth = maxHealth;
             existingPlayer.touch();
         } else if (this.playersList.length < TRACKING_CAP) {
-            const player = new Player(0, 0, id, nickname, guildName, faction, allianceName, equipments, spells);
+            const player = new Player(0, 0, id, nickname, guildName, faction, allianceName, equipments, spells, health, maxHealth);
             this.playersList.push(player);
         }
 
@@ -196,31 +199,17 @@ export class PlayersHandler {
             playersCount: this.playersList.length
         });
 
-        this.triggerHostileAlert(id);
+        this.triggerThreatAlert(id);
 
         return 2;
     }
 
-    handleMountedPlayerEvent(id, parameters) {
-        let ten = parameters[10];
-
-        let mounted = parameters[11];
-
-        if (mounted == "true" || mounted == true) {
-            this.updatePlayerMounted(id, true);
-        } else if (ten == "-1") {
-            this.updatePlayerMounted(id, true);
-        } else {
-            this.updatePlayerMounted(id, false);
-        }
-    }
-
-    updatePlayerMounted(id, mounted) {
+    handleMountedPlayerEvent(id, {2: mountId}) {
         const player = this.playersList.find(p => p.id === id);
-        if (player) {
-            player.setMounted(mounted);
-            player.touch();
-        }
+        if (!player) return;
+
+        player.mounted = Boolean(mountId);
+        player.touch();
     }
 
     removePlayer(id) {
@@ -254,6 +243,10 @@ export class PlayersHandler {
         uPlayer.touch();
     }
 
+    updatePlayerHealthBulk({0: id, 3: healths}) {
+        this.UpdatePlayerLooseHealth({0: id, 3: healths.at(-1)});
+    }
+
     Clear() {
         this.playersList = [];
     }
@@ -263,12 +256,14 @@ export class PlayersHandler {
         if (!player) return;
 
         const wasHostile = player.isHostile();
+        const wasThreat = this.isAlertThreat(id);
         player.faction = newFaction;
         player.touch();
 
-        // Trigger alert if player BECAME hostile
-        if (!wasHostile && player.isHostile() && this.triggerHostileAlert(id)) {
-            window.logger?.info(CATEGORIES.PLAYERS, 'PlayerBecameHostile', {
+        const turnedHostile = !wasHostile && player.isHostile();
+        const isNewThreat = turnedHostile || !wasThreat;
+        if (isNewThreat && this.triggerThreatAlert(id)) {
+            window.logger?.info(CATEGORIES.PLAYERS, 'PlayerBecameThreat', {
                 id: player.id,
                 nickname: player.nickname,
                 faction: player.faction
@@ -278,14 +273,12 @@ export class PlayersHandler {
 
     isAlertThreat(id) {
         if (!settingsSync.getBool('settingPlayersDetect')) return false;
-        const mapId = window.currentMapId;
-        if (!mapId) return false;
         const player = this.playersList.find(p => p.id === id);
         if (!player || this.isIgnored(player)) return false;
-        return this.isPlayerThreat(player.faction, zonesDatabase.getPvpType(mapId));
+        return this.isPlayerThreat(player.faction, zonesDatabase.getPvpType(window.currentMapId));
     }
 
-    triggerHostileAlert(id) {
+    triggerThreatAlert(id) {
         if (!this.isAlertThreat(id)) return false;
 
         if (settingsSync.getBool('settingAlertFlash')) {
