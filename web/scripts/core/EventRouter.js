@@ -212,33 +212,34 @@ function learnZone(zoneId) {
     window.logger?.info(CATEGORIES.MAP, 'ZoneLearnedFromItsMap', {zoneId});
 }
 
-function readMistTier(mobTypeId) {
-    if (!isPlainMistId(map.id) || zonesDatabase.mists.get(map.id)?.tier) return;
-    const tier = window.mobsDatabase?.getMobInfo(mobTypeId)?.mistTier;
-    if (!tier) return;
-    zonesDatabase.setMistTier(map.id, tier);
-    persistMapToSession();
+function readMistTier(mistTier) {
+    if (!mistTier || zonesDatabase.mists.get(map.id)?.tier) return;
+    zonesDatabase.setMistTier(map.id, mistTier);
 }
 
-function readMistPvpType({1: mobTypeId, 33: wispName}) {
-    if (!isPlainMistId(map.id)) return;
+function readMistPvpType(wispName, mistTier) {
     const wispColor = wispName?.split('_').at(-1);
-    const mistTier = window.mobsDatabase?.getMobInfo(mobTypeId)?.mistTier;
     const pvpType = PVP_TYPE_BY_WISP_COLOR[wispColor] ?? PVP_TYPE_BY_MIST_TIER[mistTier];
     if (pvpType) learnMistPvpType(pvpType);
 }
 
-function readMistLandmark(position) {
-    if (!isPlainMistId(map.id) || !Array.isArray(position)) return;
-    zonesDatabase.addMistLandmark(map.id, position);
-    persistMapToSession();
-}
-
 function readMistObjects(coordinates) {
-    if (!isPlainMistId(map.id) || !Array.isArray(coordinates)) return;
     const positions = [];
     for (let i = 0; i < coordinates.length; i += 2) positions.push([coordinates[i], coordinates[i + 1]]);
     zonesDatabase.addMistObjects(map.id, positions);
+}
+
+function readMist({mobTypeId, wispName, landmark, objects}) {
+    const mistTier = window.mobsDatabase?.getMobInfo(mobTypeId)?.mistTier;
+    readMistTier(mistTier);
+    readMistPvpType(wispName, mistTier);
+    if (Array.isArray(landmark)) zonesDatabase.addMistLandmark(map.id, landmark);
+    if (Array.isArray(objects)) readMistObjects(objects);
+}
+
+function seeMist(seen) {
+    if (!isPlainMistId(map.id)) return;
+    readMist(seen);
     persistMapToSession();
 }
 
@@ -399,11 +400,12 @@ export function onEvent(Parameters) {
             playersHandler.handleNewPlayerEvent(id, Parameters);
             break;
 
-        case EventCodes.NewSimpleHarvestableObjectList:
+        case EventCodes.NewSimpleHarvestableObjectList: {
+            const {3: nodePositions} = Parameters;
             harvestablesHandler.newSimpleHarvestableObject(Parameters);
-            // 39 [3]: x, y of each node, fixture mists/camp
-            readMistObjects(Parameters[3]);
+            seeMist({objects: nodePositions});
             break;
+        }
 
         case EventCodes.NewHarvestableObject:
             harvestablesHandler.newHarvestableObject(id, Parameters);
@@ -459,19 +461,19 @@ export function onEvent(Parameters) {
             playersHandler.updateItems(id, Parameters);
             break;
 
-        case EventCodes.NewMob:
+        case EventCodes.NewMob: {
+            const {1: mobTypeId, 7: position, 33: wispName} = Parameters;
             mobsHandler.NewMobEvent(Parameters);
-            // 123 [1]: type id, [7]: position, fixture mists/camp
-            readMistTier(Parameters[1]);
-            readMistPvpType(Parameters);
-            readMistObjects(Parameters[7]);
+            seeMist({mobTypeId, objects: position, wispName});
             break;
+        }
 
         case EventCodes.NewMistsWispSpawn:
-        case EventCodes.NewMistsBorderExit:
-            // 525 [1], 537 [1]: position, fixture mists/landmarks
-            readMistLandmark(Parameters[1]);
+        case EventCodes.NewMistsBorderExit: {
+            const {1: landmark} = Parameters;
+            seeMist({landmark});
             break;
+        }
 
         case EventCodes.Mounted:
             playersHandler.handleMountedPlayerEvent(id, Parameters);
@@ -481,11 +483,12 @@ export function onEvent(Parameters) {
             dungeonsHandler.dungeonEvent(Parameters);
             break;
 
-        case EventCodes.NewLootChest:
+        case EventCodes.NewLootChest: {
+            const {1: position} = Parameters;
             chestsHandler.addChestEvent(Parameters);
-            // 392 [1]: position, fixture mists/camp
-            readMistObjects(Parameters[1]);
+            seeMist({objects: position});
             break;
+        }
 
         case EventCodes.UpdateLootChest:
             chestsHandler.updateChestEvent(Parameters);
