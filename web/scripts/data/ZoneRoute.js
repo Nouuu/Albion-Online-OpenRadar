@@ -1,4 +1,5 @@
 const COST_OF_AVOIDED_ZONE = 1_000_000;
+const COST_OF_SHORTCUT = 150;
 const METERS_WALKED_PER_STRAIGHT_METER = 1.1;
 
 function isBetter(way, best) {
@@ -21,12 +22,13 @@ export function zonesToCross(zones, from, to, avoided, kinds) {
             if (!kinds.includes(kind)) continue;
             if (steps.some(step => step.zone === next)) continue;
             const avoidance = next !== to && avoided.includes(zones[next].pvpType) ? COST_OF_AVOIDED_ZONE : 0;
+            const shortcut = kind === 'exit' ? 0 : COST_OF_SHORTCUT;
             const distance = Math.hypot(exitX - x, exitY - y);
             waiting.push({
                 zone: next,
                 x: arrivalX,
                 y: arrivalY,
-                cost: cost + avoidance + distance,
+                cost: cost + avoidance + shortcut + distance,
                 steps: [...steps, {zone, kind, exit: {x: exitX, y: exitY}, distance}],
             });
         }

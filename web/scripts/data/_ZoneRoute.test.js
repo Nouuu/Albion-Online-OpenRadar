@@ -101,7 +101,7 @@ describe('zones to cross', () => {
         expect(crossed('0301', zone, RED_AND_BLACK, kinds).filter(pvpType => pvpType === 'black')).toHaveLength(count);
     });
 
-    describe('synthetic: by the city portals', () => {
+    describe('by the city portals', () => {
         const LYMHURST = {zone: '1000', x: 0, y: 0};
         const THETFORD = {zone: '0000', x: 0, y: 0};
         const shortcuts = steps => steps.flatMap(({zone, kind}) => ['portal', 'journey'].includes(kind) ? [`${kind} from ${zones[zone].name}`] : []);
@@ -113,7 +113,7 @@ describe('zones to cross', () => {
             ['Thetford to Farshore Bay crosses no black zone', THETFORD, '2325', RED_AND_BLACK, ['journey from Bridgewatch'], 16, 0, 8786],
             ["the Conquerors' Hall of Thetford to Widemoor Estuary takes the Realmgate", {zone: '0360-HALL-01', x: 0, y: 0}, '0316', RED_AND_BLACK, ["portal from Conquerors' Hall Lvl. 1"], 2, 0, 129],
             ['Whitepeak Spring to Thetford comes back by Thetford Portal', {zone: '4348', x: 61, y: 350}, '0000', RED_AND_BLACK, ['journey from Thetford Portal'], 4, 2, 2301],
-        ])('%s', (_, from, to, avoided, by, zonesLeft, black, meters) => {
+        ])('synthetic: %s', (_, from, to, avoided, by, zonesLeft, black, meters) => {
             const steps = zonesToCross(zones, from, to, avoided, WITH_PORTALS);
             expect(shortcuts(steps)).toEqual(by);
             expect(steps).toHaveLength(zonesLeft + 1);
@@ -121,12 +121,22 @@ describe('zones to cross', () => {
             expect(Math.round(distanceLeft(steps, from))).toBe(meters);
         });
 
-        test('on foot there is no way from Thetford to the Outlands, nor back', () => {
+        test("pcap-derived: just out of the Realmgate of Thetford, the city is reached by the door of its hall, not by the Portal Town again", async () => {
+            const {messages} = await loadFixture('router', 'realmgate-and-back-to-thetford');
+            const [x, y] = messages.find(({parameters}) => parameters[8] === '0360-HALL-01').parameters[9];
+
+            const steps = zonesToCross(zones, {zone: '0360-HALL-01', x, y}, '0000', RED_AND_BLACK, WITH_PORTALS);
+
+            expect(steps.map(({zone}) => zones[zone].name)).toEqual(["Conquerors' Hall Lvl. 1", 'Thetford']);
+            expect(Math.round(distanceLeft(steps, {x, y}))).toBe(81);
+        });
+
+        test('synthetic: on foot there is no way from Thetford to the Outlands, nor back', () => {
             expect(zonesToCross(zones, THETFORD, '2325', RED_AND_BLACK, ON_FOOT)).toBeNull();
             expect(zonesToCross(zones, {zone: '2325', x: 0, y: 0}, '0000', RED_AND_BLACK, ON_FOOT)).toBeNull();
         });
 
-        test('each royal city has one Portal Town, joined by a Realmgate and by a free journey, and nothing else has any', () => {
+        test('real zones: each royal city has one Portal Town, joined by a Realmgate and by a free journey, and nothing else has any', () => {
             const joined = Object.values(zones).flatMap(({name, links = []}) => links.filter(([kind]) => kind !== 'exit').map(([kind, to]) => `${name}, ${kind} to ${zones[to].name}`));
             expect(joined.sort()).toEqual(Object.keys(ROYAL_CITIES).flatMap(city => [
                 `${city} Portal, journey to ${city}`, `${city} Portal, portal to Conquerors' Hall Lvl. 1`, `${city}, journey to ${city} Portal`, `Conquerors' Hall Lvl. 1, portal to ${city} Portal`,
