@@ -3,6 +3,7 @@ import {zonesToCross} from '../data/ZoneRoute.js';
 import settingsSync from '../utils/SettingsSync.js';
 
 const DESTINATION = 'settingRouteDestination';
+const AVOID = {red: 'settingRouteAvoidRed', black: 'settingRouteAvoidBlack'};
 
 function sideOf(x, y) {
     if (Math.abs(x) > Math.abs(y)) {
@@ -18,28 +19,51 @@ function signAt(zone, {x, y}) {
 
 export class RouteHandler {
     constructor() {
-        this.Clear();
+        this.onChange = () => {};
+        this.speed = 0;
+        this.start('');
     }
 
-    refresh({id: zone, loading}, {x, y}) {
-        if (loading) return;
-        if (!x && !y) return;
-        const destination = settingsSync.get(DESTINATION);
-        if (zone === this.zone && destination === this.destination) return;
-        this.zone = zone;
+    start(destination) {
         this.destination = destination;
-        this.signs = [];
-        if (!destination) return;
+        this.chosenFor = null;
+        this.become('waiting');
+    }
+
+    become(state, steps = []) {
+        this.state = state;
+        this.steps = steps;
+        this.signs = steps.slice(0, 1).map(({zone, exit}) => signAt(zone, exit));
+        this.onChange();
+    }
+
+    refresh({id: zone, loading}, position) {
+        const destination = settingsSync.get(DESTINATION);
+        if (destination !== this.destination) this.start(destination);
+        if (!destination || loading) return;
         if (zone === destination) {
             settingsSync.set(DESTINATION, '');
             return;
         }
-        const steps = zonesToCross(zonesDatabase.zones, {zone, x, y}, destination);
-        if (steps) this.signs = [signAt(zone, steps[0].exit)];
+        this.zone = zone;
+        this.position = position;
+        const avoided = Object.keys(AVOID).filter(pvpType => settingsSync.getBool(AVOID[pvpType]));
+        const chosenFor = [zone, ...avoided].join();
+        if (chosenFor === this.chosenFor) return;
+        if (!zonesDatabase.zones[zone]?.links) {
+            this.chosenFor = chosenFor;
+            this.become('paused');
+            return;
+        }
+        if (!position.x && !position.y) return;
+        this.chosenFor = chosenFor;
+        const steps = zonesToCross(zonesDatabase.zones, {zone, ...position}, destination, avoided);
+        if (steps) this.become('underWay', steps);
+        else this.become('noWay');
     }
 
     Clear() {
-        this.zone = null;
+        this.chosenFor = null;
         this.signs = [];
     }
 }

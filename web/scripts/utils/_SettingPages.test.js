@@ -247,13 +247,14 @@ describe('radar settings panel', () => {
         expect(panel.querySelector('input').dataset.setting).toBe('settingUiRadarSettingsOpen');
     });
 
-    test('the Route sits between the canvas and the radar settings, with its field then its destination', () => {
+    test('synthetic: the Route sits between the canvas and the radar settings, its destination and Stop in the head, its field, its zones and what it avoids inside', () => {
         const route = root.querySelector('#routePanel');
-        expect(outline(route)).toEqual(['Route']);
+        expect(outline(route)).toEqual(['Route Stop', ['Avoid', 'settingRouteAvoidRed', 'settingRouteAvoidBlack']]);
         expect(route.previousElementSibling.id).toBe('canvasContainer');
-        const [search, destination] = route.querySelector('[data-setting="settingRouteDestination"]').children;
-        expect([search.hidden, search.querySelector('input').type, destination.hidden]).toEqual([false, 'search', true]);
-        expect(textOf(destination)).toBe('Stop');
+        const [, , destination, stop] = route.querySelector('h2').children;
+        expect([destination.hidden, stop.hidden, textOf(stop)]).toEqual([true, true, 'Stop']);
+        const [search, zones] = route.querySelector('.collapse-content').children;
+        expect([search.dataset.setting, search.querySelector('input').type, zones.tagName]).toEqual(['settingRouteDestination', 'search', 'OL']);
     });
 
     test('@verified 2026-12-26: only the row that keeps the screen awake hides with a mouse', () => {

@@ -1,23 +1,48 @@
-import {afterEach, beforeEach, describe, expect, test} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {loadFixture} from '../__fixtures__/loader.js';
 import {mountPage, textOf} from '../__fixtures__/pageMarkup.js';
 import {defaultZonesDatabase, readJSON} from '../__fixtures__/realDatabases.js';
+import {receive} from '../__fixtures__/receive.js';
+import * as EventRouter from '../core/EventRouter.js';
+import {RouteHandler} from '../handlers/RouteHandler.js';
+import {OperationCodes} from './OperationCodes.js';
 import {initRoutePanel} from './RoutePanel.js';
+import {bindSettingControls} from './SettingControls.js';
 import settingsSync from './SettingsSync.js';
 
-const DESTINATION = 'settingRouteDestination';
-const FALSESTEP_MARSH = '0220';
+const KEYS = ['settingRouteDestination', 'settingRouteAvoidRed', 'settingRouteAvoidBlack', 'settingUiRouteOpen'];
+const [DESTINATION, AVOID_RED] = KEYS;
+const [THETFORD, FALSESTEP_MARSH, CAERLEON] = ['0000', '0220', '3003'];
 const PICK = 'Pick where you go. The radar draws the way from where you stand.';
+const WAITING = 'Waiting for your next step';
+const ZONE_UNKNOWN = 'Paused in an unknown zone, goes on when you leave';
+const TO_FALSESTEP_MARSH = ['1Thetford (T1)safe', '2Dusklight Fen (T4)safe', '3Falsestep Marsh (T5)yellow'];
 
-describe('synthetic: Route panel, on the radar page and the real zones', () => {
+describe('Route panel, on the radar page and the real zones', () => {
     let panel;
     let activation;
+    let map;
+    let routeHandler;
 
     const open = () => {
         const root = mountPage('radar');
         activation = new AbortController();
-        initRoutePanel(root, activation.signal);
+        bindSettingControls(root, activation.signal);
+        initRoutePanel(root, routeHandler, activation.signal);
         panel = root.querySelector('#routePanel');
     };
+    const frame = () => routeHandler.refresh(map, EventRouter.getLocalPlayerPosition());
+    const play = messages => messages.forEach(message => {
+        receive(message, () => routeHandler.Clear());
+        frame();
+    });
+    const answers = code => ({parameters}) => parameters[253] === code;
+    const messagesOf = async scenario => (await loadFixture('router', scenario)).messages;
+    const goTo = zone => {
+        settingsSync.set(DESTINATION, zone);
+        frame();
+    };
+
     const field = () => panel.querySelector('input[type="search"]');
     const type = text => {
         field().value = text;
@@ -26,70 +51,201 @@ describe('synthetic: Route panel, on the radar page and the real zones', () => {
     const proposed = () => [...panel.querySelectorAll('[data-destination]')];
     const note = () => textOf(panel.querySelector('.setting-note'));
     const searching = () => !panel.querySelector('[data-route-search]').hidden;
-    const destination = () => panel.querySelector('[data-route-destination]');
+    const title = () => [...panel.querySelector('h2').children].filter(el => !el.hidden).map(textOf).filter(Boolean);
+    const facts = () => textOf(panel.querySelector('h2 [data-route-facts]'));
+    const zones = () => [...panel.querySelectorAll('ol > li')].map(textOf);
+    const stop = () => panel.querySelector('h2 [data-route-stop]');
 
     beforeEach(() => {
+        vi.useFakeTimers();
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        sessionStorage.clear();
         defaultZonesDatabase.zones = readJSON('zones.json');
+        map = {id: -1};
+        routeHandler = new RouteHandler();
+        EventRouter.reset();
+        EventRouter.init({handlers: {routeHandler}, map, radarRenderer: null});
         open();
     });
 
     afterEach(() => {
         activation.abort();
-        settingsSync.remove(DESTINATION);
+        KEYS.forEach(key => settingsSync.remove(key));
         document.body.innerHTML = '';
+        vi.useRealTimers();
     });
 
-    test('without a Route, the field waits for a name', () => {
-        expect([searching(), destination().hidden, proposed().length, note()]).toEqual([true, true, 0, PICK]);
+    describe('synthetic: picking a destination', () => {
+        test('without a Route, the field waits for a name', () => {
+            expect([searching(), title(), proposed().length, note()]).toEqual([true, ['Route'], 0, PICK]);
+        });
+
+        test('a name proposes six zones at most, each with its tier and its color, and says how many match', () => {
+            type('marsh');
+            expect(proposed().map(textOf).slice(0, 2)).toEqual(['Bonepool Marsh (T6)yellow', 'Falsestep Marsh (T5)yellow']);
+            expect(proposed()).toHaveLength(6);
+            expect(note()).toBe('12 zones match. Type more letters to see the others.');
+        });
+
+        test('few zones match: they are all there, without a word', () => {
+            type('thetford');
+            expect(proposed().map(textOf)).toEqual(['Thetford (T1)safe', 'Thetford Portal (T1)safe']);
+            expect(note()).toBe('');
+        });
+
+        test('no zone has this name, then the field is emptied', () => {
+            type('lymhrst');
+            expect([proposed().length, note()]).toEqual([0, 'No zone or city has this name. Check the spelling.']);
+            type(' ');
+            expect([proposed().length, note()]).toEqual([0, PICK]);
+        });
+
+        test('a click on a zone starts the Route, Stop ends it', () => {
+            type('falsestep');
+            proposed()[0].click();
+            frame();
+            expect(settingsSync.get(DESTINATION)).toBe(FALSESTEP_MARSH);
+            expect([searching(), title()]).toEqual([false, [`Route to Falsestep Marsh (T5) ${ZONE_UNKNOWN}`, 'Stop']]);
+
+            stop().click();
+            frame();
+            expect(settingsSync.get(DESTINATION)).toBe('');
+            expect([searching(), title(), field().value, proposed().length, note()]).toEqual([true, ['Route'], '', 0, PICK]);
+        });
+
+        test('a destination kept from before shows when the page opens', () => {
+            activation.abort();
+            settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+            open();
+            expect([searching(), title()]).toEqual([false, [`Route to Falsestep Marsh (T5) ${WAITING}`, 'Stop']]);
+        });
+
+        test('a destination that left the game data brings the field back', () => {
+            goTo('GONE');
+            expect([searching(), title()]).toEqual([true, ['Route']]);
+        });
     });
 
-    test('a name proposes six zones at most, each with its tier and its color, and says how many match', () => {
-        type('marsh');
-        expect(proposed().map(textOf).slice(0, 2)).toEqual(['Bonepool Marsh (T6)yellow', 'Falsestep Marsh (T5)yellow']);
-        expect(proposed()).toHaveLength(6);
-        expect(note()).toBe('12 zones match. Type more letters to see the others.');
+    describe('under way', () => {
+        test('pcap-derived: the zones to cross, how many are left, how far, how long, from Thetford to the arrival', async () => {
+            const trip = await messagesOf('thetford-to-falsestep-marsh');
+            const change = trip.findIndex(answers(OperationCodes.ChangeCluster));
+            settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+
+            play(trip.slice(0, 1));
+            expect([facts(), zones()]).toEqual(['2 zones left, 912 m', TO_FALSESTEP_MARSH]);
+
+            play(trip.slice(1, change));
+            vi.advanceTimersByTime(1500);
+            expect(facts()).toBe('2 zones left, 885 m, 1 min');
+
+            play(trip.slice(change, change + 1));
+            expect([facts(), zones()]).toEqual(['2 zones left, 885 m, 1 min', TO_FALSESTEP_MARSH]);
+
+            play(trip.slice(change + 1, change + 2));
+            expect([facts(), zones()]).toEqual(['1 zone left, 861 m, 1 min', ['1Dusklight Fen (T4)safe', '2Falsestep Marsh (T5)yellow']]);
+
+            play(trip.slice(change + 2));
+            frame();
+            expect([searching(), title(), zones()]).toEqual([true, ['Route'], []]);
+        });
+
+        test('pcap-derived: a long way is told in kilometers', async () => {
+            settingsSync.set(DESTINATION, CAERLEON);
+            play((await messagesOf('thetford-to-falsestep-marsh')).slice(0, 2));
+            vi.advanceTimersByTime(1500);
+            expect(facts()).toBe('11 zones left, 7.0 km, 12 min');
+        });
+
+        test('pcap-derived: with red zones allowed the way changes at once, shorter and through five of them', async () => {
+            settingsSync.set(DESTINATION, CAERLEON);
+            play((await messagesOf('thetford-to-falsestep-marsh')).slice(0, 2));
+            const red = () => zones().filter(zone => zone.endsWith('red')).length;
+            expect([zones().length, red()]).toEqual([12, 3]);
+
+            panel.querySelector(`[data-setting="${AVOID_RED}"]`).click();
+            frame();
+
+            expect([facts(), zones().length, red()]).toEqual(['7 zones left, 4.4 km, 8 min', 8, 5]);
+        });
+
+        test('pcap-derived: after a reload, the panel waits for the first step to know where the player stands', async () => {
+            map.id = '0206';
+            goTo(FALSESTEP_MARSH);
+            expect([facts(), zones()]).toEqual([WAITING, []]);
+
+            play((await messagesOf('thetford-to-falsestep-marsh')).filter(({kind}) => kind === 'request').slice(3, 4));
+            expect(zones()).toHaveLength(2);
+        });
+
+        test('pcap-derived: with the section folded, the destination, its figures and Stop stay in the head', async () => {
+            settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+            play((await messagesOf('thetford-to-falsestep-marsh')).slice(0, 1));
+            settingsSync.setBool('settingUiRouteOpen', false);
+
+            expect(panel.querySelector(':scope > input').checked).toBe(false);
+            expect(title()).toEqual(['Route to Falsestep Marsh (T5) 2 zones left, 912 m', 'Stop']);
+            expect(stop().closest('.collapse-content')).toBeNull();
+        });
+
+        test('pcap-derived: Stop answers at once while the next zone loads', async () => {
+            const trip = await messagesOf('thetford-to-falsestep-marsh');
+            settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+            play(trip.slice(0, trip.findIndex(answers(OperationCodes.ChangeCluster)) + 1));
+            expect(map.loading).toBe(true);
+
+            stop().click();
+            frame();
+
+            expect([searching(), title()]).toEqual([true, ['Route']]);
+        });
     });
 
-    test('few zones match: they are all there, without a word', () => {
-        type('thetford');
-        expect(proposed().map(textOf)).toEqual(['Thetford (T1)safe', 'Thetford Portal (T1)safe']);
-        expect(note()).toBe('');
+    describe('paused, then under way again', () => {
+        test.each([
+            ['a Mist', 'mist-and-back', FALSESTEP_MARSH, THETFORD, 'Paused in the Mists, goes on when you leave', 3, '2 zones left, 1.1 km, 3 min'],
+            ['a random dungeon', 'dungeon-and-back', '1355', '1307', 'Paused in a dungeon, goes on when you leave', 2, '1 zone left, 584 m, 1 min'],
+            ['the Roads of Avalon', 'roads-and-back', '4348', '4317', 'Paused on the Roads of Avalon, goes on when you leave', 2, '1 zone left, 231 m, 1 min'],
+        ])('pcap-derived: %s', async (_, scenario, start, destination, pause, count, figures) => {
+            const messages = await messagesOf(scenario);
+            const [enter, leave] = messages.flatMap((message, i) => answers(OperationCodes.Join)(message) ? i : []);
+            map.id = start;
+            settingsSync.set(DESTINATION, destination);
+            play(messages.slice(0, enter));
+            expect(zones()).toHaveLength(count);
+
+            play(messages.slice(enter, leave));
+            vi.advanceTimersByTime(1500);
+            expect([facts(), zones(), routeHandler.signs, settingsSync.get(DESTINATION)]).toEqual([pause, [], [], destination]);
+
+            play(messages.slice(leave, leave + 1));
+            expect([facts(), zones().length]).toEqual([figures, count]);
+        });
+
+        test.each([
+            ['a zone the radar does not know yet', -1, ZONE_UNKNOWN],
+            ['the dungeon of a zone', 'DNG-UND-01-MAIN-002', 'Paused in a dungeon, goes on when you leave'],
+            ['Knightfall Abbey', '@MISTSDUNGEON@bc595586', 'Paused in the Mists, goes on when you leave'],
+            ['an island', 'ISLAND-PLAYER-SWAMP-0001f', 'Paused here, goes on when you leave'],
+        ])('synthetic: in %s', (_, zone, pause) => {
+            map.id = zone;
+            goTo(THETFORD);
+            expect(facts()).toBe(pause);
+        });
     });
 
-    test('no zone has this name, then the field is emptied', () => {
-        type('lymhrst');
-        expect([proposed().length, note()]).toEqual([0, 'No zone or city has this name. Check the spelling.']);
-        type(' ');
-        expect([proposed().length, note()]).toEqual([0, PICK]);
+    test('pcap-derived: no way to the Outlands from Thetford, then one to another zone', async () => {
+        settingsSync.set(DESTINATION, '2325');
+        play((await messagesOf('thetford-to-falsestep-marsh')).slice(0, 2));
+        expect([title(), zones()]).toEqual([['Route to Farshore Bay (T5) No way there from where you are', 'Stop'], []]);
+
+        goTo(FALSESTEP_MARSH);
+        expect([facts().slice(0, 12), zones()]).toEqual(['2 zones left', TO_FALSESTEP_MARSH]);
     });
 
-    test('a click on a zone starts the Route, Stop ends it', () => {
-        type('falsestep');
-        proposed()[0].click();
-        expect(settingsSync.get(DESTINATION)).toBe(FALSESTEP_MARSH);
-        expect([searching(), destination().hidden]).toEqual([false, false]);
-        expect(textOf(destination())).toBe('Falsestep Marsh (T5) Stop');
-
-        destination().querySelector('button').click();
-        expect(settingsSync.get(DESTINATION)).toBe('');
-        expect([searching(), destination().hidden, field().value, proposed().length, note()]).toEqual([true, true, '', 0, PICK]);
-    });
-
-    test('a destination kept from before shows when the page opens', () => {
+    test('synthetic: leaving the page stops the clock of the panel', () => {
+        expect(vi.getTimerCount()).toBe(1);
         activation.abort();
-        settingsSync.set(DESTINATION, FALSESTEP_MARSH);
-        open();
-        expect([searching(), textOf(destination())]).toEqual([false, 'Falsestep Marsh (T5) Stop']);
-    });
-
-    test('a destination that left the game data brings the field back', () => {
-        settingsSync.set(DESTINATION, 'GONE');
-        expect([searching(), destination().hidden]).toEqual([true, true]);
-    });
-
-    test('leaving the page releases the panel', () => {
-        activation.abort();
-        settingsSync.set(DESTINATION, FALSESTEP_MARSH);
-        expect(searching()).toBe(true);
+        expect(vi.getTimerCount()).toBe(0);
     });
 });

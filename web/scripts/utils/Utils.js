@@ -277,7 +277,7 @@ export async function initRadarPage({root, signal}) {
     }, {once: true});
 
     await initRadar(signal);
-    if (!signal.aborted) initRoutePanel(root, signal);
+    if (!signal.aborted) initRoutePanel(root, handlers.route, signal);
 }
 
 export async function destroyRadarPage() {

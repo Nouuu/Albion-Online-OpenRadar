@@ -166,7 +166,7 @@ describe('Mists drawings fed by EventRouter', () => {
         EventRouter.init({
             handlers: {
                 playersHandler: {updateLocalPlayerPosition: vi.fn()}, mobsHandler, harvestablesHandler: {}, chestsHandler: {},
-                dungeonsHandler, fishingHandler: {}, wispCageHandler: {},
+                dungeonsHandler, fishingHandler: {}, wispCageHandler: {}, routeHandler: {},
             },
             map: {id: -1, hX: 0, hY: 0},
             radarRenderer: null,

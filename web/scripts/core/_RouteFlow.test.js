@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
-import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {loadFixture} from '../__fixtures__/loader.js';
+import {receive as receiveMessage} from '../__fixtures__/receive.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import {defaultZonesDatabase, readJSON} from '../__fixtures__/realDatabases.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
@@ -28,10 +29,7 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
 
     afterEach(() => settingsSync.remove(DESTINATION));
 
-    function receive({kind, parameters}) {
-        if (kind === 'response') EventRouter.onResponse(normalizeParams(parameters), () => routeHandler.Clear());
-        else EventRouter.onRequest(normalizeParams(parameters));
-    }
+    const receive = message => receiveMessage(message, () => routeHandler.Clear());
 
     function look() {
         const {x, y} = EventRouter.getLocalPlayerPosition();

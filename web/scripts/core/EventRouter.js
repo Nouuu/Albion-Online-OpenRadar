@@ -476,7 +476,9 @@ export function onEvent(Parameters) {
 export function onRequest(Parameters) {
     if (Parameters[253] == OperationCodes.Move) {
         if (Array.isArray(Parameters[1]) && Parameters[1].length === 2) {
-            updateLocalPlayerPosition(Parameters[1][0], Parameters[1][1]);
+            const {1: [x, y], 4: speed} = Parameters;
+            updateLocalPlayerPosition(x, y);
+            handlers.routeHandler.speed = speed;
             // Move [0]: server time, ticks of 100 ns.
             if (Parameters[0]) syncClock(Parameters[0]);
             window.logger?.debug(CATEGORIES.PLAYERS, 'LocalPlayerMoved', {lpX, lpY});

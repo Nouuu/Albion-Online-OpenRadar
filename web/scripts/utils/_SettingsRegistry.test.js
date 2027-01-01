@@ -172,7 +172,7 @@ describe('SettingsRegistry', () => {
             settingRadarMapBackground: true, settingRadarHudZoneInfo: true,
             settingRadarHudStats: true, settingRadarPlayersBeside: false, settingRadarKeepAwake: true, settingRadarResourceCount: false, settingRadarResourceDistance: false,
             settingRadarResourceTierBadges: false,
-            settingRouteDestination: '',
+            settingRouteDestination: '', settingRouteAvoidRed: true, settingRouteAvoidBlack: true,
             settingPlayersDetect: true, settingPlayersShowEquipment: true, settingPlayersShowSpells: false,
             settingPlayersShowGuild: true, settingPlayersShowTotalIp: true, settingPlayersShowMounted: true,
             settingPlayersShowHealthBars: true, settingPlayersPassive: true, settingPlayersFaction: true,

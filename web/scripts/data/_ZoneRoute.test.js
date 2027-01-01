@@ -1,9 +1,10 @@
 import {describe, expect, test} from 'vitest';
 import {loadFixture} from '../__fixtures__/loader.js';
 import {readJSON} from '../__fixtures__/realDatabases.js';
-import {destinationsNamed, zonesToCross} from './ZoneRoute.js';
+import {destinationsNamed, distanceLeft, zonesToCross} from './ZoneRoute.js';
 
 const zones = readJSON('zones.json');
+const RED_AND_BLACK = ['red', 'black'];
 
 describe('zones to cross', () => {
     test('pcap-derived: from Thetford to Falsestep Marsh, the player left each zone by the exit of the Route', async () => {
@@ -15,7 +16,7 @@ describe('zones to cross', () => {
         }
         const [x, y] = stays[0].places[0];
 
-        const steps = zonesToCross(zones, {zone: '0000', x, y}, '0220');
+        const steps = zonesToCross(zones, {zone: '0000', x, y}, '0220', RED_AND_BLACK);
 
         expect(steps.map(({zone}) => zone)).toEqual(stays.map(({zone}) => zone));
         for (const [i, {exit}] of steps.slice(0, -1).entries()) {
@@ -29,17 +30,17 @@ describe('zones to cross', () => {
         ['the south-east one', {x: 50, y: 50}, {x: 58, y: 58}],
         ['the north one', {x: 10, y: 80}, {x: 0, y: 89}],
     ])('synthetic: two exits of Thetford Portal lead to Widemoor Pool, the nearest is taken: %s', (_, at, exit) => {
-        expect(zonesToCross(zones, {zone: '0301', ...at}, '0312')).toEqual([{zone: '0301', exit}, {zone: '0312'}]);
+        expect(zonesToCross(zones, {zone: '0301', ...at}, '0312', RED_AND_BLACK)).toMatchObject([{zone: '0301', exit}, {zone: '0312'}]);
     });
 
     test('synthetic: straight across Caerleon, the door of its bank lies on the way and is left alone', () => {
-        const steps = zonesToCross(zones, {zone: '3003', x: 131, y: -25}, '3201');
-        expect(steps).toEqual([{zone: '3003', exit: {x: -111, y: -25}}, {zone: '3201'}]);
+        const steps = zonesToCross(zones, {zone: '3003', x: 131, y: -25}, '3201', RED_AND_BLACK);
+        expect(steps).toMatchObject([{zone: '3003', exit: {x: -111, y: -25}}, {zone: '3201'}]);
     });
 
     const ROYAL_CITIES = {Thetford: '0000', Lymhurst: '1000', Bridgewatch: '2000', Martlock: '3004', 'Fort Sterling': '4000'};
     const CAERLEON = '3003';
-    const crossed = (from, to) => zonesToCross(zones, {zone: from, x: 0, y: 0}, to).slice(1, -1).map(({zone}) => zones[zone].pvpType);
+    const crossed = (from, to, avoided = RED_AND_BLACK) => zonesToCross(zones, {zone: from, x: 0, y: 0}, to, avoided).slice(1, -1).map(({zone}) => zones[zone].pvpType);
 
     test.each(Object.entries(ROYAL_CITIES))('synthetic: %s is joined to the other royal cities without a red or a black zone', (_, city) => {
         for (const other of Object.values(ROYAL_CITIES).filter(id => id !== city)) {
@@ -53,6 +54,35 @@ describe('zones to cross', () => {
     });
 
     test.each([
+        ['red and black avoided', ['red', 'black'], 11, 3, 7017],
+        ['red avoided', ['red'], 11, 3, 7017],
+        ['black avoided', ['black'], 7, 5, 4349],
+        ['nothing avoided', [], 7, 5, 4349],
+    ])('synthetic: from Thetford to Caerleon, %s: the zones left, the red ones, the meters', (_, avoided, zonesLeft, red, meters) => {
+        const steps = zonesToCross(zones, {zone: '0000', x: 0, y: 0}, CAERLEON, avoided);
+        expect(steps).toHaveLength(zonesLeft + 1);
+        expect(crossed('0000', CAERLEON, avoided).filter(pvpType => pvpType === 'red')).toHaveLength(red);
+        expect(Math.round(distanceLeft(steps, {x: 0, y: 0}))).toBe(meters);
+    });
+
+    test.each([
+        ['avoided', RED_AND_BLACK, 4, 2917],
+        ['allowed', ['red'], 5, 2610],
+    ])('synthetic: from Lymhurst Portal to Stonemouth Bay, black %s: the black zones on the way, the meters', (_, avoided, black, meters) => {
+        expect(crossed('1301', '3335', avoided).filter(pvpType => pvpType === 'black')).toHaveLength(black);
+        expect(Math.round(distanceLeft(zonesToCross(zones, {zone: '1301', x: 0, y: 0}, '3335', avoided), {x: 0, y: 0}))).toBe(meters);
+    });
+
+    test('synthetic: the distance left goes down as the player walks to the exit', () => {
+        const steps = zonesToCross(zones, {zone: '0220', x: -159, y: 231}, '0000', RED_AND_BLACK);
+        const {exit} = steps[0];
+        const atTheStart = distanceLeft(steps, {x: -159, y: 231});
+        const atTheExit = distanceLeft(steps, exit);
+        expect(atTheStart).toBeCloseTo(1058.5, 0);
+        expect(atTheStart - atTheExit).toBeCloseTo(1.1 * Math.hypot(exit.x + 159, exit.y - 231), 6);
+    });
+
+    test.each([
         ['Whitepeak Spring', '4348', 2],
         ['Greenshore Bay', '1355', 18],
     ])('synthetic: in the Outlands, from Thetford Portal to %s, as few black zones as possible', (_, zone, count) => {
@@ -60,11 +90,11 @@ describe('zones to cross', () => {
     });
 
     test('synthetic: no way without a city portal from Thetford to the Outlands', () => {
-        expect(zonesToCross(zones, {zone: '0000', x: 0, y: 0}, '2325')).toBeNull();
+        expect(zonesToCross(zones, {zone: '0000', x: 0, y: 0}, '2325', RED_AND_BLACK)).toBeNull();
     });
 
     test('pcap-derived: no way from a Mist, which is not in the list of zones', () => {
-        expect(zonesToCross(zones, {zone: '@MISTS@0f579d32-36cb-44e4-a0f1-40b322cb24fc', x: 266, y: -296}, '0000')).toBeNull();
+        expect(zonesToCross(zones, {zone: '@MISTS@0f579d32-36cb-44e4-a0f1-40b322cb24fc', x: 266, y: -296}, '0000', RED_AND_BLACK)).toBeNull();
     });
 });
 
@@ -94,6 +124,6 @@ describe('synthetic: names typed by the player', () => {
 
     test('a tutorial zone is not proposed: no exit joins it to the rest of the world', () => {
         expect(found('mountain fort')).toEqual([]);
-        expect(zonesToCross(zones, {zone: '1000', x: 0, y: 0}, '1010')).toBeNull();
+        expect(zonesToCross(zones, {zone: '1000', x: 0, y: 0}, '1010', RED_AND_BLACK)).toBeNull();
     });
 });

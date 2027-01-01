@@ -1,21 +1,31 @@
 import {PVP_COLORS} from '../constants/RadarPictures.js';
-import {destinationsNamed} from '../data/ZoneRoute.js';
+import {destinationsNamed, distanceLeft} from '../data/ZoneRoute.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import settingsSync from './SettingsSync.js';
 
 const DESTINATION = 'settingRouteDestination';
 const MOST_PROPOSED = 6;
+const FIGURES_INTERVAL_MS = 1500;
 
 function nameWithTier({name, tier}) {
     return `${name} (T${tier})`;
 }
 
-function proposalHtml([id, zone]) {
+function zoneHtml(zone, nameClass = '') {
     const ring = zone.pvpType === 'black' ? ' ring-1 ring-white/60' : '';
-    return `<button type="button" data-destination="${id}" class="setting-item cursor-pointer text-left hover:bg-base-content/5">`
-        + `<i class="setting-dot shrink-0${ring}" style="background: ${PVP_COLORS[zone.pvpType]}"></i>`
-        + `<span class="min-w-0 grow">${nameWithTier(zone)}</span>`
-        + `<span class="text-note text-base-content/70 capitalize">${zone.pvpType}</span></button>`;
+    return `<i class="setting-dot shrink-0${ring}" style="background: ${PVP_COLORS[zone.pvpType]}"></i>`
+        + `<span class="min-w-0 grow ${nameClass}">${nameWithTier(zone)}</span>`
+        + `<span class="text-note text-base-content/70 capitalize">${zone.pvpType}</span>`;
+}
+
+function proposalHtml([id, zone]) {
+    return `<button type="button" data-destination="${id}" class="setting-item cursor-pointer text-left hover:bg-base-content/5">${zoneHtml(zone)}</button>`;
+}
+
+function stepHtml({zone}, index) {
+    const here = index === 0;
+    return `<li class="setting-item"><span class="w-5 text-right font-mono text-note tabular-nums ${here ? 'text-primary' : 'text-base-content/70'}">${index + 1}</span>`
+        + `${zoneHtml(zonesDatabase.getZone(zone), here ? 'font-medium text-primary' : '')}</li>`;
 }
 
 function noteOn(typed, count) {
@@ -24,10 +34,40 @@ function noteOn(typed, count) {
     return count > MOST_PROPOSED ? `${count} zones match. Type more letters to see the others.` : '';
 }
 
-export function initRoutePanel(root, signal) {
+function figuresOf({steps, position, speed}) {
+    const zonesLeft = steps.length - 1;
+    const meters = Math.round(distanceLeft(steps, position));
+    const figures = [
+        `${zonesLeft} ${zonesLeft === 1 ? 'zone' : 'zones'} left`,
+        meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1)} km`,
+    ];
+    if (speed) figures.push(`${Math.max(1, Math.round(meters / speed / 60))} min`);
+    return figures.join(', ');
+}
+
+function placeOfPause(zone) {
+    const type = zonesDatabase.getZone(zone)?.type ?? '';
+    if (zone === -1) return 'in an unknown zone';
+    if (zone.startsWith('@MISTS')) return 'in the Mists';
+    if (zone.startsWith('@RANDOMDUNGEON@') || type.startsWith('DUNGEON_')) return 'in a dungeon';
+    if (type.startsWith('TUNNEL_')) return 'on the Roads of Avalon';
+    return 'here';
+}
+
+const FACTS = {
+    waiting: () => 'Waiting for your next step',
+    underWay: figuresOf,
+    paused: ({zone}) => `Paused ${placeOfPause(zone)}, goes on when you leave`,
+    noWay: () => 'No way there from where you are',
+};
+
+export function initRoutePanel(root, route, signal) {
+    const title = root.querySelector('[data-setting-label="settingUiRouteOpen"]');
+    const destination = root.querySelector('[data-route-destination]');
+    const facts = destination.querySelector('[data-route-facts]');
+    const stop = root.querySelector('[data-route-stop]');
     const search = root.querySelector('[data-route-search]');
     const field = search.querySelector('input');
-    const row = root.querySelector('[data-route-destination]');
 
     const propose = () => {
         const typed = field.value.trim();
@@ -35,11 +75,19 @@ export function initRoutePanel(root, signal) {
         search.querySelector('[data-route-matches]').innerHTML = zones.slice(0, MOST_PROPOSED).map(proposalHtml).join('');
         search.querySelector('.setting-note').textContent = noteOn(typed, zones.length);
     };
+    const showFacts = () => {
+        facts.textContent = FACTS[route.state](route);
+        facts.dataset.state = route.state;
+    };
     const show = () => {
         const zone = zonesDatabase.getZone(settingsSync.get(DESTINATION));
+        title.hidden = Boolean(zone);
         search.hidden = Boolean(zone);
-        row.hidden = !zone;
-        if (zone) row.querySelector('[data-route-name]').textContent = nameWithTier(zone);
+        destination.hidden = !zone;
+        stop.hidden = !zone;
+        if (zone) destination.querySelector('[data-route-name]').textContent = `Route to ${nameWithTier(zone)}`;
+        root.querySelector('[data-route-zones]').innerHTML = route.steps.map(stepHtml).join('');
+        showFacts();
     };
     const goTo = id => {
         field.value = '';
@@ -52,8 +100,9 @@ export function initRoutePanel(root, signal) {
         const proposal = event.target.closest('[data-destination]');
         if (proposal) goTo(proposal.dataset.destination);
     }, {signal});
-    row.querySelector('button').addEventListener('click', () => goTo(''), {signal});
-    settingsSync.on(DESTINATION, show);
-    signal.addEventListener('abort', () => settingsSync.off(DESTINATION, show), {once: true});
+    stop.addEventListener('click', () => goTo(''), {signal});
+    route.onChange = show;
+    const clock = setInterval(showFacts, FIGURES_INTERVAL_MS);
+    signal.addEventListener('abort', () => clearInterval(clock), {once: true});
     show();
 }

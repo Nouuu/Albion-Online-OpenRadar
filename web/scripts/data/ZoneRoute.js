@@ -1,10 +1,7 @@
 const COST_OF_AVOIDED_ZONE = 1_000_000;
+const METERS_WALKED_PER_STRAIGHT_METER = 1.1;
 
-function isAvoided({pvpType}) {
-    return pvpType === 'red' || pvpType === 'black';
-}
-
-export function zonesToCross(zones, from, to) {
+export function zonesToCross(zones, from, to, avoided) {
     const waiting = [{...from, cost: 0, steps: []}];
     const entered = new Set();
     while (waiting.length > 0) {
@@ -15,17 +12,24 @@ export function zonesToCross(zones, from, to) {
         if (entered.has(entrance)) continue;
         entered.add(entrance);
         for (const [, next, exitX, exitY, arrivalX, arrivalY] of zones[zone]?.links ?? []) {
-            const avoidance = next !== to && isAvoided(zones[next]) ? COST_OF_AVOIDED_ZONE : 0;
+            const avoidance = next !== to && avoided.includes(zones[next].pvpType) ? COST_OF_AVOIDED_ZONE : 0;
+            const distance = Math.hypot(exitX - x, exitY - y);
             waiting.push({
                 zone: next,
                 x: arrivalX,
                 y: arrivalY,
-                cost: cost + avoidance + Math.hypot(exitX - x, exitY - y),
-                steps: [...steps, {zone, exit: {x: exitX, y: exitY}}],
+                cost: cost + avoidance + distance,
+                steps: [...steps, {zone, exit: {x: exitX, y: exitY}, distance}],
             });
         }
     }
     return null;
+}
+
+export function distanceLeft(steps, {x, y}) {
+    const {exit} = steps[0];
+    const ahead = steps.slice(1, -1).reduce((sum, {distance}) => sum + distance, 0);
+    return (Math.hypot(exit.x - x, exit.y - y) + ahead) * METERS_WALKED_PER_STRAIGHT_METER;
 }
 
 const DESTINATION_TYPES = [

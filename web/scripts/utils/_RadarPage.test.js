@@ -414,7 +414,7 @@ describe('Route', () => {
         await frame();
 
         expect(drawnTreasures()[1]).toContainEqual(expect.objectContaining({exitSide: 'sw', posX: -150.5, posY: -380.5}));
-        expect(root.querySelector('[data-route-name]').textContent).toBe('Falsestep Marsh (T5)');
+        expect(root.querySelector('[data-route-name]').textContent).toBe('Route to Falsestep Marsh (T5)');
         contexts.mockRestore();
     });
 });
