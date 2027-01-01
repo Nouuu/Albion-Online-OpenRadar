@@ -122,7 +122,7 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
             }
         } else if (isPlainMistId(previousMapId) || isRandomDungeonId(previousMapId)) {
             const prevOverride = zonesDatabase.getZone(previousMapId);
-            if (prevOverride && typeof prevOverride.originZoneId === 'string') {
+            if (prevOverride) {
                 originId = prevOverride.originZoneId;
                 if (!forcedPvpType) {
                     forcedPvpType = prevOverride.pvpType;
@@ -132,7 +132,7 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
             originId = typeof previousMapId === 'string' ? previousMapId : null;
         }
 
-        if (originId && zonesDatabase.setMistOverride(newMapId, originId, forcedPvpType)) {
+        if (zonesDatabase.setMistOverride(newMapId, originId, forcedPvpType)) {
             const resolved = zonesDatabase.getZone(newMapId);
             lastActiveMistOverride = {
                 mistMapId: newMapId,
@@ -257,7 +257,7 @@ export function restoreMistOverrideFromSession() {
         const saved = sessionStorage.getItem('activeMistOverride');
         if (!saved) return;
         const data = JSON.parse(saved);
-        if (data && typeof data.mistMapId === 'string' && typeof data.originZoneId === 'string') {
+        if (data && typeof data.mistMapId === 'string') {
             zonesDatabase.setMistOverride(data.mistMapId, data.originZoneId, data.pvpType);
             const resolved = zonesDatabase.getZone(data.mistMapId);
             if (resolved) {

@@ -10,6 +10,13 @@ function instanceName(zoneId) {
   return INSTANCE_NAMES[prefix];
 }
 
+function nameFromOrigin(instanceId, origin) {
+  const name = instanceName(instanceId);
+  if (!origin) return name;
+  if (name === "Knightfall Abbey") return `${name} (Mist of ${origin.name})`;
+  return `${name} of ${origin.name}`;
+}
+
 // Image to world, 4 - n goes back
 export function quarterTurn([x, y], n) {
   for (; n > 0; n--) [x, y] = [-y, x];
@@ -78,23 +85,22 @@ export class ZonesDatabase {
 
   setMistOverride(mistMapId, originZoneId, forcedPvpType) {
     const origin = this.getZone(originZoneId);
-    if (!origin) {
+    if (!origin && !forcedPvpType) {
       window.logger?.warn(CATEGORIES.MAP, "MistOverrideUnknownOrigin", {
         mistMapId,
         originZoneId,
       });
       return false;
     }
-    const isAbbey = String(mistMapId).startsWith("@MISTSDUNGEON@");
     const isDungeon = String(mistMapId).startsWith("@RANDOMDUNGEON@");
     // Red zones are lethal full-loot; Mists entered from them are lethal black, not red.
-    const inheritedPvpType = origin.pvpType === "red" && !isDungeon ? "black" : origin.pvpType;
+    const inheritedPvpType = origin?.pvpType === "red" && !isDungeon ? "black" : origin?.pvpType;
     this.overrides.set(String(mistMapId), {
-      name: isAbbey ? `${instanceName(mistMapId)} (Mist of ${origin.name})` : `${instanceName(mistMapId)} of ${origin.name}`,
+      name: nameFromOrigin(mistMapId, origin),
       type: "MISTS",
       pvpType: forcedPvpType || inheritedPvpType,
       tier: 0,
-      originZoneId: String(originZoneId),
+      originZoneId: origin ? String(originZoneId) : undefined,
     });
     return true;
   }

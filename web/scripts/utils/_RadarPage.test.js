@@ -727,6 +727,24 @@ describe('zone remembered by the program', () => {
 
             expect(zoneBox()).toBe(shown);
         });
+
+        test('pcap-derived choice with the operation number of today, synthetic zones: its PvP type holds without the zone before, through the next places and a reload', async () => {
+            receiveTrail([]);
+            send('request', choice.dictionary.parameters);
+            const mark = shown.replace('Mist of Brecilien ', '');
+            const seen = [];
+            for (const zone of ['@MISTS@chosen', '@MISTSDUNGEON@next', '@MISTS@after', '@RANDOMDUNGEON@inside']) {
+                send('response', joinZone(zone).dictionary.parameters);
+                await frame();
+                seen.push(zoneBox());
+            }
+            expect(seen).toEqual(['Mist', 'Knightfall Abbey', 'Mist', 'Dungeon'].map(name => `${name} ${mark}`));
+
+            await page.destroy();
+            zonesDatabase.clearAllMistOverrides();
+            await page.init();
+            expect(zoneBox()).toBe(`Dungeon ${mark}`);
+        });
     });
 
     test.each([
