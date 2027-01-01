@@ -595,6 +595,7 @@ describe('zone remembered by the program', () => {
     }
 
     const zoneBox = () => zoneBoxLines()[0];
+    const ZONE_UNKNOWN = ['Zone unknown ❔', 'Open this zone\'s map in game', 'Alerts only for hostile players'];
     const pvpTypeUnknownIn = place => [place, 'PvP type unknown', 'Alerts only for hostile players'];
 
     async function reloadPage() {
@@ -1129,18 +1130,90 @@ describe('zone remembered by the program', () => {
 
             expect(alerts()).toEqual({flash: false, border: true, sound: false});
         });
+
+        describe('seen before the map was opened', () => {
+            test.each([
+                ['yellow', 'clue-yellow', 'Mist (T5) 🔶', 'MISTS-011'],
+                ['black', 'clue-solo-black', 'Mist (T8) 💀', 'MISTS-010'],
+            ])('pcap-derived: in a %s Mist it counts as soon as the map names the Mist, with the tier and the plan, and a reload keeps them', async (_, scenario, shown, plan) => {
+                const [landmark, mob, map] = await messagesOf('mists', scenario);
+                await arrive([landmark, mob]);
+                expect(zoneBoxLines()).toEqual(ZONE_UNKNOWN);
+
+                await arrive([map]);
+                expect(zoneBoxLines()).toEqual([shown]);
+                expect(zonesDatabase.getMapImageName(map.dictionary.parameters['0'])).toBe(plan);
+
+                await reloadPage();
+                expect(zoneBoxLines()).toEqual([shown]);
+                expect(zonesDatabase.getMapImageName(map.dictionary.parameters['0'])).toBe(plan);
+            });
+
+            test('pcap-derived, synthetic order: the tier, the plan and the camps are those of a Mist whose map was opened first', async () => {
+                const mist = clues.mapOfMist.dictionary.parameters['0'];
+
+                await arrive([...await messagesOf('mists', 'camp'), clues.mapOfMist]);
+
+                expect(zoneBoxLines()).toEqual(['Mist (T5) 🔶']);
+                expect(zonesDatabase.getMapImageName(mist)).toBe('MISTS-013');
+                expect(zonesDatabase.getMapCamps(mist)).toEqual([{imageName: 'MISTS-M-PVE-UND-CAMP-03-16', x: -5, y: -15, side: 160, turns: 0}]);
+            });
+
+            test('pcap-derived, synthetic order: the first clue wins there too', async () => {
+                await meet('blackWisp', 'yellowWisp', 'mapOfMist', 'yellowWisp');
+
+                expect(zoneBoxLines()).toEqual(['Mist 💀']);
+            });
+
+            test('pcap-derived, synthetic order: it is forgotten when the player enters a Mist, on the same connection too', async () => {
+                await meet('tier8Mob', 'blackWisp', 'nextMist');
+
+                expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist ❔'));
+            });
+
+            test('pcap-derived, synthetic order: it is forgotten when the map names a zone of the world', async () => {
+                const [mapOfZone] = await messagesOf('router', 'map-request-red');
+
+                await meet('tier8Mob', 'yellowWisp');
+                await arrive([mapOfZone]);
+                expect(zoneBoxLines()).toEqual(['Stumprot Swamp (T6) ⚔️']);
+
+                await meet('nextMist');
+                expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist ❔'));
+            });
+
+            test('pcap-derived, synthetic order: a page that lost its connection cannot tell that the player stayed, and waits for the wisp to spawn again', async () => {
+                await meet('yellowWisp');
+                receiveTrail([]);
+                await meet('mapOfMist');
+                expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist ❔'));
+
+                await meet('yellowWisp');
+
+                expect(zoneBoxLines()).toEqual(['Mist 🔶']);
+            });
+
+            test('pcap-derived, synthetic order: the map names a black Mist, and the passive player already there counts for the border, without a late sound or flash', async () => {
+                turnAlertsOn();
+                await arrive(await messagesOf('players', 'spawn'));
+                await meet('blackWisp');
+                expect(alerts()).toEqual({flash: false, border: false, sound: false});
+
+                await meet('mapOfMist');
+
+                expect(alerts()).toEqual({flash: false, border: true, sound: false});
+            });
+        });
     });
 
     describe('the map opened in an Unknown zone', () => {
-        const UNKNOWN = ['Zone unknown ❔', 'Open this zone\'s map in game', 'Alerts only for hostile players'];
-
         test.each([
             ['a red zone', 'router', 'map-request-red', ['Stumprot Swamp (T6) ⚔️']],
-            ['a Mist', 'mists', 'map-request', ['Mist ❔', 'PvP type unknown', 'Alerts only for hostile players']],
+            ['a Mist', 'mists', 'map-request', pvpTypeUnknownIn('Mist ❔')],
         ])('pcap-derived: gives the zone in %s, and the radar no longer asks for it', async (_, folder, scenario, shown) => {
             await page.init();
             receiveTrail([]);
-            expect(zoneBoxLines()).toEqual(UNKNOWN);
+            expect(zoneBoxLines()).toEqual(ZONE_UNKNOWN);
 
             await arrive((await messagesOf(folder, scenario)).slice(0, 1));
 
@@ -1162,10 +1235,10 @@ describe('zone remembered by the program', () => {
             receiveTrail([]);
 
             await arrive([opened, otherZone]);
-            expect(zoneBoxLines()).toEqual(UNKNOWN);
+            expect(zoneBoxLines()).toEqual(ZONE_UNKNOWN);
 
             await arrive([closed]);
-            expect(zoneBoxLines()).toEqual(UNKNOWN);
+            expect(zoneBoxLines()).toEqual(ZONE_UNKNOWN);
 
             await arrive([ownZone]);
             expect(zoneBoxLines()).toEqual(['Thetford (T1) 🛡️']);
@@ -1251,7 +1324,7 @@ describe('zone remembered by the program', () => {
             receiveTrail([opened]);
 
             await arrive([otherZone]);
-            expect(zoneBoxLines()).toEqual(UNKNOWN);
+            expect(zoneBoxLines()).toEqual(ZONE_UNKNOWN);
 
             await arrive([closed, ownZone]);
             expect(zoneBoxLines()).toEqual(['Thetford (T1) 🛡️']);

@@ -848,6 +848,17 @@ describe('EventRouter', () => {
         expect(map.id).toBe('1000');
     });
 
+    test('pcap-derived: a router set back to its start forgets what it saw in the Unknown zone', async () => {
+        const [, , mapRequest, , wisp] = await mistEvents('clue-yellow');
+        EventRouter.onEvent(wisp);
+        EventRouter.reset();
+        EventRouter.init({handlers, map, radarRenderer});
+
+        EventRouter.onRequest(mapRequest);
+
+        expect(zonesDatabase.getPvpType(mapRequest[0])).toBe('unknown');
+    });
+
     describe('onResponse for an operation that is not a zone change', () => {
         // synthetic: no capture holds one. 35 is InventoryStack.
         test.each([[{253: 35}], [{253: 35, 0: '0317'}]])('@verified 2026-12-26: stacking items leaves the zone alone: %o', params => {

@@ -15,7 +15,8 @@ function syncMapIsBZ() {
 const MIST_CHOICE_TTL_MS = 30000;
 let pendingMistChoice = null;
 let isWorldMapOpen = false;
-let isZoneLearned = false;
+let isZoneFromMap = false;
+let seenInUnknownZone = [];
 
 const PVP_TYPE_BY_WISP_COLOR = {YELLOW: 'yellow', BLACK: 'black'};
 const PVP_TYPE_BY_MIST_TIER = {5: 'yellow', 8: 'black'};
@@ -106,6 +107,7 @@ function consumePendingMistChoice() {
 }
 
 function setZone(zoneId) {
+    seenInUnknownZone = [];
     map.id = zoneId;
     window.currentMapId = zoneId;
     syncMapIsBZ();
@@ -137,8 +139,8 @@ function learnMistPvpType(pvpType) {
 
 function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     const previousMapId = map.id;
-    const isOriginSure = !isZoneLearned || isRandomDungeonId(newMapId);
-    isZoneLearned = false;
+    const wasZoneFromMap = isZoneFromMap;
+    isZoneFromMap = false;
     map.mistClosesAt = null;
 
     // A random dungeon takes the PvP type of the place it was entered from, like a Mist
@@ -163,7 +165,7 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
                     forcedPvpType = prevOverride.pvpType;
                 }
             }
-        } else if (isOriginSure) {
+        } else if (!wasZoneFromMap || isRandomDungeonId(newMapId)) {
             originId = previousMapId;
         }
 
@@ -207,9 +209,13 @@ function findOwnZone(trail) {
 }
 
 function learnZone(zoneId) {
-    isZoneLearned = true;
+    const seen = seenInUnknownZone;
+    isZoneFromMap = true;
     setZone(zoneId);
     window.logger?.info(CATEGORIES.MAP, 'ZoneLearnedFromItsMap', {zoneId});
+    if (!isPlainMistId(zoneId)) return;
+    seen.forEach(readMist);
+    persistMapToSession();
 }
 
 function readMistTier(mistTier) {
@@ -237,7 +243,8 @@ function readMist({mobTypeId, wispName, landmark, objects}) {
     if (Array.isArray(objects)) readMistObjects(objects);
 }
 
-function seeMist(seen) {
+function readSurroundings(seen) {
+    if (map.id === -1) seenInUnknownZone.push(seen);
     if (!isPlainMistId(map.id)) return;
     readMist(seen);
     persistMapToSession();
@@ -403,7 +410,7 @@ export function onEvent(Parameters) {
         case EventCodes.NewSimpleHarvestableObjectList: {
             const {3: nodePositions} = Parameters;
             harvestablesHandler.newSimpleHarvestableObject(Parameters);
-            seeMist({objects: nodePositions});
+            readSurroundings({objects: nodePositions});
             break;
         }
 
@@ -464,14 +471,14 @@ export function onEvent(Parameters) {
         case EventCodes.NewMob: {
             const {1: mobTypeId, 7: position, 33: wispName} = Parameters;
             mobsHandler.NewMobEvent(Parameters);
-            seeMist({mobTypeId, objects: position, wispName});
+            readSurroundings({mobTypeId, objects: position, wispName});
             break;
         }
 
         case EventCodes.NewMistsWispSpawn:
         case EventCodes.NewMistsBorderExit: {
             const {1: landmark} = Parameters;
-            seeMist({landmark});
+            readSurroundings({landmark});
             break;
         }
 
@@ -486,7 +493,7 @@ export function onEvent(Parameters) {
         case EventCodes.NewLootChest: {
             const {1: position} = Parameters;
             chestsHandler.addChestEvent(Parameters);
-            seeMist({objects: position});
+            readSurroundings({objects: position});
             break;
         }
 
@@ -603,10 +610,11 @@ function forgetZone(clearHandlersCallback) {
 
 function followZoneTrail(trail, clearHandlersCallback) {
     isWorldMapOpen = false;
+    seenInUnknownZone = [];
     const lastJoin = trail.findLastIndex(({params: {253: operation}}) => operation === OperationCodes.Join);
     const trailZone = lastJoin === -1 ? findOwnZone(trail) : trail[lastJoin].params[8];
     const isSameZone = trailZone === map.id;
-    isZoneLearned = lastJoin === -1;
+    isZoneFromMap = isSameZone && lastJoin === -1;
     if (!isSameZone) forgetZone(clearHandlersCallback);
     const missed = isSameZone ? trail.slice(lastJoin + 1) : trail;
     for (const {code, params} of missed) route(code, params, clearHandlersCallback);
@@ -625,7 +633,8 @@ export function reset() {
     window.lpY = 0;
     pendingMistChoice = null;
     isWorldMapOpen = false;
-    isZoneLearned = false;
+    isZoneFromMap = false;
+    seenInUnknownZone = [];
     lastActiveMistOverride = null;
 
     // Clear references to prevent memory leaks
