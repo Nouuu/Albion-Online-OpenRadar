@@ -2,7 +2,7 @@
 
 Which keys the radar reads in each event, request and response it routes. Use it when a game patch breaks a detection, or before adding a handler.
 
-*Last verified against code: 2026-12-27.* Key numbers and types were also compared with the captures listed in [PROTOCOL18_OBSERVED_CODES.md](./PROTOCOL18_OBSERVED_CODES.md), recorded after the 2026-10-12 patch. A row says so when its event is not in them.
+*Last verified against code: 2027-01-01.* Key numbers and types were also compared with the captures listed in [PROTOCOL18_OBSERVED_CODES.md](./PROTOCOL18_OBSERVED_CODES.md), recorded after the 2026-10-12 patch. A row says so when its event is not in them.
 
 ## Convention
 
@@ -37,7 +37,7 @@ params[252] byte(3)     added by PostProcessEvent
 | 1 | `Leave` | `[0]` id. Every handler drops it |
 | 6 | `HealthUpdate` | `[0]` id, `[2]` float32 change (negative for damage), `[3]` float32 health after the change, left out at 0, `[6]` id of the object that caused it (logged only) |
 | 7 | `HealthUpdates` | several changes for one object: `[0]` id, then arrays that share one index, `[1]` times, `[2]` changes, `[3]` healths, `[6]` causing ids. The last health is the one that remains |
-| 29 | `NewCharacter` | `[0]` id, `[1]` name, `[8]` guild, `[40]` 10 item ids (main hand, off hand, head, armor, shoes, bag, cape, mount, potion, food, 0 for an empty slot), `[43]` 14 spell ids, `[51]` alliance, `[53]` flag (0 passive, 1 to 6 faction, 255 hostile) |
+| 29 | `NewCharacter` | `[0]` id, `[1]` name, `[8]` guild, `[22]` float32 health, `[23]` float32 max health, `[40]` 10 item ids (main hand, off hand, head, armor, shoes, bag, cape, mount, potion, food, 0 for an empty slot), `[43]` 14 spell ids, `[51]` alliance, `[53]` flag (0 passive, 1 to 6 faction, 255 hostile) |
 | 39 | `NewSimpleHarvestableObjectList` | arrays that share one index: `[0]` ids, `[1]` positions in the data file, `[2]` tiers, `[3]` `[]float32` flat X/Y pairs, `[4]` charge levels. See [HARVEST_EVENTS.md](./HARVEST_EVENTS.md) |
 | 40 | `NewHarvestableObject` | `[0]` id, `[5]` position in the data file, `[6]` mob type id (-1 for a static node), `[7]` tier, `[8]` X/Y, `[10]` charge level, `[11]` enchant |
 | 46 | `HarvestableChangeState` | `[0]` id, `[1]` charge level, `[2]` enchant |
@@ -59,7 +59,7 @@ params[252] byte(3)     added by PostProcessEvent
 | 392 | `NewLootChest` | `[0]` id, `[1]` X/Y, `[3]` name, `[4]` name used instead when `[3]` contains "mist", `[5]` state, `[20]` guid string that links a treasure chest to the zone treasure list, left out on other chests, `[21]` rarity, `[23]` second state |
 | 393 | `UpdateLootChest` | `[0]` id, `[1]` state, `[13]` rarity, left out at 0, `[16]` second state |
 | 486 | `NewPowerCrystalObject` | an object on the ground: `[0]` id, `[1]` X/Y, `[3]` kind (1 and 2 power core, 4 and 5 Mists wisp, 8 smuggler crate), `[4]` rarity, `[9]` true once picked up. A Leave follows 5 seconds after the pickup |
-| 521 | `MistsPlayerJoinedInfo` | `[2]` place the immediate return exit leads to, `[3]` true when that place is a Mists instance, left out otherwise, `[4]` world zone the border exits lead to, read as the origin of a Mist the radar did not see the player enter from, `[5]` closing time of the current instance. See [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
+| 521 | `MistsPlayerJoinedInfo` | `[2]` place the immediate return exit leads to, `[3]` true when that place is a Mists instance, left out otherwise, `[4]` world zone the border exits lead to, read as the origin of a Mist or a Knightfall Abbey when the radar did not see it, or when its PvP type is unknown, `[5]` closing time of the current instance. See [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
 | 525 | `NewMistsWispSpawn` | a place where a wisp can appear: `[0]` id, `[1]` X/Y, `[2]` angle, 90, 180, 270 or left out. It gives the plan of the Mist, see [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
 | 532 | `NewCagedObject` | `[0]` id, `[2]` X/Y, `[4]` cage name, `[5]` state (0 protected, 1 closed, 2 open) |
 | 533 | `CagedObjectStateUpdated` | `[0]` id. The router drops the cage without reading the state in `[1]`, always 2 in the captures |
@@ -92,7 +92,7 @@ The common and rare fish of T7 and T8, and sharks, are not in the captures.
 - `NewMob` `[2]` is a flag with the values of `NewCharacter` `[53]`. It is 255 on 9009 of the 9145 mobs seen.
 - `NewMob` `[19]` is not a rarity. `MobsHandler` keeps it under that name, and nothing draws it.
 - `NewMob` `[31]` is a name on a few creatures, such as `MOB_CRYSTALSPIDER_T8` or `MISTS_BLACK_HIDEMOB_MISTS_T7`. It is never a portal tag, even with a `MISTS_` prefix.
-- `NewCharacter` `[22]` and `[23]` are health and max health. The radar does not read them and waits for a health event.
+- `Mounted` `[10]` does not tell whether the player is mounted. It is -1 or left out when the player gets on, and a heading or -1 when the player gets off. Only `[2]` tells.
 - `NewRandomDungeonExit` `[4]` names a zone template on random dungeons (`RD_YELLOW`, `RD_DUNGEON_BLACK_2`). `[12]` is true on corrupted dungeons only. Neither is read.
 
 Mobs and living resources do not arrive on code 40. They arrive on `NewMob`. See [HARVEST_EVENTS.md](./HARVEST_EVENTS.md).
