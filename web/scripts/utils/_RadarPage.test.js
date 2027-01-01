@@ -612,6 +612,19 @@ describe('zone remembered by the program', () => {
         }
     }
 
+    async function seeWholeMist() {
+        vi.useFakeTimers({toFake: ['Date'], now: new Date('2026-12-26T21:30:00Z')});
+        vi.stubGlobal('mobsDatabase', loadRealMobsDatabase());
+        const journey = (await messagesOf('router', 'zone-trail')).slice(0, 3);
+        const tier7Mob = (await messagesOf('mists', 'faction-mobs'))[3];
+        const mist = journey[1].dictionary.parameters['8'];
+        await page.init();
+        await arrive([...journey, tier7Mob, ...await messagesOf('mists', 'camp')]);
+        const camps = zonesDatabase.getMapCamps(mist);
+        expect(camps).toHaveLength(1);
+        return {journey, mist, camps};
+    }
+
     const alerts = () => alertsOf(window.radarRenderer);
 
     const journeys = [
@@ -665,24 +678,10 @@ describe('zone remembered by the program', () => {
     });
 
     test('pcap-derived, synthetic order: a page that comes back to the same Mist keeps its plan, camps, tier and closing time', async () => {
-        vi.useFakeTimers({toFake: ['Date'], now: new Date('2026-12-26T21:30:00Z')});
-        const trail = (await messagesOf('router', 'zone-trail')).slice(0, 3);
-        const camp = await messagesOf('mists', 'camp');
-        vi.stubGlobal('mobsDatabase', loadRealMobsDatabase());
-        const tier7Mob = (await messagesOf('mists', 'faction-mobs'))[3];
-        const mist = trail[1].dictionary.parameters['8'];
-        await page.init();
-        for (const {code, dictionary} of [...trail, tier7Mob, ...camp]) {
-            send(code, dictionary.parameters);
-            await frame();
-        }
-        const camps = zonesDatabase.getMapCamps(mist);
-        expect(camps).toHaveLength(1);
-        await page.destroy();
-        zonesDatabase.clearAllMistOverrides();
+        const {journey, mist, camps} = await seeWholeMist();
 
-        await page.init();
-        receiveTrail(trail);
+        await reloadPage();
+        receiveTrail(journey);
         await frame();
 
         expect(zonesDatabase.getMapImageName(mist)).toBe('MISTS-013');
@@ -705,7 +704,7 @@ describe('zone remembered by the program', () => {
 
         expect(window.handlers.players.playersList).toEqual([]);
         expect(zoneBox()).toBe('Mist of Bonepool Marsh 🔶 ⏳ 7:17');
-        expect(Object.keys(sessionStorage).sort()).toEqual(['activeMistOverride', 'lastMapDisplayed']);
+        expect(Object.keys(sessionStorage).sort()).toEqual(['lastMapDisplayed']);
     });
 
     describe.each([

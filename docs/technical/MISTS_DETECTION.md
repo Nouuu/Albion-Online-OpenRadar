@@ -119,7 +119,7 @@ The creatures of the Mists carry it: a mob whose name holds `_MOB_ROAMING_MISTS_
 
 They come with the zone. Other mobs are ignored: a summoned one can be of the next tier.
 
-The plan, the camps and the tier are saved with the current map, so a page reload keeps them. Entering a world zone forgets them.
+The plan, the camps, the tier and the closing time are saved with the id of the Mist, so a page reload keeps them. Entering a world zone forgets them.
 
 ## What was seen before the map was opened
 
@@ -146,7 +146,7 @@ The type is `unknown` when none of them applies. A radar started inside an abbey
 
 **Random dungeon** (`@RANDOMDUNGEON@`). It goes through the same code, without the points 1, 4 and 5. It takes the type of the place it was entered from, a red zone stays `red` and a safe one stays `safe`. A zone known only from its map counts here. Back in the Mist, the Mist keeps its type.
 
-The override of the current place is saved in the page, so a reload keeps it. When the player has left that place in the meantime, the page plays what came after it, and the next places take its type as if the page had stayed open. The program sends the messages of points 1 to 4 to each page that connects, so a page opened in the Mist finds the same type. Entering a world zone clears the overrides.
+The overrides are saved in the page with the rest, so a reload keeps them. When the player has left that place in the meantime, the page plays what came after it, and the next places take its type as if the page had stayed open. The program sends the messages of points 1 to 4 to each page that connects, so a page opened in the Mist finds the same type. Entering a world zone clears the overrides.
 
 ## Reference event codes
 

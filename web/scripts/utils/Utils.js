@@ -155,7 +155,6 @@ async function initRadar(signal) {
             radarRenderer: null
         });
 
-        EventRouter.restoreMistOverrideFromSession();
         EventRouter.restoreMapFromSession();
 
         WebSocketManager.setMessageCallback((data) => {

@@ -62,32 +62,12 @@ function persistMapToSession() {
             hX: map.hX,
             hY: map.hY,
             instanceZone: zonesDatabase.instances.get(map.id),
-            mist: zonesDatabase.mists.get(map.id),
+            overrides: [...zonesDatabase.overrides],
+            mists: [...zonesDatabase.mists],
             timestamp: Date.now()
         }));
     } catch (e) {
         window.logger?.warn(CATEGORIES.MAP, 'SessionStorageFailed', {error: e?.message});
-    }
-}
-
-function persistMistOverride(mistMapId, originZoneId, pvpType) {
-    try {
-        sessionStorage.setItem('activeMistOverride', JSON.stringify({
-            mistMapId,
-            originZoneId,
-            pvpType,
-            timestamp: Date.now()
-        }));
-    } catch (e) {
-        window.logger?.warn(CATEGORIES.MAP, 'MistOverridePersistFailed', {error: e?.message});
-    }
-}
-
-function clearMistOverridePersistence() {
-    try {
-        sessionStorage.removeItem('activeMistOverride');
-    } catch (e) {
-        window.logger?.warn(CATEGORIES.MAP, 'MistOverrideClearFailed', {error: e?.message});
     }
 }
 
@@ -107,21 +87,15 @@ function setZone(zoneId) {
     persistMapToSession();
 }
 
-function overrideMist(mistMapId, originZoneId, forcedPvpType) {
-    if (!zonesDatabase.setMistOverride(mistMapId, originZoneId, forcedPvpType)) return;
-    const {pvpType} = zonesDatabase.getZone(mistMapId);
-    persistMistOverride(mistMapId, originZoneId, pvpType);
-}
-
 function learnMistOrigin(zoneId) {
     const {originZoneId, pvpType} = zonesDatabase.getZone(map.id) ?? {};
     if (originZoneId && pvpType !== 'unknown') return;
-    overrideMist(map.id, zoneId, zonesDatabase.isSafeZone(zoneId) ? pvpType : undefined);
+    zonesDatabase.setMistOverride(map.id, zoneId, zonesDatabase.isSafeZone(zoneId) ? pvpType : undefined);
 }
 
 function learnMistPvpType(pvpType) {
     if (zonesDatabase.getPvpType(map.id) !== 'unknown') return;
-    overrideMist(map.id, zonesDatabase.getZone(map.id)?.originZoneId, pvpType);
+    zonesDatabase.setMistOverride(map.id, zonesDatabase.getZone(map.id)?.originZoneId, pvpType);
 }
 
 function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
@@ -143,10 +117,9 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
             originId = previousMapId;
         }
 
-        overrideMist(newMapId, originId, forcedPvpType);
+        zonesDatabase.setMistOverride(newMapId, originId, forcedPvpType);
     } else {
         zonesDatabase.clearAllMistOverrides();
-        clearMistOverridePersistence();
         pendingMistChoice = null;
     }
 
@@ -282,25 +255,6 @@ export function _debugGetPendingMistChoice() {
     return pendingMistChoice;
 }
 
-export function restoreMistOverrideFromSession() {
-    try {
-        const saved = sessionStorage.getItem('activeMistOverride');
-        if (!saved) return;
-        const data = JSON.parse(saved);
-        if (data && typeof data.mistMapId === 'string') {
-            overrideMist(data.mistMapId, data.originZoneId, data.pvpType);
-            window.logger?.info(CATEGORIES.MAP, 'MistOverrideRestored', {
-                mistMapId: data.mistMapId,
-                originZoneId: data.originZoneId,
-                pvpType: data.pvpType,
-                age: Date.now() - (data.timestamp || 0)
-            });
-        }
-    } catch (e) {
-        window.logger?.warn(CATEGORIES.MAP, 'MistOverrideRestoreFailed', {error: e?.message});
-    }
-}
-
 export function restoreMapFromSession() {
     if (!map) return;
 
@@ -312,13 +266,14 @@ export function restoreMapFromSession() {
 
         if (savedMap) {
             const data = JSON.parse(savedMap);
+            zonesDatabase.overrides = new Map(data.overrides);
+            zonesDatabase.mists = new Map(data.mists);
 
             if (data.mapId !== undefined && data.mapId !== null && data.mapId !== -1) {
                 map.id = data.mapId;
                 map.hX = data.hX || 0;
                 map.hY = data.hY || 0;
                 if (data.instanceZone) zonesDatabase.setInstanceZone(map.id, data.instanceZone);
-                if (data.mist) zonesDatabase.mists.set(map.id, data.mist);
                 window.currentMapId = map.id;
 
                 window.logger?.info(CATEGORIES.MAP, 'MapRestoredFromSession', {
