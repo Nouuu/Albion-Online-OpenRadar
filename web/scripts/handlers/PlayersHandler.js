@@ -1,4 +1,5 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
+import {FACTIONS} from "../constants/RadarPictures.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
 import settingsSync from "../utils/SettingsSync.js";
 import alertSound from "../utils/AlertSound.js";
@@ -124,7 +125,10 @@ export class PlayersHandler {
 
     isPlayerThreat(faction, pvpType) {
         if (pvpType === 'safe') return false;
-        return pvpType === 'black' || faction === 255;
+        if (pvpType === 'black' || faction === 255) return true;
+        if (pvpType === 'unknown') return false;
+        const playerFaction = FACTIONS.find(({id}) => id === faction);
+        return playerFaction !== undefined && settingsSync.getBool(playerFaction.setting);
     }
 
     updateItems(id, Parameters) {

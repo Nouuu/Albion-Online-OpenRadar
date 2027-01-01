@@ -37,6 +37,12 @@ const LABELS = {
     settingAlertFlash: 'Screen flash',
     settingAlertBorder: 'Red border on threat',
     settingAlertSound: 'Sound alert',
+    settingAlertFactionMartlock: 'Martlock',
+    settingAlertFactionLymhurst: 'Lymhurst',
+    settingAlertFactionBridgewatch: 'Bridgewatch',
+    settingAlertFactionFortSterling: 'Fort Sterling',
+    settingAlertFactionThetford: 'Thetford',
+    settingAlertFactionCaerleon: 'Caerleon',
     settingResourcesFishingBiteSound: 'Sound alert',
     settingResourcesFishingBiteSoundFile: 'Sound',
     settingResourcesFishingBiteSoundVolume: 'Volume',
@@ -98,7 +104,7 @@ const TOOLTIPS = {
     settingPlayersDetect: 'Lists the players around you. When it is off, you get no list, no count and no alerts.',
     settingPlayersShowTotalIp: 'Average item power of the gear the player wears.',
     settingPlayersHostile: 'Players flagged hostile, which means everyone in black zones. You still get alerts for them when this is off.',
-    settingAlertFlash: 'Flashes when a threat shows up: a hostile player in yellow and red zones, anyone in black zones. Ignored names never count.',
+    settingAlertFlash: 'Flashes when a threat shows up: a hostile player or an enemy faction in yellow and red zones, anyone in black zones. Ignored names never count.',
     settingAlertSound: 'Played on the radar PC, for the same threats as the screen flash.',
     settingResourcesFishingBiteSound: 'Played on the radar PC when a fish bites.',
     settingAlertBorder: 'A red border pulses around the radar for as long as a threat is in range. Same threats as the screen flash.',
@@ -137,7 +143,7 @@ const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', '
     'settingResourcesFishingChest', 'settingResourcesFishingShark', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
     'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo',
     'settingMistsKnightfallAbbey', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingLogToConsole', 'settingDebugPlayersIds',
-    ...SETTINGS.filter(entry => entry.key.startsWith('settingLogCategory')).map(entry => entry.key)];
+    ...SETTINGS.filter(entry => /^setting(LogCategory|AlertFaction)/.test(entry.key)).map(entry => entry.key)];
 
 function loadPages() {
     const pages = pageNames().map(name => ({name, root: mountPage(name)}));

@@ -34,6 +34,15 @@ export const CHEST_PICTURES = {
 
 export const CAGE_PICTURES = {MOR: "cage_mor", UNDEAD: "cage_und", HERETICS: "cage_her"};
 
+export const FACTIONS = [
+    {id: 1, crest: 'MARTLOCK', setting: 'settingAlertFactionMartlock'},
+    {id: 2, crest: 'LYMHURST', setting: 'settingAlertFactionLymhurst'},
+    {id: 3, crest: 'BRIDGEWATCH', setting: 'settingAlertFactionBridgewatch'},
+    {id: 4, crest: 'FORTSTERLING', setting: 'settingAlertFactionFortSterling'},
+    {id: 5, crest: 'THETFORD', setting: 'settingAlertFactionThetford'},
+    {id: 6, crest: 'CAERLEON', setting: 'settingAlertFactionCaerleon'},
+];
+
 export const ENTRANCES = {
     solo: {setting: "settingDungeonsSolo", enchants: "settingDungeonsEnchant", picture: "dungeon_"},
     group: {setting: "settingDungeonsGroup", enchants: "settingDungeonsEnchant", picture: "group_"},

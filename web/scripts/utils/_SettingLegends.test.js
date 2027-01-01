@@ -20,7 +20,6 @@ import {FishingHandler} from '../handlers/FishingHandler.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const IMAGES = join(WEB, 'images', 'Resources');
 const images = key => LEGENDS[key].map(mark => mark.image).filter(Boolean).sort();
 const ENCHANTS = [0, 1, 2, 3, 4];
 const at = {hX: 0, hY: 0};
@@ -46,7 +45,8 @@ describe('legend marks', () => {
     });
 
     test('@verified 2026-12-26: every picture of a legend is on disk', () => {
-        const missing = Object.values(LEGENDS).flat().filter(mark => mark.image && !existsSync(join(IMAGES, `${mark.image}.webp`)));
+        const sources = Object.values(LEGENDS).flatMap(marks => [...legendHtml(marks).matchAll(/src="([^"]+)"/g)].map(([, src]) => src));
+        const missing = sources.filter(src => !existsSync(join(WEB, src)));
         expect(missing).toEqual([]);
     });
 
@@ -56,6 +56,17 @@ describe('legend marks', () => {
         expect(host.querySelector('img').getAttribute('alt')).toBe('');
         expect(host.querySelector('img').getAttribute('src')).toBe('/images/Resources/green.webp');
         expect(host.querySelectorAll('img, i')).toHaveLength(2);
+    });
+
+    test.each([
+        ['Martlock', 'MARTLOCK'],
+        ['Lymhurst', 'LYMHURST'],
+        ['Bridgewatch', 'BRIDGEWATCH'],
+        ['FortSterling', 'FORTSTERLING'],
+        ['Thetford', 'THETFORD'],
+        ['Caerleon', 'CAERLEON'],
+    ])('synthetic: the Enemy faction %s shows the crest of its city', (city, crest) => {
+        expect(legendHtml(LEGENDS[`settingAlertFaction${city}`])).toBe(`<img src="/images/Flags/${crest}.webp" alt="">`);
     });
 });
 
