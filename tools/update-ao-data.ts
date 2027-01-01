@@ -56,6 +56,7 @@ interface MinifiedMob {
     hp?: number;
     avatar?: string;
     danger?: string;
+    aggro?: number;
     wb?: string;
 }
 
@@ -216,6 +217,10 @@ export function minifyMobs(rawData: any): MinifiedMob[] {
 
         if (mob['@avatar']) minMob.avatar = mob['@avatar'];
         if (mob['@dangerstate']) minMob.danger = mob['@dangerstate'];
+
+        const attacks = mob['@npchostility'] === 'hostile' && !uniqueName.startsWith('MOB_UNIQUE_');
+        const aggro = parseFloat(mob['@aggroradius']) || 0;
+        if (attacks && aggro > 0) minMob.aggro = aggro;
 
         const marker = [].concat(mob.MinimapDisplay ?? [])
             .map((d: any): string => d['@minimapmarker'] ?? '')

@@ -135,6 +135,29 @@ describe('minifyMobs world boss marker', () => {
     });
 });
 
+describe('the radius under which a mob attacks', () => {
+    const row = (name: string, hostility: string, radius: string) => minifyMobs({Mobs: {Mob: [{'@uniquename': name, '@tier': '5', '@npchostility': hostility, '@aggroradius': radius}]}})[0];
+
+    test.each([
+        ['a roaming soldier', 'T5_MOB_ROAMING_KEEPER_FANATIC_SPEAR_CHAMPION', '5', 5],
+        ['a giant, who strikes with spells only', 'T5_MOB_ROAMING_KEEPER_GIANT_CHAMPION', '5', 5],
+        ['a wolf', 'MOB_DYNAMIC_WOLF', '5', 5],
+        ['a bear to skin', 'T8_MOB_HIDE_FOREST_DIREBEAR_SMALL', '5', 5],
+        ['a scavenger, with a radius of decimals', 'T3_MOB_HERETIC_SCAVENGER', '0.1', 0.1],
+    ])('%s has one', (_, name, radius, aggro) => {
+        expect(row(name, 'hostile', radius).aggro).toBe(aggro);
+    });
+
+    test.each([
+        ['a peaceful animal', 'T3_MOB_HIDE_SWAMP_GIANTTOAD', 'hostile', '0'],
+        ['the guard of a city', 'T4_MOB_CITY_CAMP_CAERLEON_GUARD_MALE', 'guard', '5'],
+        ['a Mists wisp', 'MOB_UNIQUE_MISTS_PORTAL_WISP', 'hostile', '5'],
+        ['a power core', 'MOB_UNIQUE_POWERCRYSTAL_WISP_YELLOW_R0', 'hostile', '20'],
+    ])('%s has none', (_, name, hostility, radius) => {
+        expect('aggro' in row(name, hostility, radius)).toBe(false);
+    });
+});
+
 describe('fixed points of the plans and camps of the Mists', () => {
     const compounds = compoundTiles('<tiles><compoundtile name="_MISTS_GREEN_30x30_A"><layer id="4" name="ROAM"><tile name="ROAMING_MEDIUM_NODE" pos="-10 0 10" /></layer>'
         + '<layer id="11" name="WISP"><tile name="WISP_SPAWN_TREE_D" pos="-0.5 4 -2.5" roty="90" /></layer><tile name="ROCK_NODE" pos="1 0 2" /></compoundtile>'
