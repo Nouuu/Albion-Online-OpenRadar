@@ -189,7 +189,7 @@ const TEXTS = {
     settingPlayersShowGuild: ['Guild name'],
     settingPlayersShowTotalIp: ['Total IP', 'Average item power of the gear the player wears.'],
     settingPlayersShowMounted: ['Mounted status'],
-    settingPlayersShowHealthBars: ['Health bars', 'On player cards, once the game has sent the health of the player.'],
+    settingPlayersShowHealthBars: ['Health bars'],
     settingPlayersPassive: ['Passive', 'Players who are not flagged for PvP.'],
     settingPlayersFaction: ['Faction', 'Players flagged for faction warfare.'],
     settingPlayersHostile: ['Hostile', 'Players flagged hostile, which means everyone in black zones. You still get alerts for them when this is off.'],

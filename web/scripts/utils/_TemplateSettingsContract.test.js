@@ -130,6 +130,7 @@ const TOOLTIPS = {
 };
 
 const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', 'settingPlayersShowGuild', 'settingPlayersShowMounted',
+    'settingPlayersShowHealthBars',
     'settingEnemiesNormal', 'settingEnemiesMiniBoss',
     'settingEnemiesBoss', 'settingEnemiesAvalonianDrones', 'settingEnemiesMistsFairyDragon', 'settingEnemiesMistsVeilWeaver',
     'settingEnemiesMistsGriffin', 'settingResourcesFishingSingle', 'settingResourcesFishingShoal',
