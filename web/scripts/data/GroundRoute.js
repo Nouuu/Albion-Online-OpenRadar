@@ -1,8 +1,13 @@
 const BLOCKED = 0;
 const VARIABLE_PLACE = 2;
+const BIG_CAMP = 3;
 const COSTS_BESIDE_A_WALL = [0, 4, 2];
 const COST_OF_OPEN_GROUND = 1;
 const TIMES_IN_A_VARIABLE_PLACE = 2;
+const TIMES_NEAR_AN_ATTACKER = 15;
+export const METERS_KEPT_FROM_AN_ATTACKER = 3;
+const NEAR = 1;
+const ATTACKED = 2;
 const NOT_REACHED = -1;
 const SAME = 0.01;
 const METERS_ROUNDED = 7;
@@ -12,7 +17,7 @@ const METERS_SAVED_BY_ANOTHER_WAY = 3;
 
 const STEPS = [[1, 0], [2, 1], [1, 1], [1, 2]].flatMap(([x, y]) => [[x, y], [-y, x], [-x, -y], [y, -x]]);
 
-function distance(from, to) {
+export function distance(from, to) {
     const x = to.x - from.x;
     const y = to.y - from.y;
     return Math.sqrt(x * x + y * y);
@@ -35,10 +40,12 @@ function cellsToNearestWall(cells, width) {
     return away;
 }
 
-function costsOf(cells, width) {
+function costsOf(cells, width, dangers) {
     return cellsToNearestWall(cells, width).map((away, cell) => {
         const cost = COSTS_BESIDE_A_WALL[away] ?? COST_OF_OPEN_GROUND;
-        return cells[cell] === VARIABLE_PLACE ? cost * TIMES_IN_A_VARIABLE_PLACE : cost;
+        const place = cells[cell] === VARIABLE_PLACE ? TIMES_IN_A_VARIABLE_PLACE : 1;
+        const danger = dangers[cell] ? TIMES_NEAR_AN_ATTACKER : 1;
+        return cost * place * danger;
     });
 }
 
@@ -77,16 +84,34 @@ function nearestCell(width, place, isUsable) {
     return nearest;
 }
 
+function dangersOf(cells, width, attackers) {
+    const dangers = cells.map(kind => kind === BIG_CAMP ? ATTACKED : 0);
+    for (const attacker of attackers) {
+        const reach = attacker.aggro + METERS_KEPT_FROM_AN_ATTACKER;
+        for (let y = Math.floor(attacker.y - reach); y <= attacker.y + reach; y++) {
+            for (let x = Math.floor(attacker.x - reach); x <= attacker.x + reach; x++) {
+                const away = distance(attacker, {x: x + 0.5, y: y + 0.5});
+                if (away > reach) continue;
+                const cell = y * width + x;
+                dangers[cell] = Math.max(dangers[cell], away < attacker.aggro ? ATTACKED : NEAR);
+            }
+        }
+    }
+    return dangers;
+}
+
 function stepIn(width, [x, y]) {
     const to = y * width + x;
     const first = Math.abs(x) >= Math.abs(y) ? Math.sign(x) : Math.sign(y) * width;
     return {to, first, second: to - first, length: Math.hypot(x, y)};
 }
 
-export function spreadFrom({cells, bounds}, exit) {
+export function spreadFrom({cells, bounds}, exit, attackers) {
     const [left, bottom] = bounds.min;
     const width = bounds.max[0] - left;
-    const costs = costsOf(cells, width);
+    const placed = attackers?.map(({x, y, aggro}) => ({x: x - left, y: y - bottom, aggro}));
+    const dangers = placed ? dangersOf(cells, width, placed) : new Uint8Array(cells.length);
+    const costs = costsOf(cells, width, dangers);
     const steps = STEPS.map(step => stepIn(width, step));
     const totals = new Float32Array(cells.length).fill(Infinity);
     const nextCells = new Int32Array(cells.length).fill(NOT_REACHED);
@@ -112,7 +137,7 @@ export function spreadFrom({cells, bounds}, exit) {
             }
         }
     }
-    return {left, bottom, width, cells, costs, nextCells};
+    return {left, bottom, width, cells, dangers, costs, nextCells};
 }
 
 function costOfStraight({width, costs}, from, to) {
@@ -195,9 +220,9 @@ function curve(before, corner, after, meters) {
     });
 }
 
-function isOnSameGround({cells, width}, corner, points) {
-    const kind = cells[cellAt(corner, width)];
-    return points.every(point => cells[cellAt(point, width)] === kind);
+function isOnSameGround({cells, dangers, width}, corner, points) {
+    const at = cellAt(corner, width);
+    return points.map(point => cellAt(point, width)).every(cell => cells[cell] === cells[at] && dangers[cell] === dangers[at]);
 }
 
 function bendAt(spread, before, corner, after) {
@@ -214,6 +239,21 @@ function rounded(spread, corners) {
     return [corners[0], ...bends.flat(), corners.at(-1)];
 }
 
+function piecesOf({dangers, width}, points) {
+    const isAttacked = place => dangers[cellAt(place, width)] === ATTACKED;
+    const pieces = [{attacked: isAttacked(points[0]), points: [points[0]]}];
+    for (let i = 1; i < points.length; i++) {
+        const count = Math.ceil(distance(points[i - 1], points[i]));
+        for (let k = 1; k <= count; k++) {
+            const place = between(points[i - 1], points[i], k / count);
+            const piece = pieces.at(-1);
+            piece.points.push(place);
+            if (isAttacked(place) !== piece.attacked) pieces.push({attacked: !piece.attacked, points: [place]});
+        }
+    }
+    return pieces;
+}
+
 export function lineFrom(spread, position, before) {
     const {left, bottom, width, nextCells} = spread;
     const place = {x: position.x - left, y: position.y - bottom};
@@ -222,5 +262,7 @@ export function lineFrom(spread, position, before) {
     const corners = steadyCorners(spread, cornersFrom(spread, start, cell), before);
     const points = rounded(spread, corners);
     const meters = points.slice(1).reduce((sum, point, i) => sum + distance(points[i], point), 0);
-    return {corners, points: points.map(({x, y}) => ({x: x + left, y: y + bottom})), meters};
+    const inZone = ({x, y}) => ({x: x + left, y: y + bottom});
+    const pieces = piecesOf(spread, points).map(({attacked, points}) => ({attacked, points: points.map(inZone)}));
+    return {corners, points: points.map(inZone), pieces, meters};
 }

@@ -71,7 +71,7 @@ export const REALMGATE_PICTURES = {
     '4007-HALL-01': 'realmgate_hall_fort_sterling', '4301': 'realmgate_town_fort_sterling',
 };
 
-export const ROUTE_LINE = {color: '#4FB4FF', edgeColor: 'rgba(0,0,0,0.7)', width: 4.5, widthWithEdge: 7.5};
+export const ROUTE_LINE = {color: '#4FB4FF', edgeColor: 'rgba(0,0,0,0.7)', width: 4.5, widthWithEdge: 7.5, attackedColor: '#FF3B30', attackedDashes: [7, 4]};
 
 export const PVP_COLORS = {safe: '#3b9dff', yellow: '#ffd21f', red: '#ff3b30', black: '#05070d'};
 

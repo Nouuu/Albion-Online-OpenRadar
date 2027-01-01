@@ -43,6 +43,7 @@ export class MobsDatabase {
                 worldBossFamily: mob.wb || null,
                 mistTier: /_MOB_(ROAMING|CAMP)_MISTS_/.test(uniqueName) ? tier : null,
                 avatar: mob.avatar || null,
+                aggro: mob.aggro ?? 0,
                 isHarvestable: !!resourceType,
                 isRichDeposit: !!mob.l?.endsWith('_TREASURE'),
                 isLockedDeposit: uniqueName.endsWith('_LEVEL4_LOCKED')

@@ -16,7 +16,9 @@ const MAP_UNDER_THE_PLAYER = {hX: 100, hY: 40};
 const TEN_METERS_TO_THE_SOUTH_EAST = {x: 110, y: -40};
 const THEN_TEN_TO_THE_NORTH_EAST = {x: 110, y: -30};
 
-function draw(settings = {}) {
+const WAY = [PLAYER, TEN_METERS_TO_THE_SOUTH_EAST, THEN_TEN_TO_THE_NORTH_EAST];
+
+function draw(settings = {}, pieces = [{attacked: false, points: WAY}]) {
     radar.settings = settings;
     const ctx = createRecordingContext();
     const strokes = [];
@@ -25,7 +27,7 @@ function draw(settings = {}) {
         strokes.push({color: ctx.strokeStyle, width: ctx.lineWidth});
         stroke();
     };
-    new RouteDrawing().draw(ctx, {points: [PLAYER, TEN_METERS_TO_THE_SOUTH_EAST, THEN_TEN_TO_THE_NORTH_EAST]}, MAP_UNDER_THE_PLAYER);
+    new RouteDrawing().draw(ctx, {points: WAY, pieces}, MAP_UNDER_THE_PLAYER);
     const points = ctx.calls.filter(([name]) => name === 'moveTo' || name === 'lineTo').map(([, x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
     return {points, strokes, calls: ctx.calls};
 }
@@ -54,6 +56,15 @@ describe('synthetic: the line of the Route', () => {
         const {points, strokes} = draw(settings);
         expect(points[1]).toEqual(place);
         expect(strokes[1].width).toBeCloseTo(width, 6);
+    });
+
+    test('the part inside the radius of an attacker is a red dashed line, at the scale of the icons, the rest stays blue', () => {
+        const pieces = [{attacked: false, points: WAY.slice(0, 2)}, {attacked: true, points: WAY.slice(1)}];
+
+        const {strokes, calls} = draw({settingRadarZoom: 2}, pieces);
+
+        expect(strokes.map(({color}) => color)).toEqual(['rgba(0,0,0,0.7)', '#4FB4FF', '#FF3B30']);
+        expect(calls.filter(([name]) => name === 'setLineDash').map(([, dashes]) => dashes)).toEqual([[], [14, 8]]);
     });
 
     test('nothing is drawn without a line', () => {

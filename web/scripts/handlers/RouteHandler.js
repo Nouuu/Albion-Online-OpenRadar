@@ -1,6 +1,6 @@
 import {REALMGATE_PICTURES} from '../constants/RadarPictures.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
-import {lineFrom} from '../data/GroundRoute.js';
+import {distance, lineFrom, METERS_KEPT_FROM_AN_ATTACKER} from '../data/GroundRoute.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {zonesToCross} from '../data/ZoneRoute.js';
 import settingsSync from '../utils/SettingsSync.js';
@@ -8,6 +8,7 @@ import settingsSync from '../utils/SettingsSync.js';
 const DESTINATION = 'settingRouteDestination';
 const AVOID_ENEMIES = 'settingRouteAvoidEnemies';
 const CITY_PORTALS = 'settingRouteCityPortals';
+const METERS_IN_SIGHT = 40;
 const ON_FOOT = ['exit'];
 const BY_CITY_PORTALS = ['exit', 'portal', 'journey'];
 const AVOID = {red: 'settingRouteAvoidRed', black: 'settingRouteAvoidBlack'};
@@ -41,6 +42,7 @@ export class RouteHandler {
     start(destination) {
         this.destination = destination;
         this.chosenFor = null;
+        this.attackers = [];
         this.become('waiting');
     }
 
@@ -60,13 +62,33 @@ export class RouteHandler {
 
     async measureGround({zone, exit}) {
         const {bounds} = zonesDatabase.zones[zone];
-        const asked = this.spreadOver({name: zonesDatabase.getMapImageName(zone), bounds, exit});
+        const attackers = settingsSync.getBool(AVOID_ENEMIES) ? this.attackers : null;
+        const asked = this.spreadOver({name: zonesDatabase.getMapImageName(zone), bounds, exit, attackers});
         this.asked = asked;
         const answer = await asked;
-        if (asked !== this.asked || !answer) return;
+        if (asked !== this.asked) return;
+        this.asked = null;
+        if (!answer) return;
+        this.measuredFor = attackers;
         this.spread = answer.spread;
         this.signs[0].endsTheLine = true;
         window.logger?.info(CATEGORIES.MAP, 'RouteGroundMeasured', {zone, ms: Math.round(answer.ms)});
+    }
+
+    watchAttackers(inSight) {
+        if (this.state !== 'underWay') return;
+        const remembered = this.attackers.filter(({id, x, y}) => inSight.some(mob => mob.id === id) || distance({x, y}, this.position) >= METERS_IN_SIGHT);
+        const places = inSight.map(({id, posX: x, posY: y, aggro}) => {
+            const known = remembered.find(attacker => attacker.id === id);
+            return known && distance(known, {x, y}) <= METERS_KEPT_FROM_AN_ATTACKER ? known : {id, x, y, aggro};
+        });
+        const outOfSight = remembered.filter(({id}) => !inSight.some(mob => mob.id === id));
+        this.attackers = [...outOfSight, ...places];
+        if (this.spread && !this.asked && settingsSync.getBool(AVOID_ENEMIES) && this.haveAttackersChanged()) this.measureGround(this.steps[0]);
+    }
+
+    haveAttackersChanged() {
+        return this.attackers.length !== this.measuredFor.length || this.attackers.some(attacker => !this.measuredFor.includes(attacker));
     }
 
     refresh(map, position) {
@@ -109,6 +131,7 @@ export class RouteHandler {
     Clear() {
         this.chosenFor = null;
         this.signs = [];
+        this.attackers = [];
         this.forgetLine();
     }
 }

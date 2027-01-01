@@ -3,11 +3,12 @@ import {loadFixture} from '../__fixtures__/loader.js';
 import {farthestFrom, placesAlong} from '../__fixtures__/placesAlong.js';
 import {receive as receiveMessage} from '../__fixtures__/receive.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
-import {defaultZonesDatabase, loadRealGround, readJSON} from '../__fixtures__/realDatabases.js';
+import {defaultZonesDatabase, installRealDatabasesOnWindow, loadRealGround, readJSON} from '../__fixtures__/realDatabases.js';
 import {spreadFrom} from '../data/GroundRoute.js';
 import {MapDrawing} from '../drawings/MapsDrawing.js';
 import {RouteDrawing} from '../drawings/RouteDrawing.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
+import {MobsHandler} from '../handlers/MobsHandler.js';
 import {RouteHandler} from '../handlers/RouteHandler.js';
 import {MapH} from '../utils/Map.js';
 import settingsSync from '../utils/SettingsSync.js';
@@ -157,6 +158,15 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
     });
 });
 
+const noOneElse = () => ({
+    playersHandler: {removePlayer() {}, updateLocalPlayerPosition() {}},
+    dungeonsHandler: {removeDungeon() {}},
+    chestsHandler: {removeChest() {}},
+    fishingHandler: {removeFish() {}},
+    wispCageHandler: {removeCage() {}},
+    harvestablesHandler: {removeHarvestable() {}},
+});
+
 describe('Route, from the messages of the game to the line on the ground', () => {
     const MIDDLE = 250;
     const AVOID_RED = 'settingRouteAvoidRed';
@@ -164,9 +174,9 @@ describe('Route, from the messages of the game to the line on the ground', () =>
     let routeHandler;
     let asked;
 
-    function workOut({name, exit}) {
+    function workOut({name, exit, attackers}) {
         const ground = loadRealGround(name);
-        return ground && {spread: spreadFrom(ground, exit), ms: 24};
+        return ground && {spread: spreadFrom(ground, exit, attackers), ms: 24};
     }
 
     function start(spreadOver) {
@@ -352,5 +362,117 @@ describe('Route, from the messages of the game to the line on the ground', () =>
 
         expect(moved.length).toBeGreaterThan(80);
         expect(Math.max(...moved)).toBeLessThan(2);
+    });
+
+    describe('enemies on the way', () => {
+        const [SLEETWATER_BASIN, WILLOWSIGH_MARSH] = ['0201', '0203'];
+        const AVOID_ENEMIES = 'settingRouteAvoidEnemies';
+        let mobsHandler;
+        let answers;
+
+        beforeEach(() => {
+            installRealDatabasesOnWindow();
+            mobsHandler = new MobsHandler();
+            answers = 0;
+            routeHandler = new RouteHandler(async request => {
+                answers++;
+                return workOut(request);
+            });
+            EventRouter.reset();
+            EventRouter.init({handlers: {routeHandler, mobsHandler, ...noOneElse()}, map, radarRenderer: null});
+            settingsSync.set(DESTINATION, WILLOWSIGH_MARSH);
+        });
+
+        afterEach(() => settingsSync.remove(AVOID_ENEMIES));
+
+        const tick = async () => {
+            frame();
+            routeHandler.watchAttackers(mobsHandler.attackers());
+            await answersCome();
+            frame();
+        };
+        const clear = () => [routeHandler, mobsHandler].forEach(handler => handler.Clear());
+        const hear = message => receiveMessage(message, clear);
+        const play = async scenario => {
+            const {messages} = await loadFixture('router', scenario);
+            let rides = 0;
+            for (const message of messages) {
+                hear(message);
+                if (message.kind !== 'request') continue;
+                frame();
+                if (rides++ % 10 === 0) await tick();
+            }
+        };
+        const closest = () => Math.min(...mobsHandler.attackers().flatMap(({posX, posY}) => placesAlong(routeHandler.line.points, 0.5).map(({x, y}) => Math.hypot(x - posX, y - posY))));
+
+        test('pcap-derived: at the door of Sleetwater Basin, a Keeper and an axe thrower stand on the line, it leaves their radius of 5 m', async () => {
+            const {messages} = await loadFixture('router', 'enemies-at-the-door-of-sleetwater-basin');
+            const [join] = messages;
+            hear(join);
+            frame();
+            await answersCome();
+            for (const message of messages.filter(({kind}) => kind === 'event').slice(0, 6)) hear(message);
+            frame();
+            expect(mobsHandler.attackers().map(({aggro}) => aggro)).toEqual([5, 5]);
+            expect(closest()).toBeLessThan(5);
+
+            await tick();
+
+            expect(closest()).toBeGreaterThan(5);
+            expect(routeHandler.line.pieces.some(({attacked}) => attacked)).toBe(false);
+            expect(map.id).toBe(SLEETWATER_BASIN);
+        });
+
+        test('pcap-derived: with the switch off the line goes straight through them, and on again it leaves them at once', async () => {
+            settingsSync.setBool(AVOID_ENEMIES, false);
+            const {messages} = await loadFixture('router', 'enemies-at-the-door-of-sleetwater-basin');
+            hear(messages[0]);
+            for (const message of messages.filter(({kind}) => kind === 'event').slice(0, 6)) hear(message);
+            await tick();
+            await tick();
+            expect(closest()).toBeLessThan(5);
+
+            settingsSync.setBool(AVOID_ENEMIES, true);
+            frame();
+            await answersCome();
+            frame();
+
+            expect(closest()).toBeGreaterThan(5);
+        });
+
+        test('pcap-derived: across Cairn Gorm, an enemy out of sight is remembered, and forgotten once its place is in sight and empty', async () => {
+            const inSight = () => mobsHandler.attackers().map(({id}) => id);
+            await play('enemies-across-cairn-gorm');
+            await tick();
+            const remembered = routeHandler.attackers.filter(({id}) => !inSight().includes(id));
+            const {x, y} = EventRouter.getLocalPlayerPosition();
+
+            expect(remembered.length).toBeGreaterThan(3);
+            for (const attacker of remembered) expect(Math.hypot(attacker.x - x, attacker.y - y)).toBeGreaterThanOrEqual(40);
+            expect(routeHandler.attackers).toHaveLength(new Set([...remembered.map(({id}) => id), ...inSight()]).size);
+
+            const {x: itsX, y: itsY} = remembered[0];
+            hear({kind: 'request', parameters: {1: [itsX + 30, itsY], 253: 22}});
+            await tick();
+            expect(routeHandler.attackers.some(({id}) => id === remembered[0].id)).toBe(false);
+        }, 20_000);
+
+        test('pcap-derived: the same enemies around, the calculation does not run again', async () => {
+            const {messages} = await loadFixture('router', 'enemies-at-the-door-of-sleetwater-basin');
+            hear(messages[0]);
+            for (const message of messages.filter(({kind}) => kind === 'event').slice(0, 6)) hear(message);
+            await tick();
+            await tick();
+            const asked = answers;
+            for (let i = 0; i < 5; i++) await tick();
+            expect(answers).toBe(asked);
+        });
+
+        test('pcap-derived: another zone, nobody is remembered', async () => {
+            await play('enemies-across-cairn-gorm');
+            expect(routeHandler.attackers.length).toBeGreaterThan(0);
+            hear({kind: 'response', parameters: {0: SLEETWATER_BASIN, 253: 41, 255: 13}});
+            expect(routeHandler.attackers).toEqual([]);
+        }, 20_000);
     });
 });

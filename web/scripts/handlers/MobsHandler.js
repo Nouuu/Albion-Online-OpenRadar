@@ -2,6 +2,7 @@ import {CATEGORIES} from '../constants/LoggerConstants.js';
 import {EnemyType, MIST_BOSSES} from '../constants/RadarPictures.js';
 
 const MIST_PORTAL_NAME_PREFIX = 'MISTS_';
+const HOSTILE_TO_EVERYONE = 255;
 
 export function findMistBoss(uniqueName) {
     return MIST_BOSSES.find(b => typeof uniqueName === 'string' && uniqueName.includes(b.match)) ?? null;
@@ -127,7 +128,7 @@ export class MobsHandler {
             if (isMistPortalName(name)) {
                 this.AddMist(mobId, posX, posY, name, enchant);
             } else {
-                this.AddEnemy(mobId, typeId, posX, posY, health, maxHealth, enchant, rarity);
+                this.AddEnemy(mobId, typeId, posX, posY, health, maxHealth, enchant, rarity, parameters[2]);
             }
         } catch (e) {
             // ❌ ERROR (always logged) - Critical error in NewMobEvent
@@ -137,12 +138,14 @@ export class MobsHandler {
         }
     }
 
-    AddEnemy(id, typeId, posX, posY, health, maxHealth, enchant, rarity) {
+    AddEnemy(id, typeId, posX, posY, health, maxHealth, enchant, rarity, side) {
         if (this.mobsList.some(m => m.id === id)) return;
 
         const mob = new Mob(id, typeId, posX, posY, health, maxHealth, enchant, rarity);
         // Phase 5: MobsDatabase ONLY (no fallback to test new system)
         const dbInfo = window.mobsDatabase?.getMobInfo(typeId);
+        mob.side = side;
+        mob.aggro = dbInfo?.aggro;
 
         if (dbInfo && dbInfo.isHarvestable) {
             mob.tier = dbInfo.combatTier;
@@ -329,6 +332,10 @@ export class MobsHandler {
 
             this.updateMobHealth(singleParams);
         }
+    }
+
+    attackers() {
+        return this.mobsList.filter(({side, aggro}) => side === HOSTILE_TO_EVERYONE && aggro > 0);
     }
 
     getMobList() {

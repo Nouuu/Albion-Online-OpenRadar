@@ -196,4 +196,53 @@ describe('line on the ground of a zone', () => {
         expect(Math.max(...longer)).toBeLessThan(4);
         expect(longer.at(-1)).toBeLessThan(4);
     });
+
+    describe('around attackers', () => {
+        const AXE_THROWER = {x: 330.77, y: -100.59, aggro: 5};
+        const UNPROVEN = {x: 319.95, y: -91, aggro: 5};
+        const EXIT_TO_WILLOWSIGH_MARSH = {x: -70.5, y: -380.5};
+        const ENTRANCE = {x: 363.09583, y: -81.17134};
+        const closestTo = ({x, y}, points) => Math.min(...placesAlong(points, 0.25).map(place => Math.hypot(place.x - x, place.y - y)));
+        const lineAmong = attackers => lineFrom(spreadFrom(loadRealGround('0201'), EXIT_TO_WILLOWSIGH_MARSH, attackers), ENTRANCE);
+
+        test('pcap-derived: two of them stand on the way at the door of Sleetwater Basin, the line passes outside of their radius and a margin of 3 m', () => {
+            expect(closestTo(AXE_THROWER, lineAmong(null).points)).toBeLessThan(5);
+
+            const {points, pieces} = lineAmong([AXE_THROWER, UNPROVEN]);
+
+            expect(closestTo(AXE_THROWER, points)).toBeGreaterThan(7);
+            expect(closestTo(UNPROVEN, points)).toBeGreaterThan(7);
+            expect(pieces.map(({attacked}) => attacked)).toEqual([false]);
+            expect(wallsMet(points, loadRealGround('0201'))).toEqual([]);
+        });
+
+        test('synthetic: one of them on the only bridge in reach, the line goes through and the part inside the radius is marked, not the margin', () => {
+            const onTheBridge = {x: -99, y: -170, aggro: 5};
+            const spread = spreadFrom(loadRealGround(DUSKLIGHT_FEN), EXIT_TO_FALSESTEP_MARSH, [onTheBridge]);
+
+            const {pieces} = lineFrom(spread, {x: -99, y: -155});
+
+            expect(pieces.map(({attacked}) => attacked)).toEqual([false, true, false]);
+            const [before, marked, after] = pieces.map(({points}) => points);
+            for (const point of marked.slice(1, -1)) expect(distance(point, onTheBridge)).toBeLessThan(6);
+            expect(distance(marked[0], onTheBridge)).toBeGreaterThan(4);
+            expect(distance(marked.at(-1), onTheBridge)).toBeGreaterThan(4);
+            expect(before.at(-1)).toEqual(marked[0]);
+            expect(marked.at(-1)).toEqual(after[0]);
+        });
+
+        test('synthetic: a big camp written in the ground costs as much, and nothing when enemies are not avoided', () => {
+            const ground = loadRealGround('0201');
+            const [left, bottom] = ground.bounds.min;
+            const width = ground.bounds.max[0] - left;
+            for (let y = -111; y < -91; y++) for (let x = 321; x < 341; x++) {
+                const cell = (y - bottom) * width + x - left;
+                if (ground.cells[cell] === 1) ground.cells[cell] = 3;
+            }
+            const through = attackers => closestTo({x: 331, y: -101}, lineFrom(spreadFrom(ground, EXIT_TO_WILLOWSIGH_MARSH, attackers), ENTRANCE).points);
+
+            expect(through(null)).toBeLessThan(5);
+            expect(through([])).toBeGreaterThan(9);
+        });
+    });
 });

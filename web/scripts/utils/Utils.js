@@ -190,6 +190,7 @@ async function initRadar(signal) {
 
         playerListIntervalId = setInterval(() => {
             PlayerListRenderer.update(handlers.players);
+            handlers.route.watchAttackers(handlers.mobs.attackers());
         }, 1500);
         cleanupIntervalId = setInterval(cleanupStaleEntities, 60000);
 
