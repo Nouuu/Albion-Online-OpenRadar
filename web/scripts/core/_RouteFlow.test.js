@@ -440,6 +440,23 @@ describe('Route, from the messages of the game to the line on the ground', () =>
             expect(closest()).toBeGreaterThan(5);
         });
 
+        test('pcap-derived: the switch turned on between two frames, when the enemies are looked at first: nothing breaks, the next frame leaves them', async () => {
+            settingsSync.setBool(AVOID_ENEMIES, false);
+            const {messages} = await loadFixture('router', 'enemies-at-the-door-of-sleetwater-basin');
+            hear(messages[0]);
+            frame();
+            await answersCome();
+            for (const message of messages.filter(({kind}) => kind === 'event').slice(0, 6)) hear(message);
+
+            settingsSync.setBool(AVOID_ENEMIES, true);
+            routeHandler.watchAttackers(mobsHandler.attackers());
+            frame();
+            await answersCome();
+            frame();
+
+            expect(closest()).toBeGreaterThan(5);
+        });
+
         test('pcap-derived: across Cairn Gorm, an enemy out of sight is remembered, and forgotten once its place is in sight and empty', async () => {
             const inSight = () => mobsHandler.attackers().map(({id}) => id);
             await play('enemies-across-cairn-gorm');

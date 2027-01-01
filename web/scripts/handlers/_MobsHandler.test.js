@@ -49,21 +49,7 @@ describe('MobsHandler', () => {
     describe('NewMobEvent (event 123)', () => {
         // @verified 2026-09-03: Dragonfire moved the portal tag from Parameters[32] to Parameters[33] and the
         // enchant from [33] to [34]. pcap-derived, 2026-09-03 Highland capture, wires 120 and 127.
-        test.each([
-        ['a Keeper hostile to everyone', 'T5_MOB_ROAMING_KEEPER_AXE_THROWER', 255, 1],
-        ['a wolf', 'MOB_DYNAMIC_WOLF', 255, 1],
-        ['a bear to skin', 'T8_MOB_HIDE_FOREST_DIREBEAR_SMALL', 255, 1],
-        ['a peaceful toad', 'T3_MOB_HIDE_SWAMP_GIANTTOAD', 255, 0],
-        ['the same Keeper on the side of a city', 'T5_MOB_ROAMING_KEEPER_AXE_THROWER', 3, 0],
-        ['a guard of Caerleon', 'T4_MOB_CITY_CAMP_CAERLEON_GUARD_MALE', 5, 0],
-        ['a power core', 'MOB_UNIQUE_POWERCRYSTAL_WISP_YELLOW_R0', 255, 0],
-    ])('synthetic: %s: attackers counted', (_, name, side, count) => {
-        handler.NewMobEvent({...newMobParams(name), 2: side});
-        expect(handler.mobsList).toHaveLength(1);
-        expect(handler.attackers()).toHaveLength(count);
-    });
-
-    test('pcap-derived portal-wisp: MISTS_SOLO_YELLOW at Parameters[33] lands in mistList as a solo portal', async () => {
+        test('pcap-derived portal-wisp: MISTS_SOLO_YELLOW at Parameters[33] lands in mistList as a solo portal', async () => {
             const fx = await loadFixture('mists', 'portal-wisp-spawn');
             const msg = fx.messages.find(m => m.parameters['33'] === 'MISTS_SOLO_YELLOW');
             expect(msg).toBeDefined();
@@ -73,6 +59,20 @@ describe('MobsHandler', () => {
 
             expect(handler.getSize()).toEqual(expect.objectContaining({mists: 1, mobs: 0}));
             expect(handler.mistList[0].type).toBe(0);
+        });
+
+        test.each([
+            ['a Keeper hostile to everyone', 'T5_MOB_ROAMING_KEEPER_AXE_THROWER', 255, 1],
+            ['a wolf', 'MOB_DYNAMIC_WOLF', 255, 1],
+            ['a bear to skin', 'T8_MOB_HIDE_FOREST_DIREBEAR_SMALL', 255, 1],
+            ['a peaceful toad', 'T3_MOB_HIDE_SWAMP_GIANTTOAD', 255, 0],
+            ['the same Keeper on the side of a city', 'T5_MOB_ROAMING_KEEPER_AXE_THROWER', 3, 0],
+            ['a guard of Caerleon', 'T4_MOB_CITY_CAMP_CAERLEON_GUARD_MALE', 5, 0],
+            ['a power core', 'MOB_UNIQUE_POWERCRYSTAL_WISP_YELLOW_R0', 255, 0],
+        ])('synthetic: %s: attackers counted', (_, name, side, count) => {
+            handler.NewMobEvent({...newMobParams(name), 2: side});
+            expect(handler.mobsList).toHaveLength(1);
+            expect(handler.attackers()).toHaveLength(count);
         });
 
         test('pcap-derived portal-wisp: duo wisp carries enchant value 2 from Parameters[34]', async () => {

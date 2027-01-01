@@ -84,7 +84,8 @@ export class RouteHandler {
         });
         const outOfSight = remembered.filter(({id}) => !inSight.some(mob => mob.id === id));
         this.attackers = [...outOfSight, ...places];
-        if (this.spread && !this.asked && settingsSync.getBool(AVOID_ENEMIES) && this.haveAttackersChanged()) this.measureGround(this.steps[0]);
+        const goesAroundThem = this.spread && this.measuredFor;
+        if (goesAroundThem && !this.asked && this.haveAttackersChanged()) this.measureGround(this.steps[0]);
     }
 
     haveAttackersChanged() {
