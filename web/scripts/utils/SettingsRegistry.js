@@ -191,7 +191,7 @@ const TEXTS = {
     settingUiRouteOpen: ['Route'],
     settingRouteDestination: ['Destination'],
     settingRouteAvoidEnemies: ['Enemies', 'The line goes around camps and mobs that attack on sight. With no way around, that part is red.'],
-    settingRouteAvoidRed: ['Red zones', 'Crosses as few as possible. From a royal city, Caerleon takes at least three.'],
+    settingRouteAvoidRed: ['Red zones', 'Crosses as few as possible. On foot from a royal city, Caerleon takes at least three.'],
     settingRouteAvoidBlack: ['Black zones', 'Same rule as red zones.'],
     settingRouteCityPortals: ['City portals', "The portal in the Conquerors' Hall of each royal city, or the free journey to its Portal Town."],
     settingRouteFastTravel: ['Fast travel', 'Journeys of the Travel Planner between cities. They cost silver, more with a full bag.'],

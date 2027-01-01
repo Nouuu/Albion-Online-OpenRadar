@@ -107,7 +107,7 @@ const TOOLTIPS = {
     settingRadarResourceDistance: 'In meters: green under 30, yellow from 30 to 59, orange from 60. Hidden when you are within 6 m.',
     settingRadarResourceTierBadges: 'Colored squares with the tier instead of pictures, one color per resource. Living creatures have a gold border.',
     settingRouteAvoidEnemies: 'The line goes around camps and mobs that attack on sight. With no way around, that part is red.',
-    settingRouteAvoidRed: 'Crosses as few as possible. From a royal city, Caerleon takes at least three.',
+    settingRouteAvoidRed: 'Crosses as few as possible. On foot from a royal city, Caerleon takes at least three.',
     settingRouteAvoidBlack: 'Same rule as red zones.',
     settingRouteCityPortals: "The portal in the Conquerors' Hall of each royal city, or the free journey to its Portal Town.",
     settingRouteFastTravel: 'Journeys of the Travel Planner between cities. They cost silver, more with a full bag.',
