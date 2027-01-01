@@ -100,7 +100,8 @@ describe('docs contract', () => {
             'Network interfaces, backend logs and pcap recording can only be changed from the PC running the radar. '
             + 'Another device can open Settings, but those controls are disabled.'
         ));
-        expect(flat).toContain('hostile-flagged players only (faction warfare flags do not alert)');
+        expect(flat).toContain('hostile-flagged players, and the enemy factions you tick on the Players page');
+        expect(flat).toMatch(/\| Unknown\s+\| hostile-flagged players only/);
         expect(flat).toContain(normalize(
             'An alert flashes the screen and plays a sound, each with its own toggle on the Players page. '
             + 'While a threat is around, the radar border pulses red. Players on your ignore list never flash, '
