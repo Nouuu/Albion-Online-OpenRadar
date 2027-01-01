@@ -314,7 +314,7 @@ Page registration: in the page gohtml `<script>`, dynamic-import `registerBoundP
 
 Adding a setting:
 
-1. Add its row to `ROWS` and its name and tooltip to `TEXTS` in `web/scripts/utils/SettingsRegistry.js`. Type `'filter'` when it picks what the radar, the player list or the log shows (a checkbox, written by the All and Clear buttons), `'bool'` for any other choice (a switch).
+1. Add its row to `ROWS` and its name and tooltip to `TEXTS` in `web/scripts/utils/SettingsRegistry.js`. Type `'filter'` when it picks what the radar, the player list or the log shows, or what raises an alert (a checkbox, written by the All and Clear buttons), `'bool'` for any other choice (a switch).
 2. Write `<div data-row="<key>"></div>` in the page template, in a group of its kind: a group holds filters only or switches only. `SettingRows.js` builds the control, the name and the info icon, `SettingControls.js` binds them.
 3. If the radar draws something for it, add its picture or color to `LEGENDS` in `SettingLegends.js`. A test asks for one on every filter, the log areas aside. Pictures shared with the drawings live in `web/scripts/constants/RadarPictures.js`.
 4. Read it in the handler or the drawing with `settingsSync`. A test refuses a setting that no code reads.

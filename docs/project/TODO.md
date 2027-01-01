@@ -25,9 +25,8 @@
       them until they come back. About 5 percent of the messages would be enough, the work is in the start and the stop of
       the page.
 - [ ] **Leave out your own group, guild and alliance** (#234). The ignore list stops the alert for a name typed by hand,
-      and the player still shows in the list. A lead for the group: `PartyJoined` (230) should list its members, ids in `[8]`
-      and names in `[9]`, `PartyPlayerJoined` (232) the one who joins in `[1]` and `[2]`, `PartyPlayerLeft` (234) the one
-      who leaves in `[1]`, and `NewCharacter` `[7]` the same kind of id. No capture holds a group: record one first.
+      and the player still shows in the list. A lead for the group: the events `PartyJoined` (230), `PartyPlayerJoined` (232)
+      and `PartyPlayerLeft` (234). No capture holds a group: record one first.
 
 ### Detection
 

@@ -35,8 +35,8 @@ encrypted anyway, so the radar has nothing to read from it.
 A `NewCharacter` for a player already listed brings the card up to date, health included. It does not say whether the player
 is mounted: for a player who appears on a mount, the game sends `Mounted` beside it.
 
-A player leaves the list on `Leave`, on a zone change, or after 30 minutes without any event (`ENTITY_MAX_AGE` in
-`Utils.js`).
+A player leaves the list on `Leave`, on a zone change, when the program was started again, or after 30 minutes without any
+event (`ENTITY_MAX_AGE` in `Utils.js`).
 
 ## Display
 
