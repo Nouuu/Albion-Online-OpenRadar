@@ -1,6 +1,7 @@
 import {REALMGATE_PICTURES} from '../constants/RadarPictures.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
-import {distance, lineFrom, METERS_KEPT_FROM_AN_ATTACKER} from '../data/GroundRoute.js';
+import {distance, METERS_KEPT_FROM_AN_ATTACKER} from '../data/GroundRoute.js';
+import {StillLine} from '../data/StillLine.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {zonesToCross} from '../data/ZoneRoute.js';
 import settingsSync from '../utils/SettingsSync.js';
@@ -10,6 +11,7 @@ const AVOID_ENEMIES = 'settingRouteAvoidEnemies';
 const CITY_PORTALS = 'settingRouteCityPortals';
 const FAST_TRAVEL = 'settingRouteFastTravel';
 const METERS_IN_SIGHT = 40;
+const METERS_THE_MAP_LAGS = 10;
 const SHORTCUTS = {[CITY_PORTALS]: ['portal', 'journey'], [FAST_TRAVEL]: ['paidJourney', 'emptyBagJourney']};
 const AVOID = {red: 'settingRouteAvoidRed', black: 'settingRouteAvoidBlack'};
 
@@ -56,8 +58,12 @@ export class RouteHandler {
 
     forgetLine() {
         this.asked = null;
-        this.spread = null;
-        this.line = null;
+        this.isGroundKnown = false;
+        this.still = new StillLine();
+    }
+
+    get line() {
+        return this.still.line;
     }
 
     async measureGround({zone, exit}) {
@@ -70,7 +76,8 @@ export class RouteHandler {
         this.asked = null;
         if (!answer) return;
         this.measuredFor = attackers;
-        this.spread = answer.spread;
+        this.isGroundKnown = true;
+        this.still.setSpread(answer.spread);
         this.signs[0].endsTheLine = true;
         window.logger?.info(CATEGORIES.MAP, 'RouteGroundMeasured', {zone, ms: Math.round(answer.ms)});
     }
@@ -84,7 +91,7 @@ export class RouteHandler {
         });
         const outOfSight = remembered.filter(({id}) => !inSight.some(mob => mob.id === id));
         this.attackers = [...outOfSight, ...places];
-        const goesAroundThem = this.spread && this.measuredFor;
+        const goesAroundThem = this.isGroundKnown && this.measuredFor;
         if (goesAroundThem && !this.asked && this.haveAttackersChanged()) this.measureGround(this.steps[0]);
     }
 
@@ -94,7 +101,9 @@ export class RouteHandler {
 
     refresh(map, position) {
         this.chooseZones(map, position);
-        if (this.spread) this.line = lineFrom(this.spread, {x: map.hX, y: -map.hY}, this.line);
+        const player = {x: map.hX, y: -map.hY};
+        const mapStillSlides = distance(player, position) > METERS_THE_MAP_LAGS;
+        if (this.isGroundKnown && !mapStillSlides) this.still.follow(player, this.speed, performance.now());
     }
 
     chooseZones({id: zone, loading}, position) {

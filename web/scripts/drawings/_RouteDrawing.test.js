@@ -18,16 +18,19 @@ const THEN_TEN_TO_THE_NORTH_EAST = {x: 110, y: -30};
 
 const WAY = [PLAYER, TEN_METERS_TO_THE_SOUTH_EAST, THEN_TEN_TO_THE_NORTH_EAST];
 
-function draw(settings = {}, pieces = [{attacked: false, points: WAY}]) {
+const lineOf = points => ({points, pieces: [{attacked: false, points}]});
+const stillWith = parts => ({line: lineOf(WAY), lineBefore: null, shownAt: () => 1, ...parts});
+
+function draw(settings = {}, still = stillWith({})) {
     radar.settings = settings;
     const ctx = createRecordingContext();
     const strokes = [];
     const stroke = ctx.stroke;
     ctx.stroke = () => {
-        strokes.push({color: ctx.strokeStyle, width: ctx.lineWidth});
+        strokes.push({color: ctx.strokeStyle, width: ctx.lineWidth, shown: ctx.globalAlpha});
         stroke();
     };
-    new RouteDrawing().draw(ctx, {points: WAY, pieces}, MAP_UNDER_THE_PLAYER);
+    new RouteDrawing().draw(ctx, still, MAP_UNDER_THE_PLAYER);
     const points = ctx.calls.filter(([name]) => name === 'moveTo' || name === 'lineTo').map(([, x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
     return {points, strokes, calls: ctx.calls};
 }
@@ -42,7 +45,7 @@ describe('synthetic: the line of the Route', () => {
     });
 
     test('it is blue with a dark edge, the edge under the blue', () => {
-        expect(draw().strokes).toEqual([{color: 'rgba(0,0,0,0.7)', width: 7.5}, {color: '#4FB4FF', width: 4.5}]);
+        expect(draw().strokes).toEqual([{color: 'rgba(0,0,0,0.7)', width: 7.5, shown: 1}, {color: '#4FB4FF', width: 4.5, shown: 1}]);
     });
 
     test.each([
@@ -61,15 +64,20 @@ describe('synthetic: the line of the Route', () => {
     test('the part inside the radius of an attacker is a red dashed line, at the scale of the icons, the rest stays blue', () => {
         const pieces = [{attacked: false, points: WAY.slice(0, 2)}, {attacked: true, points: WAY.slice(1)}];
 
-        const {strokes, calls} = draw({settingRadarZoom: 2}, pieces);
+        const {strokes, calls} = draw({settingRadarZoom: 2}, stillWith({line: {points: WAY, pieces}}));
 
         expect(strokes.map(({color}) => color)).toEqual(['rgba(0,0,0,0.7)', '#4FB4FF', '#FF3B30']);
-        expect(calls.filter(([name]) => name === 'setLineDash').map(([, dashes]) => dashes)).toEqual([[], [14, 8]]);
+        expect(calls.filter(([name]) => name === 'setLineDash').map(([, dashes]) => dashes)).toEqual([[], [], [14, 8]]);
+    });
+
+    test('while a new line comes in, the one before goes out', () => {
+        const {strokes} = draw({}, stillWith({lineBefore: lineOf(WAY.slice(0, 2)), shownAt: () => 0.25}));
+        expect(strokes.filter(({color}) => color === '#4FB4FF').map(({shown}) => shown)).toEqual([0.75, 0.25]);
     });
 
     test('nothing is drawn without a line', () => {
         const ctx = createRecordingContext();
-        new RouteDrawing().draw(ctx, null, MAP_UNDER_THE_PLAYER);
-        expect(ctx.calls).toEqual([]);
+        new RouteDrawing().draw(ctx, stillWith({line: null}), MAP_UNDER_THE_PLAYER);
+        expect(ctx.calls.filter(([name]) => name === 'stroke')).toEqual([]);
     });
 });

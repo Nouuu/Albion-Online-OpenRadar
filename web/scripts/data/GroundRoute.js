@@ -13,7 +13,7 @@ const SAME = 0.01;
 const METERS_ROUNDED = 7;
 const SMALLEST_BEND = 0.5;
 const PIECES_OF_A_BEND = 8;
-const METERS_SAVED_BY_ANOTHER_WAY = 3;
+const METERS_LOOKED_AHEAD = 30;
 
 const STEPS = [[1, 0], [2, 1], [1, 1], [1, 2]].flatMap(([x, y]) => [[x, y], [-y, x], [-x, -y], [y, -x]]);
 
@@ -188,23 +188,8 @@ function cornersFrom(spread, start, cell) {
     return [start, ...corners];
 }
 
-function costOfWay(spread, corners) {
-    return corners.slice(1).reduce((sum, corner, i) => sum + costOfStraight(spread, corners[i], corner), 0);
-}
-
-function restOfWay(spread, start, cornersBefore) {
-    const corners = [...cornersBefore];
-    while (corners.length > 1 && costOfWay(spread, [start, corners[1]]) <= costOfWay(spread, [start, corners[0], corners[1]])) {
-        corners.shift();
-    }
-    return [start, ...corners];
-}
-
-function steadyCorners(spread, corners, before) {
-    if (!before) return corners;
-    const rest = restOfWay(spread, corners[0], before.corners);
-    const saved = costOfWay(spread, rest) - costOfWay(spread, corners);
-    return saved < METERS_SAVED_BY_ANOTHER_WAY ? rest : corners;
+function isClear(spread, points) {
+    return points.slice(1).every((point, i) => costOfStraight(spread, points[i], point) < Infinity);
 }
 
 function between(from, to, share) {
@@ -254,15 +239,84 @@ function piecesOf({dangers, width}, points) {
     return pieces;
 }
 
-export function lineFrom(spread, position, before) {
-    const {left, bottom, width, nextCells} = spread;
-    const place = {x: position.x - left, y: position.y - bottom};
+function lengthOf(points) {
+    return points.slice(1).reduce((sum, point, i) => sum + distance(points[i], point), 0);
+}
+
+function onGround({left, bottom}, points) {
+    return points.map(({x, y}) => ({x: x - left, y: y - bottom}));
+}
+
+function inZone({left, bottom}, points) {
+    return points.map(({x, y}) => ({x: x + left, y: y + bottom}));
+}
+
+export function lineFrom(spread, position) {
+    const {width, nextCells} = spread;
+    const [place] = onGround(spread, [position]);
     const cell = nearestCell(width, place, cell => nextCells[cell] >= 0);
     const start = cell === cellAt(place, width) ? place : centerOf(cell, width);
-    const corners = steadyCorners(spread, cornersFrom(spread, start, cell), before);
-    const points = rounded(spread, corners);
-    const meters = points.slice(1).reduce((sum, point, i) => sum + distance(points[i], point), 0);
-    const inZone = ({x, y}) => ({x: x + left, y: y + bottom});
-    const pieces = piecesOf(spread, points).map(({attacked, points}) => ({attacked, points: points.map(inZone)}));
-    return {corners, points: points.map(inZone), pieces, meters};
+    const points = inZone(spread, rounded(spread, cornersFrom(spread, start, cell)));
+    return {points, meters: lengthOf(points)};
+}
+
+function shareNearestTo(position, from, to) {
+    const length = distance(from, to);
+    if (length === 0) return 0;
+    const share = ((position.x - from.x) * (to.x - from.x) + (position.y - from.y) * (to.y - from.y)) / (length * length);
+    return Math.min(1, share);
+}
+
+function nearestOn({points, passed}, position) {
+    let nearest = {gap: Infinity};
+    let looked = 0;
+    for (let i = Math.min(Math.floor(passed), points.length - 2); i < points.length - 1 && looked < METERS_LOOKED_AHEAD; i++) {
+        const [from, to] = [points[i], points[i + 1]];
+        const share = Math.max(0, passed - i, shareNearestTo(position, from, to));
+        const place = between(from, to, share);
+        const gap = distance(place, position);
+        if (gap < nearest.gap) nearest = {passed: i + share, place, gap};
+        looked += distance(from, to);
+    }
+    return nearest;
+}
+
+function firstMeters(points, meters) {
+    const first = [];
+    let walked = 0;
+    for (let i = 1; i < points.length; i++) {
+        const length = distance(points[i - 1], points[i]);
+        const here = Math.min(length, meters - walked);
+        const count = Math.ceil(here);
+        for (let k = 0; k < count; k++) {
+            first.push({...between(points[i - 1], points[i], k / count * here / length), walked: walked + k / count * here});
+        }
+        walked += here;
+        if (walked >= meters) return {first, rest: [between(points[i - 1], points[i], here / length), ...points.slice(i)]};
+    }
+    return {first, rest: points.slice(-1)};
+}
+
+export function lineAlong(spread, way, position, metersToJoin) {
+    const {passed, place, gap} = nearestOn(way, position);
+    const ahead = [place, ...way.points.slice(Math.floor(passed) + 1)];
+    const {first, rest} = firstMeters(ahead, metersToJoin);
+    const curve = first.map(({x, y, walked}) => {
+        const aside = (1 - walked / metersToJoin) ** 2;
+        return {x: x + (position.x - place.x) * aside, y: y + (position.y - place.y) * aside};
+    });
+    const points = [...curve, ...rest];
+    const pieces = piecesOf(spread, onGround(spread, points)).map(({attacked, points}) => ({attacked, points: inZone(spread, points)}));
+    const meetsWall = !isClear(spread, onGround(spread, [...curve, rest[0]]));
+    return {passed, gap, meetsWall, points, joinAt: curve.length, pieces, meters: lengthOf(points)};
+}
+
+export function metersNearEnemies(spread, points) {
+    const {dangers, width} = spread;
+    const places = onGround(spread, points);
+    return places.slice(1).reduce((sum, to, i) => {
+        const count = Math.ceil(distance(places[i], to));
+        const cells = Array.from({length: count}, (_, k) => cellAt(between(places[i], to, k / count), width));
+        return sum + cells.filter(cell => dangers[cell]).length;
+    }, 0);
 }

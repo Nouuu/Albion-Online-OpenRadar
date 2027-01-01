@@ -206,7 +206,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
         new MapDrawing().interpolate(map, x, y, 1);
         routeHandler.refresh(map, {x, y});
         const ctx = createRecordingContext();
-        new RouteDrawing().draw(ctx, routeHandler.line, map);
+        new RouteDrawing().draw(ctx, routeHandler.still, map);
         const line = ctx.calls.filter(([name]) => name === 'lineTo').map(([, x, y]) => ({x, y}));
         const treasuresDrawing = new TreasuresDrawing();
         treasuresDrawing.interpolate(routeHandler.signs, x, y, 1);
@@ -333,7 +333,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
             routeHandler.Clear();
             await answerToTheFirst();
             expect(routeHandler.line).toBeNull();
-            expect(routeHandler.spread).toBeNull();
+            expect(routeHandler.isGroundKnown).toBe(false);
         });
     });
 
@@ -343,25 +343,72 @@ describe('Route, from the messages of the game to the line on the ground', () =>
         expect(frame().line).toEqual([]);
     });
 
-    test('synthetic: a ride through Chillhag towards Swamp Cross keeps the line where it was, from one frame to the next', async () => {
-        settingsSync.set(DESTINATION, '0004');
-        receive({kind: 'response', parameters: {8: '0202', 9: [142.5, -16.5], 253: 2}});
-        frame();
-        await answersCome();
-        frame();
-        const ride = placesAlong(routeHandler.line.points, 1).filter(({x}) => x < -100 && x > -200).map(({x, y}, i) => [x, y + (i % 2 ? 0.3 : -0.3)]);
-        const moved = [];
-        let before;
-        for (const place of ride) {
-            receive({kind: 'request', parameters: {1: place, 253: 22}});
-            frame();
-            const {points} = routeHandler.line;
-            if (before) moved.push(farthestFrom(before, points));
-            before = points;
+    describe('pcap-derived: a ride of 44 s across Cairn Camain, that does not try to follow the line', () => {
+        const CAIRN_FIDAIR = '4214';
+        let now;
+
+        beforeEach(() => {
+            settingsSync.set(DESTINATION, CAIRN_FIDAIR);
+            now = 0;
+            vi.spyOn(performance, 'now').mockImplementation(() => now);
+        });
+
+        afterEach(() => vi.restoreAllMocks());
+
+        async function ride(each = () => {}) {
+            const {messages} = await loadFixture('router', 'ride-across-cairn-camain');
+            await follow(messages.slice(0, 2));
+            const start = messages[1].parameters[0];
+            for (const message of messages.slice(2)) {
+                now = (message.parameters[0] - start) / 10_000;
+                receive(message);
+                frame();
+                const [x, y] = message.parameters[1];
+                each({x, y});
+            }
         }
 
-        expect(moved.length).toBeGreaterThan(80);
-        expect(Math.max(...moved)).toBeLessThan(2);
+        test('the line always starts at the player, and ahead it moves only when a new way is laid', async () => {
+            let ahead = null;
+            let newWays = 0;
+            await ride(player => {
+                const {points, joinAt} = routeHandler.line;
+                expect(Math.hypot(points[0].x - player.x, points[0].y - player.y)).toBeLessThan(0.001);
+                const moved = ahead ? farthestFrom(ahead, points.slice(joinAt)) : 0;
+                if (moved > 0.6) newWays++;
+                ahead = points.slice(joinAt);
+            });
+            expect(newWays).toBeGreaterThan(4);
+            expect(newWays).toBeLessThan(15);
+        });
+
+        test.each([
+            ['another zone', () => receive({kind: 'response', parameters: {0: CAIRN_FIDAIR, 253: 41, 255: 13}})],
+            ['Stop', () => settingsSync.set(DESTINATION, '')],
+        ])('%s: no line is left', async (_, leave) => {
+            await ride();
+            expect(routeHandler.line).not.toBeNull();
+            leave();
+            frame();
+            expect([routeHandler.line, routeHandler.still.lineBefore]).toEqual([null, null]);
+        });
+
+        test('synthetic: on entering a zone there is no line while the map still slides to the new place', async () => {
+            const {messages} = await loadFixture('router', 'ride-across-cairn-camain');
+            await follow(messages.slice(0, 2));
+            receive({kind: 'response', parameters: {0: '4213', 253: 41, 255: 13}});
+            receive({kind: 'response', parameters: {8: '4213', 9: [-300, 200], 253: 2}});
+            const {x, y} = EventRouter.getLocalPlayerPosition();
+            new MapDrawing().interpolate(map, x, y, 0.3);
+            routeHandler.refresh(map, {x, y});
+            await answersCome();
+            routeHandler.refresh(map, {x, y});
+            expect(routeHandler.line).toBeNull();
+
+            new MapDrawing().interpolate(map, x, y, 1);
+            routeHandler.refresh(map, {x, y});
+            expect(routeHandler.line.points[0]).toEqual({x: -300, y: 200});
+        });
     });
 
     describe('enemies on the way', () => {

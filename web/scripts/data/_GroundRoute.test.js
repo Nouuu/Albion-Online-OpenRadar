@@ -1,8 +1,8 @@
 import {describe, expect, test} from 'vitest';
 import {loadFixture} from '../__fixtures__/loader.js';
-import {farthestFrom, placesAlong} from '../__fixtures__/placesAlong.js';
+import {placesAlong} from '../__fixtures__/placesAlong.js';
 import {loadRealGround, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
-import {lineFrom, spreadFrom} from './GroundRoute.js';
+import {lineAlong, lineFrom, spreadFrom} from './GroundRoute.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -171,39 +171,14 @@ describe('line on the ground of a zone', () => {
         expect(wallsMet(points, ground)).toEqual([]);
     });
 
-    test('synthetic: on a walk of 100 m in Chillhag, one meter at a time and never straight: the rest of the line stays where it is', () => {
-        const spread = spreadFrom(loadRealGround('0202'), {x: -413.5, y: -0.5});
-        const walk = placesAlong(lineFrom(spread, {x: 142.5, y: -16.5}).points, 1).map(({x, y}, i) => ({x, y: y + (i % 2 ? 0.3 : -0.3)}));
-
-        let line;
-        for (const place of walk.filter(({x}) => x < -100 && x > -200)) {
-            const before = line;
-            line = lineFrom(spread, place, before);
-            if (before) expect(farthestFrom(before.points, line.points), `at ${place.x} ${place.y}`).toBeLessThan(2);
-        }
-    });
-
-    test('synthetic: off the line in Dusklight Fen, another way is taken as soon as it saves 3 m', () => {
-        const spread = spreadFrom(loadRealGround(DUSKLIGHT_FEN), EXIT_TO_FALSESTEP_MARSH);
-        const walk = Array.from({length: 200}, (_, i) => ({x: 90 + i / 4, y: 104 - i / 4}));
-
-        let line;
-        const longer = walk.map(place => {
-            line = lineFrom(spread, place, line);
-            return line.meters - lineFrom(spread, place).meters;
-        });
-
-        expect(Math.max(...longer)).toBeLessThan(4);
-        expect(longer.at(-1)).toBeLessThan(4);
-    });
-
     describe('around attackers', () => {
         const AXE_THROWER = {x: 330.77, y: -100.59, aggro: 5};
         const UNPROVEN = {x: 319.95, y: -91, aggro: 5};
         const EXIT_TO_WILLOWSIGH_MARSH = {x: -70.5, y: -380.5};
         const ENTRANCE = {x: 363.09583, y: -81.17134};
+        const seenFrom = (place, spread) => lineAlong(spread, {points: lineFrom(spread, place).points, passed: 0}, place, 12);
         const closestTo = ({x, y}, points) => Math.min(...placesAlong(points, 0.25).map(place => Math.hypot(place.x - x, place.y - y)));
-        const lineAmong = attackers => lineFrom(spreadFrom(loadRealGround('0201'), EXIT_TO_WILLOWSIGH_MARSH, attackers), ENTRANCE);
+        const lineAmong = attackers => seenFrom(ENTRANCE, spreadFrom(loadRealGround('0201'), EXIT_TO_WILLOWSIGH_MARSH, attackers));
 
         test('pcap-derived: two of them stand on the way at the door of Sleetwater Basin, the line passes outside of their radius and a margin of 3 m', () => {
             expect(closestTo(AXE_THROWER, lineAmong(null).points)).toBeLessThan(5);
@@ -220,7 +195,7 @@ describe('line on the ground of a zone', () => {
             const onTheBridge = {x: -99, y: -170, aggro: 5};
             const spread = spreadFrom(loadRealGround(DUSKLIGHT_FEN), EXIT_TO_FALSESTEP_MARSH, [onTheBridge]);
 
-            const {pieces} = lineFrom(spread, {x: -99, y: -155});
+            const {pieces} = seenFrom({x: -99, y: -155}, spread);
 
             expect(pieces.map(({attacked}) => attacked)).toEqual([false, true, false]);
             const [before, marked, after] = pieces.map(({points}) => points);
