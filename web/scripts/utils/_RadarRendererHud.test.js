@@ -298,14 +298,16 @@ describe('RadarRenderer HUD gates and zone guard', () => {
             expect(boxLines(isShown)).toEqual(['Zone unknown ❔', 'Open this zone\'s map in game', LIMIT]);
         });
 
-        test('pcap-derived: a Mist entered from a place the radar did not see gives its tier and its time left, and only the warning with the Zone info box off', async () => {
+        test('pcap-derived, synthetic zone before: a Mist entered from Brecilien gives its tier and its time left while the choice was not seen, and only the warning with the Zone info box off', async () => {
             installRealDatabasesOnWindow();
             handlers.mobsHandler = new MobsHandler();
-            const {messages} = await loadFixture('mists', 'unseen-origin');
-            for (const {kind, parameters} of messages.slice(0, 3)) EventRouter.route(kind, normalizeParams(parameters), vi.fn());
+            const [entry, joined] = (await loadFixture('mists', 'unseen-origin')).messages;
+            const tier7Mob = (await loadFixture('mists', 'faction-mobs')).messages[3];
+            joined.parameters['4'] = '5001';
+            for (const {kind, parameters} of [entry, joined, tier7Mob]) EventRouter.route(kind, normalizeParams(parameters), vi.fn());
             const clock = vi.spyOn(Date, 'now').mockReturnValue(map.mistClosesAt - 754000);
 
-            expect(boxLines(true)).toEqual(['Mist (T5) ❔ ⏳ 12:34', 'PvP type unknown', LIMIT]);
+            expect(boxLines(true)).toEqual(['Mist (T7) ❔ ⏳ 12:34', 'PvP type unknown', LIMIT]);
             expect(boxLines(false)).toEqual(['PvP type unknown ❔', LIMIT]);
             clock.mockRestore();
         });

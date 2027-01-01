@@ -59,7 +59,7 @@ params[252] byte(3)     added by PostProcessEvent
 | 392 | `NewLootChest` | `[0]` id, `[1]` X/Y, `[3]` name, `[4]` name used instead when `[3]` contains "mist", `[5]` state, `[20]` guid string that links a treasure chest to the zone treasure list, left out on other chests, `[21]` rarity, `[23]` second state |
 | 393 | `UpdateLootChest` | `[0]` id, `[1]` state, `[13]` rarity, left out at 0, `[16]` second state |
 | 486 | `NewPowerCrystalObject` | an object on the ground: `[0]` id, `[1]` X/Y, `[3]` kind (1 and 2 power core, 4 and 5 Mists wisp, 8 smuggler crate), `[4]` rarity, `[9]` true once picked up. A Leave follows 5 seconds after the pickup |
-| 521 | `MistsPlayerJoinedInfo` | `[2]` place the immediate return exit leads to, `[3]` true when that place is a Mists instance, left out otherwise, `[4]` world zone the border exits lead to (logged only), `[5]` closing time of the current instance. See [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
+| 521 | `MistsPlayerJoinedInfo` | `[2]` place the immediate return exit leads to, `[3]` true when that place is a Mists instance, left out otherwise, `[4]` world zone the border exits lead to, read as the origin of a Mist the radar did not see the player enter from, `[5]` closing time of the current instance. See [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
 | 525 | `NewMistsWispSpawn` | a place where a wisp can appear: `[0]` id, `[1]` X/Y, `[2]` angle, 90, 180, 270 or left out. It gives the plan of the Mist, see [MISTS_DETECTION.md](./MISTS_DETECTION.md) |
 | 532 | `NewCagedObject` | `[0]` id, `[2]` X/Y, `[4]` cage name, `[5]` state (0 protected, 1 closed, 2 open) |
 | 533 | `CagedObjectStateUpdated` | `[0]` id. The router drops the cage without reading the state in `[1]`, always 2 in the captures |

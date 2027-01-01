@@ -15,6 +15,7 @@ function syncMapIsBZ() {
 const MIST_CHOICE_TTL_MS = 30000;
 let pendingMistChoice = null;
 let isWorldMapOpen = false;
+let isZoneLearned = false;
 
 // Sanctuary chain tracking
 const MIST_CHAIN_TTL_MS = 30 * 60 * 1000;
@@ -116,8 +117,19 @@ function overrideMist(mistMapId, originZoneId, forcedPvpType) {
     persistMistOverride(mistMapId, originZoneId, pvpType);
 }
 
+function learnMistOrigin(zoneId) {
+    const {originZoneId, pvpType} = zonesDatabase.getZone(map.id) ?? {};
+    if (originZoneId) return;
+    const isSafe = zonesDatabase.isSafeZone(zoneId);
+    if (isSafe && !pvpType) return;
+    overrideMist(map.id, zoneId, isSafe ? pvpType : undefined);
+    syncMapIsBZ();
+}
+
 function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     const previousMapId = map.id;
+    const isOriginSure = !isZoneLearned || isRandomDungeonId(newMapId);
+    isZoneLearned = false;
     map.mistClosesAt = null;
 
     // A random dungeon takes the PvP type of the place it was entered from, like a Mist
@@ -142,8 +154,8 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
                     forcedPvpType = prevOverride.pvpType;
                 }
             }
-        } else {
-            originId = typeof previousMapId === 'string' ? previousMapId : null;
+        } else if (isOriginSure) {
+            originId = previousMapId;
         }
 
         overrideMist(newMapId, originId, forcedPvpType);
@@ -186,6 +198,7 @@ function findOwnZone(trail) {
 }
 
 function learnZone(zoneId) {
+    isZoneLearned = true;
     setZone(zoneId);
     window.logger?.info(CATEGORIES.MAP, 'ZoneLearnedFromItsMap', {zoneId});
 }
@@ -497,12 +510,13 @@ export function onEvent(Parameters) {
             break;
 
         case EventCodes.MistsPlayerJoinedInfo: {
-            const newMapId = Parameters[2];
+            const {2: newMapId, 4: worldZoneId} = Parameters;
             // Event 521 [2]: where the immediate return exit leads, never the current instance.
             const inMists = isPlainMistId(map.id) || isSanctuaryId(map.id);
             if (Parameters[3] === true && typeof newMapId === 'string' && newMapId.length > 0 && !inMists) {
-                applyMapChange(newMapId, 'MistsPlayerJoinedInfo', {originCluster: Parameters[4]});
+                applyMapChange(newMapId, 'MistsPlayerJoinedInfo', {originCluster: worldZoneId});
             }
+            if (inMists) learnMistOrigin(worldZoneId);
             // Event 521 [5]: closing time of the Mist, ticks of 100 ns.
             map.mistClosesAt = ticksToMs(Parameters[5]);
             persistMapToSession();
@@ -571,6 +585,7 @@ function followZoneTrail(trail, clearHandlersCallback) {
     const lastJoin = trail.findLastIndex(({params: {253: operation}}) => operation === OperationCodes.Join);
     const trailZone = lastJoin === -1 ? findOwnZone(trail) : trail[lastJoin].params[8];
     const isSameZone = trailZone === map.id;
+    isZoneLearned = lastJoin === -1;
     if (!isSameZone) forgetZone(clearHandlersCallback);
     const missed = isSameZone ? trail.slice(lastJoin + 1) : trail;
     for (const {code, params} of missed) route(code, params, clearHandlersCallback);
@@ -589,6 +604,7 @@ export function reset() {
     window.lpY = 0;
     pendingMistChoice = null;
     isWorldMapOpen = false;
+    isZoneLearned = false;
     lastActiveMistOverride = null;
 
     // Clear references to prevent memory leaks

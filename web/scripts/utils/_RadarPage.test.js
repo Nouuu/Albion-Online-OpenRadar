@@ -18,6 +18,7 @@ import {mountPage} from '../__fixtures__/pageMarkup.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import {loadRealMobsDatabase, loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
+import {EventCodes} from './EventCodes.js';
 import {OperationCodes} from './OperationCodes.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
@@ -594,6 +595,13 @@ describe('zone remembered by the program', () => {
     }
 
     const zoneBox = () => zoneBoxLines()[0];
+    const pvpTypeUnknownIn = place => [place, 'PvP type unknown', 'Alerts only for hostile players'];
+
+    async function reloadPage() {
+        await page.destroy();
+        zonesDatabase.clearAllMistOverrides();
+        await page.init();
+    }
 
     async function arrive(messages) {
         for (const {code, dictionary} of messages) {
@@ -766,7 +774,10 @@ describe('zone remembered by the program', () => {
             receiveTrail([choice, mapOfBrecilien]);
             send('response', joinZone('@MISTS@chosen').dictionary.parameters);
             await frame();
+            expect(zoneBox()).toBe(shown.replace(' of Brecilien', ''));
 
+            send('event', {252: EventCodes.MistsPlayerJoinedInfo, 2: '5001', 4: '5001'});
+            await frame();
             expect(zoneBox()).toBe(shown);
         });
 
@@ -782,9 +793,7 @@ describe('zone remembered by the program', () => {
             }
             expect(seen).toEqual(['Mist', 'Knightfall Abbey', 'Mist', 'Dungeon'].map(name => `${name} ${mark}`));
 
-            await page.destroy();
-            zonesDatabase.clearAllMistOverrides();
-            await page.init();
+            await reloadPage();
             expect(zoneBox()).toBe(`Dungeon ${mark}`);
         });
     });
@@ -856,8 +865,8 @@ describe('zone remembered by the program', () => {
     describe('while the PvP type is unknown', () => {
         const places = [
             ['an Unknown zone', async () => []],
-            ['a Mist entered from a place the radar did not see', async () => (await messagesOf('mists', 'unseen-origin')).slice(0, 3)],
-            ['a Mist reached from that one', () => messagesOf('mists', 'unseen-origin')],
+            ['a Mist entered from a place the radar did not see', async () => (await messagesOf('mists', 'unseen-origin')).slice(0, 1)],
+            ['a Mist reached from that one', async () => (await messagesOf('mists', 'unseen-origin')).filter(({code}) => code === 'response')],
             ['a Knightfall Abbey', async () => (await messagesOf('router', 'zone-trail-abbey')).slice(3, 4)],
             ['a random dungeon (synthetic Join)', async () => [joinZone('@RANDOMDUNGEON@75f0cd5b-7953-47bf-b92d-d6780a345c3b')]],
             ['a zone that is not in the zone data (synthetic Join)', async () => [joinZone('9999')]],
@@ -884,6 +893,112 @@ describe('zone remembered by the program', () => {
             const listed = id => [...document.querySelectorAll(`#${id} [data-player-id]`)].map(card => Number(card.dataset.playerId));
             expect([listed('hostileList'), listed('factionList'), listed('passiveList')])
                 .toEqual([hostile, faction, passive].map(({dictionary}) => [dictionary.parameters['0']]));
+        });
+    });
+
+    describe('a Mist whose origin the radar did not see', () => {
+        const leadingTo = ({code, dictionary}, zone) => ({code, dictionary: {parameters: {...dictionary.parameters, 4: zone}}});
+
+        beforeEach(async () => {
+            vi.useFakeTimers({toFake: ['Date'], now: new Date('2027-01-02')});
+            await page.init();
+            receiveTrail([]);
+        });
+
+        test.each([
+            ['yellow', 'mists', 'unseen-origin', 0, 'Mist of Falsestep Marsh 🔶'],
+            ['red', 'router', 'zone-trail-red', 1, 'Mist of Bowscale Fell 💀'],
+            ['black', 'router', 'zone-trail-black', 1, 'Mist of Greenshore Peninsula 💀'],
+            ['black, for a Knightfall Abbey', 'router', 'zone-trail-abbey', 3, 'Knightfall Abbey (Mist of Farshore Cape) 💀'],
+        ])('pcap-derived: takes the PvP type of the world zone the game names beside it, %s', async (_, folder, scenario, first, shown) => {
+            const [entry, joined] = (await messagesOf(folder, scenario)).slice(first);
+
+            await arrive([entry]);
+            expect(zoneBoxLines()).toContain('PvP type unknown');
+
+            await arrive([joined]);
+            expect(zoneBoxLines()).toEqual([shown]);
+        });
+
+        test('pcap-derived, synthetic zone beside it: stays unknown when the game names Brecilien, where the player chooses', async () => {
+            const [entry, joined] = await messagesOf('mists', 'unseen-origin');
+
+            await arrive([entry, leadingTo(joined, '5001')]);
+
+            expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist ❔'));
+        });
+
+        test('pcap-derived, synthetic order: after the map of another zone, it is never said safe and a Hostile player raises the alerts', async () => {
+            const [, mapOfLymhurst] = await messagesOf('router', 'map-request-after-world-map');
+            const [, entry, joined] = await messagesOf('router', 'zone-trail-black');
+            const [[passive], [hostile]] = await Promise.all(['spawn', 'hostile-spawn'].map(scenario => messagesOf('players', scenario)));
+            turnAlertsOn();
+            await arrive([mapOfLymhurst]);
+            expect(zoneBoxLines()).toEqual(['Lymhurst (T1) 🛡️']);
+
+            await arrive([entry]);
+            expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist ❔'));
+            await arrive([passive]);
+            expect(alerts()).toEqual({flash: false, border: false, sound: false});
+
+            await arrive([joined]);
+            expect(zoneBoxLines()).toEqual(['Mist of Greenshore Peninsula 💀']);
+            expect(alerts()).toEqual({flash: false, border: true, sound: false});
+
+            await arrive([hostile]);
+            expect(alerts()).toEqual({flash: true, border: true, sound: true});
+        });
+
+        test('pcap-derived, synthetic order: a Hostile player who comes before the game names the zone raises the alerts', async () => {
+            const [, mapOfLymhurst] = await messagesOf('router', 'map-request-after-world-map');
+            const [, entry] = await messagesOf('router', 'zone-trail-black');
+            turnAlertsOn();
+
+            await arrive([mapOfLymhurst, entry, ...await messagesOf('players', 'hostile-spawn')]);
+
+            expect(alerts()).toEqual({flash: true, border: true, sound: true});
+        });
+
+        test.each([
+            ['reloaded', reloadPage],
+            ['that lost its connection', async () => {}],
+        ])('pcap-derived, synthetic order: a page %s in the zone the map gave is not surer of it', async (_, interrupt) => {
+            const [, mapOfLymhurst] = await messagesOf('router', 'map-request-after-world-map');
+            const [, entry, joined] = await messagesOf('router', 'zone-trail-black');
+            await arrive([mapOfLymhurst]);
+            await interrupt();
+            receiveTrail([mapOfLymhurst]);
+
+            await arrive([entry]);
+            expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist ❔'));
+
+            await arrive([joined]);
+            expect(zoneBoxLines()).toEqual(['Mist of Greenshore Peninsula 💀']);
+        });
+
+        test('pcap-derived, synthetic order: the origin seen by the radar is not changed by the zone the game names', async () => {
+            const [world, entry] = await messagesOf('router', 'zone-trail');
+            const [, , joined] = await messagesOf('router', 'zone-trail-black');
+
+            await arrive([world, entry, joined]);
+
+            expect(zoneBoxLines()).toEqual(['Mist of Bonepool Marsh 🔶']);
+        });
+
+        test('pcap-derived: the Mist reached from it keeps its origin, after a reload too', async () => {
+            const [entry, joined, , nextEntry] = await messagesOf('mists', 'unseen-origin');
+            await arrive([entry, joined, nextEntry]);
+            expect(zoneBoxLines()).toEqual(['Mist of Falsestep Marsh 🔶']);
+
+            await reloadPage();
+            expect(zoneBoxLines()).toEqual(['Mist of Falsestep Marsh 🔶']);
+        });
+
+        test('pcap-derived map request, synthetic Join: a random dungeon still takes the PvP type of the zone its map gave', async () => {
+            const [, mapOfZone] = await messagesOf('router', 'map-request-black');
+            await arrive([mapOfZone, joinZone('@RANDOMDUNGEON@inside')]);
+
+            expect(zoneBoxLines()).toEqual(['Dungeon of Widemoor Woods 💀']);
         });
     });
 
