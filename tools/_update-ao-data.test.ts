@@ -1,6 +1,6 @@
 // synthetic: hand-built upstream harvestables, spells.xml and treasuredistribution.xml shapes, tests the transforms only.
 import {describe, expect, test} from 'vitest';
-import {compoundTiles, diffHarvestablePositions, exitLinks, fastTravelLinks, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, portalTownLinks, resourceAreas, tilePositions} from './update-ao-data';
+import {compoundTiles, diffHarvestablePositions, exitLinks, fastTravelLinks, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, portalTownLinks, resourceAreas, safePortals, tilePositions} from './update-ao-data';
 
 const input = {
     'AO-Harvestables': {
@@ -339,5 +339,22 @@ describe('fastTravelLinks', () => {
         expect(from('0000')).toContainEqual(['paidJourney', '1000', -2, 36, -30, 51]);
         expect(from('3003').map(([kind, zone]) => [kind, zone])).toEqual([['emptyBagJourney', '1000'], ['emptyBagJourney', '0000'], ['emptyBagJourney', '5000']]);
         expect(links).toHaveLength(12);
+    });
+});
+
+describe('safePortals', () => {
+    test('real places, shortened lists: a Portal Town has its S.A.F.E. portal where the map marks it, with the zones where it can land', () => {
+        const marker = (type: string, pos: string) => ({'@type': type, '@pos': pos});
+        const portal = (town: string, ...arrivals: string[]) => ({'@cluster': town, destination: arrivals.map(zone => ({'@cluster': zone}))});
+        const source = {outlandsteleportationportals: {destinationselection: {portal: [portal('0301', '4348', '2327', '1321'), portal('1301', '4350', '4345')]}}};
+
+        expect(safePortals(source, [
+            {'@id': '0000', minimapmarkers: {marker: marker('Bank', '-19.5 51.5')}},
+            {'@id': '0301', minimapmarkers: {marker: [marker('Bank', '-19.5 51.5'), marker('outlands_teleportation_portal', '-31 76'), marker('Marketplace', '-64 26')]}},
+            {'@id': '1301', minimapmarkers: {marker: [marker('Harbor', '42.94 20.29'), marker('outlands_teleportation_portal', '-31 76')]}},
+        ])).toEqual({
+            '0301': {at: [-31, 76], arrivals: ['4348', '2327', '1321']},
+            '1301': {at: [-31, 76], arrivals: ['4350', '4345']},
+        });
     });
 });

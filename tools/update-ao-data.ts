@@ -20,9 +20,15 @@ interface ZoneInfo {
     landmarks?: [number, number][];
     slots?: [number, number, number, number][];
     links?: ZoneLink[];
+    safePortal?: SafePortal;
 }
 
 type ZoneLink = [kind: string, zone: string, x: number, y: number, arrivalX: number, arrivalY: number];
+
+interface SafePortal {
+    at: Point;
+    arrivals: string[];
+}
 
 // ============================================================================
 // Minified Data Structures
@@ -520,6 +526,17 @@ export function fastTravelLinks(clusters: any[]): LinkOfZone[] {
     }));
 }
 
+export function safePortals(source: any, clusters: any[]): Record<string, SafePortal> {
+    const clusterOf = new Map(clusters.map(cluster => [cluster['@id'], cluster]));
+    const {portal: portals} = source.outlandsteleportationportals.destinationselection;
+    return Object.fromEntries(portals.map((portal: any) => {
+        const town = portal['@cluster'];
+        const marker = clusterOf.get(town).minimapmarkers.marker.find((place: any) => place['@type'] === 'outlands_teleportation_portal');
+        const arrivals = portal.destination.map((destination: any) => destination['@cluster']);
+        return [town, {at: positionOf(marker), arrivals}];
+    }));
+}
+
 interface Tile {
     name: string;
     layer?: string;
@@ -619,6 +636,7 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
         const zones: Record<string, ZoneInfo> = {};
         const links = exitLinks(clusters);
         for (const [zone, link] of [...portalTownLinks(clusters), ...fastTravelLinks(clusters)]) links.get(zone)!.push(link);
+        const safePortalOf = safePortals(JSON.parse(await fetchText('outlandsteleportationportals.json')), clusters);
 
         for (const cluster of clusters) {
             const id = cluster['@id'];
@@ -653,6 +671,7 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
 
             zone.areas = resourceAreas(cluster);
             zone.links = links.get(id);
+            zone.safePortal = safePortalOf[id];
             zones[id] = zone;
         }
         Object.assign(zones, await mistZones());
