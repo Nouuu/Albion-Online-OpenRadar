@@ -30,6 +30,9 @@
 
 ### Detection
 
+- [ ] **Guards of a city draw as ordinary enemies**. The 153 guard types show as mobs, mini-bosses or bosses and count in
+      the mobs of the stats box. `NewMob` `[2]` tells them apart: 255 on hostile mobs, the number of their city on guards.
+      No handler reads it.
 - [ ] **A released power core or wisp is lost when the radar page is reloaded or reopened**. Event 486 comes once, and
       the server keeps only the way to the zone and its treasure list (284) for a page that connects.
 - [ ] **A listed mob that moves keeps its first marker** (#212). `MinimapPositionMarkers` (447) sends its new positions:
