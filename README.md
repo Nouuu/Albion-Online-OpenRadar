@@ -78,7 +78,7 @@ New here? The [user guide](docs/USER_GUIDE.md) explains every page, and what eac
    [Releases](https://github.com/Nouuu/Albion-Online-OpenRadar/releases/latest).
 3. Run it. The terminal window shows a localhost URL and, when available, a `http://<your-lan-ip>:5001 (LAN)` one.
 4. Open **http://localhost:5001**, or the LAN URL from a phone on the same network.
-5. Launch Albion.
+5. Launch Albion. Already in game? Open the map of your zone there, so that the radar knows where you are.
 
 Interfaces are auto-selected. Change them from **Settings -> Network** in the browser.
 
@@ -144,6 +144,14 @@ This is normal, and the question I get most often. Albion encrypts live player p
 them on the map. The radar still knows who is around: the **Detected players** list on the Radar page gives their guild,
 alliance, gear and item power, and the alerts work from it. The details are in
 [PLAYER_POSITIONS_MITM.md](docs/technical/PLAYER_POSITIONS_MITM.md).
+
+### The radar shows no map, or the wrong one
+
+Open the map of your zone in the game. The radar learns where you are when you enter a zone, so it is lost when you start it in the middle of one. The map gives it the name, the tier and the PvP type of the zone, and the alerts follow.
+
+![The same spot before and after the map of the zone was opened in the game](docs/images/zone_unknown.webp)
+
+If it shows the map of another zone, press `r` in the terminal window to restart it first. The [user guide](docs/USER_GUIDE.md#zone-unknown-or-wrong-map) has the details, and what to do inside a Mist.
 
 ### Nothing is detected at all
 
@@ -217,7 +225,7 @@ Three places follow their own rule:
 - **A Mist** does too, except that it counts as Black from a red zone. From Brecilien, the mode you pick decides.
 
 The type is unknown when you start the radar in the middle of a zone. Open the map of that zone in the game to tell it where you are:
-see [Zone unknown](docs/USER_GUIDE.md#zone-unknown) in the user guide.
+see [Zone unknown or wrong map](docs/USER_GUIDE.md#zone-unknown-or-wrong-map) in the user guide.
 
 An alert flashes the screen and plays a sound, each with its
 own toggle on the Players page. While a threat is around, the radar border pulses red. Players on your ignore list
