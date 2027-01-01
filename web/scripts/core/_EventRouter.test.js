@@ -837,6 +837,17 @@ describe('EventRouter', () => {
     // -------------------------------------------------------------------------
     // onResponse legacy map change (opcode 35)
     // -------------------------------------------------------------------------
+    test('pcap-derived: a router set back to its start forgets that the world map was open', async () => {
+        const [opened, mapRequest] = (await loadFixture('router', 'map-request-after-world-map')).messages.map(m => normalizeParams(m.parameters));
+        EventRouter.onRequest(opened);
+        EventRouter.reset();
+        EventRouter.init({handlers, map, radarRenderer});
+
+        EventRouter.onRequest(mapRequest);
+
+        expect(map.id).toBe('1000');
+    });
+
     describe('onResponse for an operation that is not a zone change', () => {
         // synthetic: no capture holds one. 35 is InventoryStack.
         test.each([[{253: 35}], [{253: 35, 0: '0317'}]])('@verified 2026-12-26: stacking items leaves the zone alone: %o', params => {

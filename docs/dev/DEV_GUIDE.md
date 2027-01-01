@@ -257,6 +257,8 @@ The game sends the zone treasure list (event 284) on zone entry and on change on
 
 Before that list, a page that connects gets one message of type `zoneTrail`, with the same `messages` as a batch: what led to the current zone, oldest first (`zone_trail.go`). It starts again at each ChangeCluster (41) or Join (2) response that names a zone of the world, so a Mist keeps the zone it was entered from. The page plays them in this order. When it already shows the zone of the last Join, it plays only what came after. An empty list says that the program has not seen any zone yet: the page forgets the one it had.
 
+Until the first of these responses, the trail holds every map request (197) and every list of the world map (141). The page finds in them the first map opened with the world map closed: it is the zone of the player. The program does not choose, so a page that connects later takes the same one as a page that saw them live.
+
 ## Frontend internals
 
 ### SPA navigation

@@ -234,6 +234,13 @@ func TestLivePcap_RouterContract(t *testing.T) {
 			},
 		},
 		{
+			fixture: "router/map-request-after-world-map.pcap",
+			signals: []signal{
+				{"request", 141, 2, []byte{0, 253}, "SubscribeToCluster (zones shown by the world map in Parameters[0])"},
+				{"request", 197, 2, []byte{0, 253}, "GetClusterMapInfo (zone whose map is opened in Parameters[0])"},
+			},
+		},
+		{
 			fixture: "fishing/cast.pcap",
 			signals: []signal{
 				{"request", 318, 1, []byte{1, 253}, "FishingCast (where the line goes in Parameters[1])"},

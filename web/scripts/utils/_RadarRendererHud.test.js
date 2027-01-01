@@ -294,9 +294,8 @@ describe('RadarRenderer HUD gates and zone guard', () => {
             return boxTexts(ctx).map(([, text]) => text);
         }
 
-        test('synthetic: the Unknown zone is said, with the Zone info box on or off', () => {
-            expect(boxLines(true)).toEqual(['Zone unknown ❔', LIMIT]);
-            expect(boxLines(false)).toEqual(['Zone unknown ❔', LIMIT]);
+        test.each([['on', true], ['off', false]])('synthetic: the Unknown zone is said, and the radar asks for its map, with the Zone info box %s', (_, isShown) => {
+            expect(boxLines(isShown)).toEqual(['Zone unknown ❔', 'Open this zone\'s map in game', LIMIT]);
         });
 
         test('pcap-derived: a Mist entered from a place the radar did not see gives its tier and its time left, and only the warning with the Zone info box off', async () => {

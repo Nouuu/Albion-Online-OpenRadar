@@ -580,15 +580,44 @@ describe('zone remembered by the program', () => {
 
     afterEach(() => {
         contexts.mockRestore();
+        ALERTS.forEach(key => settingsSync.remove(key));
         sessionStorage.clear();
         zonesDatabase.clearAllMistOverrides();
         zonesDatabase.instances.clear();
     });
 
-    function zoneBox() {
-        window.radarRenderer.renderUI();
+    function zoneBoxLines() {
         const {calls} = window.radarRenderer.contexts.uiCanvas;
-        return calls.findLast(([name, , x, y]) => name === 'fillText' && x === 18 && y === 16)?.[1];
+        calls.length = 0;
+        window.radarRenderer.renderUI();
+        return calls.filter(([name, , x]) => name === 'fillText' && x === 18).map(([, text]) => text);
+    }
+
+    const zoneBox = () => zoneBoxLines()[0];
+
+    async function arrive(messages) {
+        for (const {code, dictionary} of messages) {
+            send(code, dictionary.parameters);
+            await frame();
+        }
+    }
+
+    const ALERTS = ['settingAlertFlash', 'settingAlertBorder', 'settingAlertSound'];
+
+    function turnAlertsOn() {
+        vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ok: true, status: 204})));
+        ALERTS.forEach(key => settingsSync.setBool(key, true));
+    }
+
+    function alerts() {
+        const {uiCanvas} = window.radarRenderer.contexts;
+        uiCanvas.calls.length = 0;
+        window.radarRenderer.renderUI();
+        return {
+            flash: document.querySelector('.bg-error\\/60') !== null,
+            border: uiCanvas.calls.some(([name, x, y]) => name === 'strokeRect' && x === 3 && y === 3),
+            sound: fetch.mock.calls.some(([url]) => url === '/api/alert/play'),
+        };
     }
 
     const journeys = [
@@ -599,6 +628,8 @@ describe('zone remembered by the program', () => {
         ['a Mist entered from a black zone', 'zone-trail-black', 3, '2026-12-25T21:40:00Z', 'Mist of Greenshore Peninsula 💀 ⏳ 5:39'],
         ['a Knightfall Abbey', 'zone-trail-abbey', 5, '2026-12-25T22:40:00Z', 'Knightfall Abbey (Mist of Farshore Cape) 💀 ⏳ 10:08'],
         ['the Mist after the abbey', 'zone-trail-abbey', 7, '2026-12-25T22:40:00Z', 'Mist of Farshore Cape 💀 ⏳ 5:26'],
+        ['a zone whose map was opened', 'map-request-yellow', 1, '2026-12-28T19:10:00Z', 'Wispwhisper Marsh (T6) 🔶'],
+        ['a Mist entered from a zone whose map was opened', 'map-request-yellow', 3, '2026-12-28T19:10:00Z', 'Mist of Wispwhisper Marsh 🔶 ⏳ 12:46'],
     ];
 
     test.each(journeys)('pcap-derived: %s shows the same on a page that saw it live and on a page opened after', async (_, scenario, count, now, shown) => {
@@ -728,6 +759,17 @@ describe('zone remembered by the program', () => {
             expect(zoneBox()).toBe(shown.replace(' of Brecilien', ''));
         });
 
+        test('pcap-derived choice with the operation number of today and map request, synthetic Joins: a page kept open while the program was started again in Brecilien', async () => {
+            const [, mapOfBrecilien] = await messagesOf('mists', 'map-request');
+            send('response', joinZone('5001').dictionary.parameters);
+
+            receiveTrail([choice, mapOfBrecilien]);
+            send('response', joinZone('@MISTS@chosen').dictionary.parameters);
+            await frame();
+
+            expect(zoneBox()).toBe(shown);
+        });
+
         test('pcap-derived choice with the operation number of today, synthetic zones: its PvP type holds without the zone before, through the next places and a reload', async () => {
             receiveTrail([]);
             send('request', choice.dictionary.parameters);
@@ -812,7 +854,6 @@ describe('zone remembered by the program', () => {
     });
 
     describe('while the PvP type is unknown', () => {
-        const ALERTS = ['settingAlertFlash', 'settingAlertBorder', 'settingAlertSound'];
         const places = [
             ['an Unknown zone', async () => []],
             ['a Mist entered from a place the radar did not see', async () => (await messagesOf('mists', 'unseen-origin')).slice(0, 3)],
@@ -823,31 +864,10 @@ describe('zone remembered by the program', () => {
         ];
 
         beforeEach(async () => {
-            vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ok: true, status: 204})));
             delete window.currentMapId;
             await page.init();
-            ALERTS.forEach(key => settingsSync.setBool(key, true));
+            turnAlertsOn();
         });
-
-        afterEach(() => ALERTS.forEach(key => settingsSync.remove(key)));
-
-        async function arrive(messages) {
-            for (const {code, dictionary} of messages) {
-                send(code, dictionary.parameters);
-                await frame();
-            }
-        }
-
-        function alerts() {
-            const {uiCanvas} = window.radarRenderer.contexts;
-            uiCanvas.calls.length = 0;
-            window.radarRenderer.renderUI();
-            return {
-                flash: document.querySelector('.bg-error\\/60') !== null,
-                border: uiCanvas.calls.some(([name, x, y]) => name === 'strokeRect' && x === 3 && y === 3),
-                sound: fetch.mock.calls.some(([url]) => url === '/api/alert/play'),
-            };
-        }
 
         test.each(places)('pcap-derived: in %s only a Hostile player raises the alerts, and each is listed by its flag', async (_, messages) => {
             const [[passive], [faction], [hostile]] = await Promise.all(['spawn', 'faction-spawn', 'hostile-spawn'].map(scenario => messagesOf('players', scenario)));
@@ -864,6 +884,145 @@ describe('zone remembered by the program', () => {
             const listed = id => [...document.querySelectorAll(`#${id} [data-player-id]`)].map(card => Number(card.dataset.playerId));
             expect([listed('hostileList'), listed('factionList'), listed('passiveList')])
                 .toEqual([hostile, faction, passive].map(({dictionary}) => [dictionary.parameters['0']]));
+        });
+    });
+
+    describe('the map opened in an Unknown zone', () => {
+        const UNKNOWN = ['Zone unknown ❔', 'Open this zone\'s map in game', 'Alerts only for hostile players'];
+
+        test.each([
+            ['a red zone', 'router', 'map-request-red', ['Stumprot Swamp (T6) ⚔️']],
+            ['a Mist', 'mists', 'map-request', ['Mist ❔', 'PvP type unknown', 'Alerts only for hostile players']],
+        ])('pcap-derived: gives the zone in %s, and the radar no longer asks for it', async (_, folder, scenario, shown) => {
+            await page.init();
+            receiveTrail([]);
+            expect(zoneBoxLines()).toEqual(UNKNOWN);
+
+            await arrive((await messagesOf(folder, scenario)).slice(0, 1));
+
+            expect(zoneBoxLines()).toEqual(shown);
+        });
+
+        test('pcap-derived: once the zone is known, the map of another zone changes nothing', async () => {
+            await page.init();
+            receiveTrail([]);
+
+            await arrive(await messagesOf('mists', 'map-request'));
+
+            expect(zoneBoxLines()[0]).toBe('Mist ❔');
+        });
+
+        test('pcap-derived: a map opened from the world map gives nothing, the next one counts once the world map is closed', async () => {
+            const [opened, otherZone, closed, ownZone] = await messagesOf('router', 'map-request-after-world-map');
+            await page.init();
+            receiveTrail([]);
+
+            await arrive([opened, otherZone]);
+            expect(zoneBoxLines()).toEqual(UNKNOWN);
+
+            await arrive([closed]);
+            expect(zoneBoxLines()).toEqual(UNKNOWN);
+
+            await arrive([ownZone]);
+            expect(zoneBoxLines()).toEqual(['Thetford (T1) 🛡️']);
+        });
+
+        test('pcap-derived: a radar started with the world map already open takes the zone picked there, and is right again at the next zone change', async () => {
+            const [, otherZone, closed, zoneChange, join] = await messagesOf('router', 'map-request-world-map-open');
+            await page.init();
+            receiveTrail([]);
+
+            await arrive([otherZone, closed]);
+            expect(zoneBoxLines()).toEqual(['Aspenwood (T5) 🔶']);
+
+            await arrive([zoneChange]);
+            expect(zoneBoxLines()).toEqual(['Lymhurst (T1) 🛡️']);
+
+            await arrive([join]);
+            expect(zoneBoxLines()).toEqual(['Lymhurst (T1) 🛡️']);
+        });
+
+        test('pcap-derived, synthetic position: the players, mobs, resources and chests already on the radar stay', async () => {
+            const [[mob], [node], [player], camp] = await Promise.all([['mobs', 'living-tier'], ['harvestables', 'single-spawn'], ['players', 'spawn'], ['mists', 'camp']]
+                .map(([folder, scenario]) => messagesOf(folder, scenario)));
+            const chest = camp.at(-1);
+            await page.init();
+            receiveTrail([]);
+            send('request', {253: OperationCodes.Move, 1: node.dictionary.parameters['8']});
+            await arrive([mob, node, player, chest]);
+
+            await arrive(await messagesOf('router', 'map-request-red'));
+
+            const {mobs, harvestables, players, chests} = window.handlers;
+            expect([mobs.mobsList, harvestables.harvestableList, players.playersList, chests.chestsList].map(list => list.map(({id}) => id)))
+                .toEqual([mob, node, player, chest].map(({dictionary}) => [dictionary.parameters['0']]));
+        });
+
+        test('pcap-derived: in a black zone the passive player already there counts for the border, without a late sound or flash', async () => {
+            const [player, request] = await messagesOf('router', 'map-request-black');
+            await page.init();
+            turnAlertsOn();
+            receiveTrail([]);
+
+            await arrive([player]);
+            expect(alerts()).toEqual({flash: false, border: false, sound: false});
+
+            await arrive([request]);
+            expect(zoneBox()).toBe('Widemoor Woods (T6) 💀');
+            expect(alerts()).toEqual({flash: false, border: true, sound: false});
+        });
+
+        const playersListed = () => window.handlers.players.playersList.map(({id}) => id);
+
+        test('pcap-derived, synthetic order: a page that lost its connection keeps its zone and its lists', async () => {
+            const [player] = await messagesOf('router', 'map-request-black');
+            const [, anotherMap] = await messagesOf('mists', 'map-request');
+            const trail = [...await messagesOf('router', 'map-request-after-world-map'), anotherMap];
+            await page.init();
+            receiveTrail([]);
+            await arrive([player, ...trail]);
+
+            receiveTrail(trail);
+            await frame();
+
+            expect(zoneBoxLines()).toEqual(['Thetford (T1) 🛡️']);
+            expect(playersListed()).toEqual([player.dictionary.parameters['0']]);
+        });
+
+        test('pcap-derived, synthetic Join: a page that kept another zone moves to the one the map gave, and its lists are emptied', async () => {
+            const [player] = await messagesOf('router', 'map-request-black');
+            await page.init();
+            send('response', joinZone('0000').dictionary.parameters);
+            await arrive([player]);
+
+            receiveTrail(await messagesOf('router', 'map-request-red'));
+
+            expect(zoneBoxLines()).toEqual(['Stumprot Swamp (T6) ⚔️']);
+            expect(playersListed()).toEqual([]);
+        });
+
+        test('pcap-derived: a page opened while the world map is open waits for it to close, like the page that saw it open', async () => {
+            const [opened, otherZone, closed, ownZone] = await messagesOf('router', 'map-request-after-world-map');
+            await page.init();
+            receiveTrail([opened]);
+
+            await arrive([otherZone]);
+            expect(zoneBoxLines()).toEqual(UNKNOWN);
+
+            await arrive([closed, ownZone]);
+            expect(zoneBoxLines()).toEqual(['Thetford (T1) 🛡️']);
+        });
+
+        test('pcap-derived: a page left open with the world map open takes the same map as a page opened after the program was started again', async () => {
+            const [opened, otherZone] = await messagesOf('router', 'map-request-after-world-map');
+            await page.init();
+            receiveTrail([]);
+            await arrive([opened]);
+
+            receiveTrail([]);
+            await arrive([otherZone]);
+
+            expect(zoneBoxLines()).toEqual(['Lymhurst (T1) 🛡️']);
         });
     });
 });

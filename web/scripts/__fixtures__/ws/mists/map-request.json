@@ -1,0 +1,22 @@
+{
+  "scenario": "map-request.json",
+  "handler": "mists",
+  "messages": [
+    {
+      "kind": "request",
+      "parameters": {
+        "0": "@MISTS@32d4963d-f163-4dbe-91fe-e7023ad3b9b5",
+        "253": 197,
+        "255": 13
+      }
+    },
+    {
+      "kind": "request",
+      "parameters": {
+        "0": "5001",
+        "253": 197,
+        "255": 14
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "scenario": "map-request-yellow.json",
+  "handler": "router",
+  "messages": [
+    {
+      "kind": "request",
+      "parameters": {
+        "0": "0210",
+        "253": 197,
+        "255": 444
+      }
+    },
+    {
+      "kind": "response",
+      "parameters": {
+        "253": 2,
+        "8": "@MISTS@1bf23a4a-bbd0-4baf-aac5-04fd807449a5",
+        "9": [
+          -165,
+          295
+        ]
+      }
+    },
+    {
+      "kind": "event",
+      "parameters": {
+        "0": 2541,
+        "1": 639340814865023873,
+        "2": "0210",
+        "252": 521,
+        "4": "0210",
+        "5": 639340825658075549
+      }
+    }
+  ]
+}

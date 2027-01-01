@@ -12,6 +12,7 @@ const PVP_MARKS = {
     safe: {icon: '\u{1F6E1}\uFE0F', color: '#44ff44'},
     unknown: {icon: '\u{2754}', color: '#ffffff'},
 };
+const MAP_WANTED = 'Open this zone\'s map in game';
 const ALERT_LIMIT = 'Alerts only for hostile players';
 
 export class RadarRenderer {
@@ -239,7 +240,7 @@ export class RadarRenderer {
     }
 
     zoneInfoLines(pvpType, icon) {
-        if (this.map.id === -1) return [`Zone unknown ${icon}`, ALERT_LIMIT];
+        if (this.map.id === -1) return [`Zone unknown ${icon}`, MAP_WANTED, ALERT_LIMIT];
         const isShown = settingsSync.getBool('settingRadarHudZoneInfo');
         const isUnknown = pvpType === 'unknown';
         if (isShown && isUnknown) return [this.zoneLine(icon), 'PvP type unknown', ALERT_LIMIT];

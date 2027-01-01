@@ -127,6 +127,8 @@ The server sends the list right after the Join response and again when it change
 | Kind | Code | Name | Keys the radar reads |
 |---|---:|---|---|
 | request | 22 | `Move` | `[0]` server time, `[1]` X/Y of the local player |
+| request | 141 | `SubscribeToCluster` | `[0]` names of zones: some while the world map is open, none when it closes |
+| request | 197 | `GetClusterMapInfo` | `[0]` zone whose map is opened. Read only while the zone is unknown and the world map closed: it is then the zone of the player. The game sends nothing when the same map was opened less than 30 seconds before |
 | request | 318 | `FishingCast` | `[1]` X/Y where the line goes. The float of the local player appears at exactly that point (445 floats in the captures), which tells it from the float of another player |
 | request | 477 | `MistsUseStaticEntrance` | read only when `[1]` is 8. `[2]` is the chosen mode: present reads as lethal, absent as non-lethal. Not in the captures |
 | response | 0 | Photon key exchange | no key. `WebSocketEventQueue` holds the events back until the Join response |
@@ -135,7 +137,7 @@ The server sends the list right after the Join response and again when it change
 
 Entering a player island gives `[0]` as `@ISLAND@<guid>` and `[1]` as a zone such as `ISLAND-PLAYER-SWAMP-0001f`. The Join that follows carries the instance id alone.
 
-`TestLivePcap_RouterContract` in `internal/photon/live_pcap_test.go` pins requests 22 and 318 and responses 2 and 41 on fixtures in `internal/photon/testdata/`: `move_map_change.pcap` (584 packets), `router/enter-island.pcap` and `fishing/cast.pcap`. It also pins the float and the mini-game. When the router reads a new operation, add a row to its `cases` table. Anonymize a new fixture with `tools/anonymize-pcap` before you commit it.
+`TestLivePcap_RouterContract` in `internal/photon/live_pcap_test.go` pins requests 22, 141, 197 and 318 and responses 2 and 41 on fixtures in `internal/photon/testdata/`: `move_map_change.pcap` (584 packets), `router/enter-island.pcap`, `router/map-request-after-world-map.pcap` and `fishing/cast.pcap`. It also pins the float and the mini-game. When the router reads a new operation, add a row to its `cases` table. Anonymize a new fixture with `tools/anonymize-pcap` before you commit it.
 
 ## Messages the parser skips
 

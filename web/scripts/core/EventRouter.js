@@ -14,6 +14,7 @@ function syncMapIsBZ() {
 
 const MIST_CHOICE_TTL_MS = 30000;
 let pendingMistChoice = null;
+let isWorldMapOpen = false;
 
 // Sanctuary chain tracking
 const MIST_CHAIN_TTL_MS = 30 * 60 * 1000;
@@ -167,6 +168,28 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
         newMapId,
         ...extraLogFields
     });
+}
+
+function isWorldMapOpenAfter({253: operation, 0: shownZones}, wasOpen) {
+    if (operation !== OperationCodes.SubscribeToCluster) return wasOpen;
+    return shownZones.length > 0;
+}
+
+function namesOwnZone({253: operation}, isOpen) {
+    return operation === OperationCodes.GetClusterMapInfo && !isOpen;
+}
+
+function findOwnZone(trail) {
+    let isOpen = false;
+    for (const {params} of trail) {
+        if (namesOwnZone(params, isOpen)) return params[0];
+        isOpen = isWorldMapOpenAfter(params, isOpen);
+    }
+}
+
+function learnZone(zoneId) {
+    setZone(zoneId);
+    window.logger?.info(CATEGORIES.MAP, 'ZoneLearnedFromItsMap', {zoneId});
 }
 
 function readMistTier(mobTypeId) {
@@ -521,6 +544,9 @@ export function onRequest(Parameters) {
         }
     }
 
+    isWorldMapOpen = isWorldMapOpenAfter(Parameters, isWorldMapOpen);
+    if (map.id === -1 && namesOwnZone(Parameters, isWorldMapOpen)) learnZone(Parameters[0]);
+
     if (Parameters[253] === OperationCodes.FishingCast) handlers.fishingHandler.castLine(Parameters);
 
     if (Parameters[253] == OperationCodes.MistsUseStaticEntrance && Parameters[1] == 8) {
@@ -552,9 +578,10 @@ function forgetZone(clearHandlersCallback) {
 }
 
 function followZoneTrail(trail, clearHandlersCallback) {
+    isWorldMapOpen = false;
     const lastJoin = trail.findLastIndex(({params: {253: operation}}) => operation === OperationCodes.Join);
-    const {8: joinedZone} = trail[lastJoin]?.params ?? {};
-    const isSameZone = joinedZone === map.id;
+    const trailZone = lastJoin === -1 ? findOwnZone(trail) : trail[lastJoin].params[8];
+    const isSameZone = trailZone === map.id;
     if (!isSameZone) forgetZone(clearHandlersCallback);
     const missed = isSameZone ? trail.slice(lastJoin + 1) : trail;
     for (const {code, params} of missed) route(code, params, clearHandlersCallback);
@@ -572,6 +599,7 @@ export function reset() {
     window.lpX = 0;
     window.lpY = 0;
     pendingMistChoice = null;
+    isWorldMapOpen = false;
     lastActiveMistOverride = null;
 
     // Clear references to prevent memory leaks
