@@ -9,7 +9,7 @@
 |---|---|---|
 | Resources | working | family from the node's `harvestables.xml` position, count from the game data yields, T1-T8 with enchants. The filters apply when drawing. A node stays until the game removes it (#100) |
 | Mobs | working | real health from the first sight. Mists bosses (#127) and world bosses drawn with their portrait, one filter per world boss family |
-| Players | partial | faction, guild, alliance, equipment, spells and item power. The ignore list gates the alerts (#161). The health bar is missing on most cards, see the backlog. Positions are never drawn, see permanent limitations |
+| Players | partial | faction, guild, alliance, equipment, spells and item power. The ignore list gates the alerts (#161). Several hits at once do not move the health bar yet, see the backlog. Positions are never drawn, see permanent limitations |
 | Zones | working | name, tier, map and PvP type, which drives the alerts. Roads of Avalon count as black. The Mists take the type of the zone they were entered from, black when that zone is red. A random dungeon takes the type of the zone it was entered from |
 | Mists | working | Solo and Duo portals with rarity and closing countdown, feu follets, wisp cages, Knightfall Abbey, map, tier and closing countdown of the current Mist (#170) |
 | Dungeons | working | one filter per type (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), E0-E4 on Solo and Group |
@@ -24,9 +24,8 @@
 - [ ] **No alert when the radar starts inside an instance**. A Mist, a Knightfall Abbey or a random dungeon takes its PvP type
       from the zone it was entered from. When the radar did not see that zone, it answers safe and nothing alerts. The same
       goes for any zone id it does not know (#65).
-- [ ] **Most player cards have no health bar**. The radar learns the maximum health only from a regeneration event, which
-      came for 77 of 2457 players in recent captures. `NewCharacter` carries the health at `[22]` and the maximum at `[23]`,
-      and the radar reads neither. `HealthUpdates` (7), several hits on one target in one message, reaches mobs only.
+- [ ] **Several hits at once do not move the bar of a player card**. `HealthUpdates` (7), several hits on one target in one
+      message, reaches mobs only.
 - [ ] **Alert on enemy faction players** (#188). Outside black zones, only a hostile player raises an alert.
 - [ ] **Leave out your own group, guild and alliance** (#234). The ignore list stops the alert for a name typed by hand,
       and the player still shows in the list.
@@ -120,9 +119,15 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
   such a Mist, so they are not in `zones.json` and these Mists show no map.
 - **Event 38**. `NewSimpleHarvestableObject`, one node in a short form, never showed up in captures. The radar does not route
   it.
+- **Hits merged per frame**. "Merge updates per frame" puts the last event 6 of a frame in the place of the first one. An event
+  7 or 91 between the two would then win with an older health. In captures, two events 6 of one entity share a frame once in
+  2062, with no other health event between them.
 
 ## Tech debt
 
+- **A hit received twice can put an old health back**. The same message can arrive again about 0.2 s later. For 2 of 2343 single
+  hits in captures, a newer one had come in between, so the bar of the player or the mob shows the older health until the next
+  event.
 - **A bite sound can cut a threat sound across two pages**. The one second of silence after a threat is kept by each page, so a
   phone page with the bite sound on does not know of a threat sound asked by the page of the PC.
 - **Open water beside the sea**. With no spot in range, the fishing band gives the freshwater fish. Of the 68 world zones with
