@@ -36,7 +36,7 @@ params[252] byte(3)     added by PostProcessEvent
 |---:|---|---|
 | 1 | `Leave` | `[0]` id. Every handler drops it |
 | 6 | `HealthUpdate` | `[0]` id, `[2]` float32 change (negative for damage), `[3]` float32 health after the change, left out at 0, `[6]` id of the object that caused it (logged only) |
-| 7 | `HealthUpdates` | several changes for one object: `[0]` id, then arrays that share one index, `[1]` times, `[2]` changes, `[3]` healths, `[6]` causing ids. Applied to mobs only |
+| 7 | `HealthUpdates` | several changes for one object: `[0]` id, then arrays that share one index, `[1]` times, `[2]` changes, `[3]` healths, `[6]` causing ids. The last health is the one that remains |
 | 29 | `NewCharacter` | `[0]` id, `[1]` name, `[8]` guild, `[40]` 10 item ids (main hand, off hand, head, armor, shoes, bag, cape, mount, potion, food, 0 for an empty slot), `[43]` 14 spell ids, `[51]` alliance, `[53]` flag (0 passive, 1 to 6 faction, 255 hostile) |
 | 39 | `NewSimpleHarvestableObjectList` | arrays that share one index: `[0]` ids, `[1]` positions in the data file, `[2]` tiers, `[3]` `[]float32` flat X/Y pairs, `[4]` charge levels. See [HARVEST_EVENTS.md](./HARVEST_EVENTS.md) |
 | 40 | `NewHarvestableObject` | `[0]` id, `[5]` position in the data file, `[6]` mob type id (-1 for a static node), `[7]` tier, `[8]` X/Y, `[10]` charge level, `[11]` enchant |

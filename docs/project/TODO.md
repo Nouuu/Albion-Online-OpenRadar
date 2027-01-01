@@ -9,7 +9,7 @@
 |---|---|---|
 | Resources | working | family from the node's `harvestables.xml` position, count from the game data yields, T1-T8 with enchants. The filters apply when drawing. A node stays until the game removes it (#100) |
 | Mobs | working | real health from the first sight. Mists bosses (#127) and world bosses drawn with their portrait, one filter per world boss family |
-| Players | partial | faction, guild, alliance, equipment, spells and item power. The ignore list gates the alerts (#161). Several hits at once do not move the health bar yet, see the backlog. Positions are never drawn, see permanent limitations |
+| Players | partial | faction, guild, alliance, equipment, spells and item power. The ignore list gates the alerts (#161). Positions are never drawn, see permanent limitations |
 | Zones | working | name, tier, map and PvP type, which drives the alerts. Roads of Avalon count as black. The Mists take the type of the zone they were entered from, black when that zone is red. A random dungeon takes the type of the zone it was entered from |
 | Mists | working | Solo and Duo portals with rarity and closing countdown, feu follets, wisp cages, Knightfall Abbey, map, tier and closing countdown of the current Mist (#170) |
 | Dungeons | working | one filter per type (Solo, Group, Corrupted, Hellgate, solo and group boss lairs since #125), E0-E4 on Solo and Group |
@@ -24,8 +24,6 @@
 - [ ] **No alert when the radar starts inside an instance**. A Mist, a Knightfall Abbey or a random dungeon takes its PvP type
       from the zone it was entered from. When the radar did not see that zone, it answers safe and nothing alerts. The same
       goes for any zone id it does not know (#65).
-- [ ] **Several hits at once do not move the bar of a player card**. `HealthUpdates` (7), several hits on one target in one
-      message, reaches mobs only.
 - [ ] **Alert on enemy faction players** (#188). Outside black zones, only a hostile player raises an alert.
 - [ ] **Leave out your own group, guild and alliance** (#234). The ignore list stops the alert for a name typed by hand,
       and the player still shows in the list.
