@@ -36,10 +36,11 @@ export function zonesToCross(zones, from, to, avoided, kinds) {
     return null;
 }
 
-export function distanceLeft(steps, {x, y}) {
+export function distanceLeft(steps, {x, y}, metersOnTheGround) {
     const {exit} = steps[0];
+    const here = metersOnTheGround ?? Math.hypot(exit.x - x, exit.y - y) * METERS_WALKED_PER_STRAIGHT_METER;
     const ahead = steps.slice(1, -1).reduce((sum, {distance}) => sum + distance, 0);
-    return (Math.hypot(exit.x - x, exit.y - y) + ahead) * METERS_WALKED_PER_STRAIGHT_METER;
+    return here + ahead * METERS_WALKED_PER_STRAIGHT_METER;
 }
 
 const DESTINATION_TYPES = [

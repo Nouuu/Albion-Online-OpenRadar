@@ -44,9 +44,9 @@ function noteOn(typed, count) {
     return count > MOST_PROPOSED ? `${count} zones match. Type more letters to see the others.` : '';
 }
 
-function figuresOf({steps, position, speed}) {
+function figuresOf({steps, position, speed, line}) {
     const zonesLeft = steps.length - 1;
-    const meters = Math.round(distanceLeft(steps, position));
+    const meters = Math.round(distanceLeft(steps, position, line?.meters));
     const figures = [
         `${zonesLeft} ${zonesLeft === 1 ? 'zone' : 'zones'} left`,
         meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1)} km`,

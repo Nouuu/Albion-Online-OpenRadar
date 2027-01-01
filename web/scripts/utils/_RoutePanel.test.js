@@ -1,9 +1,10 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {loadFixture} from '../__fixtures__/loader.js';
 import {mountPage, textOf} from '../__fixtures__/pageMarkup.js';
-import {defaultZonesDatabase, readJSON} from '../__fixtures__/realDatabases.js';
+import {defaultZonesDatabase, loadRealGround, readJSON} from '../__fixtures__/realDatabases.js';
 import {receive} from '../__fixtures__/receive.js';
 import * as EventRouter from '../core/EventRouter.js';
+import {spreadFrom} from '../data/GroundRoute.js';
 import {RouteHandler} from '../handlers/RouteHandler.js';
 import {OperationCodes} from './OperationCodes.js';
 import {initRoutePanel} from './RoutePanel.js';
@@ -148,6 +149,23 @@ describe('Route panel, on the radar page and the real zones', () => {
             play(trip.slice(change + 2));
             frame();
             expect([searching(), title(), zones()]).toEqual([true, ['Route'], []]);
+        });
+
+        test('pcap-derived: in Dusklight Fen, whose ground is known, the meters are those of the line, 799 by another calculation', async () => {
+            routeHandler.spreadOver = async ({name, exit}) => ({spread: spreadFrom(loadRealGround(name), exit), ms: 24});
+            settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+            const trip = await messagesOf('thetford-to-falsestep-marsh');
+            const change = trip.findIndex(answers(OperationCodes.ChangeCluster));
+            play(trip.slice(change, change + 3));
+            const {x, y} = EventRouter.getLocalPlayerPosition();
+            Object.assign(map, {hX: x, hY: -y});
+
+            await vi.advanceTimersByTimeAsync(0);
+            frame();
+            vi.advanceTimersByTime(1500);
+
+            const [, meters] = facts().match(/^1 zone left, (\d+) m, 1 min$/);
+            expect(Math.abs(meters / 799 - 1)).toBeLessThan(0.02);
         });
 
         test('pcap-derived: a long way is told in kilometers', async () => {

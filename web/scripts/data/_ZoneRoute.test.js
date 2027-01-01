@@ -93,6 +93,12 @@ describe('zones to cross', () => {
         expect(atTheStart - atTheExit).toBeCloseTo(1.1 * Math.hypot(exit.x + 159, exit.y - 231), 6);
     });
 
+    test('synthetic: measured on the ground, the meters of this zone take the place of its straight line, the zones ahead keep theirs', () => {
+        const steps = zonesToCross(zones, {zone: '0220', x: -159, y: 231}, '0000', RED_AND_BLACK, WITH_PORTALS);
+        const ahead = distanceLeft(steps, steps[0].exit);
+        expect(distanceLeft(steps, {x: -159, y: 231}, 200)).toBeCloseTo(200 + ahead, 6);
+    });
+
     test.each([
         ['Whitepeak Spring, on foot', '4348', ON_FOOT, 2],
         ['Greenshore Bay, on foot', '1355', ON_FOOT, 18],
