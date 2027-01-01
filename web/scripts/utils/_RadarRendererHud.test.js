@@ -255,7 +255,7 @@ describe('RadarRenderer HUD gates and zone guard', () => {
         EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@x', 9: [0, 0]}, vi.fn());
         const fix = await loadFixture('router', 'patch-2026-10-12');
         EventRouter.onEvent(normalizeParams(fix.messages.find(m => m.parameters['252'] === 521).parameters));
-        const clock = vi.spyOn(Date, 'now').mockReturnValue(map.mistClosesAt - 754000);
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(zonesDatabase.getMistClosingTime(map.id) - 754000);
 
         renderer.renderZoneInfo(ctx);
 
@@ -267,13 +267,13 @@ describe('RadarRenderer HUD gates and zone guard', () => {
     test.each([
         ['no closing time', undefined],
         ['an unreadable closing time', NaN],
-        ['a closing time dropped by a map change', null],
+        ['a closing time that comes back empty from the session', null],
         ['a closing time that is reached', 1_000_000],
-    ])('%s draws the zone name alone', (_, mistClosesAt) => {
+    ])('%s draws the zone name alone', (_, closesAt) => {
         const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
         mockSettings();
         map.id = '0317';
-        map.mistClosesAt = mistClosesAt;
+        zonesDatabase.setMistClosingTime('0317', closesAt);
 
         renderer.renderZoneInfo(ctx);
 
@@ -305,7 +305,7 @@ describe('RadarRenderer HUD gates and zone guard', () => {
             const tier7Mob = (await loadFixture('mists', 'faction-mobs')).messages[3];
             joined.parameters['4'] = '5001';
             for (const {kind, parameters} of [entry, joined, tier7Mob]) EventRouter.route(kind, normalizeParams(parameters), vi.fn());
-            const clock = vi.spyOn(Date, 'now').mockReturnValue(map.mistClosesAt - 754000);
+            const clock = vi.spyOn(Date, 'now').mockReturnValue(zonesDatabase.getMistClosingTime(map.id) - 754000);
 
             expect(boxLines(true)).toEqual(['Mist of Brecilien (T7) ❔ ⏳ 12:34', 'PvP type unknown', LIMIT]);
             expect(boxLines(false)).toEqual(['PvP type unknown ❔', LIMIT]);

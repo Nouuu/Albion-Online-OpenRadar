@@ -111,6 +111,14 @@ export class ZonesDatabase {
     this._updateMist(mistMapId, {tier});
   }
 
+  setMistClosingTime(mistMapId, closesAt) {
+    this._updateMist(mistMapId, {closesAt});
+  }
+
+  getMistClosingTime(mistMapId) {
+    return this.mists.get(String(mistMapId))?.closesAt;
+  }
+
   // The plan with the most hits, not with all: a camp can bring wisps of its own
   addMistLandmark(mistMapId, position) {
     const plans = this._countHit(this.mists.get(String(mistMapId))?.plans ?? [], zone => zone.slots, position);

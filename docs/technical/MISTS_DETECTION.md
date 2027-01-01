@@ -87,7 +87,7 @@ The Join response sets the map. In an [unknown zone](./PLAYERS.md#unknown-zone),
 - `Parameters[4]` = the world zone the border exits lead to. It gives the name and the PvP type when the radar lacks them, see [PvP type of a Mist](#pvp-type-of-a-mist).
 - `Parameters[5]` = closing time of the current instance, in ticks of 100 ns.
 
-`EventRouter.onEvent` keeps the closing time in `map.mistClosesAt`, and in `sessionStorage` so a page reload keeps it. A map change clears it. `RadarRenderer.renderZoneInfo` writes the time left in the zone box (`settingRadarHudZoneInfo`). The router applies `Parameters[2]` as the map only when `Parameters[3]` is true and the map is not a Mists instance. The event comes once, after the Join: a radar started later in the Mist has no closing time for it.
+`EventRouter.onEvent` keeps the closing time with the tier and the plan of the Mist (`zonesDatabase.setMistClosingTime`), and in `sessionStorage` so a page reload keeps it. Entering a world zone clears it. `RadarRenderer.renderZoneInfo` writes the time left in the zone box (`settingRadarHudZoneInfo`). The router applies `Parameters[2]` as the map only when `Parameters[3]` is true and the map is not a Mists instance. The event comes once, after the Join: a radar started later in the Mist has no closing time for it.
 
 Countdowns run on the server clock, because the PC clock can be several seconds off. `syncClock` in `TreasuresHandler.js` measures the gap from `Parameters[0]` of each `Move` request of the local player, and `serverNow` applies it. Until the first `Move`, the gap is 0.
 

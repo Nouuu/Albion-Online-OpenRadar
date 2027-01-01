@@ -231,8 +231,8 @@ describe('EventRouter', () => {
         test('event 521 keeps the closing time on the map and in the session', async () => {
             await joinMist();
 
-            expect(map.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
-            expect(saved().mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+            expect(zonesDatabase.getMistClosingTime('@MISTS@x')).toBeCloseTo(CLOSES_AT, 0);
+            expect(saved().mist.closesAt).toBeCloseTo(CLOSES_AT, 0);
         });
 
         // pcap-derived
@@ -245,7 +245,7 @@ describe('EventRouter', () => {
             EventRouter.onEvent(p);
 
             expect(map.id).toBe('@MISTS@a40183ea-3d07-4d85-b7a2-4db690f4e434');
-            expect(map.mistClosesAt).toBeCloseTo(1776977367941, -1);
+            expect(zonesDatabase.getMistClosingTime(map.id)).toBeCloseTo(1776977367941, -1);
         });
 
         // synthetic
@@ -254,21 +254,22 @@ describe('EventRouter', () => {
 
             EventRouter.onResponse({253: OperationCodes.ChangeCluster, 0: '0317'}, clearHandlers);
 
-            expect(map.mistClosesAt).toBeNull();
-            expect(saved().mistClosesAt).toBeNull();
+            expect(zonesDatabase.getMistClosingTime('@MISTS@x')).toBeUndefined();
+            expect(saved().mist).toBeUndefined();
         });
 
         // pcap-derived
         test('the closing time comes back when the radar page is opened again', async () => {
             await joinMist();
             EventRouter.reset();
+            zonesDatabase.clearAllMistOverrides();
             const reopened = {id: -1, hX: 0, hY: 0};
             EventRouter.init({handlers, map: reopened, radarRenderer});
 
             EventRouter.restoreMapFromSession();
 
             expect(reopened.id).toBe('@MISTS@x');
-            expect(reopened.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+            expect(zonesDatabase.getMistClosingTime('@MISTS@x')).toBeCloseTo(CLOSES_AT, 0);
         });
     });
 

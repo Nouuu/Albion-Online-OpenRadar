@@ -61,7 +61,6 @@ function persistMapToSession() {
             mapId: map.id,
             hX: map.hX,
             hY: map.hY,
-            mistClosesAt: map.mistClosesAt,
             instanceZone: zonesDatabase.instances.get(map.id),
             mist: zonesDatabase.mists.get(map.id),
             timestamp: Date.now()
@@ -129,7 +128,6 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     const previousMapId = map.id;
     const wasZoneFromMap = isZoneFromMap;
     isZoneFromMap = false;
-    map.mistClosesAt = null;
 
     // A random dungeon takes the PvP type of the place it was entered from, like a Mist
     if (isMistOrDungeonId(newMapId)) {
@@ -319,7 +317,6 @@ export function restoreMapFromSession() {
                 map.id = data.mapId;
                 map.hX = data.hX || 0;
                 map.hY = data.hY || 0;
-                map.mistClosesAt = data.mistClosesAt;
                 if (data.instanceZone) zonesDatabase.setInstanceZone(map.id, data.instanceZone);
                 if (data.mist) zonesDatabase.mists.set(map.id, data.mist);
                 window.currentMapId = map.id;
@@ -514,7 +511,7 @@ export function onEvent(Parameters) {
             }
             if (inMists) learnMistOrigin(worldZoneId);
             // Event 521 [5]: closing time of the Mist, ticks of 100 ns.
-            map.mistClosesAt = ticksToMs(Parameters[5]);
+            zonesDatabase.setMistClosingTime(map.id, ticksToMs(Parameters[5]));
             persistMapToSession();
             break;
         }

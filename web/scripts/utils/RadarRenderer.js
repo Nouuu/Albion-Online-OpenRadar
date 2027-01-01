@@ -232,9 +232,9 @@ export class RadarRenderer {
     }
 
     zoneLine(icon) {
-        const {id, mistClosesAt} = this.map;
+        const {id} = this.map;
         const tier = zonesDatabase.getZoneTier(id);
-        const left = mistClosesAt - serverNow();
+        const left = zonesDatabase.getMistClosingTime(id) - serverNow();
         const timer = left > 0 ? ` ⏳ ${formatTime(left)}` : '';
         return `${zonesDatabase.getZoneName(id)}${tier ? ` (T${tier})` : ''} ${icon}${timer}`;
     }
