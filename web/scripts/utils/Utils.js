@@ -9,6 +9,7 @@ import {MistsWispDrawing} from '../drawings/MistsWispDrawing.js';
 import {FishingDrawing} from '../drawings/FishingDrawing.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 import {RouteDrawing} from '../drawings/RouteDrawing.js';
+import {TraceDrawing} from '../drawings/TraceDrawing.js';
 
 import {PlayersHandler} from '../handlers/PlayersHandler.js';
 import {WispCageHandler} from '../handlers/WispCageHandler.js';
@@ -50,7 +51,7 @@ let handlers = {
 
 let drawings = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, mistsWisp: null, fishing: null, maps: null, treasures: null, route: null
+    dungeons: null, wispCage: null, mistsWisp: null, fishing: null, maps: null, treasures: null, route: null, trace: null
 };
 
 let drawingUtils = null;
@@ -88,7 +89,8 @@ function initializeRadarRenderer(namedHandlers) {
             fishingDrawing: drawings.fishing,
             mistsWispDrawing: drawings.mistsWisp,
             treasuresDrawing: drawings.treasures,
-            routeDrawing: drawings.route
+            routeDrawing: drawings.route,
+            traceDrawing: drawings.trace
         },
         drawingUtils
     });
@@ -154,6 +156,7 @@ async function initRadar(signal) {
         drawings.fishing = new FishingDrawing();
         drawings.treasures = new TreasuresDrawing();
         drawings.route = new RouteDrawing();
+        drawings.trace = new TraceDrawing();
 
         window.playersHandler = handlers.players;
         window.handlers = handlers;

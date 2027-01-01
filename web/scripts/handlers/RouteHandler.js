@@ -5,6 +5,7 @@ import {StillLine} from '../data/StillLine.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {zonesToCross} from '../data/ZoneRoute.js';
 import settingsSync from '../utils/SettingsSync.js';
+import {TraceHandler} from './TraceHandler.js';
 
 const DESTINATION = 'settingRouteDestination';
 const AVOID_ENEMIES = 'settingRouteAvoidEnemies';
@@ -12,9 +13,6 @@ const CITY_PORTALS = 'settingRouteCityPortals';
 const FAST_TRAVEL = 'settingRouteFastTravel';
 const METERS_IN_SIGHT = 40;
 const METERS_THE_MAP_LAGS = 10;
-const METERS_BETWEEN_DOTS = 4;
-const METERS_OF_A_BROKEN_TRACE = 20;
-export const TRACE_MS = 30_000;
 const SHORTCUTS = {[CITY_PORTALS]: ['portal', 'journey'], [FAST_TRAVEL]: ['paidJourney', 'emptyBagJourney']};
 const AVOID = {red: 'settingRouteAvoidRed', black: 'settingRouteAvoidBlack'};
 
@@ -41,13 +39,14 @@ export class RouteHandler {
         this.spreadOver = spreadOver;
         this.onChange = () => {};
         this.speed = 0;
+        this.trace = new TraceHandler();
         this.start('');
     }
 
     start(destination) {
         this.destination = destination;
         this.chosenFor = null;
-        this.trace = [];
+        this.trace.Clear();
         this.forgetAttackers();
         this.become('waiting');
     }
@@ -125,16 +124,8 @@ export class RouteHandler {
         const mapStillSlides = distance(player, position) > METERS_THE_MAP_LAGS;
         if (this.state !== 'underWay' || map.loading || mapStillSlides) return;
         const now = performance.now();
-        this.leaveTrace(player, now);
+        this.trace.follow(player, now);
         if (this.isGroundKnown) this.still.follow(player, this.speed, now);
-    }
-
-    leaveTrace({x, y}, now) {
-        const last = this.trace.at(-1);
-        const meters = last ? distance(last, {x, y}) : Infinity;
-        if (meters > METERS_OF_A_BROKEN_TRACE) this.trace = [];
-        if (meters >= METERS_BETWEEN_DOTS) this.trace.push({x, y, at: now});
-        this.trace = this.trace.filter(({at}) => now - at <= TRACE_MS);
     }
 
     chooseZones({id: zone, loading}, position) {
@@ -177,7 +168,7 @@ export class RouteHandler {
     Clear() {
         this.chosenFor = null;
         this.signs = [];
-        this.trace = [];
+        this.trace.Clear();
         this.forgetAttackers();
         this.forgetLine();
     }

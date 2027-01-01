@@ -152,6 +152,7 @@ export class RadarRenderer {
         this.canvasManager.clearDynamicLayers();
 
         drawings.mapsDrawing.draw(this.contexts.mapCanvas, this.map);
+        drawings.traceDrawing.draw(context, handlers.routeHandler.trace.dots, this.map);
         drawings.routeDrawing.draw(context, handlers.routeHandler, this.map);
         drawings.harvestablesDrawing.invalidate(context, handlers.harvestablesHandler.harvestableList);
         drawings.mobsDrawing.invalidate(context, handlers.mobsHandler.mobsList);
