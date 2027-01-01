@@ -951,8 +951,8 @@ describe('PlayersHandler', () => {
         });
 
         // @verified 2026-09-24: the threat list honors the ignore list; 1441 belongs to the ignored guild.
-        test('faction-spawn in 0317 with ignore list ["Treasure Map"] returns 3 threats, not 1441', async () => {
-            settingsSync.getJSON.mockImplementation(k => k === 'settingIgnoreList' ? ['Treasure Map'] : null);
+        test('faction-spawn in 0317 with ignore list ["Invented Guild"] returns 3 threats, not 1441', async () => {
+            settingsSync.getJSON.mockImplementation(k => k === 'settingIgnoreList' ? ['Invented Guild'] : null);
             await spawnAll('faction-spawn');
 
             const ids = handler.getThreatPlayers().map(p => p.id);

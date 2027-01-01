@@ -760,12 +760,12 @@ describe('bindSettingControls ignore list', () => {
         return [...root.querySelectorAll('[data-ignore-items] [data-ignore-name]')].map(el => el.textContent);
     }
 
-    test('adding "treasure map" when "Treasure Map" exists is rejected', () => {
-        const {sync, root, input} = mountList(['Treasure Map']);
-        input.value = '  treasure map ';
+    test('adding "invented guild" when "Invented Guild" exists is rejected', () => {
+        const {sync, root, input} = mountList(['Invented Guild']);
+        input.value = '  invented guild ';
         root.querySelector('[data-ignore-add]').click();
 
-        expect(sync.getJSON(KEY)).toEqual(['Treasure Map']);
+        expect(sync.getJSON(KEY)).toEqual(['Invented Guild']);
         expect(input.value).toBe('');
     });
 
@@ -819,7 +819,7 @@ describe('bindSettingControls ignore list', () => {
 
 describe('ignorelist page', () => {
     test('shows the ignore list texts and binds the editor', () => {
-        localStorage.setItem('settingIgnoreList', JSON.stringify(['Treasure Map']));
+        localStorage.setItem('settingIgnoreList', JSON.stringify(['Invented Guild']));
         const root = mountPage('ignorelist');
         bind(root, newSync());
         const text = root.textContent.replace(/\s+/g, ' ');
@@ -831,7 +831,7 @@ describe('ignorelist page', () => {
         expect(root.querySelector('[data-ignore-add]').textContent.trim()).toBe('Add name');
         expect(root.querySelector('[data-ignore-input]').placeholder).toBe('Player, guild or alliance name');
         expect(root.querySelector('[data-ignore-empty]').textContent.trim()).toBe('No names yet. Add a player, a guild or an alliance above.');
-        expect(root.querySelector('[data-ignore-items]').textContent).toContain('Treasure Map');
+        expect(root.querySelector('[data-ignore-items]').textContent).toContain('Invented Guild');
     });
 });
 

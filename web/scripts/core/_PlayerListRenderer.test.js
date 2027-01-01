@@ -241,7 +241,7 @@ describe('player card refreshes on a display setting change without a new spawn'
     });
 
     test.each([
-        ['settingPlayersShowGuild', '[Treasure Map]', async () => {
+        ['settingPlayersShowGuild', '[Invented Guild]', async () => {
             const msg = (await loadFixture('players', 'faction-spawn')).messages[3];
             handler.handleNewPlayerEvent(msg.parameters['0'], normalizeParams(msg.parameters));
         }],
