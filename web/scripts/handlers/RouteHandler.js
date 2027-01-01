@@ -3,6 +3,7 @@ import {zonesToCross} from '../data/ZoneRoute.js';
 import settingsSync from '../utils/SettingsSync.js';
 
 const DESTINATION = 'settingRouteDestination';
+const ON_FOOT = ['exit'];
 const AVOID = {red: 'settingRouteAvoidRed', black: 'settingRouteAvoidBlack'};
 
 function sideOf(x, y) {
@@ -57,7 +58,7 @@ export class RouteHandler {
         }
         if (!position.x && !position.y) return;
         this.chosenFor = chosenFor;
-        const steps = zonesToCross(zonesDatabase.zones, {zone, ...position}, destination, avoided);
+        const steps = zonesToCross(zonesDatabase.zones, {zone, ...position}, destination, avoided, ON_FOOT);
         if (steps) this.become('underWay', steps);
         else this.become('noWay');
     }

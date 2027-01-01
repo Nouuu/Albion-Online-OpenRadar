@@ -1,6 +1,6 @@
 // synthetic: hand-built upstream harvestables, spells.xml and treasuredistribution.xml shapes, tests the transforms only.
 import {describe, expect, test} from 'vitest';
-import {compoundTiles, diffHarvestablePositions, exitLinks, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, resourceAreas, tilePositions} from './update-ao-data';
+import {compoundTiles, diffHarvestablePositions, exitLinks, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, portalTownLinks, resourceAreas, tilePositions} from './update-ao-data';
 
 const input = {
     'AO-Harvestables': {
@@ -263,5 +263,30 @@ describe('exitLinks', () => {
             zone('3208', 'OPENPVP_RED', []),
         ]);
         expect(links.size).toBe(0);
+    });
+});
+
+describe('portalTownLinks', () => {
+    const zone = (id: string, type: string, places: any) => ({'@id': id, '@type': type, ...places});
+    const planner = (id: string, pos: string, to: string[]) => {
+        const connections = to.map(target => ({'@to': target, '@costmodifier': '0'}));
+        return {travelpoints: {travelpoint: {'@id': id, '@pos': pos, connections: {connection: connections.length > 1 ? connections : connections[0]}}}};
+    };
+    const gate = (pos: string) => ({portalexits: {portalexit: {'@id': 'BEAM', '@pos': pos, '@targetid': 'GATE@0360-HALL-01'}}});
+
+    test('synthetic ids on real places: a Portal Town is joined to its hall by the Realmgate and to its city by the free journey, both ways', () => {
+        expect(portalTownLinks([
+            zone('0000', 'PLAYERCITY_SAFEAREA_01', planner('THETFORD', '-2 36', ['MARTLOCK@3004', 'PORTAL@0301'])),
+            zone('3004', 'PLAYERCITY_SAFEAREA_01', planner('MARTLOCK', '5 53', ['THETFORD@0000', 'PORTAL@3301'])),
+            zone('0360-HALL-01', 'PLAYERCITY_BLACK_ROYAL_NOFURNITURE_HALL_OF_FAME', {portalentrances: {portalentrance: {'@id': 'GATE', '@pos': '-26 26'}}}),
+            zone('0301', 'PLAYERCITY_BLACK_PORTALCITY_NOFURNITURE', {...gate('0 0'), ...planner('PORTAL', '49 21', ['THETFORD@0000'])}),
+            zone('0302', 'STARTAREA', gate('150 150')),
+            zone('1010', 'SAFEAREA_TUTORIAL', planner('FORT', '-181 212', ['SWAMP@0004'])),
+        ])).toEqual([
+            ['0301', ['portal', '0360-HALL-01', 0, 0, -26, 26]],
+            ['0360-HALL-01', ['portal', '0301', -26, 26, 0, 0]],
+            ['0301', ['journey', '0000', 49, 21, -2, 36]],
+            ['0000', ['journey', '0301', -2, 36, 49, 21]],
+        ]);
     });
 });

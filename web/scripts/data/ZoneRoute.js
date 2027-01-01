@@ -1,7 +1,7 @@
 const COST_OF_AVOIDED_ZONE = 1_000_000;
 const METERS_WALKED_PER_STRAIGHT_METER = 1.1;
 
-export function zonesToCross(zones, from, to, avoided) {
+export function zonesToCross(zones, from, to, avoided, kinds) {
     const waiting = [{...from, cost: 0, steps: []}];
     const entered = new Set();
     while (waiting.length > 0) {
@@ -11,7 +11,8 @@ export function zonesToCross(zones, from, to, avoided) {
         const entrance = `${zone} ${x} ${y}`;
         if (entered.has(entrance)) continue;
         entered.add(entrance);
-        for (const [, next, exitX, exitY, arrivalX, arrivalY] of zones[zone]?.links ?? []) {
+        for (const [kind, next, exitX, exitY, arrivalX, arrivalY] of zones[zone]?.links ?? []) {
+            if (!kinds.includes(kind)) continue;
             if (steps.some(step => step.zone === next)) continue;
             const avoidance = next !== to && avoided.includes(zones[next].pvpType) ? COST_OF_AVOIDED_ZONE : 0;
             const distance = Math.hypot(exitX - x, exitY - y);
@@ -20,7 +21,7 @@ export function zonesToCross(zones, from, to, avoided) {
                 x: arrivalX,
                 y: arrivalY,
                 cost: cost + avoidance + distance,
-                steps: [...steps, {zone, exit: {x: exitX, y: exitY}, distance}],
+                steps: [...steps, {zone, kind, exit: {x: exitX, y: exitY}, distance}],
             });
         }
     }

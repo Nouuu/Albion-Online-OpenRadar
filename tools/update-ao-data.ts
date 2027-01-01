@@ -456,6 +456,10 @@ export function resourceAreas(cluster: any): ZoneInfo['areas'] {
 
 type Point = [number, number];
 
+function positionOf(place: any): Point {
+    return place['@pos'].split(' ').map(Number);
+}
+
 export function exitLinks(clusters: any[]): Map<string, ZoneLink[]> {
     const exits = clusters
         .filter(cluster => !cluster['@id'].includes('DNG'))
@@ -463,7 +467,7 @@ export function exitLinks(clusters: any[]): Map<string, ZoneLink[]> {
             zone: cluster['@id'] as string,
             place: `${exit['@id']}@${cluster['@id']}`,
             target: exit['@targetid'] as string,
-            at: exit['@pos'].split(' ').map(Number) as Point,
+            at: positionOf(exit),
         })));
     const arrivals = new Map(exits.map(exit => [exit.place, exit]));
     const links = new Map<string, ZoneLink[]>();
@@ -473,6 +477,31 @@ export function exitLinks(clusters: any[]): Map<string, ZoneLink[]> {
         links.set(zone, [...links.get(zone) ?? [], ['exit', arrival.zone, ...at, ...arrival.at]]);
     }
     return links;
+}
+
+type LinkOfZone = [zone: string, link: ZoneLink];
+
+function bothWays(kind: string, zone: string, place: any, otherZone: string, otherPlace: any): LinkOfZone[] {
+    const here = positionOf(place);
+    const there = positionOf(otherPlace);
+    return [
+        [zone, [kind, otherZone, ...here, ...there]],
+        [otherZone, [kind, zone, ...there, ...here]],
+    ];
+}
+
+export function portalTownLinks(clusters: any[]): LinkOfZone[] {
+    const clusterOf = new Map(clusters.map(cluster => [cluster['@id'], cluster]));
+    return clusters.filter(cluster => cluster['@type'] === 'PLAYERCITY_BLACK_PORTALCITY_NOFURNITURE').flatMap(town => {
+        const {portalexit: realmgate} = town.portalexits;
+        const {travelpoint: travelPlanner} = town.travelpoints;
+        const [, hall] = realmgate['@targetid'].split('@');
+        const [, city] = travelPlanner.connections.connection['@to'].split('@');
+        return [
+            ...bothWays('portal', town['@id'], realmgate, hall, clusterOf.get(hall).portalentrances.portalentrance),
+            ...bothWays('journey', town['@id'], travelPlanner, city, clusterOf.get(city).travelpoints.travelpoint),
+        ];
+    });
 }
 
 interface Tile {
@@ -573,6 +602,7 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
 
         const zones: Record<string, ZoneInfo> = {};
         const links = exitLinks(clusters);
+        for (const [zone, link] of portalTownLinks(clusters)) links.get(zone)!.push(link);
 
         for (const cluster of clusters) {
             const id = cluster['@id'];
