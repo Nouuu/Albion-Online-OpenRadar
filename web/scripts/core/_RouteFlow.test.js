@@ -206,7 +206,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
         new MapDrawing().interpolate(map, x, y, 1);
         routeHandler.refresh(map, {x, y});
         const ctx = createRecordingContext();
-        new RouteDrawing().draw(ctx, routeHandler.still, map);
+        new RouteDrawing().draw(ctx, {still: routeHandler.still, trace: []}, map);
         const line = ctx.calls.filter(([name]) => name === 'lineTo').map(([, x, y]) => ({x, y}));
         const treasuresDrawing = new TreasuresDrawing();
         treasuresDrawing.interpolate(routeHandler.signs, x, y, 1);
@@ -265,6 +265,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
 
     test('pcap-derived: in Thetford, whose ground is not known, the sign stays on the edge and nothing is written in the log', async () => {
         const inThetford = (await follow((await trip()).slice(0, 3)));
+        expect(routeHandler.trace.length).toBeGreaterThan(0);
 
         expect(inThetford.map(({line}) => line)).toEqual([[], [], []]);
         expect(inThetford.every(({sign}) => sign)).toBe(true);
@@ -385,12 +386,43 @@ describe('Route, from the messages of the game to the line on the ground', () =>
         test.each([
             ['another zone', () => receive({kind: 'response', parameters: {0: CAIRN_FIDAIR, 253: 41, 255: 13}})],
             ['Stop', () => settingsSync.set(DESTINATION, '')],
-        ])('%s: no line is left', async (_, leave) => {
+        ])('%s: no line and no trace are left', async (_, leave) => {
             await ride();
             expect(routeHandler.line).not.toBeNull();
             leave();
             frame();
-            expect([routeHandler.line, routeHandler.still.lineBefore]).toEqual([null, null]);
+            expect([routeHandler.line, routeHandler.still.lineBefore, routeHandler.trace]).toEqual([null, null, []]);
+        });
+
+        test('behind the player, a dot every 4 m of the way really ridden, for 30 s', async () => {
+            const ridden = [];
+            await ride(player => {
+                ridden.push({...player, at: now});
+                expect(routeHandler.trace.every(({at}) => now - at <= 30_000)).toBe(true);
+            });
+            const {trace} = routeHandler;
+            expect(now).toBeGreaterThan(40_000);
+            expect(now - trace[0].at).toBeGreaterThan(29_000);
+            for (const {x, y, at} of trace) expect(ridden.some(place => place.at === at && Math.hypot(place.x - x, place.y - y) < 0.001)).toBe(true);
+            for (const [i, dot] of trace.slice(1).entries()) expect(Math.hypot(dot.x - trace[i].x, dot.y - trace[i].y)).toBeGreaterThanOrEqual(4);
+        });
+
+        test('the player stands still: the trace ends by itself', async () => {
+            await ride();
+            now += 29_000;
+            frame();
+            expect(routeHandler.trace.length).toBeGreaterThan(0);
+            now += 3_000;
+            frame();
+            expect(routeHandler.trace).toEqual([]);
+        });
+
+        test('synthetic: after 20 s with the radar out of sight, the trace starts again instead of cutting across', async () => {
+            await ride();
+            now += 20_000;
+            receive({kind: 'request', parameters: {1: [200, 100], 253: 22}});
+            frame();
+            expect(routeHandler.trace.map(({x, y}) => [Math.round(x), Math.round(y)])).toEqual([[200, 100]]);
         });
 
         test('synthetic: on entering a zone there is no line while the map still slides to the new place', async () => {
@@ -403,7 +435,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
             routeHandler.refresh(map, {x, y});
             await answersCome();
             routeHandler.refresh(map, {x, y});
-            expect(routeHandler.line).toBeNull();
+            expect([routeHandler.line, routeHandler.trace]).toEqual([null, []]);
 
             new MapDrawing().interpolate(map, x, y, 1);
             routeHandler.refresh(map, {x, y});

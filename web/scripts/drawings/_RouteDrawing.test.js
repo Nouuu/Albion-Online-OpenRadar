@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 
 const {registryDefault} = await vi.hoisted(() => import('../utils/SettingsRegistry.js'));
@@ -21,7 +21,7 @@ const WAY = [PLAYER, TEN_METERS_TO_THE_SOUTH_EAST, THEN_TEN_TO_THE_NORTH_EAST];
 const lineOf = points => ({points, pieces: [{attacked: false, points}]});
 const stillWith = parts => ({line: lineOf(WAY), lineBefore: null, shownAt: () => 1, ...parts});
 
-function draw(settings = {}, still = stillWith({})) {
+function draw(settings = {}, still = stillWith({}), trace = []) {
     radar.settings = settings;
     const ctx = createRecordingContext();
     const strokes = [];
@@ -30,7 +30,7 @@ function draw(settings = {}, still = stillWith({})) {
         strokes.push({color: ctx.strokeStyle, width: ctx.lineWidth, shown: ctx.globalAlpha});
         stroke();
     };
-    new RouteDrawing().draw(ctx, still, MAP_UNDER_THE_PLAYER);
+    new RouteDrawing().draw(ctx, {still, trace}, MAP_UNDER_THE_PLAYER);
     const points = ctx.calls.filter(([name]) => name === 'moveTo' || name === 'lineTo').map(([, x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
     return {points, strokes, calls: ctx.calls};
 }
@@ -75,9 +75,48 @@ describe('synthetic: the line of the Route', () => {
         expect(strokes.filter(({color}) => color === '#4FB4FF').map(({shown}) => shown)).toEqual([0.75, 0.25]);
     });
 
+    describe('the trace behind the player', () => {
+        const NOW = 100_000;
+        const dot = seconds => ({...TEN_METERS_TO_THE_SOUTH_EAST, at: NOW - seconds * 1000});
+
+        beforeEach(() => vi.spyOn(performance, 'now').mockReturnValue(NOW));
+        afterEach(() => vi.restoreAllMocks());
+
+        function dotsOf(trace, settings) {
+            const ctx = createRecordingContext();
+            radar.settings = settings;
+            const dots = [];
+            ctx.arc = (x, y, radius) => dots.push({x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, radius, shown: ctx.globalAlpha});
+            new RouteDrawing().draw(ctx, {still: stillWith({line: null}), trace}, MAP_UNDER_THE_PLAYER);
+            return dots;
+        }
+
+        test('each place ridden is a pale dot with a dark edge, at its place on the map', () => {
+            const [edge, pale] = dotsOf([dot(1)], {});
+            expect([edge.x, edge.y, pale.x, pale.y]).toEqual([278.3, 278.3, 278.3, 278.3]);
+            expect([edge.radius, pale.radius]).toEqual([2.6, 1.8]);
+        });
+
+        test('it follows the radar size, the zoom and the icon size', () => {
+            const [, pale] = dotsOf([dot(1)], {settingRadarSize: 1000, settingRadarZoom: 2, settingRadarIconSize: 0.5});
+            expect(pale.radius).toBeCloseTo(3.6, 6);
+        });
+
+        test('it fades with age until nothing at 30 s', () => {
+            const shown = dotsOf([dot(30), dot(20), dot(10), dot(0)], {}).filter((_, i) => i % 2).map(dot => Math.round(dot.shown * 100) / 100);
+            expect(shown).toEqual([0, 0.28, 0.57, 0.85]);
+        });
+
+        test('it lies under the line', () => {
+            const {calls} = draw({}, stillWith({}), [dot(1)]);
+            const names = calls.map(([name]) => name);
+            expect(names.lastIndexOf('fill')).toBeLessThan(names.indexOf('stroke'));
+        });
+    });
+
     test('nothing is drawn without a line', () => {
         const ctx = createRecordingContext();
-        new RouteDrawing().draw(ctx, stillWith({line: null}), MAP_UNDER_THE_PLAYER);
+        new RouteDrawing().draw(ctx, {still: stillWith({line: null}), trace: []}, MAP_UNDER_THE_PLAYER);
         expect(ctx.calls.filter(([name]) => name === 'stroke')).toEqual([]);
     });
 });

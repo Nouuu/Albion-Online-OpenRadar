@@ -12,6 +12,9 @@ const CITY_PORTALS = 'settingRouteCityPortals';
 const FAST_TRAVEL = 'settingRouteFastTravel';
 const METERS_IN_SIGHT = 40;
 const METERS_THE_MAP_LAGS = 10;
+const METERS_BETWEEN_DOTS = 4;
+const METERS_OF_A_BROKEN_TRACE = 20;
+export const TRACE_MS = 30_000;
 const SHORTCUTS = {[CITY_PORTALS]: ['portal', 'journey'], [FAST_TRAVEL]: ['paidJourney', 'emptyBagJourney']};
 const AVOID = {red: 'settingRouteAvoidRed', black: 'settingRouteAvoidBlack'};
 
@@ -44,6 +47,7 @@ export class RouteHandler {
     start(destination) {
         this.destination = destination;
         this.chosenFor = null;
+        this.trace = [];
         this.forgetAttackers();
         this.become('waiting');
     }
@@ -119,7 +123,18 @@ export class RouteHandler {
         this.chooseZones(map, position);
         const player = {x: map.hX, y: -map.hY};
         const mapStillSlides = distance(player, position) > METERS_THE_MAP_LAGS;
-        if (this.isGroundKnown && !mapStillSlides) this.still.follow(player, this.speed, performance.now());
+        if (this.state !== 'underWay' || map.loading || mapStillSlides) return;
+        const now = performance.now();
+        this.leaveTrace(player, now);
+        if (this.isGroundKnown) this.still.follow(player, this.speed, now);
+    }
+
+    leaveTrace({x, y}, now) {
+        const last = this.trace.at(-1);
+        const meters = last ? distance(last, {x, y}) : Infinity;
+        if (meters > METERS_OF_A_BROKEN_TRACE) this.trace = [];
+        if (meters >= METERS_BETWEEN_DOTS) this.trace.push({x, y, at: now});
+        this.trace = this.trace.filter(({at}) => now - at <= TRACE_MS);
     }
 
     chooseZones({id: zone, loading}, position) {
@@ -162,6 +177,7 @@ export class RouteHandler {
     Clear() {
         this.chosenFor = null;
         this.signs = [];
+        this.trace = [];
         this.forgetAttackers();
         this.forgetLine();
     }
