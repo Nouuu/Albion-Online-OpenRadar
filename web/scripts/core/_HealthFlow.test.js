@@ -75,10 +75,10 @@ describe('health told by the game, from the event to the entity', () => {
             expect(shown).toEqual(bar);
         });
 
-        test('synthetic: a player already listed who spawns again shows the health of the new spawn', async () => {
+        test('synthetic: a player already listed who spawns again shows the health and the maximum of the new spawn', async () => {
             const [{parameters: spawn}] = (await loadFixture('players', 'hurt-spawn')).messages;
             await shownAfter(spawn);
-            expect(await shownAfter({...spawn, 22: 1232})).toBe('50%');
+            expect(await shownAfter({...spawn, 22: 616, 23: 1232})).toBe('50%');
         });
     });
 });

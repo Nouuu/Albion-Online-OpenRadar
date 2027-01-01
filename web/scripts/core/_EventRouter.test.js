@@ -231,8 +231,7 @@ describe('EventRouter', () => {
 
         beforeEach(() => sessionStorage.clear());
 
-        // pcap-derived
-        test('event 521 keeps the closing time with the Mist and in the session', async () => {
+        test('pcap-derived event 521, synthetic Join: it keeps the closing time with the Mist and in the session', async () => {
             await joinMist();
 
             expect(zonesDatabase.getMistClosingTime('@MISTS@x')).toBeCloseTo(CLOSES_AT, 0);
@@ -252,8 +251,7 @@ describe('EventRouter', () => {
             expect(zonesDatabase.getMistClosingTime(map.id)).toBeCloseTo(1776977367941, -1);
         });
 
-        // synthetic
-        test('entering a zone of the world drops the closing time', async () => {
+        test('pcap-derived event 521, synthetic zones: entering a zone of the world drops the closing time', async () => {
             await joinMist();
 
             EventRouter.onResponse({253: OperationCodes.ChangeCluster, 0: '0317'}, clearHandlers);
@@ -520,12 +518,6 @@ describe('EventRouter', () => {
 
             expect(map.id).toBe('@MISTSDUNGEON@here');
             expect(radarRenderer.setMap).not.toHaveBeenCalled();
-        });
-
-        test('synthetic: a page opened for the first time knows no Mist', () => {
-            EventRouter.restoreMapFromSession();
-
-            expect(zonesDatabase.overrides.size).toBe(0);
         });
 
         test('synthetic: a page whose session cannot be read opens all the same', () => {

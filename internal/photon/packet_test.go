@@ -144,18 +144,23 @@ func TestPhotonParser_AnAnswerOfTheZoneLeftComesOnce_PcapDerived(t *testing.T) {
 	require.Equal(t, []string{"joined 0000", "announced 0203", "announced 0000", "joined 0203"}, zones)
 }
 
-func TestPhotonParser_TheSameNumberOnAnotherConnectionIsAnotherMessage_Synthetic(t *testing.T) {
-	received := 0
-	p := NewPhotonParser(func(*EventData) { received++ }, nil, nil)
-	first := withNumber(buildReliableEventPacket(), 7)
-	other := withNumber(buildReliableEventPacket(), 7)
-	binary.BigEndian.PutUint32(other[8:], 1)
+func TestPhotonParser_TheSameNumberFromElsewhereIsAnotherMessage_Synthetic(t *testing.T) {
+	const connectionAt, channelAt = 11, photonHeaderLength + 1
+	for name, changedByte := range map[string]int{"connection": connectionAt, "channel": channelAt} {
+		t.Run(name, func(t *testing.T) {
+			received := 0
+			p := NewPhotonParser(func(*EventData) { received++ }, nil, nil)
+			first := withNumber(buildReliableEventPacket(), 7)
+			other := withNumber(buildReliableEventPacket(), 7)
+			other[changedByte]++
 
-	for _, packet := range [][]byte{first, other, first, other} {
-		require.True(t, p.ReceivePacket(packet))
+			for _, packet := range [][]byte{first, other, first, other} {
+				require.True(t, p.ReceivePacket(packet))
+			}
+
+			require.Equal(t, 2, received)
+		})
 	}
-
-	require.Equal(t, 2, received)
 }
 
 func TestPhotonParser_RemembersALimitedNumberOfMessages_Synthetic(t *testing.T) {

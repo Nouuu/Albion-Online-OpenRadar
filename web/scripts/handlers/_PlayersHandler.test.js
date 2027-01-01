@@ -950,8 +950,7 @@ describe('PlayersHandler', () => {
             expect(handler.getThreatPlayers()).toEqual([]);
         });
 
-        // @verified 2026-09-24: the threat list honors the ignore list; 1441 belongs to the ignored guild.
-        test('faction-spawn in 0317 with ignore list ["Invented Guild"] returns 3 threats, not 1441', async () => {
+        test('pcap-derived spawns in a black zone, invented guild: a player of an ignored guild is no threat, the three others are', async () => {
             settingsSync.getJSON.mockImplementation(k => k === 'settingIgnoreList' ? ['Invented Guild'] : null);
             await spawnAll('faction-spawn');
 

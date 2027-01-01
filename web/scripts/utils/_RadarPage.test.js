@@ -613,6 +613,12 @@ describe('zone remembered by the program', () => {
         }
     }
 
+    async function brecilienChoice(scenario) {
+        const [choice] = await messagesOf('mists', scenario);
+        choice.dictionary.parameters[253] = OperationCodes.MistsUseStaticEntrance;
+        return choice;
+    }
+
     async function seeWholeMist() {
         vi.useFakeTimers({toFake: ['Date'], now: new Date('2026-12-26T21:30:00Z')});
         vi.stubGlobal('mobsDatabase', loadRealMobsDatabase());
@@ -644,10 +650,7 @@ describe('zone remembered by the program', () => {
         vi.useFakeTimers({toFake: ['Date'], now: new Date(now)});
         const trail = (await messagesOf('router', scenario)).slice(0, count);
         await page.init();
-        for (const {code, dictionary} of trail) {
-            send(code, dictionary.parameters);
-            await frame();
-        }
+        await arrive(trail);
         expect(zoneBox()).toBe(shown);
         await page.destroy();
         sessionStorage.clear();
@@ -716,8 +719,7 @@ describe('zone remembered by the program', () => {
         let choice;
 
         beforeEach(async () => {
-            [choice] = await messagesOf('mists', scenario);
-            choice.dictionary.parameters[253] = OperationCodes.MistsUseStaticEntrance;
+            choice = await brecilienChoice(scenario);
             await page.init();
         });
 
@@ -785,8 +787,7 @@ describe('zone remembered by the program', () => {
     });
 
     test('pcap-derived choice with the operation number of today and player, synthetic Joins: after 31 minutes in a lethal Mist, the abbey is still black and a passive player raises the alerts', async () => {
-        const [choice] = await messagesOf('mists', 'brec-op473-solo-lethal');
-        choice.dictionary.parameters[253] = OperationCodes.MistsUseStaticEntrance;
+        const choice = await brecilienChoice('brec-op473-solo-lethal');
         vi.useFakeTimers({toFake: ['Date'], now: new Date('2027-01-02T12:00:00Z')});
         await page.init();
         turnAlertsOn();
@@ -1150,9 +1151,7 @@ describe('zone remembered by the program', () => {
             ['non-lethal', 'a black wisp', 'brec-op473-solo-nonlethal', 'blackWisp', 'Mist 🔶'],
             ['lethal', 'a yellow wisp', 'brec-op473-solo-lethal', 'yellowWisp', 'Mist 💀'],
         ])('pcap-derived choice with the operation number of today, synthetic order: the %s choice made in Brecilien wins over %s', async (_, __, scenario, clue, shown) => {
-            const [choice] = await messagesOf('mists', scenario);
-            choice.dictionary.parameters[253] = OperationCodes.MistsUseStaticEntrance;
-            await arrive([choice]);
+            await arrive([await brecilienChoice(scenario)]);
 
             await meet('nextMist', clue);
 
