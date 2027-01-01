@@ -12,25 +12,32 @@ function groundUnder({cells, bounds: {min, max}}) {
     return ({x, y}) => cells[Math.floor(y - min[1]) * width + Math.floor(x - min[0])];
 }
 
-function twentyPlacesPerPiece(points) {
+function placesAlong(points, metersApart) {
     return points.slice(1).flatMap((to, i) => {
         const from = points[i];
-        return Array.from({length: 20}, (_, k) => ({x: from.x + (to.x - from.x) * k / 20, y: from.y + (to.y - from.y) * k / 20}));
+        const count = Math.ceil(distance(from, to) / metersApart);
+        return Array.from({length: count}, (_, k) => ({x: from.x + (to.x - from.x) * k / count, y: from.y + (to.y - from.y) * k / count}));
     });
 }
 
 function wallsMet(points, ground) {
     const at = groundUnder(ground);
-    const places = twentyPlacesPerPiece(points);
+    const places = placesAlong(points, 0.05);
     return places.filter(({x, y}, i) => {
         const before = places[i - 1] ?? places[i];
-        const betweenTwoWalls = !at({x, y: before.y}) && !at({x: before.x, y});
-        return !at({x, y}) || betweenTwoWalls;
+        return !at({x, y}) || !at({x, y: before.y}) || !at({x: before.x, y});
     });
 }
 
+function turnsIn(points) {
+    const apart = points.filter((point, i) => i === 0 || distance(point, points[i - 1]) > 0.01);
+    const pieces = apart.slice(1).map((to, i) => ({x: to.x - apart[i].x, y: to.y - apart[i].y}));
+    return pieces.slice(1).map((piece, i) => Math.atan2(pieces[i].x * piece.y - pieces[i].y * piece.x, pieces[i].x * piece.x + pieces[i].y * piece.y) * 180 / Math.PI);
+}
+
 function farthestFrom(points, others) {
-    return Math.max(...others.map(other => Math.min(...points.map(point => distance(point, other)))));
+    const places = placesAlong(points, 1);
+    return Math.max(...placesAlong(others, 1).map(other => Math.min(...places.map(place => distance(place, other)))));
 }
 
 function metersToWall(place, ground) {
@@ -111,7 +118,7 @@ describe('line on the ground of a zone', () => {
 
         const {points, meters} = lineFrom(spreadFrom(ground, {x: -375.5, y: 110.5}), {x: 60.5, y: 375.5});
 
-        expect(twentyPlacesPerPiece(points).filter(place => at(place) === VARIABLE)).toEqual([]);
+        expect(placesAlong(points, 0.05).filter(place => at(place) === VARIABLE)).toEqual([]);
         expect(Math.abs(meters / 575 - 1)).toBeLessThan(0.02);
     });
 
@@ -120,23 +127,29 @@ describe('line on the ground of a zone', () => {
         const at = groundUnder(ground);
 
         const {points, meters} = lineFrom(spreadFrom(ground, {x: 209.5, y: -375.5}), {x: -285.5, y: -328.5});
-        const places = twentyPlacesPerPiece(points);
+        const places = placesAlong(points, 0.05);
         const metersInside = meters * places.filter(place => at(place) === VARIABLE).length / places.length;
 
         expect(Math.abs(metersInside - 24)).toBeLessThan(3);
         expect(Math.abs(meters / 542 - 1)).toBeLessThan(0.02);
     });
 
-    test('pcap-derived: across Dusklight Fen the line bends, it never breaks: one point per meter and, past the first ones, 15 degrees at most between two', async () => {
+    test('pcap-derived: across Dusklight Fen the line bends, it never breaks: 15 degrees at most from one piece to the next', async () => {
         const spread = spreadFrom(loadRealGround(DUSKLIGHT_FEN), EXIT_TO_FALSESTEP_MARSH);
 
         for (const place of await placesInDusklightFen()) {
-            const {points} = lineFrom(spread, place);
-            const pieces = points.slice(1).map((to, i) => ({x: to.x - points[i].x, y: to.y - points[i].y}));
-            const turns = pieces.slice(1).map((piece, i) => Math.abs(Math.atan2(pieces[i].x * piece.y - pieces[i].y * piece.x, pieces[i].x * piece.x + pieces[i].y * piece.y)));
-            expect(Math.max(...pieces.map(({x, y}) => Math.hypot(x, y)))).toBeLessThan(1.5);
-            expect(Math.max(...turns.slice(6)) * 180 / Math.PI).toBeLessThan(15);
+            expect(Math.max(...turnsIn(lineFrom(spread, place).points).map(Math.abs))).toBeLessThan(15);
         }
+    });
+
+    test('pcap-derived: around the corner of a variable place of Drownfield Quag the line turns to one side only', () => {
+        const spread = spreadFrom(loadRealGround('0340'), {x: 380.5, y: -150.5});
+
+        const {points} = lineFrom(spread, {x: -57.83886, y: 78.394196});
+        const turnsThere = turnsIn(points.filter(point => distance(point, points[0]) < 70));
+
+        expect(turnsThere.filter(turn => turn < -1)).toEqual([]);
+        expect(Math.max(...turnsThere)).toBeLessThan(35);
     });
 
     test('synthetic: in the gates and on the bridge too, a long line keeps 1 m from the walls, but at its two ends', async () => {
@@ -144,13 +157,18 @@ describe('line on the ground of a zone', () => {
 
         const {points} = lineFrom(spreadFrom(ground, EXIT_TO_FALSESTEP_MARSH), {x: 70, y: 370});
 
-        expect(Math.min(...points.slice(7, -7).map(point => metersToWall(point, ground)))).toBeGreaterThan(1);
+        expect(Math.min(...placesAlong(points, 1).slice(7, -7).map(place => metersToWall(place, ground)))).toBeGreaterThan(1);
     });
 
-    test('synthetic: around a rock of Frostspring Volcano the line does not touch the corner of the wall', () => {
-        const ground = loadRealGround('4351');
+    test.each([
+        ['Frostspring Volcano', '4351', {x: 376.90466, y: -29.35378}, {x: 10.5, y: 249.5}],
+        ['Oakcopse', '1204', {x: -16.5, y: -344.5}, {x: -375.5, y: 0.5}],
+        ['Windripple Fen', '0204', {x: 32.5, y: -378.5}, {x: -380.5, y: -29.5}],
+        ['Mudfoot Mounds', '0337', {x: 9.5, y: -266.5}, {x: -159.5, y: 380.5}],
+    ])('synthetic: in %s the line does not touch the corner of a wall', (_, zone, place, exit) => {
+        const ground = loadRealGround(zone);
 
-        const {points} = lineFrom(spreadFrom(ground, {x: 10.5, y: 249.5}), {x: 376.90466, y: -29.35378});
+        const {points} = lineFrom(spreadFrom(ground, exit), place);
 
         expect(wallsMet(points, ground)).toEqual([]);
     });

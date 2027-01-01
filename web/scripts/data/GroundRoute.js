@@ -6,6 +6,8 @@ const TIMES_IN_A_VARIABLE_PLACE = 2;
 const NOT_REACHED = -1;
 const SAME = 0.01;
 const METERS_ROUNDED = 7;
+const SMALLEST_BEND = 0.5;
+const PIECES_OF_A_BEND = 8;
 const METERS_SAVED_BY_ANOTHER_WAY = 3;
 
 const STEPS = [[1, 0], [2, 1], [1, 1], [1, 2]].flatMap(([x, y]) => [[x, y], [-y, x], [-x, -y], [y, -x]]);
@@ -180,48 +182,37 @@ function steadyCorners(spread, corners, before) {
     return saved < METERS_SAVED_BY_ANOTHER_WAY ? rest : corners;
 }
 
-function everyMeter(corners) {
-    const points = corners.slice(1).flatMap((to, i) => {
-        const from = corners[i];
-        const count = Math.ceil(distance(from, to));
-        return Array.from({length: count}, (_, k) => ({
-            x: from.x + (to.x - from.x) * k / count,
-            y: from.y + (to.y - from.y) * k / count,
-        }));
+function between(from, to, share) {
+    return {x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share};
+}
+
+function curve(before, corner, after, meters) {
+    const start = between(corner, before, meters / distance(corner, before));
+    const end = between(corner, after, meters / distance(corner, after));
+    return Array.from({length: PIECES_OF_A_BEND + 1}, (_, k) => {
+        const share = k / PIECES_OF_A_BEND;
+        return between(between(start, corner, share), between(corner, end, share), share);
     });
-    return [...points, corners.at(-1)];
 }
 
-function averageAround(points, i, reach) {
-    let x = 0;
-    let y = 0;
-    for (let k = i - reach; k <= i + reach; k++) {
-        x += points[k].x;
-        y += points[k].y;
+function isOnSameGround(spread, corner, points) {
+    const kindAt = place => spread.cells[cellAt(place, spread.width)];
+    const isSameKind = points.every(point => kindAt(point) === kindAt(corner));
+    return isSameKind && costOfWay(spread, points) < Infinity;
+}
+
+function bendAt(spread, before, corner, after) {
+    const most = Math.min(METERS_ROUNDED, distance(before, corner) / 2, distance(corner, after) / 2);
+    for (let meters = most; meters > SMALLEST_BEND; meters /= 2) {
+        const points = curve(before, corner, after, meters);
+        if (isOnSameGround(spread, corner, points)) return points;
     }
-    return {x: x / (2 * reach + 1), y: y / (2 * reach + 1)};
+    return [corner];
 }
 
-function isClear(spread, from, to) {
-    return costOfStraight(spread, from, to) < Infinity;
-}
-
-function roundedAt(spread, points, i, before) {
-    const {cells, width} = spread;
-    const kindAt = place => cells[cellAt(place, width)];
-    const most = Math.min(METERS_ROUNDED, i, points.length - 1 - i);
-    for (let reach = most; reach > 0; reach--) {
-        const middle = averageAround(points, i, reach);
-        const onSameKind = kindAt(middle) === kindAt(points[i]);
-        if (onSameKind && isClear(spread, before, middle) && isClear(spread, middle, points[i + 1])) return middle;
-    }
-    return points[i];
-}
-
-function rounded(spread, points) {
-    const line = [];
-    for (const i of points.keys()) line.push(roundedAt(spread, points, i, line.at(-1)));
-    return line;
+function rounded(spread, corners) {
+    const bends = corners.slice(1, -1).map((corner, i) => bendAt(spread, corners[i], corner, corners[i + 2]));
+    return [corners[0], ...bends.flat(), corners.at(-1)];
 }
 
 export function lineFrom(spread, position, before) {
@@ -230,7 +221,7 @@ export function lineFrom(spread, position, before) {
     const cell = nearestCell(width, place, cell => nextCells[cell] >= 0);
     const start = cell === cellAt(place, width) ? place : centerOf(cell, width);
     const corners = steadyCorners(spread, cornersFrom(spread, start, cell), before);
-    const points = rounded(spread, everyMeter(corners));
+    const points = rounded(spread, corners);
     const meters = points.slice(1).reduce((sum, point, i) => sum + distance(points[i], point), 0);
     return {corners, points: points.map(({x, y}) => ({x: x + left, y: y + bottom})), meters};
 }
