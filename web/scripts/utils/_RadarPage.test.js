@@ -566,8 +566,8 @@ describe('static entity cleanup', () => {
 describe('zone remembered by the program', () => {
     const messagesOf = async (folder, scenario) => (await loadFixture(folder, scenario)).messages
         .map(({kind, parameters}) => ({code: kind, dictionary: {parameters}}));
-    const join = zone => ({code: 'response', dictionary: {parameters: {253: OperationCodes.Join, 8: zone, 9: [0, 0]}}});
-    const opened = trail => receiver()(JSON.stringify({type: 'zoneTrail', messages: trail}));
+    const joinZone = zone => ({code: 'response', dictionary: {parameters: {253: OperationCodes.Join, 8: zone, 9: [0, 0]}}});
+    const receiveTrail = trail => receiver()(JSON.stringify({type: 'zoneTrail', messages: trail}));
     let contexts;
 
     beforeEach(() => {
@@ -615,7 +615,7 @@ describe('zone remembered by the program', () => {
         zonesDatabase.clearAllMistOverrides();
 
         await page.init();
-        opened(trail);
+        receiveTrail(trail);
         await frame();
 
         expect(zoneBox()).toBe(shown);
@@ -624,14 +624,14 @@ describe('zone remembered by the program', () => {
     test('pcap-derived spawns, synthetic Join: a page that lost its connection keeps its players, mobs and resources', async () => {
         const [mob, node, player] = await Promise.all([['mobs', 'living-tier'], ['harvestables', 'single-spawn'], ['players', 'spawn']]
             .map(async ([folder, scenario]) => (await loadFixture(folder, scenario)).messages[0].parameters));
-        const arrival = join('0212');
+        const arrival = joinZone('0212');
         arrival.dictionary.parameters[9] = node['8'];
         await page.init();
         send(arrival.code, arrival.dictionary.parameters);
         for (const spawn of [mob, node, player]) send('event', spawn);
         await frame();
 
-        opened([arrival]);
+        receiveTrail([arrival]);
         await frame();
 
         const {mobs, harvestables, players} = window.handlers;
@@ -643,7 +643,7 @@ describe('zone remembered by the program', () => {
         vi.useFakeTimers({toFake: ['Date'], now: new Date('2026-12-26T21:30:00Z')});
         const trail = (await messagesOf('router', 'zone-trail')).slice(0, 3);
         const camp = await messagesOf('mists', 'camp');
-        window.mobsDatabase = loadRealMobsDatabase();
+        vi.stubGlobal('mobsDatabase', loadRealMobsDatabase());
         const tier7Mob = (await messagesOf('mists', 'faction-mobs'))[3];
         const mist = trail[1].dictionary.parameters['8'];
         await page.init();
@@ -657,7 +657,7 @@ describe('zone remembered by the program', () => {
         zonesDatabase.clearAllMistOverrides();
 
         await page.init();
-        opened(trail);
+        receiveTrail(trail);
         await frame();
 
         expect(zonesDatabase.getMapImageName(mist)).toBe('MISTS-013');
@@ -670,12 +670,12 @@ describe('zone remembered by the program', () => {
         const player = (await loadFixture('players', 'spawn')).messages[0].parameters;
         const trail = await messagesOf('router', 'zone-trail');
         await page.init();
-        send('response', join('2353').dictionary.parameters);
+        send('response', joinZone('2353').dictionary.parameters);
         send('event', player);
         await frame();
         expect(window.handlers.players.playersList).toHaveLength(1);
 
-        opened(trail);
+        receiveTrail(trail);
         await frame();
 
         expect(window.handlers.players.playersList).toEqual([]);
@@ -683,26 +683,57 @@ describe('zone remembered by the program', () => {
         expect(Object.keys(sessionStorage).sort()).toEqual(['activeMistOverride', 'lastMapDisplayed']);
     });
 
-    test.each([
+    describe.each([
         ['solo non-lethal', 'brec-op473-solo-nonlethal', 'Mist of Brecilien 🔶'],
         ['solo lethal', 'brec-op473-solo-lethal', 'Mist of Brecilien 💀'],
         ['duo lethal', 'brec-op473-duo-lethal', 'Mist of Brecilien 💀'],
-    ])('pcap-derived choice, synthetic zones: a page opened after the %s Mist entrance of Brecilien', async (_, scenario, shown) => {
-        const [choice] = await messagesOf('mists', scenario);
-        choice.dictionary.parameters[253] = OperationCodes.MistsUseStaticEntrance;
-        await page.init();
+    ])('the %s Mist entrance of Brecilien', (_, scenario, shown) => {
+        let choice;
 
-        opened([join('5001'), choice, join('@MISTS@chosen')]);
-        await frame();
+        beforeEach(async () => {
+            [choice] = await messagesOf('mists', scenario);
+            choice.dictionary.parameters[253] = OperationCodes.MistsUseStaticEntrance;
+            await page.init();
+        });
 
-        expect(zoneBox()).toBe(shown);
+        test('pcap-derived choice with the operation number of today, synthetic zones: a page opened in the Mist', async () => {
+            receiveTrail([joinZone('5001'), choice, joinZone('@MISTS@chosen')]);
+            await frame();
+
+            expect(zoneBox()).toBe(shown);
+        });
+
+        test('pcap-derived choice with the operation number of today, synthetic zones: a page reloaded between the choice and the Mist', async () => {
+            send('response', joinZone('5001').dictionary.parameters);
+            send('request', choice.dictionary.parameters);
+            await page.destroy();
+
+            await page.init();
+            receiveTrail([joinZone('5001'), choice]);
+            send('response', joinZone('@MISTS@chosen').dictionary.parameters);
+            await frame();
+
+            expect(zoneBox()).toBe(shown);
+        });
+
+        test('pcap-derived choice with the operation number of today, synthetic zones: a program started in Brecilien', async () => {
+            send('response', joinZone('5001').dictionary.parameters);
+            await page.destroy();
+
+            await page.init();
+            receiveTrail([choice]);
+            send('response', joinZone('@MISTS@chosen').dictionary.parameters);
+            await frame();
+
+            expect(zoneBox()).toBe(shown);
+        });
     });
 
     test('pcap-derived zone, synthetic Joins: a page opened on an island shows its name', async () => {
         const [announcement] = await messagesOf('router', 'enter-island');
         await page.init();
 
-        opened([join('0000'), announcement, join(announcement.dictionary.parameters['0'])]);
+        receiveTrail([joinZone('0000'), announcement, joinZone(announcement.dictionary.parameters['0'])]);
         await frame();
 
         expect(zoneBox()).toBe(`${zonesDatabase.zones['ISLAND-PLAYER-SWAMP-0001f'].name} (T1) 🛡️`);
@@ -711,7 +742,7 @@ describe('zone remembered by the program', () => {
     test('synthetic Joins, pcap-derived order: a page opened in a random dungeon shows the zone it was entered from', async () => {
         await page.init();
 
-        opened([join('1355'), join('@RANDOMDUNGEON@75f0cd5b-7953-47bf-b92d-d6780a345c3b')]);
+        receiveTrail([joinZone('1355'), joinZone('@RANDOMDUNGEON@75f0cd5b-7953-47bf-b92d-d6780a345c3b')]);
         await frame();
 
         expect(zoneBox()).toBe('Dungeon of Greenshore Bay 💀');
