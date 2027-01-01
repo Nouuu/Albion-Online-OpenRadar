@@ -146,7 +146,7 @@ The type is `unknown` when none of them applies. A radar started inside an abbey
 
 **Random dungeon** (`@RANDOMDUNGEON@`). It goes through the same code, without the points 1, 4 and 5. It takes the type of the place it was entered from, a red zone stays `red` and a safe one stays `safe`. A zone known only from its map counts here. Back in the Mist, the Mist keeps its type.
 
-The override of the current place is saved in the page, so a reload keeps it. The program sends the messages of points 1 to 4 to each page that connects, so a page opened in the Mist finds the same type. Entering a world zone clears the overrides.
+The override of the current place is saved in the page, so a reload keeps it. When the player has left that place in the meantime, the page plays what came after it, and the next places take its type as if the page had stayed open. The program sends the messages of points 1 to 4 to each page that connects, so a page opened in the Mist finds the same type. Entering a world zone clears the overrides.
 
 ## Reference event codes
 

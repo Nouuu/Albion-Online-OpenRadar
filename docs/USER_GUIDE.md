@@ -78,7 +78,7 @@ You will not see other players on the map, because the game encrypts their posit
 
 If you start the radar in the middle of a zone, it does not know where you are. The box at the top left says `Zone unknown`, and your resources and mobs have no map under them.
 
-Open the map of your zone in the game. The radar then shows its name, its PvP type and its map.
+Open the map of your zone in the game. The radar then shows its name, its PvP type and its map. Changing zone works too, because the radar finds out where you are each time you enter one.
 
 - Close the world map first. The radar ignores a map you open from there, because it can be the map of any zone.
 - If nothing changes, you probably opened the same map less than 30 seconds ago. Wait 30 seconds, then open it again.
