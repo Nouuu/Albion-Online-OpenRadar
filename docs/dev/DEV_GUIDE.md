@@ -367,7 +367,7 @@ Files by feature:
 | Map background | (no handler) | `MapsDrawing.js` |
 | Network settings | `NetworkSettingsHandler.js` | (no drawing) |
 
-Canvas layers (`CanvasManager.js`): `mapCanvas` (background), `drawCanvas` (entities), `ourPlayerCanvas` (static blue dot), `uiCanvas` (zone, stats, threat border). Layer order is bottom to top.
+Canvas layers (`CanvasManager.js`): `mapCanvas` (background), `drawCanvas` (entities), `ourPlayerCanvas` (arrow of the player, drawn again only when it turns or when the radar changes size), `uiCanvas` (zone, stats, threat border). Layer order is bottom to top.
 
 ### Settings persistence
 

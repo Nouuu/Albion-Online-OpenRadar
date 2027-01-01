@@ -77,7 +77,8 @@ describe('EventRouter', () => {
         map = {id: -1, hX: 0, hY: 0};
         radarRenderer = {
             setLocalPlayerPosition: vi.fn(),
-            setMap: vi.fn()
+            setMap: vi.fn(),
+            canvasManager: {setHeading: vi.fn()}
         };
         clearHandlers = vi.fn();
 

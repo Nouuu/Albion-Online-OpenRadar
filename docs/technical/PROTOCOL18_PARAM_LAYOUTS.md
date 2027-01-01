@@ -126,7 +126,7 @@ The server sends the list right after the Join response and again when it change
 
 | Kind | Code | Name | Keys the radar reads |
 |---|---:|---|---|
-| request | 22 | `Move` | `[0]` server time, `[1]` X/Y of the local player, `[4]` its speed in meters per second |
+| request | 22 | `Move` | `[0]` server time, `[1]` X/Y of the local player, `[2]` the way it faces in degrees (0 toward growing Y, 90 toward growing X, absent when 0), `[4]` its speed in meters per second |
 | request | 141 | `SubscribeToCluster` | `[0]` names of zones: some while the world map is open, none when it closes |
 | request | 197 | `GetClusterMapInfo` | `[0]` zone whose map is opened. Read only while the zone is unknown and the world map closed: it is then the zone of the player. The game sends nothing when the same map was opened less than 30 seconds before |
 | request | 318 | `FishingCast` | `[1]` X/Y where the line goes. The float of the local player appears at exactly that point (445 floats in the captures), which tells it from the float of another player |

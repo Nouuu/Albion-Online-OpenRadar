@@ -1,10 +1,23 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
+import imageCache from "./ImageCache.js";
+
+const ARROW = '/images/Resources/player_arrow.webp';
+const ARROW_SIZE = 21;
+const RADAR_TURN = 45;
+const STEPS_TO_TURN = 1.5;
+
+function shortestTurn(from, to) {
+    return ((to - from) % 360 + 540) % 360 - 180;
+}
 
 export class CanvasManager {
     constructor() {
         this.canvases = {};
         this.contexts = {};
         this._onCanvasSizeChanged = null;
+        this.heading = null;
+        this.shownHeading = null;
+        this.stepsLeft = 0;
     }
 
     /**
@@ -31,6 +44,9 @@ export class CanvasManager {
         });
 
         this.setupOurPlayerCanvas();
+        imageCache.preloadImageAndAddToList(ARROW, 'Resources')
+            .then(() => this.setupOurPlayerCanvas())
+            .catch(error => window.logger?.warn(CATEGORIES.SYSTEM, 'item_load_failed', {src: ARROW, error: error?.message}));
 
         if (this._onCanvasSizeChanged) {
             window.removeEventListener('canvasSizeChanged', this._onCanvasSizeChanged);
@@ -45,9 +61,25 @@ export class CanvasManager {
         };
     }
 
-    /**
-     * Setup the local player canvas with static blue dot at center
-     */
+    setHeading(heading) {
+        if (heading === this.heading) return;
+        this.heading = heading;
+        if (this.shownHeading === null) {
+            this.shownHeading = heading;
+            this.setupOurPlayerCanvas();
+            return;
+        }
+        this.stepsLeft = STEPS_TO_TURN;
+    }
+
+    turnArrow(t) {
+        if (this.stepsLeft <= 0) return;
+        const share = Math.min(1, t / this.stepsLeft);
+        this.shownHeading += shortestTurn(this.shownHeading, this.heading) * share;
+        this.stepsLeft -= t;
+        this.setupOurPlayerCanvas();
+    }
+
     setupOurPlayerCanvas() {
         const ourPlayerCanvas = this.canvases.ourPlayerCanvas;
         const contextOurPlayer = this.contexts.ourPlayerCanvas;
@@ -57,6 +89,18 @@ export class CanvasManager {
         contextOurPlayer.clearRect(0, 0, ourPlayerCanvas.width, ourPlayerCanvas.height);
 
         const center = ourPlayerCanvas.width / 2;
+        const arrow = imageCache.GetPreloadedImage(ARROW, 'Resources');
+        if (arrow && this.shownHeading !== null) {
+            const size = ARROW_SIZE * ourPlayerCanvas.width / 500;
+            contextOurPlayer.save();
+            contextOurPlayer.imageSmoothingQuality = 'high';
+            contextOurPlayer.translate(center, center);
+            contextOurPlayer.rotate((this.shownHeading + RADAR_TURN) * Math.PI / 180);
+            contextOurPlayer.drawImage(arrow, -size / 2, -size / 2, size, size);
+            contextOurPlayer.restore();
+            return;
+        }
+
         contextOurPlayer.fillStyle = 'blue';
         contextOurPlayer.beginPath();
         contextOurPlayer.arc(center, center, ourPlayerCanvas.width / 100, 0, 2 * Math.PI);

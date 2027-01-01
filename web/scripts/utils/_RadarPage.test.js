@@ -22,6 +22,7 @@ import zonesDatabase from '../data/ZonesDatabase.js';
 import {EventCodes} from './EventCodes.js';
 import {OperationCodes} from './OperationCodes.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
+import imageCache from './ImageCache.js';
 
 vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
 vi.mock('../core/DatabaseLoader.js', () => ({load: vi.fn()}));
@@ -398,6 +399,33 @@ describe('zone entry', () => {
         expect(window.handlers.mobs.mobsList.map(m => m.id)).toEqual([mob['0']]);
         expect(window.handlers.harvestables.getHarvestableList().map(h => h.id)).toEqual([node['0']]);
         expect(window.handlers.players.playersList.map(p => p.id)).toEqual([player['0']]);
+    });
+});
+
+describe('arrow of the player', () => {
+    test('pcap-derived: it turns on the frames of the radar, and is there 150 ms after the request', async () => {
+        const contexts = installRecordingContext();
+        const picture = vi.spyOn(imageCache, 'GetPreloadedImage').mockReturnValue({width: 128, height: 128});
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        const [before, after] = (await loadFixture('router', 'turn-on-the-spot')).messages;
+        await page.init();
+        send('response', {253: 0});
+        send('request', before.parameters);
+        window.radarRenderer.update();
+        const {calls} = window.radarRenderer.contexts.ourPlayerCanvas;
+        calls.length = 0;
+
+        send('request', after.parameters);
+        for (const time of [1050, 1100, 1150, 1200, 1250]) {
+            now.mockReturnValue(time);
+            window.radarRenderer.update();
+        }
+
+        const headings = calls.filter(([name]) => name === 'rotate').map(([, angle]) => Math.round(angle * 180 / Math.PI - 45));
+        expect(headings).toEqual([91, 123, 156]);
+        now.mockRestore();
+        picture.mockRestore();
+        contexts.mockRestore();
     });
 });
 

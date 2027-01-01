@@ -119,6 +119,8 @@ export class RadarRenderer {
         const currentTime = performance.now();
         const t = Math.min(1, (currentTime - this.previousTime) / 100);
 
+        this.canvasManager.turnArrow(t);
+
         if (settingsSync.getBool('settingRadarMapBackground')) {
             drawings.mapsDrawing.interpolate(this.map, this.lpX, this.lpY, t);
         }
