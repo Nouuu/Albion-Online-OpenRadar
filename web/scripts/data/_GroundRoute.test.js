@@ -173,40 +173,41 @@ describe('line on the ground of a zone', () => {
     });
 
     describe('synthetic: what lies behind the attackers is worked out again, the rest of the zone once', () => {
-        const AGGRO = 5;
-        const MARGIN = 3;
-
-        function paintedAsCamps({cells, bounds}, attackers) {
-            const painted = {cells: cells.slice(), bounds};
-            const [left, bottom] = bounds.min;
-            const width = bounds.max[0] - left;
-            for (const {x, y} of attackers) {
-                for (let row = Math.floor(y - 8); row <= y + 8; row++) for (let column = Math.floor(x - 8); column <= x + 8; column++) {
-                    const cell = (row - bottom) * width + column - left;
-                    const isInReach = Math.hypot(column + 0.5 - x, row + 0.5 - y) <= AGGRO + MARGIN;
-                    if (isInReach && painted.cells[cell] === 1) painted.cells[cell] = 3;
-                }
+        function costOfWay({costs, nextCells, width}, cell) {
+            let cost = 0;
+            let steps = 0;
+            for (let to = cell; nextCells[to] !== to; to = nextCells[to]) {
+                if (steps++ > width * 4) return Infinity;
+                const next = nextCells[to];
+                const x = to % width - next % width;
+                const y = Math.floor(to / width) - Math.floor(next / width);
+                const first = Math.abs(x) >= Math.abs(y) ? Math.sign(x) : Math.sign(y) * width;
+                cost += (costs[next] + costs[next + first] + costs[to - first] + costs[to]) / 4 * Math.hypot(x, y);
             }
-            return painted;
+            return cost;
         }
 
         test.each([
             ['Dusklight Fen', '0206'], ['Sleetwater Basin', '0201'], ['Deepwood Gorge', '1327'], ['Windgrass Fields', '3333'], ['Redstone Pass', 'PSG-0055'],
-        ])('in %s, 40 attackers give the lines of a zone where their circles are written in the ground', (_, zone) => {
+        ])('in %s, 40 attackers leave each place with the cost of its own way, and no place beside it offers a cheaper one', (_, zone) => {
             const ground = loadRealGround(zone);
             const [left, bottom] = ground.bounds.min;
             const width = ground.bounds.max[0] - left;
             const at = groundUnder(ground);
             const spots = (count, a, b) => Array.from({length: count}, (_, i) => ({x: left + Math.floor((i * a + 0.3) % 1 * width) + 0.5, y: bottom + Math.floor((i * b + 0.6) % 1 * width) + 0.5}));
-            const attackers = spots(40, 0.618034, 0.754878).filter(place => at(place) === 1).map(place => ({...place, aggro: AGGRO}));
+            const attackers = spots(40, 0.618034, 0.754878).filter(place => at(place) === 1).map(place => ({...place, aggro: 5}));
             const [[, , x, y]] = zones[zone].links;
             const zoneSpread = spreadOverZone(ground, {x, y}, true);
             const around = spreadAround(zoneSpread, attackers);
-            const painted = spreadOverZone(paintedAsCamps(ground, attackers), {x, y}, true);
+            const {costs, totals, nextCells} = around;
+            const reached = Array.from(nextCells.keys()).filter(cell => nextCells[cell] >= 0);
+            const cheaperBeside = reached.filter(cell => [1, -1, width, -width].some(step => costs[cell + step] && totals[cell + step] + (costs[cell + step] + costs[cell]) / 2 < totals[cell] - 0.1));
 
             expect(attackers.length).toBeGreaterThan(8);
-            for (const place of spots(150, 0.569840, 0.438579).filter(at)) {
-                expect(Math.abs(lineFrom(around, place).meters - lineFrom(painted, place).meters), `from ${place.x} ${place.y}`).toBeLessThan(2);
+            expect(reached.length).toBe(zoneSpread.nextCells.filter(next => next >= 0).length);
+            expect(cheaperBeside).toEqual([]);
+            for (const cell of reached.filter((_, i) => i % 997 === 0)) {
+                expect(Math.abs(costOfWay(around, cell) - totals[cell]), `cell ${cell}`).toBeLessThan(1);
             }
             expect(spreadAround(zoneSpread, []).nextCells).toEqual(zoneSpread.nextCells);
         }, 20_000);
@@ -232,19 +233,28 @@ describe('line on the ground of a zone', () => {
             expect(wallsMet(points, loadRealGround('0201'))).toEqual([]);
         });
 
-        test('synthetic: one of them on the only bridge in reach, the line goes through and the part inside the radius is marked, not the margin', () => {
+        test.each([-120, -140, -155])('synthetic: one of them on the bridge and another way through the fords, twice as long: the line takes it, from y %i too', y => {
             const onTheBridge = {x: -99, y: -170, aggro: 5};
             const spread = spreadFrom(loadRealGround(DUSKLIGHT_FEN), EXIT_TO_FALSESTEP_MARSH, [onTheBridge]);
 
-            const {pieces} = seenFrom({x: -99, y: -155}, spread);
+            const {points, pieces, meters} = seenFrom({x: -99, y}, spread);
 
-            expect(pieces.map(({attacked}) => attacked)).toEqual([false, true, false]);
-            const [before, marked, after] = pieces.map(({points}) => points);
-            for (const point of marked.slice(1, -1)) expect(distance(point, onTheBridge)).toBeLessThan(6);
-            expect(distance(marked[0], onTheBridge)).toBeGreaterThan(4);
-            expect(distance(marked.at(-1), onTheBridge)).toBeGreaterThan(4);
+            expect(pieces.map(({attacked}) => attacked)).toEqual([false]);
+            expect(closestTo(onTheBridge, points)).toBeGreaterThan(5);
+            expect(meters).toBeGreaterThan(450);
+        });
+
+        test('synthetic: one of them in the gorge of the exit, no way around: the line goes through and the part inside the radius is marked, not the margin', () => {
+            const inTheGorge = {x: -151, y: -374, aggro: 8};
+            const spread = spreadFrom(loadRealGround(DUSKLIGHT_FEN), EXIT_TO_FALSESTEP_MARSH, [inTheGorge]);
+
+            const {pieces} = seenFrom({x: -130, y: -330}, spread);
+
+            expect(pieces.map(({attacked}) => attacked)).toEqual([false, true]);
+            const [before, marked] = pieces.map(({points}) => points);
+            for (const point of marked.slice(1)) expect(distance(point, inTheGorge)).toBeLessThan(9);
+            expect(distance(marked[0], inTheGorge)).toBeGreaterThan(7);
             expect(before.at(-1)).toEqual(marked[0]);
-            expect(marked.at(-1)).toEqual(after[0]);
         });
 
         test('synthetic: a big camp written in the ground costs as much, and nothing when enemies are not avoided', () => {

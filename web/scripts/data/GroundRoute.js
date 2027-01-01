@@ -4,10 +4,10 @@ const BIG_CAMP = 3;
 const COSTS_BESIDE_A_WALL = [0, 4, 2];
 const COST_OF_OPEN_GROUND = 1;
 const TIMES_IN_A_VARIABLE_PLACE = 2;
-const TIMES_NEAR_AN_ATTACKER = 15;
 export const METERS_KEPT_FROM_AN_ATTACKER = 3;
 const NEAR = 1;
 const ATTACKED = 2;
+const TIMES_IN_DANGER = {[NEAR]: 15, [ATTACKED]: 200};
 const NOT_REACHED = -1;
 const SAME = 0.01;
 const METERS_ROUNDED = 7;
@@ -43,10 +43,10 @@ function cellsToNearestWall(cells, width) {
 }
 
 function costsOf(cells, width, dangers) {
-    return cellsToNearestWall(cells, width).map((away, cell) => {
+    return Uint16Array.from(cellsToNearestWall(cells, width), (away, cell) => {
         const cost = COSTS_BESIDE_A_WALL[away] ?? COST_OF_OPEN_GROUND;
         const place = cells[cell] === VARIABLE_PLACE ? TIMES_IN_A_VARIABLE_PLACE : 1;
-        const danger = dangers[cell] ? TIMES_NEAR_AN_ATTACKER : 1;
+        const danger = TIMES_IN_DANGER[dangers[cell]] ?? 1;
         return cost * place * danger;
     });
 }
@@ -178,7 +178,7 @@ export function spreadAround(zoneSpread, attackers) {
     const settled = new Uint8Array(cells.length).fill(1);
     const behind = [];
     for (const cell of order) {
-        if (dangers[cell] && !zoneSpread.dangers[cell]) costs[cell] *= TIMES_NEAR_AN_ATTACKER;
+        if (dangers[cell] && !zoneSpread.dangers[cell]) costs[cell] *= TIMES_IN_DANGER[dangers[cell]];
         const isBehind = near[cell] || !settled[nextCells[cell]];
         if (!isBehind || nextCells[cell] === cell) continue;
         settled[cell] = 0;
