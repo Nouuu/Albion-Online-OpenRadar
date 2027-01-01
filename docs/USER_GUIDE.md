@@ -86,6 +86,8 @@ Open the map of your zone in the game. The radar then shows its name, its PvP ty
 
 A Mist, a Knightfall Abbey and a random dungeon take their PvP type from the zone you came from. If you start the radar inside one of them, it has missed that zone. The map is then not enough, and the box says `PvP type unknown`. In a Mist, the first wisp tells the type, or the first Heretic, Morgana or Undead mob of tier 5 or 8. In an abbey or a dungeon, it stays unknown until you leave.
 
+If you restart the radar inside one of them while the radar page stays open, open the map of the place in the game. The page gets back what it already knew: the PvP type and, in a Mist, the tier, the map and the time left.
+
 **Be careful while the zone or its PvP type is unknown: only hostile players raise an alert.** In a black Mist, nearly everyone shows as passive, so the radar stays silent for most of the players who can attack you.
 
 ---

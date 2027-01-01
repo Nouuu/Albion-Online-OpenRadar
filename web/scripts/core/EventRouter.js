@@ -524,7 +524,8 @@ export function onResponse(Parameters, clearHandlersCallback) {
 
 function forgetZone(clearHandlersCallback) {
     if (map.id === -1) return;
-    applyMapChange(-1, 'ZoneForgotten');
+    window.logger?.info(CATEGORIES.MAP, 'ZoneForgotten', {previousMapId: map.id});
+    setZone(-1);
     clearHandlersCallback();
 }
 

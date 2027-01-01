@@ -116,8 +116,8 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
 - **Mists events nobody reads**. 520 `NewMistsImmediateReturnExit`, 522 `NewMistsStaticEntrance` and 531
   `MistsEntranceDataChanged` reach the page. What they could add to the radar is not known. In captures, 531 `[2]`
   repeats the closing time the portal already had.
-- **PvP type of a Knightfall Abbey or a random dungeon the radar was started in**. It stays unknown until the player leaves.
-  The captures hold one abbey and two random dungeons, and nothing in them tells it.
+- **PvP type of a Knightfall Abbey or a random dungeon the radar was started in**. It stays unknown until the player leaves,
+  unless the page saw the entry. The captures hold one abbey and two random dungeons, and nothing in them tells it.
 - **Resource Mists**. The game data holds eight smaller plans for them (`MISTS_100` to `MISTS_203`). No capture holds
   such a Mist, so they are not in `zones.json` and these Mists show no map.
 - **Event 38**. `NewSimpleHarvestableObject`, one node in a short form, never showed up in captures. The radar does not route

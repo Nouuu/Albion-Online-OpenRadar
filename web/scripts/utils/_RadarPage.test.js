@@ -838,6 +838,66 @@ describe('zone remembered by the program', () => {
         expect(zoneBox()).toBe('Zone unknown ❔');
     });
 
+    describe('a program started again while the page stays open in a Mist', () => {
+        const mapOf = zone => ({code: 'request', dictionary: {parameters: {0: zone, 253: OperationCodes.GetClusterMapInfo}}});
+        let mist;
+        let camps;
+
+        beforeEach(async () => {
+            ({mist, camps} = await seeWholeMist());
+
+            receiveTrail([]);
+            await frame();
+            expect(zoneBoxLines()).toEqual(ZONE_UNKNOWN);
+        });
+
+        test.each([
+            ['', async () => {}],
+            [' after a reload of the page', reloadPage],
+        ])('pcap-derived, synthetic order and map request: the map of the same Mist gives back all the page knew%s', async (_, meanwhile) => {
+            await meanwhile();
+            expect(zoneBoxLines()).toEqual(ZONE_UNKNOWN);
+
+            await arrive([mapOf(mist)]);
+
+            expect(zoneBoxLines()).toEqual(['Mist of Bonepool Marsh (T7) 🔶 ⏳ 5:50']);
+            expect(zonesDatabase.getMapImageName(mist)).toBe('MISTS-013');
+            expect(zonesDatabase.getMapCamps(mist)).toEqual(camps);
+        });
+
+        test('pcap-derived, synthetic order and map requests: back in a Mist left for another one, the page knows it again and a reload keeps it', async () => {
+            const nextMist = (await messagesOf('router', 'zone-trail')).slice(3, 5);
+            await arrive([mapOf(mist), ...nextMist]);
+            receiveTrail([]);
+
+            await arrive([mapOf(mist)]);
+            expect(zoneBoxLines()).toEqual(['Mist of Bonepool Marsh (T7) 🔶 ⏳ 5:50']);
+
+            await reloadPage();
+            expect(zoneBoxLines()).toEqual(['Mist of Bonepool Marsh (T7) 🔶 ⏳ 5:50']);
+        });
+
+        test.each([
+            ['a Knightfall Abbey', ['0212', '@MISTS@before', '@MISTSDUNGEON@seen'], 'Knightfall Abbey (Mist of Bonepool Marsh) 🔶'],
+            ['a random dungeon', ['1355', '@RANDOMDUNGEON@seen'], 'Dungeon of Greenshore Bay 💀'],
+        ])('synthetic Joins and map request: the map of %s gives back its name and its PvP type', async (_, places, shown) => {
+            await arrive(places.map(joinZone));
+            receiveTrail([]);
+            expect(zoneBoxLines()).toEqual(ZONE_UNKNOWN);
+
+            await arrive([mapOf(places.at(-1))]);
+
+            expect(zoneBoxLines()).toEqual([shown]);
+        });
+
+        test('pcap-derived, synthetic order and map request: the map of another Mist gets nothing from the one before', async () => {
+            await arrive([mapOf('@MISTS@other')]);
+
+            expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist ❔'));
+            expect(zonesDatabase.getMapImageName('@MISTS@other')).toBeNull();
+        });
+    });
+
     test.each([
         ['a Mist', ['0000'], '@MISTS@seen', 'Mist ❔'],
         ['a random dungeon', ['0000'], '@RANDOMDUNGEON@seen', 'Dungeon ❔'],

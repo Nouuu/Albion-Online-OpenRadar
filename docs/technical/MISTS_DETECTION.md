@@ -121,6 +121,8 @@ They come with the zone. Other mobs are ignored: a summoned one can be of the ne
 
 The plan, the camps, the tier and the closing time are saved with the id of the Mist, so a page reload keeps them. Entering a world zone forgets them.
 
+Starting the program again does not forget them. The page shows an unknown zone, and keeps what it knew under the id of the Mist. When the map opened in the game names that id, the page has its name, PvP type, tier, plan, camps and closing time back at once. The answer of the server to that map request holds none of them. A Knightfall Abbey and a random dungeon get their name and their PvP type back the same way. A page opened for the first time in the Mist waits for its clues.
+
 ## What was seen before the map was opened
 
 While the zone is unknown, `EventRouter` keeps what could tell something about a Mist: the mobs, the wisps, the nodes, the chests and the fixed points of the plans. When the map opened in the game names a Mist, it reads them all as if they came now, so the plan, the camps, the tier and the PvP type show at once. It forgets them when the map names another place, when the player changes zone first, and when the page connects again.
@@ -140,7 +142,7 @@ What comes next completes it:
 4. **The zone named by event 521.** `Parameters[4]` is read when the origin was not seen or when the type is unknown. It follows the rule of point 3, and a safe zone leaves a type already known as it is.
 5. **The first clue met in the Mist**, only while the type is unknown. The last word of a wisp tag (`[33]` of `NewMob`) gives it, `YELLOW` or `BLACK`. So does the `mistTier` of a creature: tier 5 gives `yellow`, tier 8 gives `black`, tiers 6 and 7 tell nothing. In captures, the wisps were right in 52 Mists out of 52, the creatures in 37 out of 37. In a world zone, a wisp names the type of the Mist it leads to, so it is not read there.
 
-The type is `unknown` when none of them applies. A radar started inside an abbey or a random dungeon learns it only once the player leaves. The name is `Mist`, `Knightfall Abbey` or `Dungeon` alone when the origin is not known either.
+The type is `unknown` when none of them applies. A radar started inside an abbey or a random dungeon learns it only once the player leaves, unless its page saw the entry and stayed open. The name is `Mist`, `Knightfall Abbey` or `Dungeon` alone when the origin is not known either.
 
 **Knightfall Abbey.** It takes the name and the type of the Mist it was entered from, then those of event 521 as in point 4. No clue is read there.
 
