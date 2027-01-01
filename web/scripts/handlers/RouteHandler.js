@@ -1,9 +1,12 @@
+import {REALMGATE_PICTURES} from '../constants/RadarPictures.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {zonesToCross} from '../data/ZoneRoute.js';
 import settingsSync from '../utils/SettingsSync.js';
 
 const DESTINATION = 'settingRouteDestination';
+const CITY_PORTALS = 'settingRouteCityPortals';
 const ON_FOOT = ['exit'];
+const BY_CITY_PORTALS = ['exit', 'portal', 'journey'];
 const AVOID = {red: 'settingRouteAvoidRed', black: 'settingRouteAvoidBlack'};
 
 function sideOf(x, y) {
@@ -13,9 +16,15 @@ function sideOf(x, y) {
     return y > 0 ? 'ne' : 'sw';
 }
 
-function signAt(zone, {x, y}) {
+function pictureOf({zone, kind, exit}) {
+    if (kind === 'portal') return REALMGATE_PICTURES[zone];
+    if (kind === 'journey') return 'travel_planner';
     const center = zonesDatabase.getMapAssetCenter(zone);
-    return {exitSide: sideOf(x - center.x, y - center.y), posX: x, posY: y, hX: 0, hY: 0};
+    return `exit_${sideOf(exit.x - center.x, exit.y - center.y)}`;
+}
+
+function signOf(step) {
+    return {sign: pictureOf(step), posX: step.exit.x, posY: step.exit.y, hX: 0, hY: 0};
 }
 
 export class RouteHandler {
@@ -34,7 +43,7 @@ export class RouteHandler {
     become(state, steps = []) {
         this.state = state;
         this.steps = steps;
-        this.signs = steps.slice(0, 1).map(({zone, exit}) => signAt(zone, exit));
+        this.signs = steps.slice(0, 1).map(signOf);
         this.onChange();
     }
 
@@ -49,7 +58,8 @@ export class RouteHandler {
         this.zone = zone;
         this.position = position;
         const avoided = Object.keys(AVOID).filter(pvpType => settingsSync.getBool(AVOID[pvpType]));
-        const chosenFor = [zone, ...avoided].join();
+        const cityPortals = settingsSync.getBool(CITY_PORTALS);
+        const chosenFor = [zone, cityPortals, ...avoided].join();
         if (chosenFor === this.chosenFor) return;
         if (!zonesDatabase.zones[zone]?.links) {
             this.chosenFor = chosenFor;
@@ -58,9 +68,14 @@ export class RouteHandler {
         }
         if (!position.x && !position.y) return;
         this.chosenFor = chosenFor;
-        const steps = zonesToCross(zonesDatabase.zones, {zone, ...position}, destination, avoided, ON_FOOT);
-        if (steps) this.become('underWay', steps);
-        else this.become('noWay');
+        const wayBy = kinds => zonesToCross(zonesDatabase.zones, {zone, ...position}, destination, avoided, kinds);
+        const steps = wayBy(cityPortals ? BY_CITY_PORTALS : ON_FOOT);
+        if (steps) {
+            this.become('underWay', steps);
+            return;
+        }
+        const portalsOpenOne = !cityPortals && wayBy(BY_CITY_PORTALS);
+        this.become(portalsOpenOne ? 'cityPortalsOff' : 'noWay');
     }
 
     Clear() {

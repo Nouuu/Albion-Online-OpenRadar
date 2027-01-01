@@ -10,9 +10,9 @@ import {initRoutePanel} from './RoutePanel.js';
 import {bindSettingControls} from './SettingControls.js';
 import settingsSync from './SettingsSync.js';
 
-const KEYS = ['settingRouteDestination', 'settingRouteAvoidRed', 'settingRouteAvoidBlack', 'settingUiRouteOpen'];
-const [DESTINATION, AVOID_RED] = KEYS;
-const [THETFORD, FALSESTEP_MARSH, CAERLEON] = ['0000', '0220', '3003'];
+const KEYS = ['settingRouteDestination', 'settingRouteAvoidRed', 'settingRouteCityPortals', 'settingRouteAvoidBlack', 'settingUiRouteOpen'];
+const [DESTINATION, AVOID_RED, CITY_PORTALS] = KEYS;
+const [THETFORD, FALSESTEP_MARSH, CAERLEON, WIDEMOOR_ESTUARY, BRECILIEN] = ['0000', '0220', '3003', '0316', '5000'];
 const PICK = 'Pick where you go. The radar draws the way from where you stand.';
 const WAITING = 'Waiting for your next step';
 const ZONE_UNKNOWN = 'Paused in an unknown zone, goes on when you leave';
@@ -234,13 +234,62 @@ describe('Route panel, on the radar page and the real zones', () => {
         });
     });
 
-    test('pcap-derived: no way to the Outlands from Thetford, then one to another zone', async () => {
-        settingsSync.set(DESTINATION, '2325');
-        play((await messagesOf('thetford-to-falsestep-marsh')).slice(0, 2));
-        expect([title(), zones()]).toEqual([['Route to Farshore Bay (T5) No way there from where you are', 'Stop'], []]);
+    describe('by the city portals', () => {
+        const startOf = async scenario => (await messagesOf(scenario)).slice(0, 2);
+        const cityPortals = () => panel.querySelector(`[data-setting="${CITY_PORTALS}"]`);
 
-        goTo(FALSESTEP_MARSH);
-        expect([facts().slice(0, 12), zones()]).toEqual(['2 zones left', TO_FALSESTEP_MARSH]);
+        test('pcap-derived: the free journey says where it leads, without a word on a price, from Thetford to the arrival in the Outlands', async () => {
+            const trip = await messagesOf('thetford-to-widemoor-estuary');
+            const [, portalTown, arrival] = trip.flatMap((message, i) => answers(OperationCodes.Join)(message) ? i : []);
+            settingsSync.set(DESTINATION, WIDEMOOR_ESTUARY);
+
+            play(trip.slice(0, 1));
+            expect([facts(), zones()]).toEqual(['2 zones left, 150 m', ['1Thetford (T1)safeTravel Planner to Thetford Portal', '2Thetford Portal (T1)safe', '3Widemoor Estuary (T5)black']]);
+
+            play(trip.slice(1, portalTown + 1));
+            expect([facts(), zones()]).toEqual(['1 zone left, 82 m, 1 min', ['1Thetford Portal (T1)safe', '2Widemoor Estuary (T5)black']]);
+
+            play(trip.slice(portalTown + 1, arrival + 1));
+            frame();
+            expect([searching(), title(), zones()]).toEqual([true, ['Route'], []]);
+        });
+
+        test("pcap-derived: in the Conquerors' Hall, the Realmgate says where it leads", async () => {
+            const trip = await messagesOf('realmgate-and-back-to-thetford');
+            settingsSync.set(DESTINATION, WIDEMOOR_ESTUARY);
+
+            play(trip.slice(0, trip.findIndex(({parameters}) => parameters[8] === '0360-HALL-01') + 1));
+
+            expect(facts()).toBe('2 zones left, 104 m, 1 min');
+            expect(zones()).toEqual(["1Conquerors' Hall Lvl. 1 (T1)safeCity portal to Thetford Portal", '2Thetford Portal (T1)safe', '3Widemoor Estuary (T5)black']);
+        });
+
+        test('pcap-derived: turned off, the head names the switch that opens a way, turned on again the way is there at once', async () => {
+            settingsSync.set(DESTINATION, WIDEMOOR_ESTUARY);
+            play(await startOf('thetford-to-widemoor-estuary'));
+            expect(cityPortals().checked).toBe(true);
+
+            cityPortals().click();
+            frame();
+            expect([title(), zones(), routeHandler.signs]).toEqual([['Route to Widemoor Estuary (T5) No way there, turn on City portals', 'Stop'], [], []]);
+
+            cityPortals().click();
+            frame();
+            expect(zones()).toHaveLength(3);
+        });
+
+        test.each([
+            ['on', true],
+            ['off', false],
+        ])('pcap-derived: with the portals %s, a place they do not lead to has no way, and no switch is named', async (_, on) => {
+            settingsSync.setBool(CITY_PORTALS, on);
+            settingsSync.set(DESTINATION, BRECILIEN);
+            play(await startOf('thetford-to-falsestep-marsh'));
+            expect([title(), zones()]).toEqual([['Route to Brecilien (T1) No way there from where you are', 'Stop'], []]);
+
+            goTo(FALSESTEP_MARSH);
+            expect([facts().slice(0, 12), zones()]).toEqual(['2 zones left', TO_FALSESTEP_MARSH]);
+        });
     });
 
     test('synthetic: leaving the page stops the clock of the panel', () => {

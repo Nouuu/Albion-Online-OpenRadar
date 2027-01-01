@@ -22,10 +22,20 @@ function proposalHtml([id, zone]) {
     return `<button type="button" data-destination="${id}" class="setting-item cursor-pointer text-left hover:bg-base-content/5">${zoneHtml(zone)}</button>`;
 }
 
-function stepHtml({zone}, index) {
+const NOTES = {
+    portal: name => `City portal to ${name}`,
+    journey: name => `Travel Planner to ${name}`,
+};
+
+function noteHtml(kind, next) {
+    const note = NOTES[kind]?.(zonesDatabase.getZone(next.zone).name);
+    return note ? `<span class="setting-reason">${note}</span>` : '';
+}
+
+function stepHtml({zone, kind}, index, steps) {
     const here = index === 0;
     return `<li class="setting-item"><span class="w-5 text-right font-mono text-note tabular-nums ${here ? 'text-primary' : 'text-base-content/70'}">${index + 1}</span>`
-        + `${zoneHtml(zonesDatabase.getZone(zone), here ? 'font-medium text-primary' : '')}</li>`;
+        + `${zoneHtml(zonesDatabase.getZone(zone), here ? 'font-medium text-primary' : '')}${noteHtml(kind, steps[index + 1])}</li>`;
 }
 
 function noteOn(typed, count) {
@@ -59,6 +69,7 @@ const FACTS = {
     underWay: figuresOf,
     paused: ({zone}) => `Paused ${placeOfPause(zone)}, goes on when you leave`,
     noWay: () => 'No way there from where you are',
+    cityPortalsOff: () => 'No way there, turn on City portals',
 };
 
 export function initRoutePanel(root, route, signal) {

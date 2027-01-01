@@ -12,6 +12,7 @@ vi.mock('../utils/ImageCache.js', () => ({default: {GetPreloadedImage: src => ({
 
 const DESTINATION = 'settingRouteDestination';
 const [THETFORD, DUSKLIGHT_FEN, FALSESTEP_MARSH] = ['0000', '0206', '0220'];
+const [THETFORD_PORTAL, CONQUERORS_HALL, WIDEMOOR_ESTUARY] = ['0301', '0360-HALL-01', '0316'];
 
 describe('Route, from the messages of the game to the sign on the radar', () => {
     let map;
@@ -86,6 +87,32 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
 
         receive(messages[change + 1]);
         expect(look()).toMatchObject({zone: DUSKLIGHT_FEN, distance: '783m'});
+    });
+
+    const signsOf = seen => seen.map(({zone, picture}) => `${zone} ${picture?.split('/').at(-1)}`).filter((sign, i, all) => sign !== all[i - 1]);
+
+    test('pcap-derived: from Thetford to the Outlands, the compass of the Travel Planner, then the exit of the Portal Town, each where the player left', async () => {
+        settingsSync.set(DESTINATION, WIDEMOOR_ESTUARY);
+        const {messages} = await loadFixture('router', 'thetford-to-widemoor-estuary');
+        const left = [];
+        const seen = [];
+        for (const message of messages) {
+            if (message.parameters['253'] === 41) left.push(routeHandler.signs.map(({hX, hY}) => Math.hypot(hX, hY))[0]);
+            seen.push(...await follow([message]));
+        }
+
+        expect(signsOf(seen)).toEqual([`${THETFORD} travel_planner.webp`, `${THETFORD_PORTAL} exit_se.webp`, `${WIDEMOOR_ESTUARY} undefined`]);
+        expect(left.map(distance => distance < 8)).toEqual([true, true]);
+        expect(settingsSync.get(DESTINATION)).toBe('');
+    });
+
+    test('pcap-derived: in the hall the gate of the city leads to the Outlands, back in Thetford the Travel Planner does', async () => {
+        settingsSync.set(DESTINATION, WIDEMOOR_ESTUARY);
+        const {messages} = await loadFixture('router', 'realmgate-and-back-to-thetford');
+
+        expect(signsOf(await follow(messages))).toEqual([
+            `${THETFORD_PORTAL} exit_sw.webp`, `${CONQUERORS_HALL} realmgate_hall_thetford.webp`, `${THETFORD_PORTAL} exit_se.webp`, `${THETFORD} travel_planner.webp`,
+        ]);
     });
 
     test('synthetic: the sign of a zone does not follow the player into a Mist', async () => {

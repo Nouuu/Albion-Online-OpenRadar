@@ -16,6 +16,7 @@ vi.mock('../utils/SettingsSync.js', () => {
     return {default: {getBool: read, getNumber: read, getFloat: read, getJSON: read}};
 });
 
+const {REALMGATE_PICTURES} = await import('../constants/RadarPictures.js');
 const {placeMarkers, TreasuresDrawing} = await import('./TreasuresDrawing.js');
 const {TreasuresHandler} = await import('../handlers/TreasuresHandler.js');
 const {HarvestablesHandler} = await import('../handlers/HarvestablesHandler.js');
@@ -310,20 +311,21 @@ describe('TreasuresDrawing', () => {
         expect(paint(handler.treasureList, 191, 81).names).toEqual([]);
     });
 
-    describe('exit of the Route', () => {
-        const sign = (exitSide, posX, posY) => ({exitSide, posX, posY, hX: 0, hY: 0});
+    describe('sign of the Route', () => {
+        const sign = (picture, posX, posY) => ({sign: picture, posX, posY, hX: 0, hY: 0});
+        const exits = ['ne', 'nw', 'se', 'sw'].map(side => `exit_${side}`);
 
-        test.each(['ne', 'nw', 'se', 'sw'])('synthetic: the sign of the %s side has its picture, a little larger than the far treasures', side => {
-            const {images} = paint([sign(side, 30, 10)], 0, 0);
-            expect(images).toEqual([expect.objectContaining({name: `exit_${side}`, width: 26})]);
-            expect(existsSync(`web/images/Resources/exit_${side}.webp`)).toBe(true);
+        test.each([...exits, 'travel_planner', ...Object.values(REALMGATE_PICTURES)])('synthetic: %s has its picture, a little larger than the far treasures', picture => {
+            const {images} = paint([sign(picture, 30, 10)], 0, 0);
+            expect(images).toEqual([expect.objectContaining({name: picture, width: 26})]);
+            expect(existsSync(`web/images/Resources/${picture}.webp`)).toBe(true);
         });
 
         test('pcap-derived treasures, synthetic exit: a far sign points the way, apart from the treasures that lie in the same direction', () => {
             const handler = new TreasuresHandler();
             handler.updateList(lists[LISTS.rocks]);
             const [rock] = handler.treasureList;
-            const {names, images, texts, calls} = paint([...handler.treasureList, sign('ne', rock.posX + 1, rock.posY)], 0, -30);
+            const {names, images, texts, calls} = paint([...handler.treasureList, sign('exit_ne', rock.posX + 1, rock.posY)], 0, -30);
             expect(names).toEqual(['rock_5_1', 'rock_5_1', 'unknown', 'exit_ne']);
             expect(texts.at(-1)).toBe('382m');
             expect(calls.filter(c => c[0] === 'stroke')).toHaveLength(3);

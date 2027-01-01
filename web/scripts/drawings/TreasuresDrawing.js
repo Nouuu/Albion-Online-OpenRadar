@@ -27,8 +27,8 @@ function isNear({id}, {harvestables, mobs}) {
     return [harvestables, mobs].some(list => list.some(entity => entity.id === id));
 }
 
-function iconOf({exitSide, area, h, t, a, c, r, i, enchant, closesAt, chest}) {
-    if (exitSide) return {image: `exit_${exitSide}`, size: ICON_SIZES.padded};
+function iconOf({sign, area, h, t, a, c, r, i, enchant, closesAt, chest}) {
+    if (sign) return {image: sign, size: ICON_SIZES.padded};
     if (area) {
         return isStaticResourceTicked(area, key => settingsSync.getJSON(key)) ? {image: `area_${area.toLowerCase()}`, size: ICON_SIZES.standard} : null;
     }

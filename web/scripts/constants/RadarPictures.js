@@ -63,6 +63,14 @@ export const COUNT_COLOR = "rgba(0,0,0,0.85)";
 
 export const RARE_FISH_COLOR = "#D8A0FF";
 
+export const REALMGATE_PICTURES = {
+    '0360-HALL-01': 'realmgate_hall_thetford', '0301': 'realmgate_town_thetford',
+    '1013-HALL-01': 'realmgate_hall_lymhurst', '1301': 'realmgate_town_lymhurst',
+    '2010-HALL-01': 'realmgate_hall_bridgewatch', '2301': 'realmgate_town_bridgewatch',
+    '3014-HALL-01': 'realmgate_hall_martlock', '3301': 'realmgate_town_martlock',
+    '4007-HALL-01': 'realmgate_hall_fort_sterling', '4301': 'realmgate_town_fort_sterling',
+};
+
 export const PVP_COLORS = {safe: '#3b9dff', yellow: '#ffd21f', red: '#ff3b30', black: '#05070d'};
 
 // Meters under which each color applies

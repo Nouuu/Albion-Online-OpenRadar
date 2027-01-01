@@ -247,9 +247,9 @@ describe('radar settings panel', () => {
         expect(panel.querySelector('input').dataset.setting).toBe('settingUiRadarSettingsOpen');
     });
 
-    test('synthetic: the Route sits between the canvas and the radar settings, its destination and Stop in the head, its field, its zones and what it avoids inside', () => {
+    test('synthetic: the Route sits between the canvas and the radar settings, its destination and Stop in the head, its field, its zones, what it avoids and its shortcuts inside', () => {
         const route = root.querySelector('#routePanel');
-        expect(outline(route)).toEqual(['Route Stop', ['Avoid', 'settingRouteAvoidRed', 'settingRouteAvoidBlack']]);
+        expect(outline(route)).toEqual(['Route Stop', ['Avoid', 'settingRouteAvoidRed', 'settingRouteAvoidBlack'], ['Shortcuts', 'settingRouteCityPortals']]);
         expect(route.previousElementSibling.id).toBe('canvasContainer');
         const [, , destination, stop] = route.querySelector('h2').children;
         expect([destination.hidden, stop.hidden, textOf(stop)]).toEqual([true, true, 'Stop']);
