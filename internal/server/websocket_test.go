@@ -112,20 +112,7 @@ func TestNewPage_GetsTheLastZoneTreasures(t *testing.T) {
 
 func broadcastCapture(t *testing.T, ws *WebSocketHandler, name string) {
 	t.Helper()
-	parser := photon.NewPhotonParser(
-		func(event *photon.EventData) {
-			photon.PostProcessEvent(event)
-			ws.BroadcastEvent(event)
-		},
-		func(req *photon.OperationRequest) {
-			photon.PostProcessRequest(req)
-			ws.BroadcastRequest(req)
-		},
-		func(resp *photon.OperationResponse) {
-			photon.PostProcessResponse(resp)
-			ws.BroadcastResponse(resp)
-		},
-	)
+	parser := broadcastingParser(ws)
 	path := filepath.Join("..", "photon", "testdata", "router", name)
 	require.NoError(t, photonscan.Payloads(path, func(payload []byte) { parser.ReceivePacket(payload) }))
 	ws.flushBatch()
@@ -164,6 +151,7 @@ func TestNewPage_GetsWhatLedToTheZoneThenItsTreasures_PcapDerived(t *testing.T) 
 	ws.flushBatch()
 
 	conn := openPage(t, ws)
+	trail := nextMessage(t, conn)
 
 	require.Equal(t, []string{
 		"join 0212",
@@ -171,7 +159,8 @@ func TestNewPage_GetsWhatLedToTheZoneThenItsTreasures_PcapDerived(t *testing.T) 
 		"event 521 from 0212",
 		"join @MISTS@00ffeaef-8216-4002-b2bd-4cc4fe3ccf3a",
 		"event 521 from @MISTS@1339d57f-4cf5-4d88-bda8-56893ecef550",
-	}, zoneMessages(t, nextMessage(t, conn)))
+	}, zoneMessages(t, trail))
+	require.NotContains(t, trail, "epic-founder", "the page only needs the zone and the position")
 	require.Contains(t, nextMessage(t, conn), `28600`)
 }
 
@@ -191,6 +180,17 @@ func TestNewPage_GetsTheZoneAnIslandIsMadeFrom_PcapDerivedAnnouncementSyntheticJ
 
 	require.Equal(t, []string{"join 0000", "response 41 " + island, "join " + island}, zoneMessages(t, trail))
 	require.Contains(t, trail, `"ISLAND-PLAYER-SWAMP-0001f"`)
+}
+
+func TestNewPage_GetsTheZoneAnnouncedBeforeItsJoin_PcapDerivedAnnouncementSyntheticJoin(t *testing.T) {
+	ws := newQuietHandler()
+	ws.BroadcastResponse(joinZone("0000"))
+	broadcastCapture(t, ws, "enter-island.pcap")
+
+	require.Equal(t, []string{
+		"join 0000",
+		"response 41 @ISLAND@XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+	}, zoneMessages(t, nextMessage(t, openPage(t, ws))))
 }
 
 func TestNewPage_GetsTheZoneThePlayerIsInWhenAnOldAnswerComesAgain_PcapDerived(t *testing.T) {

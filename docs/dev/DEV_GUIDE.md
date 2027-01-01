@@ -175,6 +175,7 @@ The manager owns an active capturer set keyed by interface name. `Reconfigure` a
 | File | Purpose |
 |---|---|
 | `packet.go` | entry point (`ReceivePacket`): Photon header, commands, reassembly of fragmented messages |
+| `received_commands.go` | the last 4096 numbered messages: the game sends one again until it is acknowledged, the radar reads it once |
 | `deserializer.go` | Protocol18 values, events, requests and responses |
 | `events.go` | post-processing: Albion code in `[252]` or `[253]`, positions of `Move` |
 | `readers.go` | readers for the number, string and compressed formats |
@@ -254,7 +255,7 @@ The handler refuses a page past 100, and drops one that holds up a send for more
 
 The game sends the zone treasure list (event 284) on zone entry and on change only. The handler keeps the last one and sends it to each page that connects later.
 
-Before that list, a page that connects gets one message of type `zoneTrail`, with the same `messages` as a batch: what led to the current zone, oldest first (`zone_trail.go`). It starts again at each Join response (2) into a zone of the world, so a Mist keeps the zone it was entered from. The page plays them in this order, and ignores them when it already shows that zone. A ChangeCluster response (41) never starts it again: the server of the zone just left can send its last one again after the next Join.
+Before that list, a page that connects gets one message of type `zoneTrail`, with the same `messages` as a batch: what led to the current zone, oldest first (`zone_trail.go`). It starts again at each ChangeCluster (41) or Join (2) response that names a zone of the world, so a Mist keeps the zone it was entered from. The page plays them in this order. When it already shows the zone of the last Join, it plays only what came after.
 
 ## Frontend internals
 

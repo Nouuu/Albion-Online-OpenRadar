@@ -8,9 +8,8 @@ import (
 )
 
 type zoneTrail struct {
-	mu           sync.Mutex
-	messages     []any
-	instanceZone *photon.OperationResponse
+	mu       sync.Mutex
+	messages []any
 }
 
 func (t *zoneTrail) read() []any {
@@ -25,23 +24,23 @@ func (t *zoneTrail) add(code string, message any) {
 	t.messages = append(t.messages, wsMessage{code, message})
 }
 
-func (t *zoneTrail) announce(change *photon.OperationResponse) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if change.Parameters[1] != nil {
-		t.instanceZone = change
+func (t *zoneTrail) enter(zone any, answer *photon.OperationResponse) {
+	name, named := zone.(string)
+	if !named {
+		return
 	}
-}
-
-func (t *zoneTrail) enter(join *photon.OperationResponse) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	zone, _ := join.Parameters[8].(string)
-	if !strings.HasPrefix(zone, "@") {
+	if !strings.HasPrefix(name, "@") {
 		t.messages = nil
 	}
-	if t.instanceZone != nil && t.instanceZone.Parameters[0] == zone {
-		t.messages = append(t.messages, wsMessage{"response", t.instanceZone})
+	t.messages = append(t.messages, wsMessage{"response", answer})
+}
+
+func withOnly(resp *photon.OperationResponse, keys ...byte) *photon.OperationResponse {
+	kept := &photon.OperationResponse{OperationCode: resp.OperationCode, Parameters: map[byte]any{}}
+	for _, key := range keys {
+		kept.Parameters[key] = resp.Parameters[key]
 	}
-	t.messages = append(t.messages, wsMessage{"response", join})
+	return kept
 }

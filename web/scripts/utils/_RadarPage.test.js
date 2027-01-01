@@ -729,11 +729,16 @@ describe('zone remembered by the program', () => {
         });
     });
 
-    test('pcap-derived zone, synthetic Joins: a page opened on an island shows its name', async () => {
+    test.each([
+        ['on an island', 3],
+        ['during the loading screen of an island', 2],
+    ])('pcap-derived zone, synthetic Joins: a page opened %s shows its name', async (_, count) => {
         const [announcement] = await messagesOf('router', 'enter-island');
+        const island = joinZone(announcement.dictionary.parameters['0']);
         await page.init();
 
-        receiveTrail([joinZone('0000'), announcement, joinZone(announcement.dictionary.parameters['0'])]);
+        receiveTrail([joinZone('0000'), announcement, island].slice(0, count));
+        send('response', island.dictionary.parameters);
         await frame();
 
         expect(zoneBox()).toBe(`${zonesDatabase.zones['ISLAND-PLAYER-SWAMP-0001f'].name} (T1) 🛡️`);

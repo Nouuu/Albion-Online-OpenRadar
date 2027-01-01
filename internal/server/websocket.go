@@ -321,9 +321,9 @@ func (ws *WebSocketHandler) BroadcastRequest(req *photon.OperationRequest) {
 func (ws *WebSocketHandler) BroadcastResponse(resp *photon.OperationResponse) {
 	switch resp.Parameters[253] {
 	case int16(operationcodes.ChangeCluster):
-		ws.zoneTrail.announce(resp)
+		ws.zoneTrail.enter(resp.Parameters[0], resp)
 	case int16(operationcodes.Join):
-		ws.zoneTrail.enter(resp)
+		ws.zoneTrail.enter(resp.Parameters[8], withOnly(resp, 8, 9, 253))
 	}
 	ws.broadcastPayload("response", resp)
 }
