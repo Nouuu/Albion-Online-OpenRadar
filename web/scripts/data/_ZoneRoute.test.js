@@ -183,6 +183,60 @@ describe('zones to cross', () => {
         });
     });
 
+    describe('by the S.A.F.E. portals', () => {
+        const WITH_SAFE_PORTALS = [...WITH_PORTALS, 'safe'];
+        const THETFORD_PORTAL = {zone: '0301', x: 10, y: 0};
+        const portalTaken = steps => steps.find(({kind}) => kind === 'safe')?.zone;
+
+        test('pcap-derived: from where a player stood in Thetford Portal, the portal comes after the zones known, then the destination', () => {
+            expect(zonesToCross(zones, THETFORD_PORTAL, '4337', ['red'], WITH_SAFE_PORTALS)).toEqual([
+                {zone: '0301', kind: 'safe', exit: {x: -31, y: 76}, distance: Math.hypot(41, 76)},
+                {zone: '4337'},
+            ]);
+        });
+
+        test.each([
+            ['18 m shorter on average, taken', 'Everwinter Passage', '4337', ['red'], '0301'],
+            ['13 m longer on average, left alone', 'Driftwood Vale', '1321', ['red'], undefined],
+            ['6.8 black zones on average instead of 7, taken, although it is 430 m longer', 'Shaleheath Steep', '3338', RED_AND_BLACK, '0301'],
+            ['5.1 black zones on average instead of 5, left alone', 'Citadel of Ash', '2355', RED_AND_BLACK, undefined],
+        ])('real zones: from Thetford Portal, %s: %s', (_, name, to, avoided, taken) => {
+            expect(zones[to].name).toBe(name);
+            expect(portalTaken(zonesToCross(zones, THETFORD_PORTAL, to, avoided, WITH_SAFE_PORTALS))).toBe(taken);
+        });
+
+        test('real zones: an arrival in the destination itself has nothing left to walk, which makes the portal 4 m shorter', () => {
+            expect(zones['0301'].safePortal.arrivals).toContain('1321');
+            expect(portalTaken(zonesToCross(zones, {zone: '0301', x: 5, y: 10}, '1321', ['red'], WITH_SAFE_PORTALS))).toBe('0301');
+        });
+
+        test('real zones: from Bridgewatch Portal to Widemoor Fen, the portal of Martlock Portal is the better one, 20 m shorter than without', () => {
+            expect(portalTaken(zonesToCross(zones, {zone: '2301', x: 10, y: 0}, '0348', ['red'], WITH_SAFE_PORTALS))).toBe('3301');
+        });
+
+        test('real zones: from Lymhurst, the free journey to its Portal Town comes before the portal', () => {
+            const steps = zonesToCross(zones, {zone: '1000', x: 10, y: 0}, '1357', [], WITH_SAFE_PORTALS);
+            expect(steps.map(({zone, kind}) => [zones[zone].name, kind])).toEqual([['Lymhurst', 'journey'], ['Lymhurst Portal', 'safe'], ['Eldersleep', undefined]]);
+        });
+
+        test('real zones: without the switch the portal is never taken', () => {
+            expect(portalTaken(zonesToCross(zones, THETFORD_PORTAL, '4337', ['red'], WITH_PORTALS))).toBeUndefined();
+        });
+
+        test('real zones: on foot no arrival has a way back to the royal continent, so the portal opens none', () => {
+            expect(zonesToCross(zones, THETFORD_PORTAL, '0220', RED_AND_BLACK, ['exit', 'safe'])).toBeNull();
+        });
+
+        test('real zones: each Portal Town has 43 arrivals of its own, all in black zones a player can leave', () => {
+            const portals = Object.values(zones).filter(({safePortal}) => safePortal);
+            const arrivals = portals.flatMap(({safePortal}) => safePortal.arrivals);
+            expect(portals.map(({name}) => name).sort()).toEqual(['Bridgewatch Portal', 'Fort Sterling Portal', 'Lymhurst Portal', 'Martlock Portal', 'Thetford Portal']);
+            expect(portals.map(({safePortal}) => safePortal.arrivals.length)).toEqual([43, 43, 43, 43, 43]);
+            expect(new Set(arrivals).size).toBe(215);
+            expect(arrivals.filter(zone => zones[zone].pvpType !== 'black' || !zones[zone].links)).toEqual([]);
+        });
+    });
+
     test('pcap-derived: no way from a Mist, which is not in the list of zones', () => {
         expect(zonesToCross(zones, {zone: '@MISTS@0f579d32-36cb-44e4-a0f1-40b322cb24fc', x: 266, y: -296}, '0000', RED_AND_BLACK, WITH_PORTALS)).toBeNull();
     });

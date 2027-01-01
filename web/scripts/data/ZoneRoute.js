@@ -7,17 +7,17 @@ function isBetter(way, best) {
     return way.cost < best.cost;
 }
 
-export function zonesToCross(zones, from, to, avoided, kinds) {
-    const waiting = [{...from, cost: 0, steps: []}];
+function* waysByCost(zones, starts, to, avoided, kinds) {
+    const waiting = starts.map(start => ({...start, cost: 0, steps: []}));
     const entered = new Set();
     while (waiting.length > 0) {
         const best = waiting.reduce((best, way) => isBetter(way, best) ? way : best);
         waiting.splice(waiting.indexOf(best), 1);
         const {zone, x, y, cost, steps} = best;
-        if (zone === to) return [...steps, {zone}];
         const entrance = `${zone} ${x} ${y}`;
         if (entered.has(entrance)) continue;
         entered.add(entrance);
+        yield best;
         for (const [kind, next, exitX, exitY, arrivalX, arrivalY] of zones[zone]?.links ?? []) {
             if (!kinds.includes(kind)) continue;
             if (steps.some(step => step.zone === next)) continue;
@@ -33,7 +33,40 @@ export function zonesToCross(zones, from, to, avoided, kinds) {
             });
         }
     }
-    return null;
+}
+
+function costsToReach(zones, to, avoided, kinds) {
+    const exits = zones[to].links.map(([, , x, y]) => ({zone: to, x, y}));
+    const costs = {};
+    for (const {zone, x, y, cost} of waysByCost(zones, exits, to, avoided, kinds)) {
+        const costFromTheMiddle = cost + Math.hypot(x, y);
+        costs[zone] = Math.min(costs[zone] ?? Infinity, costFromTheMiddle);
+    }
+    costs[to] = 0;
+    return costs;
+}
+
+function averageCost(arrivals, costs) {
+    const sum = arrivals.reduce((sum, zone) => sum + (costs[zone] ?? Infinity), 0);
+    return sum / arrivals.length;
+}
+
+export function zonesToCross(zones, from, to, avoided, kinds) {
+    let atRandom = {cost: Infinity, steps: null};
+    let costs = null;
+    for (const {zone, x, y, cost, steps} of waysByCost(zones, [from], to, avoided, kinds)) {
+        if (atRandom.cost < cost) break;
+        if (zone === to) return [...steps, {zone}];
+        const portal = kinds.includes('safe') && zones[zone].safePortal;
+        if (!portal) continue;
+        costs ??= costsToReach(zones, to, avoided, kinds);
+        const [exitX, exitY] = portal.at;
+        const distance = Math.hypot(exitX - x, exitY - y);
+        const costWithPortal = cost + COST_OF_SHORTCUT + distance + averageCost(portal.arrivals, costs);
+        if (costWithPortal >= atRandom.cost) continue;
+        atRandom = {cost: costWithPortal, steps: [...steps, {zone, kind: 'safe', exit: {x: exitX, y: exitY}, distance}, {zone: to}]};
+    }
+    return atRandom.steps;
 }
 
 export function distanceLeft(steps, {x, y}, metersOnTheGround) {
