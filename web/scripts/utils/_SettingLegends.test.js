@@ -173,7 +173,7 @@ describe('legends against the drawings', () => {
 
         test.each(['Single', 'Shoal', 'Chest', 'Shark'])('@verified 2026-12-26: %s shows every picture the radar paints for that kind, as many times', kind => {
             const key = `settingResourcesFishing${kind}`;
-            on = ['settingResourcesFishing', key];
+            on = [key];
             drawSpots();
             const host = document.createElement('div');
             host.innerHTML = legendHtml(LEGENDS[key]);
@@ -182,7 +182,7 @@ describe('legends against the drawings', () => {
         });
 
         test('@verified 2026-12-26: the two tiles of a shoal overlap in its sample as they do on the radar', () => {
-            on = ['settingResourcesFishing', 'settingResourcesFishingShoal'];
+            on = ['settingResourcesFishingShoal'];
             drawSpots();
             const [[, x1, y1, , , size], [, x2, y2]] = vi.mocked(DrawingUtils.prototype.DrawCustomImage).mock.calls;
             const tile = new DrawingUtils().getScaledSize(size);
@@ -236,14 +236,12 @@ describe('legends against the drawings', () => {
         for (const color of stops) expect(sample.toUpperCase()).toContain(color);
     });
 
-    test('@verified 2026-12-26: cages, the abbey and fishing pools show what their drawing paints', () => {
+    test('synthetic: cages and the abbey show what their drawing paints', () => {
         const cages = ['MOR', 'UNDEAD', 'HERETICS'].map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`}));
         expect(images('settingMistsWispCages')).toEqual(paint(() => new WispCageDrawing().draw({}, cages)));
 
         const abbey = new DungeonsHandler();
         abbey.addDungeon(1, 0, 0, 'MISTS_DUNGEON_SOLO_YELLOW', 0);
         expect(images('settingMistsKnightfallAbbey')).toEqual(paint(() => new DungeonsDrawing().draw({}, abbey.dungeonList)));
-
-        expect(images('settingResourcesFishing')).toEqual(paint(() => new FishingDrawing().draw(createRecordingContext(), [{...at, kind: 'Fish', sizeSpawned: 1}])));
     });
 });

@@ -37,22 +37,20 @@ describe('FishingDrawing render-time filter', () => {
         ctx = {};
     });
 
-    // @verified 2026-04-24: settingResourcesFishing=false hides every pool at render time.
-    test('settingResourcesFishing=false draws nothing', () => {
-        settingsSync.getBool.mockImplementation(() => false);
-        drawing.draw(ctx, [makePool({id: 1}), makePool({id: 2})]);
+    test('synthetic: no kind checked draws no fishing pool', () => {
+        const kindSettings = ['Single', 'Shoal', 'Chest', 'Shark'].map(name => `settingResourcesFishing${name}`);
+        settingsSync.getBool.mockImplementation(key => !kindSettings.includes(key));
+        drawing.draw(ctx, ['Fish', 'Swarm', 'Chest', 'Shark'].map((kind, id) => ({...makePool({id}), kind})));
         expect(drawing.DrawCustomImage).not.toHaveBeenCalled();
     });
 
-    // @verified 2026-04-24: settingResourcesFishing=true renders pool icons.
-    test('settingResourcesFishing=true draws pool icons', () => {
-        settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
+    test('synthetic: a profile with the former pool switch off sees the pools of its checked kinds', () => {
+        settingsSync.getBool.mockImplementation(key => key !== 'settingResourcesFishing' && key !== 'settingRadarResourceCount');
         drawing.draw(ctx, [makePool({id: 1})]);
         expect(drawing.DrawCustomImage).toHaveBeenCalledWith(ctx, 10, 20, 'fish', 'Resources', 22);
     });
 
-    // @verified 2026-04-24: every pool in range is drawn when settingResourcesFishing is on.
-    test('settingResourcesFishing=true draws one picture per pool', () => {
+    test('synthetic: one picture per pool of a checked kind', () => {
         settingsSync.getBool.mockImplementation(key => key !== 'settingRadarResourceCount');
         drawing.draw(ctx, [makePool({id: 1}), makePool({id: 2}), makePool({id: 3})]);
         expect(drawing.DrawCustomImage).toHaveBeenCalledTimes(3);

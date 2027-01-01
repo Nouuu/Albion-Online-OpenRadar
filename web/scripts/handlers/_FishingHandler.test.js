@@ -98,8 +98,7 @@ describe('FishingHandler', () => {
             expect(handler.fishes[0]).toMatchObject({kind, ocean});
         });
 
-        // @verified 2026-04-24: settingResourcesFishing=false no longer gates spawn; filter is applied at render so toggles take effect instantly.
-        test('synthetic: settingResourcesFishing=false still adds pool to list (render-time filter only)', () => {
+        test('synthetic: with every setting off a spot is still listed, the drawing alone filters', () => {
             settingsSync.getBool.mockReturnValue(false);
 
             handler.newFishEvent({0: 1, 1: [0, 0], 2: 5, 3: 0, 4: 'FishingNodeFish'});
@@ -141,8 +140,7 @@ describe('FishingHandler', () => {
             expect(handler.fishes).toHaveLength(1);
         });
 
-        // @verified 2026-04-24: fishingEnd now removes fish regardless of settingResourcesFishing, mirroring the render-time filter migration.
-        test('synthetic: fishingEnd removes fish even when settingResourcesFishing=false', () => {
+        test('synthetic: with every setting off fishingEnd still removes the spot', () => {
             handler.fishes.push({id: 55, posX: 0, posY: 0, sizeSpawned: 1, hX: 0, hY: 0, lastUpdateTime: Date.now(), touch() {}});
             settingsSync.getBool.mockReturnValue(false);
 
