@@ -243,8 +243,17 @@ describe('radar settings panel', () => {
             ['View', 'settingRadarZoom', 'settingRadarIconSize', 'settingRadarSize', 'settingRadarFitToScreen', 'settingRadarPlayersBeside', 'settingRadarKeepAwake'],
             ['Map', 'settingRadarMapBackground', 'settingRadarHudZoneInfo', 'settingRadarHudStats'],
             ['Resources on the map', 'settingRadarResourceCount', 'settingRadarResourceDistance', 'settingRadarResourceTierBadges']]);
-        expect(panel.previousElementSibling.id).toBe('canvasContainer');
+        expect(panel.previousElementSibling.id).toBe('routePanel');
         expect(panel.querySelector('input').dataset.setting).toBe('settingUiRadarSettingsOpen');
+    });
+
+    test('the Route sits between the canvas and the radar settings, with its field then its destination', () => {
+        const route = root.querySelector('#routePanel');
+        expect(outline(route)).toEqual(['Route']);
+        expect(route.previousElementSibling.id).toBe('canvasContainer');
+        const [search, destination] = route.querySelector('[data-setting="settingRouteDestination"]').children;
+        expect([search.hidden, search.querySelector('input').type, destination.hidden]).toEqual([false, 'search', true]);
+        expect(textOf(destination)).toBe('Stop');
     });
 
     test('@verified 2026-12-26: only the row that keeps the screen awake hides with a mouse', () => {

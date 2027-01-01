@@ -16,6 +16,7 @@ import {MobsHandler} from '../handlers/MobsHandler.js';
 import {ChestsHandler} from '../handlers/ChestsHandler.js';
 import {HarvestablesHandler} from '../handlers/HarvestablesHandler.js';
 import {TreasuresHandler} from '../handlers/TreasuresHandler.js';
+import {RouteHandler} from '../handlers/RouteHandler.js';
 import {MapH} from './Map.js';
 import {DungeonsHandler} from '../handlers/DungeonsHandler.js';
 import {DrawingUtils} from './DrawingUtils.js';
@@ -24,6 +25,7 @@ import {RadarRenderer} from './RadarRenderer.js';
 import {destroyEventQueue, getEventQueue} from './WebSocketEventQueue.js';
 import pictureInPictureManager from './PictureInPictureManager.js';
 import {destroyRadarSettingsPanel, initRadarSettingsPanel} from './RadarSettingsPanel.js';
+import {initRoutePanel} from './RoutePanel.js';
 import {exitFullscreenIfActive} from './FullscreenButton.js';
 import {startScreenWakeLock, stopScreenWakeLock} from './ScreenWakeLock.js';
 import settingsSync from './SettingsSync.js';
@@ -41,7 +43,7 @@ let cleanupIntervalId = null;
 
 let handlers = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, fishing: null, treasures: null
+    dungeons: null, wispCage: null, fishing: null, treasures: null, route: null
 };
 
 let drawings = {
@@ -124,6 +126,7 @@ async function initRadar(signal) {
         handlers.wispCage = new WispCageHandler();
         handlers.fishing = new FishingHandler();
         handlers.treasures = new TreasuresHandler();
+        handlers.route = new RouteHandler();
 
         drawings.maps = new MapDrawing();
         drawings.harvestables = new HarvestablesDrawing();
@@ -147,7 +150,8 @@ async function initRadar(signal) {
             dungeonsHandler: handlers.dungeons,
             fishingHandler: handlers.fishing,
             wispCageHandler: handlers.wispCage,
-            treasuresHandler: handlers.treasures
+            treasuresHandler: handlers.treasures,
+            routeHandler: handlers.route
         };
         EventRouter.init({
             handlers: namedHandlers,
@@ -273,6 +277,7 @@ export async function initRadarPage({root, signal}) {
     }, {once: true});
 
     await initRadar(signal);
+    if (!signal.aborted) initRoutePanel(root, signal);
 }
 
 export async function destroyRadarPage() {

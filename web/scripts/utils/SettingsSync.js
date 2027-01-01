@@ -152,6 +152,8 @@ export class SettingsSync {
             }
             case 'enum':
                 return entry.values.includes(String(raw)) ? String(raw) : entry.default;
+            case 'text':
+                return raw;
             default:
                 return this._readJSON(key, entry, raw);
         }

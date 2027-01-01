@@ -3,7 +3,7 @@ import {describe, test, expect} from 'vitest';
 import {SETTINGS, registryEntry, registryDefault, MIGRATION_ROWS} from './SettingsRegistry.js';
 import {ALERT_SOUNDS, DEFAULT_SOUND} from './AlertSoundCatalog.js';
 
-const KEY_PATTERN = /^setting(Radar|Players|Alert|Ignore|Enemies|Resources|Chests|Mists|Dungeons|Log|Debug|Ui)[A-Z][A-Za-z0-9]*$/;
+const KEY_PATTERN = /^setting(Radar|Route|Players|Alert|Ignore|Enemies|Resources|Chests|Mists|Dungeons|Log|Debug|Ui)[A-Z][A-Za-z0-9]*$/;
 
 const TABLE = [
     ['settingRadarZoom', 'settingRadarZoom', 'keep'],
@@ -172,6 +172,7 @@ describe('SettingsRegistry', () => {
             settingRadarMapBackground: true, settingRadarHudZoneInfo: true,
             settingRadarHudStats: true, settingRadarPlayersBeside: false, settingRadarKeepAwake: true, settingRadarResourceCount: false, settingRadarResourceDistance: false,
             settingRadarResourceTierBadges: false,
+            settingRouteDestination: '',
             settingPlayersDetect: true, settingPlayersShowEquipment: true, settingPlayersShowSpells: false,
             settingPlayersShowGuild: true, settingPlayersShowTotalIp: true, settingPlayersShowMounted: true,
             settingPlayersShowHealthBars: true, settingPlayersPassive: true, settingPlayersFaction: true,
@@ -212,7 +213,7 @@ describe('SettingsRegistry', () => {
             settingLogCategoryMap: false, settingLogCategoryPlayers: false, settingLogCategoryMobs: false,
             settingLogCategoryResources: false, settingLogCategoryDungeons: false, settingLogCategoryFishing: false,
             settingLogToConsole: false, settingLogToServer: false, settingDebugWsCoalescing: true,
-            settingUiRadarSettingsOpen: false,
+            settingUiRadarSettingsOpen: false, settingUiRouteOpen: true,
             settingUiPlayersDisplayOpen: true, settingUiPlayersAlertsOpen: true,
             settingUiPlayersTypesOpen: true,
             settingUiChestsRaritiesOpen: true, settingUiChestsTreasuresOpen: true, settingUiChestsMistsOpen: true, settingUiChestsDungeonsOpen: true,

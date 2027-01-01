@@ -106,6 +106,11 @@ export class RadarRenderer {
         window.pipManager?.onRadarRendered();
     }
 
+    farMarks() {
+        const {treasuresHandler, routeHandler} = this.handlers;
+        return [...treasuresHandler.treasureList, ...this.resourceAreas, ...routeHandler.signs];
+    }
+
     /**
      * Update phase - interpolate entity positions
      */
@@ -119,6 +124,7 @@ export class RadarRenderer {
         }
 
         handlers.harvestablesHandler.removeNotInRange(this.lpX, this.lpY);
+        handlers.routeHandler.refresh(this.map.id, {x: this.lpX, y: this.lpY});
 
         for (const [drawing, entities] of [
             [drawings.harvestablesDrawing, handlers.harvestablesHandler.harvestableList],
@@ -129,7 +135,7 @@ export class RadarRenderer {
             [drawings.mistsWispDrawing, handlers.mobsHandler.mistList],
             [drawings.fishingDrawing, handlers.fishingHandler.fishes],
             [drawings.dungeonsDrawing, handlers.dungeonsHandler.dungeonList],
-            [drawings.treasuresDrawing, handlers.treasuresHandler.treasureList.concat(this.resourceAreas)],
+            [drawings.treasuresDrawing, this.farMarks()],
         ]) {
             drawing.interpolate(entities, this.lpX, this.lpY, t);
         }
@@ -154,7 +160,7 @@ export class RadarRenderer {
         drawings.mistsWispDrawing.invalidate(context, handlers.mobsHandler.mistList);
         drawings.fishingDrawing.draw(context, handlers.fishingHandler.fishes);
         drawings.dungeonsDrawing.draw(context, handlers.dungeonsHandler.dungeonList);
-        drawings.treasuresDrawing.draw(context, handlers.treasuresHandler.treasureList.concat(this.resourceAreas), {
+        drawings.treasuresDrawing.draw(context, this.farMarks(), {
             harvestables: handlers.harvestablesHandler.harvestableList,
             mobs: handlers.mobsHandler.mobsList,
             chests: handlers.chestsHandler.chestsList

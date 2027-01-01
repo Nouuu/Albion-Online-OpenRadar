@@ -27,3 +27,19 @@ export function zonesToCross(zones, from, to) {
     }
     return null;
 }
+
+const DESTINATION_TYPES = [
+    'SAFEAREA', 'STARTINGCITY', 'PLAYERCITY_SAFEAREA_01', 'PLAYERCITY_SAFEAREA_02', 'PLAYERCITY_BLACK', 'PLAYERCITY_BLACK_ROYAL',
+    'PLAYERCITY_BLACK_REST', 'PLAYERCITY_BLACK_PORTALCITY_NOFURNITURE',
+];
+
+function isDestination({type, links}) {
+    return links && (type.startsWith('OPENPVP_') || DESTINATION_TYPES.includes(type));
+}
+
+export function destinationsNamed(zones, text) {
+    const typed = text.toLowerCase();
+    return Object.entries(zones)
+        .filter(([, zone]) => isDestination(zone) && zone.name.toLowerCase().includes(typed))
+        .sort(([, a], [, b]) => a.name.localeCompare(b.name));
+}

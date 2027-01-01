@@ -63,5 +63,7 @@ export const COUNT_COLOR = "rgba(0,0,0,0.85)";
 
 export const RARE_FISH_COLOR = "#D8A0FF";
 
+export const ZONE_COLORS = {safe: '#3b9dff', yellow: '#ffd21f', red: '#ff3b30', black: '#05070d'};
+
 // Meters under which each color applies
 export const DISTANCE_COLORS = [[30, "rgba(0,200,0,0.85)"], [60, "rgba(255,200,0,0.85)"], [Infinity, "rgba(255,100,0,0.85)"]];

@@ -1,5 +1,6 @@
 // pcap-derived, synthetic where the title says so
 
+import {existsSync} from 'node:fs';
 import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
@@ -307,6 +308,27 @@ describe('TreasuresDrawing', () => {
         expect(paint(handler.treasureList, 0, 0).texts).toEqual(['207m']);
         radar.settings = {settingChestsPowerCores: false};
         expect(paint(handler.treasureList, 191, 81).names).toEqual([]);
+    });
+
+    describe('exit of the Route', () => {
+        const sign = (exit, posX, posY) => ({exit, posX, posY, hX: 0, hY: 0});
+
+        test.each(['ne', 'nw', 'se', 'sw'])('synthetic: the sign of the %s side has its picture, a little larger than the far treasures', side => {
+            const {images} = paint([sign(side, 30, 10)], 0, 0);
+            expect(images).toEqual([expect.objectContaining({name: `exit_${side}`, width: 26})]);
+            expect(existsSync(`web/images/Resources/exit_${side}.webp`)).toBe(true);
+        });
+
+        test('pcap-derived treasures, synthetic exit: a far sign points the way, apart from the treasures that lie in the same direction', () => {
+            const handler = new TreasuresHandler();
+            handler.updateList(lists[LISTS.rocks]);
+            const [rock] = handler.treasureList;
+            const {names, images, texts, calls} = paint([...handler.treasureList, sign('ne', rock.posX + 1, rock.posY)], 0, -30);
+            expect(names).toEqual(['rock_5_1', 'rock_5_1', 'unknown', 'exit_ne']);
+            expect(texts.at(-1)).toBe('382m');
+            expect(calls.filter(c => c[0] === 'stroke')).toHaveLength(3);
+            expect(distance(images[0], images[3])).toBeGreaterThanOrEqual(50 - 1e-6);
+        });
     });
 
     describe('resource areas', () => {

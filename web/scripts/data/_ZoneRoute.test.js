@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 import {loadFixture} from '../__fixtures__/loader.js';
 import {readJSON} from '../__fixtures__/realDatabases.js';
-import {zonesToCross} from './ZoneRoute.js';
+import {destinationsNamed, zonesToCross} from './ZoneRoute.js';
 
 const zones = readJSON('zones.json');
 
@@ -60,5 +60,35 @@ describe('zones to cross', () => {
 
     test('pcap-derived: no way from a Mist, which is not in the list of zones', () => {
         expect(zonesToCross(zones, {zone: '@MISTS@0f579d32-36cb-44e4-a0f1-40b322cb24fc', x: 266, y: -296}, '0000')).toBeNull();
+    });
+});
+
+describe('synthetic: names typed by the player', () => {
+    const found = text => destinationsNamed(zones, text).map(([, {name}]) => name);
+
+    test.each([
+        ['a royal city and its Portal Town', 'thetford', ['Thetford', 'Thetford Portal']],
+        ['Caerleon alone, without its market and its bank', 'Caerleon', ['Caerleon']],
+        ['Brecilien, before the zones named after it', 'brecilien', ['Brecilien', 'Brecilien Copse', 'Brecilien Grove', 'Brecilien Thicket', 'Brecilien Weald']],
+        ['a city of the Outlands', "merlyn's", ["Merlyn's Rest"]],
+        ['a starting town', 'swamp cross', ['Swamp Cross']],
+        ['an open world zone, by a part of its name', 'light fen', ['Dusklight Fen']],
+        ['no underground passage', 'redstone pass', []],
+        ["no Conquerors' Hall", 'conquerors', []],
+        ['no zone without an exit', 'veganimtest', []],
+        ['nothing for a name with a mistake', 'lymhrst', []],
+    ])('%s', (_, text, names) => {
+        expect(found(text)).toEqual(names);
+    });
+
+    test('names come in alphabetical order', () => {
+        const names = found('marsh');
+        expect(names.length).toBeGreaterThan(6);
+        expect(names).toEqual([...names].sort());
+    });
+
+    test('a tutorial zone is not proposed: no exit joins it to the rest of the world', () => {
+        expect(found('mountain fort')).toEqual([]);
+        expect(zonesToCross(zones, {zone: '1000', x: 0, y: 0}, '1010')).toBeNull();
     });
 });

@@ -38,7 +38,7 @@ vi.mock('./RadarSettingsPanel.js', async importOriginal => {
 });
 
 const RADAR_PATH = join(dirname(fileURLToPath(import.meta.url)), '../../../internal/templates/pages/radar.gohtml');
-const KEYS = ['settingRadarSize', 'settingRadarHudStats', 'settingPlayersDetect'];
+const KEYS = ['settingRadarSize', 'settingRadarHudStats', 'settingPlayersDetect', 'settingRouteDestination'];
 
 let page = null;
 let observers = [];
@@ -398,6 +398,24 @@ describe('zone entry', () => {
         expect(window.handlers.mobs.mobsList.map(m => m.id)).toEqual([mob['0']]);
         expect(window.handlers.harvestables.getHarvestableList().map(h => h.id)).toEqual([node['0']]);
         expect(window.handlers.players.playersList.map(p => p.id)).toEqual([player['0']]);
+    });
+});
+
+describe('Route', () => {
+    test('pcap-derived: with a destination kept from before, the sign of the next exit joins the far treasures', async () => {
+        const contexts = installRecordingContext();
+        const {messages} = await loadFixture('router', 'thetford-to-falsestep-marsh');
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        settingsSync.set('settingRouteDestination', '0220');
+        await page.init();
+
+        send('response', {253: 0});
+        for (const {kind, parameters} of messages.slice(0, 6)) send(kind, parameters);
+        await frame();
+
+        expect(drawnTreasures()[1]).toContainEqual(expect.objectContaining({exit: 'sw', posX: -150.5, posY: -380.5}));
+        expect(root.querySelector('[data-route-name]').textContent).toBe('Falsestep Marsh (T5)');
+        contexts.mockRestore();
     });
 });
 
