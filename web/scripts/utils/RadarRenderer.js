@@ -121,9 +121,7 @@ export class RadarRenderer {
 
         this.canvasManager.turnArrow(t);
 
-        if (settingsSync.getBool('settingRadarMapBackground')) {
-            drawings.mapsDrawing.interpolate(this.map, this.lpX, this.lpY, t);
-        }
+        drawings.mapsDrawing.interpolate(this.map, this.lpX, this.lpY, t);
 
         handlers.harvestablesHandler.removeNotInRange(this.lpX, this.lpY);
         handlers.routeHandler.refresh(this.map, {x: this.lpX, y: this.lpY});
@@ -154,6 +152,7 @@ export class RadarRenderer {
         this.canvasManager.clearDynamicLayers();
 
         drawings.mapsDrawing.draw(this.contexts.mapCanvas, this.map);
+        drawings.routeDrawing.draw(context, handlers.routeHandler.line, this.map);
         drawings.harvestablesDrawing.invalidate(context, handlers.harvestablesHandler.harvestableList);
         drawings.mobsDrawing.invalidate(context, handlers.mobsHandler.mobsList);
         drawings.chestsDrawing.invalidate(context, handlers.chestsHandler.chestsList);

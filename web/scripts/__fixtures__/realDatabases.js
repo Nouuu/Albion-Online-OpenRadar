@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
@@ -55,8 +55,9 @@ export function loadRealZonesDatabase() {
 
 export function loadRealGround(zone) {
     const database = loadRealZonesDatabase();
-    const file = readFileSync(join(dumps, 'ground', `${database.getMapImageName(zone)}.bin.gz`));
-    return {cells: new Uint8Array(gunzipSync(file)), bounds: database.zones[zone].bounds};
+    const file = join(dumps, 'ground', `${database.getMapImageName(zone)}.bin.gz`);
+    if (!existsSync(file)) return null;
+    return {cells: new Uint8Array(gunzipSync(readFileSync(file))), bounds: database.zones[zone].bounds};
 }
 
 export function loadRealTreasuresDatabase() {

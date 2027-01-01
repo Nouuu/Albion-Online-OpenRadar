@@ -4,11 +4,16 @@ import {isStaticResourceTicked, shouldRenderResource} from '../utils/LivingResou
 import {ChestsDrawing} from './ChestsDrawing.js';
 import {serverNow} from '../handlers/TreasuresHandler.js';
 
+function isInView({x, y}, size) {
+    const center = size / 2;
+    return Math.max(Math.abs(x - center), Math.abs(y - center)) < center;
+}
+
 export function placeMarkers(points, size, margin, spacing) {
     const center = size / 2;
     const half = center - margin;
     const direction = ({x, y}) => Math.atan2(y - center, x - center);
-    const markers = points.map(point => ({...point, inside: Math.max(Math.abs(point.x - center), Math.abs(point.y - center)) < center}));
+    const markers = points.map(point => ({...point, inside: isInView(point, size)}));
 
     let last = -Infinity;
     for (const marker of markers.filter(({inside}) => !inside).sort((a, b) => direction(a) - direction(b))) {
@@ -67,6 +72,7 @@ export class TreasuresDrawing extends DrawingUtils {
             const icon = iconOf(treasure);
             if (!icon) continue;
             const {x, y} = this.transformPoint(treasure.hX, treasure.hY);
+            if (treasure.endsTheLine && !isInView({x, y}, this.getCanvasSize())) continue;
             if (chest || isNear(treasure, near)) this.drawLabels(ctx, x, y, false, [countdownOf(treasure)]);
             else shown.push({treasure, ...icon, x, y});
         }

@@ -43,6 +43,7 @@ const KEYS = ['settingRadarSize', 'settingRadarHudStats', 'settingPlayersDetect'
 
 let page = null;
 let observers = [];
+let workers = [];
 let root = null;
 let remote = null;
 
@@ -52,6 +53,13 @@ class FakeResizeObserver {
         this.observe = vi.fn();
         this.disconnect = vi.fn();
         observers.push(this);
+    }
+}
+
+class FakeWorker {
+    constructor(path, options) {
+        Object.assign(this, {path, options, postMessage: vi.fn(), terminate: vi.fn()});
+        workers.push(this);
     }
 }
 
@@ -90,7 +98,9 @@ beforeEach(() => {
     localStorage.clear();
     KEYS.forEach(key => settingsSync.remove(key));
     observers = [];
+    workers = [];
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    vi.stubGlobal('Worker', FakeWorker);
     stub(document, 'fullscreenElement', null);
     stub(document, 'exitFullscreen', vi.fn(() => Promise.resolve()));
     DatabaseLoader.load.mockReset();
@@ -1547,5 +1557,33 @@ describe('zone remembered by the program', () => {
 
             expect(zoneBoxLines()).toEqual(['Lymhurst (T1) 🛡️']);
         });
+    });
+});
+
+describe('line of the Route', () => {
+    test('pcap-derived: entering Dusklight Fen asks for its ground beside the display, leaving the page stops the calculation under way', async () => {
+        const contexts = installRecordingContext();
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        const {messages} = await loadFixture('router', 'thetford-to-falsestep-marsh');
+        const [, join] = messages.filter(({parameters}) => parameters['253'] === 2);
+        await page.init();
+        expect(workers).toEqual([]);
+        settingsSync.set('settingRouteDestination', '0220');
+
+        send('response', {253: 0});
+        send('response', join.parameters);
+        await frame();
+        window.radarRenderer.update();
+
+        expect(workers.map(({path, options}) => [path, options])).toEqual([['/scripts/data/GroundRouteWorker.js', {type: 'module'}]]);
+        expect(workers[0].postMessage.mock.calls.map(([request]) => request)).toEqual([
+            {name: '0206', bounds: {min: [-415, -415], max: [415, 415]}, exit: {x: -150.5, y: -380.5}},
+        ]);
+        expect(workers[0].terminate).not.toHaveBeenCalled();
+
+        await page.destroy();
+
+        expect(workers[0].terminate).toHaveBeenCalledTimes(1);
+        contexts.mockRestore();
     });
 });

@@ -8,6 +8,7 @@ import {WispCageDrawing} from '../drawings/WispCageDrawing.js';
 import {MistsWispDrawing} from '../drawings/MistsWispDrawing.js';
 import {FishingDrawing} from '../drawings/FishingDrawing.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
+import {RouteDrawing} from '../drawings/RouteDrawing.js';
 
 import {PlayersHandler} from '../handlers/PlayersHandler.js';
 import {WispCageHandler} from '../handlers/WispCageHandler.js';
@@ -40,6 +41,7 @@ let radarRenderer = null;
 let eventQueue = null;
 let playerListIntervalId = null;
 let cleanupIntervalId = null;
+let groundRouteWorker = null;
 
 let handlers = {
     harvestables: null, mobs: null, players: null, chests: null,
@@ -48,7 +50,7 @@ let handlers = {
 
 let drawings = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, mistsWisp: null, fishing: null, maps: null, treasures: null
+    dungeons: null, wispCage: null, mistsWisp: null, fishing: null, maps: null, treasures: null, route: null
 };
 
 let drawingUtils = null;
@@ -85,7 +87,8 @@ function initializeRadarRenderer(namedHandlers) {
             wispCageDrawing: drawings.wispCage,
             fishingDrawing: drawings.fishing,
             mistsWispDrawing: drawings.mistsWisp,
-            treasuresDrawing: drawings.treasures
+            treasuresDrawing: drawings.treasures,
+            routeDrawing: drawings.route
         },
         drawingUtils
     });
@@ -101,6 +104,18 @@ function initializeRadarRenderer(namedHandlers) {
 
 export function clearHandlers() {
     for (const handler of Object.values(handlers)) handler.Clear();
+}
+
+function spreadOver(request) {
+    groundRouteWorker ??= new Worker('/scripts/data/GroundRouteWorker.js', {type: 'module'});
+    const {port1, port2} = new MessageChannel();
+    return new Promise(resolve => {
+        port1.onmessage = ({data}) => {
+            port1.close();
+            resolve(data);
+        };
+        groundRouteWorker.postMessage(request, [port2]);
+    });
 }
 
 async function initRadar(signal) {
@@ -126,7 +141,7 @@ async function initRadar(signal) {
         handlers.wispCage = new WispCageHandler();
         handlers.fishing = new FishingHandler();
         handlers.treasures = new TreasuresHandler();
-        handlers.route = new RouteHandler();
+        handlers.route = new RouteHandler(spreadOver);
 
         drawings.maps = new MapDrawing();
         drawings.harvestables = new HarvestablesDrawing();
@@ -138,6 +153,7 @@ async function initRadar(signal) {
         drawings.mistsWisp = new MistsWispDrawing();
         drawings.fishing = new FishingDrawing();
         drawings.treasures = new TreasuresDrawing();
+        drawings.route = new RouteDrawing();
 
         window.playersHandler = handlers.players;
         window.handlers = handlers;
@@ -210,6 +226,9 @@ export function destroyRadar() {
         clearInterval(cleanupIntervalId);
         cleanupIntervalId = null;
     }
+
+    groundRouteWorker?.terminate();
+    groundRouteWorker = null;
 
     if (window.pipManager) {
         pictureInPictureManager.destroy();

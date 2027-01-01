@@ -62,7 +62,7 @@ describe('Route panel, on the radar page and the real zones', () => {
         sessionStorage.clear();
         defaultZonesDatabase.zones = readJSON('zones.json');
         map = {id: -1};
-        routeHandler = new RouteHandler();
+        routeHandler = new RouteHandler(async () => null);
         EventRouter.reset();
         EventRouter.init({handlers: {routeHandler}, map, radarRenderer: null});
         open();

@@ -1,10 +1,15 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {loadFixture} from '../__fixtures__/loader.js';
+import {farthestFrom, placesAlong} from '../__fixtures__/placesAlong.js';
 import {receive as receiveMessage} from '../__fixtures__/receive.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
-import {defaultZonesDatabase, readJSON} from '../__fixtures__/realDatabases.js';
+import {defaultZonesDatabase, loadRealGround, readJSON} from '../__fixtures__/realDatabases.js';
+import {spreadFrom} from '../data/GroundRoute.js';
+import {MapDrawing} from '../drawings/MapsDrawing.js';
+import {RouteDrawing} from '../drawings/RouteDrawing.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 import {RouteHandler} from '../handlers/RouteHandler.js';
+import {MapH} from '../utils/Map.js';
 import settingsSync from '../utils/SettingsSync.js';
 import * as EventRouter from './EventRouter.js';
 
@@ -23,7 +28,7 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
         sessionStorage.clear();
         defaultZonesDatabase.zones = readJSON('zones.json');
         map = {id: -1};
-        routeHandler = new RouteHandler();
+        routeHandler = new RouteHandler(async () => null);
         EventRouter.reset();
         EventRouter.init({handlers: {routeHandler}, map, radarRenderer: null});
     });
@@ -149,5 +154,203 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
         expect(look().picture).toBeUndefined();
         settingsSync.set(DESTINATION, '0203');
         expect(look().picture).toBe('/images/Resources/exit_se.webp');
+    });
+});
+
+describe('Route, from the messages of the game to the line on the ground', () => {
+    const MIDDLE = 250;
+    const AVOID_RED = 'settingRouteAvoidRed';
+    let map;
+    let routeHandler;
+    let asked;
+
+    function workOut({name, exit}) {
+        const ground = loadRealGround(name);
+        return ground && {spread: spreadFrom(ground, exit), ms: 24};
+    }
+
+    function start(spreadOver) {
+        routeHandler = new RouteHandler(spreadOver);
+        EventRouter.reset();
+        EventRouter.init({handlers: {routeHandler}, map, radarRenderer: null});
+    }
+
+    beforeEach(() => {
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        sessionStorage.clear();
+        defaultZonesDatabase.zones = readJSON('zones.json');
+        map = new MapH(-1);
+        asked = [];
+        start(async request => workOut(request));
+        settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+    });
+
+    afterEach(() => [DESTINATION, AVOID_RED].forEach(key => settingsSync.remove(key)));
+
+    const receive = message => receiveMessage(message, () => routeHandler.Clear());
+    const trip = async () => (await loadFixture('router', 'thetford-to-falsestep-marsh')).messages;
+    const answersCome = () => new Promise(resolve => setTimeout(resolve));
+
+    function frame() {
+        const {x, y} = EventRouter.getLocalPlayerPosition();
+        new MapDrawing().interpolate(map, x, y, 1);
+        routeHandler.refresh(map, {x, y});
+        const ctx = createRecordingContext();
+        new RouteDrawing().draw(ctx, routeHandler.line, map);
+        const line = ctx.calls.filter(([name]) => name === 'lineTo').map(([, x, y]) => ({x, y}));
+        const treasuresDrawing = new TreasuresDrawing();
+        treasuresDrawing.interpolate(routeHandler.signs, x, y, 1);
+        ctx.calls.length = 0;
+        treasuresDrawing.draw(ctx, routeHandler.signs, {harvestables: [], mobs: [], chests: []});
+        const sign = ctx.calls.find(([name]) => name === 'drawImage');
+        return {zone: map.id, line, sign: sign && {x: sign[2] + sign[4] / 2, y: sign[3] + sign[5] / 2}};
+    }
+
+    async function follow(messages) {
+        const seen = [];
+        for (const message of messages) {
+            receive(message);
+            if (message.parameters['253'] === 41) continue;
+            frame();
+            await answersCome();
+            seen.push(frame());
+        }
+        return seen;
+    }
+
+    test('pcap-derived: in Dusklight Fen a line leaves from the player at every position, and nothing stands on the edge', async () => {
+        const inDusklightFen = (await follow(await trip())).filter(({zone}) => zone === DUSKLIGHT_FEN);
+
+        expect(inDusklightFen).toHaveLength(13);
+        for (const {line} of inDusklightFen) {
+            expect(line[0].x).toBeCloseTo(MIDDLE, 3);
+            expect(line[0].y).toBeCloseTo(MIDDLE, 3);
+        }
+        expect(inDusklightFen.slice(0, 10).map(({sign}) => sign)).toEqual(Array(10).fill(undefined));
+    });
+
+    test('pcap-derived: every point of these lines is on free ground, and their length falls as the player rides', async () => {
+        const {cells, bounds: {min, max}} = loadRealGround(DUSKLIGHT_FEN);
+        const groundAt = ({x, y}) => cells[Math.floor(y - min[1]) * (max[0] - min[0]) + Math.floor(x - min[0])];
+        const lengths = [];
+        for (const message of await trip()) {
+            await follow([message]);
+            if (map.id !== DUSKLIGHT_FEN || map.loading) continue;
+            expect(routeHandler.line.points.filter(point => !groundAt(point))).toEqual([]);
+            lengths.push(routeHandler.line.meters);
+        }
+
+        const [atTheStart, halfway, atTheExit] = [lengths[0], lengths[5], lengths.at(-1)];
+        expect(Math.abs(atTheStart / 799 - 1)).toBeLessThan(0.02);
+        expect(Math.abs(halfway / 560 - 1)).toBeLessThan(0.02);
+        expect(atTheExit).toBeLessThan(12);
+    });
+
+    test('pcap-derived: once the exit is in view, its sign stands at the end of the line', async () => {
+        const last = (await follow(await trip())).filter(({zone}) => zone === DUSKLIGHT_FEN).at(-1);
+        const end = last.line.at(-1);
+
+        expect(Math.hypot(last.sign.x - end.x, last.sign.y - end.y)).toBeLessThan(7 * 4);
+    });
+
+    test('pcap-derived: in Thetford, whose ground is not known, the sign stays on the edge and nothing is written in the log', async () => {
+        const inThetford = (await follow((await trip()).slice(0, 3)));
+
+        expect(inThetford.map(({line}) => line)).toEqual([[], [], []]);
+        expect(inThetford.every(({sign}) => sign)).toBe(true);
+        for (const write of Object.values(window.logger)) expect(write).not.toHaveBeenCalledWith('MAP', 'RouteGroundMeasured', expect.anything());
+    });
+
+    test('pcap-derived: the log tells the time of the calculation', async () => {
+        await follow((await trip()).slice(0, 6));
+
+        expect(window.logger.info).toHaveBeenCalledWith('MAP', 'RouteGroundMeasured', {zone: DUSKLIGHT_FEN, ms: 24});
+    });
+
+    describe('an answer that comes too late is dropped', () => {
+        const asNotYetAnswered = async () => {
+            start(request => new Promise(resolve => asked.push(() => resolve(workOut(request)))));
+            await follow((await trip()).slice(0, 6));
+            expect(frame().line).toEqual([]);
+        };
+        const answerToTheFirst = async () => {
+            asked.at(1)();
+            await answersCome();
+        };
+
+        test('pcap-derived: it comes in time, the line shows', async () => {
+            await asNotYetAnswered();
+            await answerToTheFirst();
+            expect(frame().line.length).toBeGreaterThan(100);
+        });
+
+        test('pcap-derived: the player has left the zone', async () => {
+            await asNotYetAnswered();
+            receive((await trip()).at(-2));
+            await answerToTheFirst();
+            expect(frame().line).toEqual([]);
+        });
+
+        test('synthetic: another destination, behind another exit', async () => {
+            await asNotYetAnswered();
+            settingsSync.set(DESTINATION, '0205');
+            frame();
+            await answerToTheFirst();
+            expect(frame().line).toEqual([]);
+        });
+
+        test('synthetic: no destination any more', async () => {
+            await asNotYetAnswered();
+            settingsSync.set(DESTINATION, '');
+            frame();
+            await answerToTheFirst();
+            expect(frame().line).toEqual([]);
+        });
+
+        test('synthetic: a switch changed, the answer to the new question counts', async () => {
+            await asNotYetAnswered();
+            settingsSync.setBool(AVOID_RED, false);
+            frame();
+            await answerToTheFirst();
+            expect(frame().line).toEqual([]);
+            asked.at(2)();
+            await answersCome();
+            expect(frame().line.length).toBeGreaterThan(100);
+        });
+
+        test('synthetic: the radar page is left', async () => {
+            await asNotYetAnswered();
+            routeHandler.Clear();
+            await answerToTheFirst();
+            expect(routeHandler.line).toBeNull();
+            expect(routeHandler.spread).toBeNull();
+        });
+    });
+
+    test('synthetic: Stop takes the line away at once', async () => {
+        await follow((await trip()).slice(0, 7));
+        settingsSync.set(DESTINATION, '');
+        expect(frame().line).toEqual([]);
+    });
+
+    test('synthetic: a ride through Chillhag towards Swamp Cross keeps the line where it was, from one frame to the next', async () => {
+        settingsSync.set(DESTINATION, '0004');
+        receive({kind: 'response', parameters: {8: '0202', 9: [142.5, -16.5], 253: 2}});
+        frame();
+        await answersCome();
+        frame();
+        const ride = placesAlong(routeHandler.line.points, 1).filter(({x}) => x < -100 && x > -200).map(({x, y}, i) => [x, y + (i % 2 ? 0.3 : -0.3)]);
+        const moved = [];
+        let before;
+        for (const place of ride) {
+            receive({kind: 'request', parameters: {1: place, 253: 22}});
+            frame();
+            const {points} = routeHandler.line;
+            if (before) moved.push(farthestFrom(before, points));
+            before = points;
+        }
+
+        expect(moved.length).toBeGreaterThan(80);
+        expect(Math.max(...moved)).toBeLessThan(2);
     });
 });

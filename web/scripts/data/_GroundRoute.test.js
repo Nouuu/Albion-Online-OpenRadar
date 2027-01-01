@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'vitest';
 import {loadFixture} from '../__fixtures__/loader.js';
+import {farthestFrom, placesAlong} from '../__fixtures__/placesAlong.js';
 import {loadRealGround, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
 import {lineFrom, spreadFrom} from './GroundRoute.js';
 
@@ -10,14 +11,6 @@ const {zones} = loadRealZonesDatabase();
 function groundUnder({cells, bounds: {min, max}}) {
     const width = max[0] - min[0];
     return ({x, y}) => cells[Math.floor(y - min[1]) * width + Math.floor(x - min[0])];
-}
-
-function placesAlong(points, metersApart) {
-    return points.slice(1).flatMap((to, i) => {
-        const from = points[i];
-        const count = Math.ceil(distance(from, to) / metersApart);
-        return Array.from({length: count}, (_, k) => ({x: from.x + (to.x - from.x) * k / count, y: from.y + (to.y - from.y) * k / count}));
-    });
 }
 
 function wallsMet(points, ground) {
@@ -33,11 +26,6 @@ function turnsIn(points) {
     const apart = points.filter((point, i) => i === 0 || distance(point, points[i - 1]) > 0.01);
     const pieces = apart.slice(1).map((to, i) => ({x: to.x - apart[i].x, y: to.y - apart[i].y}));
     return pieces.slice(1).map((piece, i) => Math.atan2(pieces[i].x * piece.y - pieces[i].y * piece.x, pieces[i].x * piece.x + pieces[i].y * piece.y) * 180 / Math.PI);
-}
-
-function farthestFrom(points, others) {
-    const places = placesAlong(points, 1);
-    return Math.max(...placesAlong(others, 1).map(other => Math.min(...places.map(place => distance(place, other)))));
 }
 
 function metersToWall(place, ground) {
@@ -185,7 +173,7 @@ describe('line on the ground of a zone', () => {
 
     test('synthetic: on a walk of 100 m in Chillhag, one meter at a time and never straight: the rest of the line stays where it is', () => {
         const spread = spreadFrom(loadRealGround('0202'), {x: -413.5, y: -0.5});
-        const walk = lineFrom(spread, {x: 142.5, y: -16.5}).points.map(({x, y}, i) => ({x, y: y + (i % 2 ? 0.3 : -0.3)}));
+        const walk = placesAlong(lineFrom(spread, {x: 142.5, y: -16.5}).points, 1).map(({x, y}, i) => ({x, y: y + (i % 2 ? 0.3 : -0.3)}));
 
         let line;
         for (const place of walk.filter(({x}) => x < -100 && x > -200)) {

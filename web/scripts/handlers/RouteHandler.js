@@ -1,4 +1,6 @@
 import {REALMGATE_PICTURES} from '../constants/RadarPictures.js';
+import {CATEGORIES} from '../constants/LoggerConstants.js';
+import {lineFrom} from '../data/GroundRoute.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {zonesToCross} from '../data/ZoneRoute.js';
 import settingsSync from '../utils/SettingsSync.js';
@@ -28,7 +30,8 @@ function signOf(step) {
 }
 
 export class RouteHandler {
-    constructor() {
+    constructor(spreadOver) {
+        this.spreadOver = spreadOver;
         this.onChange = () => {};
         this.speed = 0;
         this.start('');
@@ -44,10 +47,33 @@ export class RouteHandler {
         this.state = state;
         this.steps = steps;
         this.signs = steps.slice(0, 1).map(signOf);
+        this.forgetLine();
         this.onChange();
     }
 
-    refresh({id: zone, loading}, position) {
+    forgetLine() {
+        this.asked = null;
+        this.spread = null;
+        this.line = null;
+    }
+
+    async measureGround({zone, exit}) {
+        const {bounds} = zonesDatabase.zones[zone];
+        const asked = this.spreadOver({name: zonesDatabase.getMapImageName(zone), bounds, exit});
+        this.asked = asked;
+        const answer = await asked;
+        if (asked !== this.asked || !answer) return;
+        this.spread = answer.spread;
+        this.signs[0].endsTheLine = true;
+        window.logger?.info(CATEGORIES.MAP, 'RouteGroundMeasured', {zone, ms: Math.round(answer.ms)});
+    }
+
+    refresh(map, position) {
+        this.chooseZones(map, position);
+        if (this.spread) this.line = lineFrom(this.spread, {x: map.hX, y: -map.hY}, this.line);
+    }
+
+    chooseZones({id: zone, loading}, position) {
         const destination = settingsSync.get(DESTINATION);
         if (destination !== this.destination) this.start(destination);
         if (!destination || loading) return;
@@ -72,6 +98,7 @@ export class RouteHandler {
         const steps = wayBy(cityPortals ? BY_CITY_PORTALS : ON_FOOT);
         if (steps) {
             this.become('underWay', steps);
+            this.measureGround(steps[0]);
             return;
         }
         const portalsOpenOne = !cityPortals && wayBy(BY_CITY_PORTALS);
@@ -81,5 +108,6 @@ export class RouteHandler {
     Clear() {
         this.chosenFor = null;
         this.signs = [];
+        this.forgetLine();
     }
 }
