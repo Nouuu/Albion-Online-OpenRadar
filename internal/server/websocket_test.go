@@ -1,9 +1,12 @@
 package server
 
 import (
+	"encoding/json/v2"
+	"fmt"
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -14,6 +17,7 @@ import (
 
 	"github.com/nospy/albion-openradar/internal/photon"
 	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
+	"github.com/nospy/albion-openradar/internal/photonscan"
 )
 
 // synthetic
@@ -104,6 +108,106 @@ func TestNewPage_GetsTheLastZoneTreasures(t *testing.T) {
 	require.Contains(t, msg, `"252":284`)
 	require.Contains(t, msg, `28600`)
 	require.NotContains(t, msg, `20731`)
+}
+
+func broadcastCapture(t *testing.T, ws *WebSocketHandler, name string) {
+	t.Helper()
+	parser := photon.NewPhotonParser(
+		func(event *photon.EventData) {
+			photon.PostProcessEvent(event)
+			ws.BroadcastEvent(event)
+		},
+		func(req *photon.OperationRequest) {
+			photon.PostProcessRequest(req)
+			ws.BroadcastRequest(req)
+		},
+		func(resp *photon.OperationResponse) {
+			photon.PostProcessResponse(resp)
+			ws.BroadcastResponse(resp)
+		},
+	)
+	path := filepath.Join("..", "photon", "testdata", "router", name)
+	require.NoError(t, photonscan.Payloads(path, func(payload []byte) { parser.ReceivePacket(payload) }))
+	ws.flushBatch()
+}
+
+func zoneMessages(t *testing.T, message string) []string {
+	t.Helper()
+	var sent struct {
+		Type     string
+		Messages []struct {
+			Code       string
+			Dictionary struct{ Parameters map[string]any }
+		}
+	}
+	require.NoError(t, json.Unmarshal([]byte(message), &sent, json.MatchCaseInsensitiveNames(true)))
+	require.Equal(t, "zoneTrail", sent.Type)
+	var seen []string
+	for _, m := range sent.Messages {
+		p := m.Dictionary.Parameters
+		switch {
+		case m.Code == "event":
+			seen = append(seen, fmt.Sprintf("event %v from %v", p["252"], p["2"]))
+		case p["253"] == 2.0:
+			seen = append(seen, fmt.Sprintf("join %v", p["8"]))
+		default:
+			seen = append(seen, fmt.Sprintf("%s %v %v", m.Code, p["253"], p["0"]))
+		}
+	}
+	return seen
+}
+
+func TestNewPage_GetsWhatLedToTheZoneThenItsTreasures_PcapDerived(t *testing.T) {
+	ws := newQuietHandler()
+	broadcastCapture(t, ws, "zone-trail.pcap")
+	ws.BroadcastEvent(zoneTreasures(28600))
+	ws.flushBatch()
+
+	conn := openPage(t, ws)
+
+	require.Equal(t, []string{
+		"join 0212",
+		"join @MISTS@1339d57f-4cf5-4d88-bda8-56893ecef550",
+		"event 521 from 0212",
+		"join @MISTS@00ffeaef-8216-4002-b2bd-4cc4fe3ccf3a",
+		"event 521 from @MISTS@1339d57f-4cf5-4d88-bda8-56893ecef550",
+	}, zoneMessages(t, nextMessage(t, conn)))
+	require.Contains(t, nextMessage(t, conn), `28600`)
+}
+
+func joinZone(zone string) *photon.OperationResponse {
+	return &photon.OperationResponse{OperationCode: 1, Parameters: map[byte]any{253: int16(2), 8: zone}}
+}
+
+func TestNewPage_GetsTheZoneAnIslandIsMadeFrom_PcapDerivedAnnouncementSyntheticJoin(t *testing.T) {
+	const island = "@ISLAND@XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+	ws := newQuietHandler()
+	ws.BroadcastResponse(joinZone("0000"))
+	broadcastCapture(t, ws, "enter-island.pcap")
+	ws.BroadcastResponse(joinZone(island))
+	ws.flushBatch()
+
+	trail := nextMessage(t, openPage(t, ws))
+
+	require.Equal(t, []string{"join 0000", "response 41 " + island, "join " + island}, zoneMessages(t, trail))
+	require.Contains(t, trail, `"ISLAND-PLAYER-SWAMP-0001f"`)
+}
+
+func TestNewPage_GetsTheZoneThePlayerIsInWhenAnOldAnswerComesAgain_PcapDerived(t *testing.T) {
+	ws := newQuietHandler()
+	broadcastCapture(t, ws, "zone-answer-resent.pcap")
+
+	require.Equal(t, []string{"join 0203"}, zoneMessages(t, nextMessage(t, openPage(t, ws))))
+}
+
+func TestNewPage_GetsTheChoiceMadeAtTheMistEntranceOfBrecilien_Synthetic(t *testing.T) {
+	ws := newQuietHandler()
+	ws.BroadcastResponse(joinZone("5001"))
+	ws.BroadcastRequest(&photon.OperationRequest{OperationCode: 1, Parameters: map[byte]any{253: int16(477), 0: 1, 1: byte(8), 2: byte(2)}})
+	ws.BroadcastResponse(joinZone("@MISTS@lethal"))
+	ws.flushBatch()
+
+	require.Equal(t, []string{"join 5001", "request 477 1", "join @MISTS@lethal"}, zoneMessages(t, nextMessage(t, openPage(t, ws))))
 }
 
 // synthetic

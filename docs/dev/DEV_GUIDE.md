@@ -254,6 +254,8 @@ The handler refuses a page past 100, and drops one that holds up a send for more
 
 The game sends the zone treasure list (event 284) on zone entry and on change only. The handler keeps the last one and sends it to each page that connects later.
 
+Before that list, a page that connects gets one message of type `zoneTrail`, with the same `messages` as a batch: what led to the current zone, oldest first (`zone_trail.go`). It starts again at each Join response (2) into a zone of the world, so a Mist keeps the zone it was entered from. The page plays them in this order, and ignores them when it already shows that zone. A ChangeCluster response (41) never starts it again: the server of the zone just left can send its last one again after the next Join.
+
 ## Frontend internals
 
 ### SPA navigation

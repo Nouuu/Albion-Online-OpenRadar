@@ -175,6 +175,9 @@ async function initRadar(signal) {
                 case 'response':
                     EventRouter.onResponse(params, clearHandlers);
                     break;
+                case 'zoneTrail':
+                    EventRouter.followZoneTrail(params, clearHandlers);
+                    break;
             }
         });
 

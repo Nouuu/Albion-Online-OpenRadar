@@ -33,7 +33,7 @@
 ### Detection
 
 - [ ] **A released power core or wisp is lost when the radar page is reloaded or reopened**. Event 486 comes once, and
-      the server keeps only the zone list (284) for a page that connects.
+      the server keeps only the way to the zone and its treasure list (284) for a page that connects.
 - [ ] **A listed mob that moves keeps its first marker** (#212). `MinimapPositionMarkers` (447) sends its new positions:
       68 of them for one power crystal, up to 44 units from its first spot. No handler reads them, so the marker is right
       again only once the mob is near.

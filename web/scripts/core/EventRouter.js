@@ -540,6 +540,14 @@ export function onResponse(Parameters, clearHandlersCallback) {
     }
 }
 
+const ROUTES = {request: onRequest, event: onEvent, response: onResponse};
+
+export function followZoneTrail(trail, clearHandlersCallback) {
+    const arrival = trail.findLast(({params}) => params[253] === OperationCodes.Join);
+    if (arrival?.params[8] === map.id) return;
+    for (const {code, params} of trail) ROUTES[code](params, clearHandlersCallback);
+}
+
 export function reset() {
     lpX = 0.0;
     lpY = 0.0;

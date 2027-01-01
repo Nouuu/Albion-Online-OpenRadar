@@ -16,8 +16,9 @@ import {initRadarSettingsPanel} from './RadarSettingsPanel.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
+import {loadRealMobsDatabase, loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
+import {OperationCodes} from './OperationCodes.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
 
 vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
@@ -559,5 +560,160 @@ describe('static entity cleanup', () => {
         cleanupStaleEntities();
 
         expect(window.handlers.harvestables.getHarvestableList()).toHaveLength(1);
+    });
+});
+
+describe('zone remembered by the program', () => {
+    const messagesOf = async (folder, scenario) => (await loadFixture(folder, scenario)).messages
+        .map(({kind, parameters}) => ({code: kind, dictionary: {parameters}}));
+    const join = zone => ({code: 'response', dictionary: {parameters: {253: OperationCodes.Join, 8: zone, 9: [0, 0]}}});
+    const opened = trail => receiver()(JSON.stringify({type: 'zoneTrail', messages: trail}));
+    let contexts;
+
+    beforeEach(() => {
+        sessionStorage.clear();
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        zonesDatabase.clearAllMistOverrides();
+        zonesDatabase.instances.clear();
+        contexts = installRecordingContext();
+    });
+
+    afterEach(() => {
+        contexts.mockRestore();
+        sessionStorage.clear();
+        zonesDatabase.clearAllMistOverrides();
+        zonesDatabase.instances.clear();
+    });
+
+    function zoneBox() {
+        window.radarRenderer.renderUI();
+        const {calls} = window.radarRenderer.contexts.uiCanvas;
+        return calls.findLast(([name, , x, y]) => name === 'fillText' && x === 18 && y === 16)?.[1];
+    }
+
+    const journeys = [
+        ['a zone of the world', 'zone-trail', 1, '2026-12-26T21:30:00Z', 'Bonepool Marsh (T6) 🔶'],
+        ['a Mist entered from a yellow zone', 'zone-trail', 3, '2026-12-26T21:30:00Z', 'Mist of Bonepool Marsh 🔶 ⏳ 5:50'],
+        ['a second Mist reached from the first', 'zone-trail', 5, '2026-12-26T21:30:00Z', 'Mist of Bonepool Marsh 🔶 ⏳ 7:17'],
+        ['a Mist entered from a red zone', 'zone-trail-red', 3, '2026-12-25T22:00:00Z', 'Mist of Bowscale Fell 💀 ⏳ 2:16'],
+        ['a Mist entered from a black zone', 'zone-trail-black', 3, '2026-12-25T21:40:00Z', 'Mist of Greenshore Peninsula 💀 ⏳ 5:39'],
+        ['a Knightfall Abbey', 'zone-trail-abbey', 5, '2026-12-25T22:40:00Z', 'Knightfall Abbey (Mist of Farshore Cape) 💀 ⏳ 10:08'],
+        ['the Mist after the abbey', 'zone-trail-abbey', 7, '2026-12-25T22:40:00Z', 'Mist of Farshore Cape 💀 ⏳ 5:26'],
+    ];
+
+    test.each(journeys)('pcap-derived: %s shows the same on a page that saw it live and on a page opened after', async (_, scenario, count, now, shown) => {
+        vi.useFakeTimers({toFake: ['Date'], now: new Date(now)});
+        const trail = (await messagesOf('router', scenario)).slice(0, count);
+        await page.init();
+        for (const {code, dictionary} of trail) {
+            send(code, dictionary.parameters);
+            await frame();
+        }
+        expect(zoneBox()).toBe(shown);
+        await page.destroy();
+        sessionStorage.clear();
+        zonesDatabase.clearAllMistOverrides();
+
+        await page.init();
+        opened(trail);
+        await frame();
+
+        expect(zoneBox()).toBe(shown);
+    });
+
+    test('pcap-derived spawns, synthetic Join: a page that lost its connection keeps its players, mobs and resources', async () => {
+        const [mob, node, player] = await Promise.all([['mobs', 'living-tier'], ['harvestables', 'single-spawn'], ['players', 'spawn']]
+            .map(async ([folder, scenario]) => (await loadFixture(folder, scenario)).messages[0].parameters));
+        const arrival = join('0212');
+        arrival.dictionary.parameters[9] = node['8'];
+        await page.init();
+        send(arrival.code, arrival.dictionary.parameters);
+        for (const spawn of [mob, node, player]) send('event', spawn);
+        await frame();
+
+        opened([arrival]);
+        await frame();
+
+        const {mobs, harvestables, players} = window.handlers;
+        expect([mobs.mobsList, harvestables.harvestableList, players.playersList].map(list => list.map(({id}) => id)))
+            .toEqual([[mob['0']], [node['0']], [player['0']]]);
+    });
+
+    test('pcap-derived, synthetic order: a page that comes back to the same Mist keeps its plan, camps, tier and closing time', async () => {
+        vi.useFakeTimers({toFake: ['Date'], now: new Date('2026-12-26T21:30:00Z')});
+        const trail = (await messagesOf('router', 'zone-trail')).slice(0, 3);
+        const camp = await messagesOf('mists', 'camp');
+        window.mobsDatabase = loadRealMobsDatabase();
+        const tier7Mob = (await messagesOf('mists', 'faction-mobs'))[3];
+        const mist = trail[1].dictionary.parameters['8'];
+        await page.init();
+        for (const {code, dictionary} of [...trail, tier7Mob, ...camp]) {
+            send(code, dictionary.parameters);
+            await frame();
+        }
+        const camps = zonesDatabase.getMapCamps(mist);
+        expect(camps).toHaveLength(1);
+        await page.destroy();
+        zonesDatabase.clearAllMistOverrides();
+
+        await page.init();
+        opened(trail);
+        await frame();
+
+        expect(zonesDatabase.getMapImageName(mist)).toBe('MISTS-013');
+        expect(zonesDatabase.getMapCamps(mist)).toEqual(camps);
+        expect(zoneBox()).toBe('Mist of Bonepool Marsh (T7) 🔶 ⏳ 5:50');
+    });
+
+    test('pcap-derived, synthetic zone before: a page that comes back to another zone moves to it, and its lists are emptied', async () => {
+        vi.useFakeTimers({toFake: ['Date'], now: new Date('2026-12-26T21:30:00Z')});
+        const player = (await loadFixture('players', 'spawn')).messages[0].parameters;
+        const trail = await messagesOf('router', 'zone-trail');
+        await page.init();
+        send('response', join('2353').dictionary.parameters);
+        send('event', player);
+        await frame();
+        expect(window.handlers.players.playersList).toHaveLength(1);
+
+        opened(trail);
+        await frame();
+
+        expect(window.handlers.players.playersList).toEqual([]);
+        expect(zoneBox()).toBe('Mist of Bonepool Marsh 🔶 ⏳ 7:17');
+        expect(Object.keys(sessionStorage).sort()).toEqual(['activeMistOverride', 'lastMapDisplayed']);
+    });
+
+    test.each([
+        ['solo non-lethal', 'brec-op473-solo-nonlethal', 'Mist of Brecilien 🔶'],
+        ['solo lethal', 'brec-op473-solo-lethal', 'Mist of Brecilien 💀'],
+        ['duo lethal', 'brec-op473-duo-lethal', 'Mist of Brecilien 💀'],
+    ])('pcap-derived choice, synthetic zones: a page opened after the %s Mist entrance of Brecilien', async (_, scenario, shown) => {
+        const [choice] = await messagesOf('mists', scenario);
+        choice.dictionary.parameters[253] = OperationCodes.MistsUseStaticEntrance;
+        await page.init();
+
+        opened([join('5001'), choice, join('@MISTS@chosen')]);
+        await frame();
+
+        expect(zoneBox()).toBe(shown);
+    });
+
+    test('pcap-derived zone, synthetic Joins: a page opened on an island shows its name', async () => {
+        const [announcement] = await messagesOf('router', 'enter-island');
+        await page.init();
+
+        opened([join('0000'), announcement, join(announcement.dictionary.parameters['0'])]);
+        await frame();
+
+        expect(zoneBox()).toBe(`${zonesDatabase.zones['ISLAND-PLAYER-SWAMP-0001f'].name} (T1) 🛡️`);
+    });
+
+    test('synthetic Joins, pcap-derived order: a page opened in a random dungeon shows the zone it was entered from', async () => {
+        await page.init();
+
+        opened([join('1355'), join('@RANDOMDUNGEON@75f0cd5b-7953-47bf-b92d-d6780a345c3b')]);
+        await frame();
+
+        expect(zoneBox()).toBe('Dungeon of Greenshore Bay 💀');
     });
 });

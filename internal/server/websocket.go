@@ -14,6 +14,7 @@ import (
 	"github.com/nospy/albion-openradar/internal/logger"
 	"github.com/nospy/albion-openradar/internal/photon"
 	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
+	"github.com/nospy/albion-openradar/internal/photon/operationcodes"
 )
 
 const (
@@ -71,6 +72,7 @@ type WebSocketHandler struct {
 	stopBatch   chan struct{}
 	batchLoop   sync.WaitGroup
 
+	zoneTrail     zoneTrail
 	zoneTreasures atomic.Pointer[photon.EventData]
 
 	// Stats
@@ -200,7 +202,7 @@ func (ws *WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		logger.PrintWarn("WS", "Connection rejected: max clients reached (%d)", MaxWebSocketClients)
 		return
 	}
-	ws.sendZoneTreasures(conn)
+	ws.sendZone(conn)
 	ws.clients[conn] = true
 	clientCount := len(ws.clients)
 	ws.clientsMu.Unlock()
@@ -211,17 +213,22 @@ func (ws *WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	go ws.handleMessages(conn)
 }
 
-func (ws *WebSocketHandler) sendZoneTreasures(conn *websocket.Conn) {
-	treasures := ws.zoneTreasures.Load()
-	if treasures == nil {
-		return
+func (ws *WebSocketHandler) sendZone(conn *websocket.Conn) {
+	if trail := ws.zoneTrail.read(); len(trail) > 0 {
+		sendToNewPage(conn, WSBatchMessage{Type: "zoneTrail", Messages: trail})
 	}
-	data, err := encodeBatch([]any{wsMessage{"event", treasures}})
+	if treasures := ws.zoneTreasures.Load(); treasures != nil {
+		sendToNewPage(conn, WSBatchMessage{Type: "batch", Messages: []any{wsMessage{"event", treasures}}})
+	}
+}
+
+func sendToNewPage(conn *websocket.Conn, message WSBatchMessage) {
+	data, err := json.Marshal(&message, wsJSONOptions)
 	if err == nil {
 		err = writeMessage(conn, websocket.TextMessage, data)
 	}
 	if err != nil {
-		logger.PrintWarn("WS", "zone treasures not sent to the new client: %v", err)
+		logger.PrintWarn("WS", "zone not sent to the new client: %v", err)
 	}
 }
 
@@ -293,19 +300,31 @@ func (ws *WebSocketHandler) broadcastPayload(code string, payload any) {
 
 // BroadcastEvent broadcasts an event to all clients
 func (ws *WebSocketHandler) BroadcastEvent(event *photon.EventData) {
-	if event.Parameters[252] == int16(eventcodes.LocalTreasuresUpdate) {
+	switch event.Parameters[252] {
+	case int16(eventcodes.LocalTreasuresUpdate):
 		ws.zoneTreasures.Store(event)
+	case int16(eventcodes.MistsPlayerJoinedInfo):
+		ws.zoneTrail.add("event", event)
 	}
 	ws.broadcastPayload("event", event)
 }
 
 // BroadcastRequest broadcasts a request to all clients
 func (ws *WebSocketHandler) BroadcastRequest(req *photon.OperationRequest) {
+	if req.Parameters[253] == int16(operationcodes.MistsUseStaticEntrance) {
+		ws.zoneTrail.add("request", req)
+	}
 	ws.broadcastPayload("request", req)
 }
 
 // BroadcastResponse broadcasts a response to all clients
 func (ws *WebSocketHandler) BroadcastResponse(resp *photon.OperationResponse) {
+	switch resp.Parameters[253] {
+	case int16(operationcodes.ChangeCluster):
+		ws.zoneTrail.announce(resp)
+	case int16(operationcodes.Join):
+		ws.zoneTrail.enter(resp)
+	}
 	ws.broadcastPayload("response", resp)
 }
 
