@@ -1,0 +1,64 @@
+import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {createRecordingContext} from '../__fixtures__/recordingContext.js';
+
+const {registryDefault} = await vi.hoisted(() => import('../utils/SettingsRegistry.js'));
+const radar = vi.hoisted(() => ({settings: {}}));
+
+vi.mock('../utils/SettingsSync.js', () => {
+    const read = key => radar.settings[key] ?? registryDefault(key);
+    return {default: {getBool: read, getNumber: read, getFloat: read, getJSON: read}};
+});
+
+const {RouteDrawing} = await import('./RouteDrawing.js');
+
+const PLAYER = {x: 100, y: -40};
+const MAP_UNDER_THE_PLAYER = {hX: 100, hY: 40};
+const TEN_METERS_TO_THE_SOUTH_EAST = {x: 110, y: -40};
+const THEN_TEN_TO_THE_NORTH_EAST = {x: 110, y: -30};
+
+function draw(settings = {}) {
+    radar.settings = settings;
+    const ctx = createRecordingContext();
+    const strokes = [];
+    const stroke = ctx.stroke;
+    ctx.stroke = () => {
+        strokes.push({color: ctx.strokeStyle, width: ctx.lineWidth});
+        stroke();
+    };
+    new RouteDrawing().draw(ctx, {points: [PLAYER, TEN_METERS_TO_THE_SOUTH_EAST, THEN_TEN_TO_THE_NORTH_EAST]}, MAP_UNDER_THE_PLAYER);
+    const points = ctx.calls.filter(([name]) => name === 'moveTo' || name === 'lineTo').map(([, x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+    return {points, strokes, calls: ctx.calls};
+}
+
+describe('synthetic: the line of the Route', () => {
+    beforeEach(() => {
+        radar.settings = {};
+    });
+
+    test('it leaves from the middle of the radar, south-east is down to the right, north-east is up to the right', () => {
+        expect(draw().points.slice(0, 3)).toEqual([[250, 250], [278.3, 278.3], [306.6, 250]]);
+    });
+
+    test('it is blue with a dark edge, the edge under the blue', () => {
+        expect(draw().strokes).toEqual([{color: 'rgba(0,0,0,0.7)', width: 7.5}, {color: '#4FB4FF', width: 4.5}]);
+    });
+
+    test.each([
+        ['radar 300 px', {settingRadarSize: 300}, [167, 167], 2.7],
+        ['radar 1000 px', {settingRadarSize: 1000}, [556.6, 556.6], 9],
+        ['zoom 30 %', {settingRadarZoom: 0.3}, [258.5, 258.5], 1.35],
+        ['zoom 200 %', {settingRadarZoom: 2}, [306.6, 306.6], 9],
+        ['icon size 50 %', {settingRadarIconSize: 0.5}, [278.3, 278.3], 2.25],
+        ['icon size 200 %', {settingRadarIconSize: 2}, [278.3, 278.3], 9],
+    ])('%s: where it goes follows the map, its width follows the icons', (_, settings, place, width) => {
+        const {points, strokes} = draw(settings);
+        expect(points[1]).toEqual(place);
+        expect(strokes[1].width).toBeCloseTo(width, 6);
+    });
+
+    test('nothing is drawn without a line', () => {
+        const ctx = createRecordingContext();
+        new RouteDrawing().draw(ctx, null, MAP_UNDER_THE_PLAYER);
+        expect(ctx.calls).toEqual([]);
+    });
+});
