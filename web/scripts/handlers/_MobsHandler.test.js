@@ -75,6 +75,12 @@ describe('MobsHandler', () => {
             expect(handler.attackers()).toHaveLength(count);
         });
 
+        test('synthetic: an enemy hidden by every filter of the Enemies page still counts as an attacker', () => {
+            settingsSync.getBool.mockReturnValue(false);
+            handler.NewMobEvent(newMobParams('T5_MOB_ROAMING_KEEPER_AXE_THROWER'));
+            expect(handler.attackers()).toHaveLength(1);
+        });
+
         test('pcap-derived portal-wisp: duo wisp carries enchant value 2 from Parameters[34]', async () => {
             const fx = await loadFixture('mists', 'portal-wisp-spawn');
             const msg = fx.messages.find(m => m.parameters['33'] === 'MISTS_DUO_BLACK');
