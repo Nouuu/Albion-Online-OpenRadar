@@ -19,6 +19,7 @@ import {ChestsHandler} from '../handlers/ChestsHandler.js';
 import {HarvestablesHandler} from '../handlers/HarvestablesHandler.js';
 import {TreasuresHandler} from '../handlers/TreasuresHandler.js';
 import {RouteHandler} from '../handlers/RouteHandler.js';
+import {TraceHandler} from '../handlers/TraceHandler.js';
 import {MapH} from './Map.js';
 import {DungeonsHandler} from '../handlers/DungeonsHandler.js';
 import {DrawingUtils} from './DrawingUtils.js';
@@ -46,7 +47,7 @@ let groundRouteWorker = null;
 
 let handlers = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, fishing: null, treasures: null, route: null
+    dungeons: null, wispCage: null, fishing: null, treasures: null, route: null, trace: null
 };
 
 let drawings = {
@@ -144,6 +145,7 @@ async function initRadar(signal) {
         handlers.fishing = new FishingHandler();
         handlers.treasures = new TreasuresHandler();
         handlers.route = new RouteHandler(spreadOver);
+        handlers.trace = new TraceHandler();
 
         drawings.maps = new MapDrawing();
         drawings.harvestables = new HarvestablesDrawing();
@@ -170,7 +172,8 @@ async function initRadar(signal) {
             fishingHandler: handlers.fishing,
             wispCageHandler: handlers.wispCage,
             treasuresHandler: handlers.treasures,
-            routeHandler: handlers.route
+            routeHandler: handlers.route,
+            traceHandler: handlers.trace
         };
         EventRouter.init({
             handlers: namedHandlers,

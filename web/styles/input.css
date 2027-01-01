@@ -165,6 +165,13 @@
             & .select, & .range { @apply w-auto min-w-0 grow; }
             & .input { @apply w-28; }
         }
+        [data-row]:has(> .setting-control + .setting-control) {
+            & > .setting-lead { @apply basis-full; }
+            & > .setting-control { @apply max-w-96 grow basis-full; }
+            & > .setting-control > :is(label, .select) { @apply text-note; }
+            & > .setting-control > label { @apply grow text-base-content/70; }
+            & > .setting-control > .select { @apply grow-0; }
+        }
         .setting-reason {
             @apply basis-full text-note text-base-content/70;
         }

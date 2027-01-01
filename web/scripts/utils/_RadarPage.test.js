@@ -457,6 +457,32 @@ describe('Route', () => {
     });
 });
 
+describe('trace behind the player', () => {
+    test('pcap-derived: with no destination the page draws it, and empties it on the way out of the zone', async () => {
+        const contexts = installRecordingContext();
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        const messages = (await loadFixture('router', 'dungeon-and-back')).messages.slice(2);
+        await page.init();
+        const {calls} = window.radarRenderer.contexts.drawCanvas;
+        const dotsAfter = ({kind, parameters}) => {
+            send(kind, parameters);
+            for (let time = 0; time < 40; time++) {
+                now.mockReturnValue(performance.now() + 50);
+                window.radarRenderer.update();
+            }
+            calls.length = 0;
+            window.radarRenderer.render();
+            return calls.filter(([name, , , radius]) => name === 'arc' && radius === 1.8).length;
+        };
+
+        send('response', {253: 0});
+        expect(messages.slice(0, 4).map(dotsAfter)).toEqual([0, 0, 2, 0]);
+
+        now.mockRestore();
+        contexts.mockRestore();
+    });
+});
+
 describe('zone treasure list', () => {
     // pcap-derived, synthetic order of arrival and position
     test('@verified 2026-12-25: a list the server replays to a new page shows, a list after Join shows, the next Join empties it', async () => {

@@ -131,6 +131,7 @@ The panel is under the radar.
 | **Players beside radar** | Puts the player list to the right, when the window is wide enough |
 | **Map background, Stats box** | Show or hide each of them |
 | **Zone info box** | Shows the zone, its tier, its PvP type and the time left in a Mist. When it is off, the box still comes back while the [zone or its PvP type is unknown](#zone-unknown-or-wrong-map) |
+| **Trace behind you** | Dots where you went, older ones darker. Under it, how long they stay and their color |
 | **Resource count, Resource distance** | Add what is left on a node, and how far it is |
 | **Tier color badges** | Replace the resource pictures with colored squares |
 | **Keep screen awake** | On touch screens, keeps the screen on while the radar is open |

@@ -5,7 +5,6 @@ import {StillLine} from '../data/StillLine.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {zonesToCross} from '../data/ZoneRoute.js';
 import settingsSync from '../utils/SettingsSync.js';
-import {TraceHandler} from './TraceHandler.js';
 
 const DESTINATION = 'settingRouteDestination';
 const AVOID_ENEMIES = 'settingRouteAvoidEnemies';
@@ -39,14 +38,12 @@ export class RouteHandler {
         this.spreadOver = spreadOver;
         this.onChange = () => {};
         this.speed = 0;
-        this.trace = new TraceHandler();
         this.start('');
     }
 
     start(destination) {
         this.destination = destination;
         this.chosenFor = null;
-        this.trace.Clear();
         this.forgetAttackers();
         this.become('waiting');
     }
@@ -122,10 +119,7 @@ export class RouteHandler {
         this.chooseZones(map, position);
         const player = {x: map.hX, y: -map.hY};
         const mapStillSlides = distance(player, position) > METERS_THE_MAP_LAGS;
-        if (this.state !== 'underWay' || map.loading || mapStillSlides) return;
-        const now = performance.now();
-        this.trace.follow(player, now);
-        if (this.isGroundKnown) this.still.follow(player, this.speed, now);
+        if (this.isGroundKnown && !mapStillSlides) this.still.follow(player, this.speed, performance.now());
     }
 
     chooseZones({id: zone, loading}, position) {
@@ -168,7 +162,6 @@ export class RouteHandler {
     Clear() {
         this.chosenFor = null;
         this.signs = [];
-        this.trace.Clear();
         this.forgetAttackers();
         this.forgetLine();
     }

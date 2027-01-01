@@ -364,6 +364,7 @@ Files by feature:
 | Mists wisps (feu follets) | `MobsHandler.mistList` (shared) | `MistsWispDrawing.js` |
 | Knightfall Abbey | `DungeonsHandler.js` | `DungeonsDrawing.js` |
 | Treasures of the zone, resource areas | `TreasuresHandler.js`, areas from `zones.json` | `TreasuresDrawing.js` |
+| Trace behind the player | `TraceHandler.js` | `TraceDrawing.js` |
 | Map background | (no handler) | `MapsDrawing.js` |
 | Network settings | `NetworkSettingsHandler.js` | (no drawing) |
 

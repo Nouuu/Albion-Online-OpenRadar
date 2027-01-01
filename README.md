@@ -248,6 +248,9 @@ never flash, sound or pulse the border. Alerts need player detection on.
 | Map background             | toggle, zone map under the radar                |
 | Zone info box              | toggle, zone name, tier and PvP marker. Off, it still warns when the zone or its PvP type is unknown |
 | Stats box                  | toggle, resource, mob and player counts         |
+| Trace behind you           | toggle, dots where you went                     |
+| Trace time                 | 10 to 300 s, how long the trace stays           |
+| Color                      | Pale, Pink, Violet or Turquoise, for the trace  |
 | Players beside radar       | toggle, player list right of the radar if room  |
 | Keep screen awake          | toggle on touch screens, keeps the screen on    |
 | Resource count             | toggle, what is left on each node               |

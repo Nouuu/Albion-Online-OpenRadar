@@ -198,6 +198,9 @@ function render(root, sync, key) {
     for (const readout of root.querySelectorAll(`[data-value-for="${key}"]`)) {
         readout.textContent = formatReadout(entry, value);
     }
+    for (const dot of root.querySelectorAll(`[data-color-for="${key}"]`)) {
+        dot.style.background = `rgb(${entry.colors[value]})`;
+    }
     for (const dependent of root.querySelectorAll(`[data-enabled-by="${key}"]`)) {
         dependent.disabled = value !== true;
     }

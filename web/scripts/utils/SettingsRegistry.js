@@ -1,3 +1,4 @@
+import {TRACE_COLORS} from '../constants/RadarPictures.js';
 import {ALERT_SOUNDS, DEFAULT_SOUND} from './AlertSoundCatalog.js';
 
 export const FAMILIES = ['Fiber', 'Hide', 'Wood', 'Ore', 'Rock'];
@@ -27,6 +28,9 @@ const ROWS = [
     ['settingRadarMapBackground', 'bool', true, 'settingShowMap', 'fix'],
     ['settingRadarHudZoneInfo', 'bool', true, null, 'new'],
     ['settingRadarHudStats', 'bool', true, null, 'new'],
+    ['settingRadarTrace', 'bool', true, null, 'new'],
+    ['settingRadarTraceSeconds', 'int', 30, null, 'new', {min: 10, max: 300, step: 10, unit: ' s'}],
+    ['settingRadarTraceColor', 'enum', 'Pale', null, 'new', {...choices(Object.keys(TRACE_COLORS).map(name => [name, name])), colors: TRACE_COLORS}],
     ['settingRadarPlayersBeside', 'bool', false, null, 'new'],
     ['settingRadarKeepAwake', 'bool', true, null, 'new'],
     ['settingRadarResourceCount', 'bool', false, 'settingResourceCount', 'rename'],
@@ -183,6 +187,9 @@ const TEXTS = {
     settingRadarMapBackground: ['Map background'],
     settingRadarHudZoneInfo: ['Zone info box', 'Zone name, tier and PvP marker, and the time left in the Mists. When off, the box still shows up while the zone or its PvP type is unknown.'],
     settingRadarHudStats: ['Stats box', 'Resource and mob counts in the top right corner, and player count while detection is on.'],
+    settingRadarTrace: ['Trace behind you', 'Dots where you went, for as long as you choose.'],
+    settingRadarTraceSeconds: ['Trace time'],
+    settingRadarTraceColor: ['Color'],
     settingRadarPlayersBeside: ['Players beside radar', 'Shows the player list to the right of the radar when the window is wide enough.'],
     settingRadarKeepAwake: ['Keep screen awake', 'Stops the screen from sleeping while the radar page is open. Uses more battery on phones.'],
     settingRadarResourceCount: ['Resource count', 'How much is left to gather or catch, going by the game data. Your bonuses are not counted.'],

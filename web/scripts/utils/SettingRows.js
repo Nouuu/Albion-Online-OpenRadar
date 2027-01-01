@@ -20,11 +20,16 @@ function controlHtml({key, label, type, filter, options, min, max, step, unit, s
     const bounds = `min="${min}" max="${max}" step="${step}"`;
     if (!unit) return `<input type="number" ${named} ${bounds} class="input input-sm">${suffix ? `<span>${suffix}</span>` : ''}`;
     const noun = label.toLowerCase();
-    return buttonHtml(`data-nudge="${key}" data-dir="-1"`, 'minus', `Decrease ${noun}`)
+    return buttonHtml(`data-nudge="${key}" data-dir="-1" ${attributes}`, 'minus', `Decrease ${noun}`)
         + `<input type="range" ${named} ${bounds} class="range range-primary range-xs">`
-        + buttonHtml(`data-nudge="${key}" data-dir="1"`, 'plus', `Increase ${noun}`)
+        + buttonHtml(`data-nudge="${key}" data-dir="1" ${attributes}`, 'plus', `Increase ${noun}`)
         + `<span data-value-for="${key}" class="setting-value"></span>`
-        + buttonHtml(`data-reset="${key}"`, 'rotate-ccw', `Reset ${noun}`);
+        + buttonHtml(`data-reset="${key}" ${attributes}`, 'rotate-ccw', `Reset ${noun}`);
+}
+
+function waitingHtml(entry, switchKey) {
+    const color = entry.colors ? `<i class="setting-dot" data-color-for="${entry.key}"></i>` : '';
+    return nameHtml(entry, entry.type !== 'enum') + color + controlHtml(entry, `data-enabled-by="${switchKey}"`);
 }
 
 function knownEntry(key) {
@@ -39,13 +44,12 @@ function buildRow(row) {
     const {key, tooltip} = entry;
     const info = tooltip && `<span data-info="${tooltip}"></span>`;
     const lead = `${LEGENDS[key] ? `<span data-legend="${key}"></span>` : ''}<span class="setting-name">${nameHtml(entry)}${info}</span>`;
-    const gated = registryEntry(row.dataset.with);
+    const waiting = row.dataset.with?.split(' ').map(registryEntry) ?? [];
     const locked = entry.scope === 'backend' && row.closest('[data-is-host="false"]');
-    const value = entry.type !== 'bool' ? controlHtml(entry)
-        : gated ? nameHtml(gated, true) + controlHtml(gated, `data-enabled-by="${key}"`) : '';
+    const controls = entry.type === 'bool' ? waiting.map(each => waitingHtml(each, key)) : [controlHtml(entry)];
     const own = [...row.childNodes];
     row.innerHTML = (entry.type === 'bool' ? `<label class="setting-lead">${controlHtml(entry, locked ? 'disabled' : '')}${lead}</label>` : `<span class="setting-lead">${lead}</span>`)
-        + (value && `<span class="setting-control">${value}</span>`)
+        + controls.map(control => `<span class="setting-control">${control}</span>`).join('')
         + (locked ? '<span class="setting-reason">Only the PC running the radar can change this.</span>' : '');
     row.append(...own);
 }

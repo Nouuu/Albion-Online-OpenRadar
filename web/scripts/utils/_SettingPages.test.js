@@ -241,7 +241,7 @@ describe('radar settings panel', () => {
     test('@verified 2026-12-26: holds View, Map and Resources on the map, under the canvas and inside its card', () => {
         expect(outline(panel)).toEqual(['Radar settings',
             ['View', 'settingRadarZoom', 'settingRadarIconSize', 'settingRadarSize', 'settingRadarFitToScreen', 'settingRadarPlayersBeside', 'settingRadarKeepAwake'],
-            ['Map', 'settingRadarMapBackground', 'settingRadarHudZoneInfo', 'settingRadarHudStats'],
+            ['Map', 'settingRadarMapBackground', 'settingRadarHudZoneInfo', 'settingRadarHudStats', 'settingRadarTrace'],
             ['Resources on the map', 'settingRadarResourceCount', 'settingRadarResourceDistance', 'settingRadarResourceTierBadges']]);
         expect(panel.previousElementSibling.id).toBe('routePanel');
         expect(panel.querySelector('input').dataset.setting).toBe('settingUiRadarSettingsOpen');

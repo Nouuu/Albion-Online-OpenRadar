@@ -73,7 +73,12 @@ export const REALMGATE_PICTURES = {
 
 export const ROUTE_LINE = {color: '#4FB4FF', edgeColor: 'rgba(0,0,0,0.7)', width: 4.5, widthWithEdge: 7.5, attackedColor: '#FF3B30', attackedDashes: [7, 4]};
 
-export const TRACE = {color: '#E8ECF2', edgeColor: 'rgba(0,0,0,0.55)', radius: 1.8, radiusWithEdge: 2.6, shown: 0.85};
+export const TRACE = {
+    edgeColor: 'rgba(0,0,0,0.55)', radius: 1.8, radiusWithEdge: 2.6, space: 16,
+    shown: 0.95, shownAtTheEnd: 0.7, darkColor: [48, 52, 62], darkenedAtTheEnd: 0.55,
+};
+
+export const TRACE_COLORS = {Pale: [232, 236, 242], Pink: [255, 91, 224], Violet: [166, 107, 255], Turquoise: [31, 224, 200]};
 
 export const PVP_COLORS = {safe: '#3b9dff', yellow: '#ffd21f', red: '#ff3b30', black: '#05070d'};
 
