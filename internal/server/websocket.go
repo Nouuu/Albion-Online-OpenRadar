@@ -48,7 +48,11 @@ var wsJSONOptions = json.JoinOptions(
 )
 
 func encodeBatch(batch []any) ([]byte, error) {
-	return json.Marshal(&WSBatchMessage{Type: "batch", Messages: batch}, wsJSONOptions)
+	return encodeMessages("batch", batch)
+}
+
+func encodeMessages(kind string, messages []any) ([]byte, error) {
+	return json.Marshal(&WSBatchMessage{Type: kind, Messages: messages}, wsJSONOptions)
 }
 
 // WSStats holds WebSocket statistics
@@ -214,14 +218,14 @@ func (ws *WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (ws *WebSocketHandler) sendZone(conn *websocket.Conn) {
-	sendToNewPage(conn, WSBatchMessage{Type: "zoneTrail", Messages: ws.zoneTrail.read()})
+	sendToNewPage(conn, "zoneTrail", ws.zoneTrail.read())
 	if treasures := ws.zoneTreasures.Load(); treasures != nil {
-		sendToNewPage(conn, WSBatchMessage{Type: "batch", Messages: []any{wsMessage{"event", treasures}}})
+		sendToNewPage(conn, "batch", []any{wsMessage{"event", treasures}})
 	}
 }
 
-func sendToNewPage(conn *websocket.Conn, message WSBatchMessage) {
-	data, err := json.Marshal(&message, wsJSONOptions)
+func sendToNewPage(conn *websocket.Conn, kind string, messages []any) {
+	data, err := encodeMessages(kind, messages)
 	if err == nil {
 		err = writeMessage(conn, websocket.TextMessage, data)
 	}
