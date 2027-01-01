@@ -4,7 +4,6 @@ export class MapH {
         this.hX = 0;
         this.hY = 0;
 
-        this.isBZ = false;
         this.mistClosesAt = null;
     }
 }

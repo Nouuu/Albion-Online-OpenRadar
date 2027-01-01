@@ -7,11 +7,6 @@ import {CATEGORIES} from '../constants/LoggerConstants.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {syncClock, ticksToMs} from '../handlers/TreasuresHandler.js';
 
-function syncMapIsBZ() {
-    if (!map) return;
-    map.isBZ = zonesDatabase.isBlackZone(map.id);
-}
-
 const MIST_CHOICE_TTL_MS = 30000;
 let pendingMistChoice = null;
 let isWorldMapOpen = false;
@@ -66,7 +61,6 @@ function persistMapToSession() {
             mapId: map.id,
             hX: map.hX,
             hY: map.hY,
-            isBZ: map.isBZ,
             mistClosesAt: map.mistClosesAt,
             instanceZone: zonesDatabase.instances.get(map.id),
             mist: zonesDatabase.mists.get(map.id),
@@ -110,7 +104,6 @@ function setZone(zoneId) {
     seenInUnknownZone = [];
     map.id = zoneId;
     window.currentMapId = zoneId;
-    syncMapIsBZ();
     radarRenderer?.setMap?.(map);
     persistMapToSession();
 }
@@ -125,13 +118,11 @@ function learnMistOrigin(zoneId) {
     const {originZoneId, pvpType} = zonesDatabase.getZone(map.id) ?? {};
     if (originZoneId && pvpType !== 'unknown') return;
     overrideMist(map.id, zoneId, zonesDatabase.isSafeZone(zoneId) ? pvpType : undefined);
-    syncMapIsBZ();
 }
 
 function learnMistPvpType(pvpType) {
     if (zonesDatabase.getPvpType(map.id) !== 'unknown') return;
     overrideMist(map.id, zonesDatabase.getZone(map.id)?.originZoneId, pvpType);
-    syncMapIsBZ();
 }
 
 function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
@@ -331,7 +322,6 @@ export function restoreMapFromSession() {
                 map.mistClosesAt = data.mistClosesAt;
                 if (data.instanceZone) zonesDatabase.setInstanceZone(map.id, data.instanceZone);
                 if (data.mist) zonesDatabase.mists.set(map.id, data.mist);
-                syncMapIsBZ();
                 window.currentMapId = map.id;
 
                 window.logger?.info(CATEGORIES.MAP, 'MapRestoredFromSession', {

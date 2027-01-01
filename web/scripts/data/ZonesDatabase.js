@@ -173,10 +173,6 @@ export class ZonesDatabase {
     return this.getZone(zoneId)?.pvpType ?? "unknown";
   }
 
-  isBlackZone(zoneId) {
-    return this.getPvpType(zoneId) === "black";
-  }
-
   isRedZone(zoneId) {
     return this.getPvpType(zoneId) === "red";
   }

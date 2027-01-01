@@ -18,7 +18,7 @@ describe('player defaults on a fresh profile', () => {
         EventRouter.reset();
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
         playersHandler = new PlayersHandler();
-        const map = {id: -1, hX: 0, hY: 0, isBZ: false};
+        const map = {id: -1, hX: 0, hY: 0};
         EventRouter.init({handlers: {playersHandler}, map, radarRenderer: {setLocalPlayerPosition: vi.fn(), setMap: vi.fn()}});
     });
 

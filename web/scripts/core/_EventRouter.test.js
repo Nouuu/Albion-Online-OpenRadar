@@ -73,7 +73,7 @@ describe('EventRouter', () => {
             treasuresHandler: {updateList: vi.fn(), updateReleased: vi.fn(), removeReleased: vi.fn()}
         };
 
-        map = {id: -1, hX: 0, hY: 0, isBZ: false};
+        map = {id: -1, hX: 0, hY: 0};
         radarRenderer = {
             setLocalPlayerPosition: vi.fn(),
             setMap: vi.fn()
@@ -262,7 +262,7 @@ describe('EventRouter', () => {
         test('the closing time comes back when the radar page is opened again', async () => {
             await joinMist();
             EventRouter.reset();
-            const reopened = {id: -1, hX: 0, hY: 0, isBZ: false};
+            const reopened = {id: -1, hX: 0, hY: 0};
             EventRouter.init({handlers, map: reopened, radarRenderer});
 
             EventRouter.restoreMapFromSession();
@@ -573,7 +573,6 @@ describe('EventRouter', () => {
             }, clearHandlers);
 
             expect(zonesDatabase.getPvpType('@MISTS@b0676408-0f0f-4b0a-8207-3ebd0ad2664f')).toBe('black');
-            expect(map.isBZ).toBe(true);
             const persisted = JSON.parse(sessionStorage.getItem('activeMistOverride'));
             expect(persisted).toMatchObject({
                 mistMapId: '@MISTS@b0676408-0f0f-4b0a-8207-3ebd0ad2664f',
@@ -656,33 +655,31 @@ describe('EventRouter', () => {
             expect(clearHandlers).toHaveBeenCalledTimes(1);
         });
 
-        // @verified 2026-04-25: closes ROUTER-1 / #57. JoinMap derives map.isBZ from zonesDatabase.
-        // pcap-derived: router/join-finished-bz.json from capture-57 (Thetford Portal -> Widemoor Delta).
-        test('opcode 2 leaves map.isBZ false for safe params[8]', async () => {
+        test('pcap-derived: a Join of a safe zone', async () => {
             const fix = await loadFixture('router', 'join-finished-bz');
             const p = normalizeParams(fix.messages[0].parameters);
 
             EventRouter.onResponse(p, clearHandlers);
 
             expect(map.id).toBe('0301');
-            expect(map.isBZ).toBe(false);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('safe');
         });
 
-        test('opcode 2 sets map.isBZ true for black-zone params[8]', async () => {
+        test('pcap-derived: a Join of a black zone', async () => {
             const fix = await loadFixture('router', 'join-finished-bz');
             const p = normalizeParams(fix.messages[1].parameters);
 
             EventRouter.onResponse(p, clearHandlers);
 
             expect(map.id).toBe('0317');
-            expect(map.isBZ).toBe(true);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('black');
         });
 
-        test('opcode 2 unknown map id leaves map.isBZ false', () => {
+        test('synthetic: a Join of a zone that is not in the zone data', () => {
             EventRouter.onResponse({253: 2, 8: 'UNKNOWN_ZONE', 9: [0, 0]}, clearHandlers);
 
             expect(map.id).toBe('UNKNOWN_ZONE');
-            expect(map.isBZ).toBe(false);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('unknown');
         });
 
         // @verified 2026-04-18: second pcap JoinFinished message updates position from array
@@ -760,9 +757,7 @@ describe('EventRouter', () => {
             expect(clearHandlers).toHaveBeenCalledTimes(1);
         });
 
-        // @verified 2026-04-25: ChangeCluster derives map.isBZ from new zone id (#57).
-        // pcap-derived: router/change-cluster-bz.json from capture-57.
-        test('opcode 41 sets map.isBZ true when entering black zone', async () => {
+        test('pcap-derived: a zone change to a black zone', async () => {
             const fix = await loadFixture('router', 'change-cluster-bz');
             const p = normalizeParams(fix.messages[0].parameters);
             map.id = 'previous-map';
@@ -770,20 +765,20 @@ describe('EventRouter', () => {
             EventRouter.onResponse(p, clearHandlers);
 
             expect(map.id).toBe('0317');
-            expect(map.isBZ).toBe(true);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('black');
         });
 
-        test('opcode 41 clears map.isBZ when leaving black zone for safe city', async () => {
+        test('pcap-derived: a zone change from a black zone to a city', async () => {
             const fix = await loadFixture('router', 'change-cluster-bz');
             const pBz = normalizeParams(fix.messages[0].parameters);
             const pSafe = normalizeParams(fix.messages[2].parameters);
 
             EventRouter.onResponse(pBz, clearHandlers);
-            expect(map.isBZ).toBe(true);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('black');
 
             EventRouter.onResponse(pSafe, clearHandlers);
             expect(map.id).toBe('0000');
-            expect(map.isBZ).toBe(false);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('safe');
         });
     });
 
@@ -1428,37 +1423,13 @@ describe('EventRouter', () => {
     // restoreMapFromSession (#57)
     // -------------------------------------------------------------------------
     describe('restoreMapFromSession', () => {
-        // @verified 2026-04-25: derives isBZ from saved mapId, ignores stale persisted value (#57)
-        test('overrides stale persisted isBZ with zonesDatabase lookup on restore', () => {
-            sessionStorage.setItem('lastMapDisplayed', JSON.stringify({
-                mapId: '0317',
-                hX: 100,
-                hY: 200,
-                isBZ: false,
-                timestamp: Date.now()
-            }));
+        test.each([['0317', 'black'], ['0000', 'safe']])('synthetic: zone %s comes back %s when the radar page is opened again', (mapId, pvpType) => {
+            sessionStorage.setItem('lastMapDisplayed', JSON.stringify({mapId, hX: 100, hY: 200, timestamp: Date.now()}));
 
             EventRouter.restoreMapFromSession();
 
-            expect(map.id).toBe('0317');
-            expect(map.isBZ).toBe(true);
-
-            sessionStorage.clear();
-        });
-
-        test('restores safe zone with isBZ false', () => {
-            sessionStorage.setItem('lastMapDisplayed', JSON.stringify({
-                mapId: '0000',
-                hX: 0,
-                hY: 0,
-                isBZ: true,
-                timestamp: Date.now()
-            }));
-
-            EventRouter.restoreMapFromSession();
-
-            expect(map.id).toBe('0000');
-            expect(map.isBZ).toBe(false);
+            expect(map.id).toBe(mapId);
+            expect(zonesDatabase.getPvpType(map.id)).toBe(pvpType);
 
             sessionStorage.clear();
         });
@@ -1734,7 +1705,6 @@ describe('EventRouter', () => {
             join(DUNGEON);
 
             expect(zonesDatabase.getZone(DUNGEON)).toMatchObject({name: 'Dungeon of Greenshore Bay', pvpType: 'black', tier: 0});
-            expect(map.isBZ).toBe(true);
         });
 
         // A Mist entered from a red zone is black, a dungeon stays red.
@@ -1801,7 +1771,6 @@ describe('EventRouter', () => {
             join(DUNGEON);
 
             expect(zonesDatabase.getPvpType(DUNGEON)).toBe('unknown');
-            expect(map.isBZ).toBe(false);
         });
     });
 

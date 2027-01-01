@@ -84,7 +84,7 @@ describe('RadarRenderer HUD gates and zone guard', () => {
         EventRouter.reset();
         zonesDatabase.clearAllMistOverrides();
 
-        map = {id: -1, hX: 0, hY: 0, isBZ: false};
+        map = {id: -1, hX: 0, hY: 0};
         handlers = {playersHandler: new PlayersHandler(), fishingHandler: new FishingHandler()};
         renderer = new RadarRenderer({handlers, drawings: {fishingDrawing: new FishingDrawing()}, drawingUtils: new DrawingUtils()});
         renderer.setMap(map);

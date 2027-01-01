@@ -156,14 +156,12 @@ describe('ZonesDatabase Avalon Roads pvpType', () => {
     // pvpType:"safe" but the wiki rule is that all Avalon Roads are full-loot PvP (black).
     test('TUNNEL_ROYAL is forced to black despite zones.json safe tag', () => {
         expect(zonesDatabase.getPvpType('TNL-013')).toBe('black');
-        expect(zonesDatabase.isBlackZone('TNL-013')).toBe(true);
         expect(zonesDatabase.isSafeZone('TNL-013')).toBe(false);
     });
 
     // @verified 2026-05-07: same wiki rule. zones.json tags TUNNEL_ROYAL_RED as red, must be black.
     test('TUNNEL_ROYAL_RED is forced to black despite zones.json red tag', () => {
         expect(zonesDatabase.getPvpType('TNL-023')).toBe('black');
-        expect(zonesDatabase.isBlackZone('TNL-023')).toBe(true);
         expect(zonesDatabase.isRedZone('TNL-023')).toBe(false);
     });
 
@@ -173,7 +171,6 @@ describe('ZonesDatabase Avalon Roads pvpType', () => {
     // HIDEOUT-NNNNx family, checked below.
     test('TUNNEL_HIDEOUT is forced to black, it is a Roads map carrying a hideout', () => {
         expect(zonesDatabase.getPvpType('TNL-151')).toBe('black');
-        expect(zonesDatabase.isBlackZone('TNL-151')).toBe(true);
     });
 
     // @verified 2026-09-04: issue #187. Same family, deep variant.
@@ -477,7 +474,7 @@ describe('ZonesDatabase instanced zones', () => {
     test('a lethal Hellgate instance is a black zone', () => {
         const [lethal] = Object.entries(zonesDatabase.zones).find(([, z]) => z.type === 'DUNGEON_HELL_5V5_LETHAL');
         zonesDatabase.setInstanceZone('@HELL@abc', lethal);
-        expect(zonesDatabase.isBlackZone('@HELL@abc')).toBe(true);
+        expect(zonesDatabase.getPvpType('@HELL@abc')).toBe('black');
     });
 
     test('a zone sent as something other than text gives no zone instead of an error', () => {

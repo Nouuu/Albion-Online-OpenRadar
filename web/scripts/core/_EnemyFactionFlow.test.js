@@ -41,7 +41,7 @@ describe('alert on Enemy factions', () => {
         window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
         playersHandler = new PlayersHandler();
         const handlers = {playersHandler, fishingHandler: new FishingHandler()};
-        const map = {id: -1, hX: 0, hY: 0, isBZ: false};
+        const map = {id: -1, hX: 0, hY: 0};
         renderer = new RadarRenderer({handlers, drawings: {fishingDrawing: new FishingDrawing()}, drawingUtils: new DrawingUtils()});
         renderer.setMap(map);
         renderer.contexts = {uiCanvas: createRecordingContext({width: 500, height: 500})};
