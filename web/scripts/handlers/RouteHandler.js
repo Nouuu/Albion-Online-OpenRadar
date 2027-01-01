@@ -19,10 +19,12 @@ export class RouteHandler {
         this.Clear();
     }
 
-    refresh(zone, position) {
-        if (!position.x && !position.y) return;
+    refresh({id: zone, loading}, {x, y}) {
+        if (loading) return;
+        if (!x && !y) return;
         const destination = settingsSync.get(DESTINATION);
-        if (destination === this.destination) return;
+        if (zone === this.zone && destination === this.destination) return;
+        this.zone = zone;
         this.destination = destination;
         this.signs = [];
         if (!destination) return;
@@ -30,12 +32,12 @@ export class RouteHandler {
             settingsSync.set(DESTINATION, '');
             return;
         }
-        const steps = zonesToCross(zonesDatabase.zones, {zone, ...position}, destination);
+        const steps = zonesToCross(zonesDatabase.zones, {zone, x, y}, destination);
         if (steps) this.signs = [signAt(zone, steps[0].exit)];
     }
 
     Clear() {
-        this.destination = null;
+        this.zone = null;
         this.signs = [];
     }
 }

@@ -8,7 +8,7 @@ export function zonesToCross(zones, from, to) {
     const waiting = [{...from, cost: 0, steps: []}];
     const entered = new Set();
     while (waiting.length > 0) {
-        waiting.sort((a, b) => b.cost - a.cost);
+        waiting.sort((a, b) => b.cost - a.cost || b.steps.length - a.steps.length);
         const {zone, x, y, cost, steps} = waiting.pop();
         if (zone === to) return [...steps, {zone}];
         const entrance = `${zone} ${x} ${y}`;

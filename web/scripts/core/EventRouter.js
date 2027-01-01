@@ -217,11 +217,13 @@ function handleChangeClusterResponse(Parameters, clearHandlersCallback) {
         return;
     }
     applyMapChange(newMapId, 'ChangeClusterResponse');
+    map.loading = true;
     clearHandlersCallback();
 }
 
 function handleJoinResponse(Parameters, clearHandlersCallback) {
     decodeJoinPosition(Parameters[9]);
+    map.loading = false;
     if (typeof Parameters[8] === 'string' && Parameters[8].length > 0) {
         applyMapChange(Parameters[8], 'MapChangedFromJoinMap');
     }

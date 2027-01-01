@@ -124,7 +124,7 @@ export class RadarRenderer {
         }
 
         handlers.harvestablesHandler.removeNotInRange(this.lpX, this.lpY);
-        handlers.routeHandler.refresh(this.map.id, {x: this.lpX, y: this.lpY});
+        handlers.routeHandler.refresh(this.map, {x: this.lpX, y: this.lpY});
 
         for (const [drawing, entities] of [
             [drawings.harvestablesDrawing, handlers.harvestablesHandler.harvestableList],

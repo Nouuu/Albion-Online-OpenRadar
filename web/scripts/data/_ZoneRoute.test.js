@@ -32,6 +32,11 @@ describe('zones to cross', () => {
         expect(zonesToCross(zones, {zone: '0301', ...at}, '0312')).toEqual([{zone: '0301', exit}, {zone: '0312'}]);
     });
 
+    test('synthetic: straight across Caerleon, the door of its bank lies on the way and is left alone', () => {
+        const steps = zonesToCross(zones, {zone: '3003', x: 131, y: -25}, '3201');
+        expect(steps).toEqual([{zone: '3003', exit: {x: -111, y: -25}}, {zone: '3201'}]);
+    });
+
     const ROYAL_CITIES = {Thetford: '0000', Lymhurst: '1000', Bridgewatch: '2000', Martlock: '3004', 'Fort Sterling': '4000'};
     const CAERLEON = '3003';
     const crossed = (from, to) => zonesToCross(zones, {zone: from, x: 0, y: 0}, to).slice(1, -1).map(({zone}) => zones[zone].pvpType);

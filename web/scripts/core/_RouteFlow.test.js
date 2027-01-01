@@ -35,7 +35,7 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
 
     function look() {
         const {x, y} = EventRouter.getLocalPlayerPosition();
-        routeHandler.refresh(map.id, {x, y});
+        routeHandler.refresh(map, {x, y});
         const drawing = new TreasuresDrawing();
         drawing.interpolate(routeHandler.signs, x, y, 1);
         const ctx = createRecordingContext();
@@ -74,6 +74,27 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
 
         expect(inDusklightFen[0].distance).toBe('783m');
         expect(inDusklightFen.at(-1).distance).toBeUndefined();
+    });
+
+    test('pcap-derived: while the next zone loads there is no sign: the position is still the one of the zone just left', async () => {
+        settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+        const messages = await trip();
+        const change = messages.findIndex(({parameters}) => parameters['253'] === 41);
+        await follow(messages.slice(0, change - 1));
+
+        receive(messages[change - 1]);
+        receive(messages[change]);
+        expect(look()).toEqual({zone: DUSKLIGHT_FEN, picture: undefined, distance: undefined});
+
+        receive(messages[change + 1]);
+        expect(look()).toMatchObject({zone: DUSKLIGHT_FEN, distance: '783m'});
+    });
+
+    test('synthetic: the sign of a zone does not follow the player into a Mist', async () => {
+        settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+        await follow((await trip()).slice(0, 10));
+        map.id = '@MISTS@0f579d32-36cb-44e4-a0f1-40b322cb24fc';
+        expect(look().picture).toBeUndefined();
     });
 
     test('pcap-derived: after a reload the sign waits for the first known position', async () => {
