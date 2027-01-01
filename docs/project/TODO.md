@@ -76,7 +76,7 @@
 - [ ] **End-to-end suite**. Start the binary, drive a browser, check that the WebSocket connects and that an injected
       entity shows. Page navigation is covered only by unit tests and a manual pass today.
 - [ ] **Anonymizer leaves some identity data**. `tools/anonymize-pcap/` does not touch the per-player entries of
-      `AccessStatus` `[4]`, nor byte arrays: NewCharacter `[7]` and `[9]` (16 bytes) and `[16]`, `[17]` (8 bytes) keep
+      `AccessStatus` `[4]`, nor byte arrays: NewCharacter `[7]`, `[9]`, `[52]` (16 bytes) and `[16]`, `[17]` (8 bytes) keep
       their values in `players/spawn.json`. A few long names cut between two packets stay readable, and the fixture test
       refuses them. Field indexes are fixed numbers a patch can shift: check every new fixture with
       `tools/photon-strings/`.
@@ -125,6 +125,9 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
 
 ## Tech debt
 
+- **A mounted player can show up without the badge**. The message on the mount sometimes comes just before the one on the player,
+  4 times in 8178 in captures. The radar does not know the player yet and drops it, so the card says nothing until the next
+  mount.
 - **A bite sound can cut a threat sound across two pages**. The one second of silence after a threat is kept by each page, so a
   phone page with the bite sound on does not know of a threat sound asked by the page of the PC.
 - **Open water beside the sea**. With no spot in range, the fishing band gives the freshwater fish. Of the 68 world zones with
