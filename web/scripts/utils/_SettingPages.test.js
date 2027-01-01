@@ -285,8 +285,7 @@ describe('resources page details', () => {
     test('@verified 2026-12-27: the Fishing tab opens the pools and the minigame', () => {
         const cards = [...root.querySelector('[data-panel="Fishing"]').children];
         expect(cards.map(outline)).toEqual([
-            ['Pools', ['settingResourcesFishing'],
-                ['Kinds', 'settingResourcesFishingSingle', 'settingResourcesFishingShoal', 'settingResourcesFishingChest', 'settingResourcesFishingShark']],
+            ['Pools', ['settingResourcesFishingSingle', 'settingResourcesFishingShoal', 'settingResourcesFishingChest', 'settingResourcesFishingShark']],
             ['Fishing minigame',
                 ['Screen', 'settingResourcesFishingOdds', 'settingResourcesFishingBiteWaves'],
                 ['Bite sound', 'settingResourcesFishingBiteSound', 'settingResourcesFishingBiteSoundFile', 'settingResourcesFishingBiteSoundVolume']],

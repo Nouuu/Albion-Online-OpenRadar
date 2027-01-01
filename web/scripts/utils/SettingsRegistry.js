@@ -72,7 +72,6 @@ const ROWS = [
     ['settingDebugEnemiesName', 'bool', false, 'settingEnemiesName', 'rename'],
     ['settingDebugEnemiesCategoryBadge', 'bool', false, 'settingEnemiesCategoryBadge', 'rename'],
     ...MATRIX_ROWS,
-    ['settingResourcesFishing', 'bool', true, 'settingFishing', 'product'],
     ['settingResourcesFishingSingle', 'filter', true, null, 'new'],
     ['settingResourcesFishingShoal', 'filter', true, null, 'new'],
     ['settingResourcesFishingChest', 'filter', true, null, 'new'],
@@ -159,6 +158,7 @@ const REMOVED_KEYS = [
     'categoryRendering', 'settingWsThrottling', 'settingUiPlayersLimitsOpen', 'settingUiIgnoreListAddNameOpen',
     'settingUiIgnoreListIgnoredNamesOpen', 'collapse-mists', 'settingUiEnemiesMistsOpen', 'collapse-other', 'settingUiEnemiesOtherOpen',
     'collapse-debug', 'settingUiResourcesDisplayOpen', 'settingResourcesFishingRareChance',
+    'settingFishing', 'settingResourcesFishing',
     ...FAMILIES.flatMap(family => [`collapse-${family.toLowerCase()}`, `settingUiResources${family}Open`]),
 ];
 
@@ -223,7 +223,6 @@ const TEXTS = {
     settingDebugEnemiesName: ['Name'],
     settingDebugEnemiesCategoryBadge: ['Category badge'],
     ...Object.fromEntries(MATRIX_ROWS.map(([key]) => [key, key.includes('Living') ? ['Living', 'Creatures you kill, then harvest.'] : ['Static', 'Nodes that do not move.']])),
-    settingResourcesFishing: ['Fishing pools'],
     settingResourcesFishingSingle: ['Single fish'],
     settingResourcesFishingShoal: ['Shoals'],
     settingResourcesFishingChest: ['Fishing chests'],

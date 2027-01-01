@@ -85,12 +85,12 @@ describe('migrateSettings', () => {
     });
 
     test('a legacy product key written by an old tab after migration is copied without fallbacks', () => {
-        const storage = memoryStorage({settingSchemaVersion: '1', settingRadarZoom: '2', settingFishing: 'true'});
+        const storage = memoryStorage({settingSchemaVersion: '1', settingRadarZoom: '2', settingChestGreen: 'true'});
         migrateSettings(storage);
         expect(storage.snapshot()).toEqual({
             settingSchemaVersion: '1',
             settingRadarZoom: '2',
-            settingResourcesFishing: 'true',
+            settingChestsGreen: 'true',
         });
     });
 

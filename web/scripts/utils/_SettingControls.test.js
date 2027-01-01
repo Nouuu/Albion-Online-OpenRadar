@@ -488,7 +488,6 @@ describe('bindSettingControls tabs', () => {
         const kinds = ['Single', 'Shoal', 'Chest', 'Shark'].map(kind => root.querySelector(`[data-setting="settingResourcesFishing${kind}"]`));
         expect(count()).toEqual(['4/4', false]);
 
-        root.querySelector('[data-setting="settingResourcesFishing"]').click();
         root.querySelector('[data-setting="settingResourcesFishingBiteSound"]').click();
         kinds[3].click();
         expect(count()).toEqual(['3/4', false]);
