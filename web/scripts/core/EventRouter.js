@@ -540,13 +540,17 @@ export function onResponse(Parameters, clearHandlersCallback) {
     }
 }
 
-const ROUTES = {request: onRequest, event: onEvent, response: onResponse};
-
-export function followZoneTrail(trail, clearHandlersCallback) {
+function followZoneTrail(trail, clearHandlersCallback) {
     const lastJoin = trail.findLastIndex(({params: {253: operation}}) => operation === OperationCodes.Join);
     const {8: joinedZone} = trail[lastJoin]?.params ?? {};
     const missed = joinedZone === map.id ? trail.slice(lastJoin + 1) : trail;
-    for (const {code, params} of missed) ROUTES[code](params, clearHandlersCallback);
+    for (const {code, params} of missed) route(code, params, clearHandlersCallback);
+}
+
+const ROUTES = {request: onRequest, event: onEvent, response: onResponse, zoneTrail: followZoneTrail};
+
+export function route(messageType, params, clearHandlersCallback) {
+    ROUTES[messageType](params, clearHandlersCallback);
 }
 
 export function reset() {

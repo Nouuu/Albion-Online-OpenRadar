@@ -164,22 +164,7 @@ async function initRadar(signal) {
         WebSocketManager.connect();
 
         eventQueue = getEventQueue();
-        eventQueue.setFlushCallback((messageType, params) => {
-            switch (messageType) {
-                case 'request':
-                    EventRouter.onRequest(params);
-                    break;
-                case 'event':
-                    EventRouter.onEvent(params);
-                    break;
-                case 'response':
-                    EventRouter.onResponse(params, clearHandlers);
-                    break;
-                case 'zoneTrail':
-                    EventRouter.followZoneTrail(params, clearHandlers);
-                    break;
-            }
-        });
+        eventQueue.setFlushCallback((messageType, params) => EventRouter.route(messageType, params, clearHandlers));
 
         initializeRadarRenderer(namedHandlers);
         EventRouter.setRadarRenderer(radarRenderer);
