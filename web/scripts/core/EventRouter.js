@@ -100,11 +100,17 @@ function consumePendingMistChoice() {
     return choice;
 }
 
+function setZone(zoneId) {
+    map.id = zoneId;
+    window.currentMapId = zoneId;
+    syncMapIsBZ();
+    radarRenderer?.setMap?.(map);
+    persistMapToSession();
+}
+
 function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     const previousMapId = map.id;
-    map.id = newMapId;
     map.mistClosesAt = null;
-    window.currentMapId = map.id;
 
     // A random dungeon takes the PvP type of the place it was entered from, like a Mist
     if (isPlainMistId(newMapId) || isRandomDungeonId(newMapId)) {
@@ -155,12 +161,10 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
         lastActiveMistOverride = null;
     }
 
-    syncMapIsBZ();
-    radarRenderer?.setMap?.(map);
-    persistMapToSession();
+    setZone(newMapId);
     window.logger?.info(CATEGORIES.MAP, logEvent, {
         previousMapId,
-        newMapId: map.id,
+        newMapId,
         ...extraLogFields
     });
 }
