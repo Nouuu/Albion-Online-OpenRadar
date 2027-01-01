@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
+import {gunzipSync} from 'node:zlib';
 
 import {HarvestablesDatabase} from '../data/HarvestablesDatabase.js';
 import {ItemsDatabase} from '../data/ItemsDatabase.js';
@@ -50,6 +51,12 @@ export function loadRealZonesDatabase() {
     const db = new ZonesDatabase();
     db.zones = readJSON('zones.json');
     return db;
+}
+
+export function loadRealGround(zone) {
+    const database = loadRealZonesDatabase();
+    const file = readFileSync(join(dumps, 'ground', `${database.getMapImageName(zone)}.bin.gz`));
+    return {cells: new Uint8Array(gunzipSync(file)), bounds: database.zones[zone].bounds};
 }
 
 export function loadRealTreasuresDatabase() {
