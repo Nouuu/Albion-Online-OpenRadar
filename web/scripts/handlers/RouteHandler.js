@@ -8,9 +8,9 @@ import settingsSync from '../utils/SettingsSync.js';
 const DESTINATION = 'settingRouteDestination';
 const AVOID_ENEMIES = 'settingRouteAvoidEnemies';
 const CITY_PORTALS = 'settingRouteCityPortals';
+const FAST_TRAVEL = 'settingRouteFastTravel';
 const METERS_IN_SIGHT = 40;
-const ON_FOOT = ['exit'];
-const BY_CITY_PORTALS = ['exit', 'portal', 'journey'];
+const SHORTCUTS = {[CITY_PORTALS]: ['portal', 'journey'], [FAST_TRAVEL]: ['paidJourney', 'emptyBagJourney']};
 const AVOID = {red: 'settingRouteAvoidRed', black: 'settingRouteAvoidBlack'};
 
 function sideOf(x, y) {
@@ -22,7 +22,7 @@ function sideOf(x, y) {
 
 function pictureOf({zone, kind, exit}) {
     if (kind === 'portal') return REALMGATE_PICTURES[zone];
-    if (kind === 'journey') return 'travel_planner';
+    if (kind !== 'exit') return 'travel_planner';
     const center = zonesDatabase.getMapAssetCenter(zone);
     return `exit_${sideOf(exit.x - center.x, exit.y - center.y)}`;
 }
@@ -108,8 +108,8 @@ export class RouteHandler {
         this.zone = zone;
         this.position = position;
         const avoided = Object.keys(AVOID).filter(pvpType => settingsSync.getBool(AVOID[pvpType]));
-        const cityPortals = settingsSync.getBool(CITY_PORTALS);
-        const chosenFor = [zone, settingsSync.getBool(AVOID_ENEMIES), cityPortals, ...avoided].join();
+        const turnedOn = Object.keys(SHORTCUTS).filter(shortcut => settingsSync.getBool(shortcut));
+        const chosenFor = [zone, settingsSync.getBool(AVOID_ENEMIES), ...turnedOn, ...avoided].join();
         if (chosenFor === this.chosenFor) return;
         if (!zonesDatabase.zones[zone]?.links) {
             this.chosenFor = chosenFor;
@@ -118,14 +118,17 @@ export class RouteHandler {
         }
         if (!position.x && !position.y) return;
         this.chosenFor = chosenFor;
-        const wayBy = kinds => zonesToCross(zonesDatabase.zones, {zone, ...position}, destination, avoided, kinds);
-        const steps = wayBy(cityPortals ? BY_CITY_PORTALS : ON_FOOT);
+        const wayWith = shortcuts => {
+            const kinds = ['exit', ...shortcuts.flatMap(shortcut => SHORTCUTS[shortcut])];
+            return zonesToCross(zonesDatabase.zones, {zone, ...position}, destination, avoided, kinds);
+        };
+        const steps = wayWith(turnedOn);
         if (steps) {
             this.become('underWay', steps);
             this.measureGround(steps[0]);
             return;
         }
-        const portalsOpenOne = !cityPortals && wayBy(BY_CITY_PORTALS);
+        const portalsOpenOne = !turnedOn.includes(CITY_PORTALS) && wayWith([...turnedOn, CITY_PORTALS]);
         this.become(portalsOpenOne ? 'cityPortalsOff' : 'noWay');
     }
 

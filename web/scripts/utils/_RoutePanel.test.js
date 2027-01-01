@@ -11,9 +11,9 @@ import {initRoutePanel} from './RoutePanel.js';
 import {bindSettingControls} from './SettingControls.js';
 import settingsSync from './SettingsSync.js';
 
-const KEYS = ['settingRouteDestination', 'settingRouteAvoidRed', 'settingRouteCityPortals', 'settingRouteAvoidBlack', 'settingUiRouteOpen'];
-const [DESTINATION, AVOID_RED, CITY_PORTALS] = KEYS;
-const [THETFORD, FALSESTEP_MARSH, CAERLEON, WIDEMOOR_ESTUARY, BRECILIEN] = ['0000', '0220', '3003', '0316', '5000'];
+const KEYS = ['settingRouteDestination', 'settingRouteAvoidRed', 'settingRouteCityPortals', 'settingRouteFastTravel', 'settingRouteAvoidBlack', 'settingUiRouteOpen'];
+const [DESTINATION, AVOID_RED, CITY_PORTALS, FAST_TRAVEL] = KEYS;
+const [THETFORD, FALSESTEP_MARSH, CAERLEON, WIDEMOOR_ESTUARY, BRECILIEN, YEW_WOOD] = ['0000', '0220', '3003', '0316', '5000', '1211'];
 const PICK = 'Pick where you go. The radar draws the way from where you stand.';
 const WAITING = 'Waiting for your next step';
 const ZONE_UNKNOWN = 'Paused in an unknown zone, goes on when you leave';
@@ -307,6 +307,94 @@ describe('Route panel, on the radar page and the real zones', () => {
 
             goTo(FALSESTEP_MARSH);
             expect([facts().slice(0, 12), zones()]).toEqual(['2 zones left', TO_FALSESTEP_MARSH]);
+        });
+    });
+
+    describe('by the Travel Planner', () => {
+        const stopsOf = (trip, code) => trip.flatMap((message, i) => answers(code)(message) ? i : []);
+        const paid = () => zones().filter(zone => zone.includes('paid'));
+
+        test.each([
+            ['Lymhurst to Thetford, then on foot to Falsestep Marsh', 'journey-lymhurst-to-thetford', FALSESTEP_MARSH,
+                '3 zones left, 1.0 km on foot', '1Lymhurst (T1)safeTravel Planner to Thetford, paid', '2 zones left, 965 m, 1 min', TO_FALSESTEP_MARSH],
+            ['Thetford to Lymhurst, then Yew Wood', 'journey-thetford-to-lymhurst', YEW_WOOD,
+                '2 zones left, 167 m on foot', '1Thetford (T1)safeTravel Planner to Lymhurst, paid', '1 zone left, 112 m, 1 min', ['1Lymhurst (T1)safe', '2Yew Wood (T5)yellow']],
+            ['Brecilien to Lymhurst, then Yew Wood', 'journey-brecilien-to-lymhurst', YEW_WOOD,
+                '2 zones left, 237 m on foot', '1Brecilien (T1)safeTravel Planner to Lymhurst, paid', '1 zone left, 112 m, 1 min', ['1Lymhurst (T1)safe', '2Yew Wood (T5)yellow']],
+        ])('pcap-derived: %s: the player left by the Travel Planner, and the Route goes on from the city of arrival', async (_, scenario, destination, before, step, after, zonesAfter) => {
+            const trip = await messagesOf(scenario);
+            const [change] = stopsOf(trip, OperationCodes.ChangeCluster);
+            const [, arrival] = stopsOf(trip, OperationCodes.Join);
+            settingsSync.setBool(FAST_TRAVEL, true);
+            settingsSync.set(DESTINATION, destination);
+
+            play(trip.slice(0, 1));
+            expect([facts(), zones()[0]]).toEqual([before, step]);
+
+            play(trip.slice(1, change));
+            const [{sign, posX, posY}] = routeHandler.signs;
+            const {x, y} = EventRouter.getLocalPlayerPosition();
+            expect([sign, Math.hypot(posX - x, posY - y) < 8]).toEqual(['travel_planner', true]);
+
+            play(trip.slice(change, arrival + 1));
+            expect([facts(), zones()]).toEqual([after, zonesAfter]);
+        });
+
+        test('pcap-derived: Lymhurst to Falsestep Marsh, the Route ends where the player went', async () => {
+            settingsSync.setBool(FAST_TRAVEL, true);
+            settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+            play(await messagesOf('journey-lymhurst-to-thetford'));
+            expect([searching(), title()]).toEqual([true, ['Route']]);
+        });
+
+        test('pcap-derived: off by default, no step is paid, turned on the Route changes at once', async () => {
+            settingsSync.set(DESTINATION, '1000');
+            play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
+            expect([zones().length, paid()]).toEqual([13, []]);
+
+            panel.querySelector(`[data-setting="${FAST_TRAVEL}"]`).click();
+            frame();
+
+            expect(zones()).toEqual(['1Thetford (T1)safeTravel Planner to Lymhurst, paid', '2Lymhurst (T1)safe']);
+        });
+
+        test('pcap-derived: the time left never breaks between its number and its unit', async () => {
+            settingsSync.setBool(FAST_TRAVEL, true);
+            settingsSync.set(DESTINATION, '1000');
+            play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
+            vi.advanceTimersByTime(1500);
+            expect(panel.querySelector('[data-route-facts]').textContent).toBe('1 zone left, 63 m on foot, 1\u00A0min');
+        });
+
+        test('pcap-derived: to Caerleon the bag is empty', async () => {
+            settingsSync.setBool(FAST_TRAVEL, true);
+            settingsSync.set(DESTINATION, CAERLEON);
+            play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
+            expect(zones()).toEqual(['1Thetford (T1)safeTravel Planner to Caerleon, paid, empty bag', '2Caerleon (T7)safe']);
+        });
+
+        test('pcap-derived: with fast travel on and the portals off, the Outlands have no way, and the head names City portals', async () => {
+            settingsSync.setBool(FAST_TRAVEL, true);
+            settingsSync.setBool(CITY_PORTALS, false);
+            settingsSync.set(DESTINATION, WIDEMOOR_ESTUARY);
+            play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
+            expect([facts(), zones()]).toEqual(['No way there, turn on City portals', []]);
+        });
+
+        test('pcap-derived: turned on then off on the way, the Route takes the journey, then goes back to the same zones on foot', async () => {
+            settingsSync.set(DESTINATION, '1000');
+            play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
+            vi.advanceTimersByTime(1500);
+            const onFoot = [facts(), zones(), routeHandler.signs];
+            const fastTravel = panel.querySelector(`[data-setting="${FAST_TRAVEL}"]`);
+
+            fastTravel.click();
+            frame();
+            expect([facts(), paid().length]).toEqual(['1 zone left, 63 m on foot, 1 min', 1]);
+
+            fastTravel.click();
+            frame();
+            expect([facts(), zones(), routeHandler.signs]).toEqual(onFoot);
         });
     });
 

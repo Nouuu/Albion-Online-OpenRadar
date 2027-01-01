@@ -6,6 +6,7 @@ import settingsSync from './SettingsSync.js';
 const DESTINATION = 'settingRouteDestination';
 const MOST_PROPOSED = 6;
 const FIGURES_INTERVAL_MS = 1500;
+const PAID = ['paidJourney', 'emptyBagJourney'];
 
 function nameWithTier({name, tier}) {
     return `${name} (T${tier})`;
@@ -25,6 +26,8 @@ function proposalHtml([id, zone]) {
 const NOTES = {
     portal: name => `City portal to ${name}`,
     journey: name => `Travel Planner to ${name}`,
+    paidJourney: name => `Travel Planner to ${name}, paid`,
+    emptyBagJourney: name => `Travel Planner to ${name}, paid, empty bag`,
 };
 
 function noteHtml(kind, next) {
@@ -44,14 +47,19 @@ function noteOn(typed, count) {
     return count > MOST_PROPOSED ? `${count} zones match. Type more letters to see the others.` : '';
 }
 
+function lengthOf(meters) {
+    return meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1)} km`;
+}
+
 function figuresOf({steps, position, speed, line}) {
     const zonesLeft = steps.length - 1;
     const meters = Math.round(distanceLeft(steps, position, line?.meters));
+    const paid = steps.some(({kind}) => PAID.includes(kind));
     const figures = [
         `${zonesLeft} ${zonesLeft === 1 ? 'zone' : 'zones'} left`,
-        meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1)} km`,
+        paid ? `${lengthOf(meters)} on foot` : lengthOf(meters),
     ];
-    if (speed) figures.push(`${Math.max(1, Math.round(meters / speed / 60))} min`);
+    if (speed) figures.push(`${Math.max(1, Math.round(meters / speed / 60))}\u00A0min`);
     return figures.join(', ');
 }
 
