@@ -26,7 +26,7 @@ There is no Save button. Your choices are saved as you make them, in the browser
 
 ![Radar page with the player list beside the radar](images/radar_1.png)
 
-You are the blue arrow in the center, turned the way you face. It is a dot until you first move. The rings are 15, 30 and 60 meters away. The box at the top left gives the zone, its tier and its PvP type. The one at the top right counts what is on the radar.
+You are the blue arrow in the center, turned the way you face. It points to the top until you first move. The rings are 15, 30 and 60 meters away. The box at the top left gives the zone, its tier and its PvP type. The one at the top right counts what is on the radar.
 
 **What is around you**
 

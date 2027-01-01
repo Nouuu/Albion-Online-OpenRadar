@@ -8,10 +8,9 @@ import * as EventRouter from './EventRouter.js';
 
 vi.mock('../utils/ImageCache.js', () => ({default: {GetPreloadedImage: src => ({src}), preloadImageAndAddToList: () => Promise.resolve()}}));
 
-const DOT = 'dot';
 const QUARTER_TURN = Math.PI / 2;
 const MOVE = 22;
-const FIRST_MOVE = 1;
+const TOP = 0;
 
 const inDegrees = angle => angle * 180 / Math.PI;
 const gapBetween = (a, b) => Math.abs((inDegrees(a - b) % 360 + 540) % 360 - 180);
@@ -54,10 +53,7 @@ describe('Arrow of the player, from the messages of the game to the radar', () =
     const playerCalls = () => renderer.contexts.ourPlayerCanvas.calls;
 
     function look() {
-        const calls = playerCalls();
-        const lastPicture = calls.slice(calls.findLastIndex(([name]) => name === 'clearRect'));
-        if (lastPicture.some(([name]) => name === 'arc')) return DOT;
-        return lastPicture.find(([name]) => name === 'rotate')[1];
+        return playerCalls().findLast(([name]) => name === 'rotate')[1];
     }
 
     const lookAfterEach = list => list.map(message => {
@@ -66,14 +62,16 @@ describe('Arrow of the player, from the messages of the game to the radar', () =
         return look();
     });
 
-    test('pcap-derived: the dot stays until the first request of the player, then the arrow takes its place', () => {
-        expect(look()).toBe(DOT);
-        expect(lookAfterEach(messages.slice(0, FIRST_MOVE))).toEqual([DOT]);
+    test('pcap-derived: the arrow points to the top until the first request of the player, then shows its heading at once', () => {
+        const [join, firstMove] = messages;
+        expect(look()).toBe(TOP);
+        receive(join);
+        expect(look()).toBe(TOP);
 
-        receive(messages[FIRST_MOVE]);
+        receive(firstMove);
 
-        expect(look()).not.toBe(DOT);
-        expect(playerCalls().filter(([name]) => name === 'drawImage').at(-1)[1].src).toBe('/images/Resources/player_arrow.webp');
+        expect(inDegrees(look())).toBeCloseTo(225);
+        expect(playerCalls().findLast(([name]) => name === 'drawImage')[1].src).toBe('/images/Resources/player_arrow.webp');
     });
 
     test('pcap-derived: in each of the 8 directions the arrow points where the next step goes on the turned radar', () => {

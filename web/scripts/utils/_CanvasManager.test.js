@@ -11,27 +11,6 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('CanvasManager.setupOurPlayerCanvas', () => {
-    test.each([[300, 3], [500, 5], [1000, 10]])('@verified 2026-12-25: on a %i px radar the blue dot sits at the centre with a radius of %d', (size, radius) => {
-        const op = {width: size, height: size};
-        const ctx = {
-            clearRect: vi.fn(),
-            beginPath: vi.fn(),
-            arc: vi.fn(),
-            fill: vi.fn(),
-            fillStyle: ''
-        };
-
-        const mgr = new CanvasManager();
-        mgr.canvases.ourPlayerCanvas = op;
-        mgr.contexts.ourPlayerCanvas = ctx;
-
-        mgr.setupOurPlayerCanvas();
-
-        expect(ctx.arc).toHaveBeenCalledWith(size / 2, size / 2, radius, 0, 2 * Math.PI);
-    });
-});
-
 describe('Arrow of the player', () => {
     const PICTURE = {src: '/images/Resources/player_arrow.webp'};
 
@@ -52,7 +31,6 @@ describe('Arrow of the player', () => {
         expect(imageSmoothingQuality).toBe('high');
         expect(calls).toContainEqual(['translate', size / 2, size / 2]);
         expect(calls).toContainEqual(['drawImage', PICTURE, -wide / 2, -wide / 2, wide, wide]);
-        expect(calls.some(([name]) => name === 'arc')).toBe(false);
     });
 
     test('synthetic: a new radar size draws the arrow again at its new size, the same way', () => {
@@ -72,21 +50,17 @@ describe('Arrow of the player', () => {
         mgr.destroy();
     });
 
-    test('synthetic: the dot stays until the picture is there, then the arrow comes without a new turn', async () => {
-        let pictureLoaded;
-        vi.spyOn(imageCache, 'preloadImageAndAddToList').mockReturnValue(new Promise(resolve => { pictureLoaded = resolve; }));
+    test('synthetic: as soon as its picture is there the arrow shows, pointing to the top of the radar', async () => {
         const picture = vi.spyOn(imageCache, 'GetPreloadedImage').mockReturnValue(undefined);
+        vi.spyOn(imageCache, 'preloadImageAndAddToList').mockImplementation(async () => { picture.mockReturnValue(PICTURE); });
         const mgr = managerOf(500);
-        mgr.initialize();
-        mgr.setHeading(90);
-        const {calls} = mgr.contexts.ourPlayerCanvas;
-        expect(calls.some(([name]) => name === 'drawImage')).toBe(false);
 
-        picture.mockReturnValue(PICTURE);
-        await pictureLoaded();
+        mgr.initialize();
         await Promise.resolve();
 
-        expect(calls.at(-2)[0]).toBe('drawImage');
+        const {calls} = mgr.contexts.ourPlayerCanvas;
+        expect(calls.filter(([name]) => name === 'rotate')).toEqual([['rotate', 0]]);
+        expect(calls.filter(([name]) => name === 'drawImage')).toHaveLength(1);
         mgr.destroy();
     });
 
@@ -105,7 +79,7 @@ describe('Arrow of the player', () => {
             mgr.setHeading(first);
             for (const heading of headings) {
                 mgr.setHeading(heading);
-                for (let frame = 0; frame < 3; frame++) mgr.turnArrow(FRAME);
+                mgr.turnArrow(FRAME);
             }
             for (let frame = 0; frame < 30; frame++) mgr.turnArrow(FRAME);
             return shown();
@@ -116,7 +90,7 @@ describe('Arrow of the player', () => {
             expect(shown()).toEqual([200]);
         });
 
-        test.each([[350, 10, [350, 354.4, 358.9, 363.3, 367.8, 370]], [10, 350, [10, 5.6, 1.1, -3.3, -7.8, -10]]])('synthetic: from %i to %i degrees it turns 20 degrees past 0, in 5 frames of 33 ms, then is not drawn again', (from, to, angles) => {
+        test.each([[350, 10, [350, 358.3, 366.7, 370]], [10, 350, [10, 1.7, -6.7, -10]]])('synthetic: from %i to %i degrees it turns 20 degrees past 0, in 3 frames of 33 ms, then is not drawn again', (from, to, angles) => {
             expect(turnFrom(from, to)).toEqual(angles);
         });
 
@@ -129,7 +103,7 @@ describe('Arrow of the player', () => {
 
         test('synthetic: a new heading on the way goes on from the angle shown', () => {
             const angles = turnFrom(0, 30, 60);
-            expect(Math.max(...angles.slice(1).map((angle, i) => angle - angles[i]))).toBeLessThan(20);
+            expect(Math.max(...angles.slice(1).map((angle, i) => angle - angles[i]))).toBeLessThan(25);
             expect(angles.at(-1)).toBe(60);
         });
     });
@@ -144,20 +118,21 @@ describe('Arrow of the player', () => {
 });
 
 describe('CanvasManager canvasSizeChanged listener', () => {
-    test('@verified 2026-09-24: only redraws the player dot and leaves the bitmaps to the panel', () => {
+    test('synthetic: only draws the arrow again and leaves the bitmaps to the panel', () => {
         const getContext = installRecordingContext();
+        vi.spyOn(imageCache, 'GetPreloadedImage').mockReturnValue({});
         document.body.innerHTML = ['mapCanvas', 'drawCanvas', 'ourPlayerCanvas', 'uiCanvas']
             .map(id => `<canvas id="${id}" width="500" height="500"></canvas>`).join('');
         const mgr = new CanvasManager();
         mgr.initialize();
-        const dot = mgr.contexts.ourPlayerCanvas;
-        dot.calls.length = 0;
+        const {calls} = mgr.contexts.ourPlayerCanvas;
+        calls.length = 0;
 
         window.dispatchEvent(new CustomEvent('canvasSizeChanged', {detail: {size: 300}}));
 
         expect(Object.values(mgr.canvases).map(canvas => [canvas.width, canvas.height]))
             .toEqual(Array(4).fill([500, 500]));
-        expect(dot.calls).toContainEqual(['arc', 250, 250, 5, 0, 2 * Math.PI]);
+        expect(calls.filter(([name]) => name === 'drawImage')).toHaveLength(1);
         mgr.destroy();
         getContext.mockRestore();
     });

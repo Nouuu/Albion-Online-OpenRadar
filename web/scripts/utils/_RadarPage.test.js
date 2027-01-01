@@ -403,7 +403,7 @@ describe('zone entry', () => {
 });
 
 describe('arrow of the player', () => {
-    test('pcap-derived: it turns on the frames of the radar, and is there 150 ms after the request', async () => {
+    test('pcap-derived: it turns on the frames of the radar, and is there on the second one 50 ms apart', async () => {
         const contexts = installRecordingContext();
         const picture = vi.spyOn(imageCache, 'GetPreloadedImage').mockReturnValue({width: 128, height: 128});
         const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
@@ -422,7 +422,7 @@ describe('arrow of the player', () => {
         }
 
         const headings = calls.filter(([name]) => name === 'rotate').map(([, angle]) => Math.round(angle * 180 / Math.PI - 45));
-        expect(headings).toEqual([91, 123, 156]);
+        expect(headings).toEqual([119, 156]);
         now.mockRestore();
         picture.mockRestore();
         contexts.mockRestore();
