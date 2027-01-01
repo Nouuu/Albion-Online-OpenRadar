@@ -5,7 +5,9 @@ import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 import {PlayersHandler} from '../handlers/PlayersHandler.js';
+import settingsSync from '../utils/SettingsSync.js';
 import * as EventRouter from './EventRouter.js';
+import * as PlayerListRenderer from './PlayerListRenderer.js';
 
 describe('health told by the game, from the event to the entity', () => {
     let playersHandler;
@@ -41,5 +43,33 @@ describe('health told by the game, from the event to the entity', () => {
         const [player] = playersHandler.playersList;
         const seen = await play('players', 'health', () => [player.currentHealth, player.initialHealth]);
         expect(seen).toEqual([[1327, 2995], [1247, 2995]]);
+    });
+
+    describe('on the player card', () => {
+        beforeEach(() => {
+            document.body.innerHTML = '<div id="playersList"><div id="playersPassive"><div id="passiveList"></div></div></div>';
+            window.settingsSync = settingsSync;
+            PlayerListRenderer.reset();
+        });
+
+        async function shownAfter(parameters) {
+            EventRouter.onEvent(normalizeParams(parameters));
+            PlayerListRenderer.update(playersHandler);
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            return document.querySelector('[data-health-text]')?.textContent;
+        }
+
+        test('pcap-derived: a player who comes in hurt has a health bar at once, and it follows each change', async () => {
+            const {messages} = await loadFixture('players', 'hurt-spawn');
+            const shown = [];
+            for (const {parameters} of messages) shown.push(await shownAfter(parameters));
+            expect(shown).toEqual(['88%', '92%', '100%', '100%', '96%', '93%']);
+        });
+
+        test('synthetic: a player already listed who spawns again shows the health of the new spawn', async () => {
+            const [{parameters: spawn}] = (await loadFixture('players', 'hurt-spawn')).messages;
+            await shownAfter(spawn);
+            expect(await shownAfter({...spawn, 22: 1232})).toBe('50%');
+        });
     });
 });

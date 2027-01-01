@@ -6,7 +6,7 @@ import alertSound from "../utils/AlertSound.js";
 const TRACKING_CAP = 100;
 
 class Player {
-    constructor(posX, posY, id, nickname, guildName1, faction, allianceName, equipments, spells) {
+    constructor(posX, posY, id, nickname, guildName1, faction, allianceName, equipments, spells, health, maxHealth) {
         this.posX = posX;
         this.posY = posY;
         this.id = id;
@@ -16,8 +16,8 @@ class Player {
         this.faction = faction ?? 0; // 0=passive, 1-6=faction city, 255=hostile
         this.hX = 0;
         this.hY = 0;
-        this.currentHealth = 0;
-        this.initialHealth = 0;
+        this.currentHealth = health;
+        this.initialHealth = maxHealth;
         this.equipments = equipments || null;
         this.spells = spells || null;
         this.mounted = false;
@@ -158,6 +158,7 @@ export class PlayersHandler {
         const allianceName = Parameters[51] || null;
         const equipments = Parameters[40] || null;
         const spells = Parameters[43] || null;
+        const {22: health, 23: maxHealth} = Parameters;
 
         const hasAllianceName = Parameters[51] !== undefined;
         const hasFaction = Parameters[53] !== undefined;
@@ -174,9 +175,11 @@ export class PlayersHandler {
             if (guildName !== undefined) existingPlayer.guildName = guildName;
             if (hasAllianceName) existingPlayer.allianceName = allianceName;
             if (hasFaction) existingPlayer.faction = faction;
+            existingPlayer.currentHealth = health;
+            existingPlayer.initialHealth = maxHealth;
             existingPlayer.touch();
         } else if (this.playersList.length < TRACKING_CAP) {
-            const player = new Player(0, 0, id, nickname, guildName, faction, allianceName, equipments, spells);
+            const player = new Player(0, 0, id, nickname, guildName, faction, allianceName, equipments, spells, health, maxHealth);
             this.playersList.push(player);
         }
 
