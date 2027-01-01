@@ -113,6 +113,22 @@ describe('synthetic: a line that lies still on the ground of Dusklight Fen', () 
         expect(placesAlong(still.line.points, 0.1).filter(place => !isFree(place))).toEqual([]);
     });
 
+    test.each([
+        ['Widemoor Delta', '0317', {x: -130.13962, y: 121.08733}, {x: 70, y: 354}],
+        ['Bowscale Fell', '3208', {x: 302.22192, y: -164.62639}, {x: -380.5, y: 30.5}],
+        ['Yew Wood', '1211', {x: 244.67139, y: -328.52856}, {x: -370.5, y: 79.5}],
+    ])('a player stays on a blocked cell, as seen in %s: the way is laid once, and the line is fully shown after 300 ms', (_, zone, place, exit) => {
+        still = new StillLine();
+        still.setSpread(spreadFrom(loadRealGround(zone), exit, []));
+
+        for (let now = 0; now <= 3 * SECOND; now += 33) {
+            still.follow(place, RIDING, now);
+            if (now > 300) expect([still.shownAt(now), still.lineBefore]).toEqual([1, null]);
+        }
+
+        expect(still.line.points[0]).toEqual(place);
+    });
+
     test('an attacker comes on the way: another one is laid as soon as it is known, and it stays when the attacker stands beside', () => {
         const onTheWay = {...along(60), aggro: 5};
         const besideTheWay = {...beside(60, 20), aggro: 5};

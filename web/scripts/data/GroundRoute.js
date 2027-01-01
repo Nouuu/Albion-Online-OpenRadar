@@ -307,7 +307,9 @@ export function lineAlong(spread, way, position, metersToJoin) {
     });
     const points = [...curve, ...rest];
     const pieces = piecesOf(spread, onGround(spread, points)).map(({attacked, points}) => ({attacked, points: inZone(spread, points)}));
-    const meetsWall = !isClear(spread, onGround(spread, [...curve, rest[0]]));
+    const outOfTheWall = onGround(spread, [...curve, rest[0]]);
+    while (!spread.costs[cellAt(outOfTheWall[0], spread.width)]) outOfTheWall.shift();
+    const meetsWall = !isClear(spread, outOfTheWall);
     return {passed, gap, meetsWall, points, joinAt: curve.length, pieces, meters: lengthOf(points)};
 }
 
