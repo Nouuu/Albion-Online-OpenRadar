@@ -416,6 +416,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
         const AVOID_ENEMIES = 'settingRouteAvoidEnemies';
         let mobsHandler;
         let answers;
+        let avoided;
 
         beforeEach(() => {
             installRealDatabasesOnWindow();
@@ -423,6 +424,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
             answers = 0;
             routeHandler = new RouteHandler(async request => {
                 answers++;
+                avoided = request.attackers?.map(({id}) => id);
                 return workOut(request);
             });
             EventRouter.reset();
@@ -519,6 +521,25 @@ describe('Route, from the messages of the game to the line on the ground', () =>
             hear({kind: 'request', parameters: {1: [itsX + 30, itsY], 253: 22}});
             await tick();
             expect(routeHandler.attackers.some(({id}) => id === remembered[0].id)).toBe(false);
+        }, 20_000);
+
+        test('synthetic: an enemy is ignored from the moment the player is inside its radius until they are out of its margin', async () => {
+            const {messages} = await loadFixture('router', 'enemies-at-the-door-of-sleetwater-basin');
+            hear(messages[0]);
+            for (const message of messages.filter(({kind}) => kind === 'event').slice(0, 6)) hear(message);
+            const axeThrower = mobsHandler.attackers().find(({name}) => name.endsWith('AXE_THROWER'));
+            const standAt = async meters => {
+                hear({kind: 'request', parameters: {1: [axeThrower.posX + meters, axeThrower.posY], 4: 10, 253: 22}});
+                await tick();
+                await tick();
+                return avoided.includes(axeThrower.id);
+            };
+
+            expect(await standAt(20)).toBe(true);
+            expect(await standAt(6)).toBe(true);
+            expect(await standAt(4)).toBe(false);
+            expect(await standAt(7)).toBe(false);
+            expect(await standAt(9)).toBe(true);
         }, 20_000);
 
         test('pcap-derived: the same enemies around, the calculation does not run again', async () => {

@@ -44,7 +44,7 @@ export class RouteHandler {
     start(destination) {
         this.destination = destination;
         this.chosenFor = null;
-        this.attackers = [];
+        this.forgetAttackers();
         this.become('waiting');
     }
 
@@ -54,6 +54,11 @@ export class RouteHandler {
         this.signs = steps.slice(0, 1).map(signOf);
         this.forgetLine();
         this.onChange();
+    }
+
+    forgetAttackers() {
+        this.attackers = [];
+        this.onThePlayer = [];
     }
 
     forgetLine() {
@@ -68,7 +73,7 @@ export class RouteHandler {
 
     async measureGround({zone, exit}) {
         const {bounds} = zonesDatabase.zones[zone];
-        const attackers = settingsSync.getBool(AVOID_ENEMIES) ? this.attackers : null;
+        const attackers = settingsSync.getBool(AVOID_ENEMIES) ? this.attackersToAvoid() : null;
         const asked = this.spreadOver({name: zonesDatabase.getMapImageName(zone), bounds, exit, attackers});
         this.asked = asked;
         const answer = await asked;
@@ -91,12 +96,23 @@ export class RouteHandler {
         });
         const outOfSight = remembered.filter(({id}) => !inSight.some(mob => mob.id === id));
         this.attackers = [...outOfSight, ...places];
+        this.onThePlayer = inSight.filter(mob => this.isOnThePlayer(mob)).map(({id}) => id);
         const goesAroundThem = this.isGroundKnown && this.measuredFor;
         if (goesAroundThem && !this.asked && this.haveAttackersChanged()) this.measureGround(this.steps[0]);
     }
 
+    isOnThePlayer({id, posX, posY, aggro}) {
+        const reach = this.onThePlayer.includes(id) ? aggro + METERS_KEPT_FROM_AN_ATTACKER : aggro;
+        return distance({x: posX, y: posY}, this.position) < reach;
+    }
+
+    attackersToAvoid() {
+        return this.attackers.filter(({id}) => !this.onThePlayer.includes(id));
+    }
+
     haveAttackersChanged() {
-        return this.attackers.length !== this.measuredFor.length || this.attackers.some(attacker => !this.measuredFor.includes(attacker));
+        const attackers = this.attackersToAvoid();
+        return attackers.length !== this.measuredFor.length || attackers.some(attacker => !this.measuredFor.includes(attacker));
     }
 
     refresh(map, position) {
@@ -146,7 +162,7 @@ export class RouteHandler {
     Clear() {
         this.chosenFor = null;
         this.signs = [];
-        this.attackers = [];
+        this.forgetAttackers();
         this.forgetLine();
     }
 }
