@@ -1,6 +1,7 @@
 import {PVP_COLORS} from '../constants/RadarPictures.js';
 import {destinationsNamed, distanceLeft} from '../data/ZoneRoute.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
+import {registryEntry} from './SettingsRegistry.js';
 import settingsSync from './SettingsSync.js';
 
 const DESTINATION = 'settingRouteDestination';
@@ -72,12 +73,16 @@ function placeOfPause(zone) {
     return 'here';
 }
 
+function noWayFrom({switchesToTurnOn}) {
+    if (switchesToTurnOn.length === 0) return 'No way there from where you are';
+    return `No way there, turn on ${switchesToTurnOn.map(key => registryEntry(key).label).join(' and ')}`;
+}
+
 const FACTS = {
     waiting: () => 'Waiting for your next step',
     underWay: figuresOf,
     paused: ({zone}) => `Paused ${placeOfPause(zone)}, goes on when you leave`,
-    noWay: () => 'No way there from where you are',
-    cityPortalsOff: () => 'No way there, turn on City portals',
+    noWay: noWayFrom,
 };
 
 export function initRoutePanel(root, route, signal) {

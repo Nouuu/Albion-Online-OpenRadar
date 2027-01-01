@@ -128,8 +128,10 @@ export class RouteHandler {
             this.measureGround(steps[0]);
             return;
         }
-        const portalsOpenOne = !turnedOn.includes(CITY_PORTALS) && wayWith([...turnedOn, CITY_PORTALS]);
-        this.become(portalsOpenOne ? 'cityPortalsOff' : 'noWay');
+        const turnedOff = Object.keys(SHORTCUTS).filter(shortcut => !turnedOn.includes(shortcut));
+        const oneThenAll = [...turnedOff.map(shortcut => [shortcut]), turnedOff];
+        this.switchesToTurnOn = oneThenAll.find(shortcuts => wayWith([...turnedOn, ...shortcuts])) ?? [];
+        this.become('noWay');
     }
 
     Clear() {

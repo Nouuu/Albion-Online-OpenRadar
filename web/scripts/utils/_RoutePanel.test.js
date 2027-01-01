@@ -295,19 +295,6 @@ describe('Route panel, on the radar page and the real zones', () => {
             frame();
             expect(zones()).toHaveLength(3);
         });
-
-        test.each([
-            ['on', true],
-            ['off', false],
-        ])('pcap-derived: with the portals %s, a place they do not lead to has no way, and no switch is named', async (_, on) => {
-            settingsSync.setBool(CITY_PORTALS, on);
-            settingsSync.set(DESTINATION, BRECILIEN);
-            play(await startOf('thetford-to-falsestep-marsh'));
-            expect([title(), zones()]).toEqual([['Route to Brecilien (T1) No way there from where you are', 'Stop'], []]);
-
-            goTo(FALSESTEP_MARSH);
-            expect([facts().slice(0, 12), zones()]).toEqual(['2 zones left', TO_FALSESTEP_MARSH]);
-        });
     });
 
     describe('by the Travel Planner', () => {
@@ -373,12 +360,33 @@ describe('Route panel, on the radar page and the real zones', () => {
             expect(zones()).toEqual(['1Thetford (T1)safeTravel Planner to Caerleon, paid, empty bag', '2Caerleon (T7)safe']);
         });
 
-        test('pcap-derived: with fast travel on and the portals off, the Outlands have no way, and the head names City portals', async () => {
-            settingsSync.setBool(FAST_TRAVEL, true);
+        test.each([
+            ['Brecilien', 'with the portals on', {[CITY_PORTALS]: true}, BRECILIEN, 'Fast travel'],
+            ['Brecilien', 'with both off', {[CITY_PORTALS]: false}, BRECILIEN, 'Fast travel'],
+            ['the Outlands', 'with both off', {[CITY_PORTALS]: false}, WIDEMOOR_ESTUARY, 'City portals'],
+            ['the Outlands', 'with fast travel on', {[CITY_PORTALS]: false, [FAST_TRAVEL]: true}, WIDEMOOR_ESTUARY, 'City portals'],
+        ])('pcap-derived: no way from Thetford to %s %s, the head names the switch that opens one', async (_, __, switches, destination, name) => {
+            Object.entries(switches).forEach(([key, on]) => settingsSync.setBool(key, on));
+            settingsSync.set(DESTINATION, destination);
+            play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
+            expect([facts(), zones()]).toEqual([`No way there, turn on ${name}`, []]);
+
+            goTo(FALSESTEP_MARSH);
+            expect([facts().slice(0, 12), zones()]).toEqual(['2 zones left', TO_FALSESTEP_MARSH]);
+        });
+
+        test('pcap-derived: from Brecilien to the Outlands both switches are needed, and the head names both', async () => {
             settingsSync.setBool(CITY_PORTALS, false);
             settingsSync.set(DESTINATION, WIDEMOOR_ESTUARY);
-            play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
-            expect([facts(), zones()]).toEqual(['No way there, turn on City portals', []]);
+            play((await messagesOf('journey-brecilien-to-lymhurst')).slice(0, 2));
+            expect(facts()).toBe('No way there, turn on City portals and Fast travel');
+        });
+
+        test('synthetic: from a tutorial zone nothing opens a way, and no switch is named', () => {
+            map.id = '1010';
+            receive({kind: 'request', parameters: {1: [-181, 212], 4: 5.5, 253: OperationCodes.Move}});
+            goTo(THETFORD);
+            expect([facts(), zones()]).toEqual(['No way there from where you are', []]);
         });
 
         test('pcap-derived: turned on then off on the way, the Route takes the journey, then goes back to the same zones on foot', async () => {
