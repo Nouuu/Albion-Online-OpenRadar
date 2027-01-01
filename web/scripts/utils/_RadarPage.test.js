@@ -14,6 +14,7 @@ import * as PlayerListRenderer from '../core/PlayerListRenderer.js';
 import * as WebSocketManager from '../core/WebSocketManager.js';
 import {initRadarSettingsPanel} from './RadarSettingsPanel.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
+import {ALERTS, alertsOf, turnAlertsOn} from '../__fixtures__/alerts.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
 import {loadRealMobsDatabase, loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
@@ -611,23 +612,7 @@ describe('zone remembered by the program', () => {
         }
     }
 
-    const ALERTS = ['settingAlertFlash', 'settingAlertBorder', 'settingAlertSound'];
-
-    function turnAlertsOn() {
-        vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ok: true, status: 204})));
-        ALERTS.forEach(key => settingsSync.setBool(key, true));
-    }
-
-    function alerts() {
-        const {uiCanvas} = window.radarRenderer.contexts;
-        uiCanvas.calls.length = 0;
-        window.radarRenderer.renderUI();
-        return {
-            flash: document.querySelector('.bg-error\\/60') !== null,
-            border: uiCanvas.calls.some(([name, x, y]) => name === 'strokeRect' && x === 3 && y === 3),
-            sound: fetch.mock.calls.some(([url]) => url === '/api/alert/play'),
-        };
-    }
+    const alerts = () => alertsOf(window.radarRenderer);
 
     const journeys = [
         ['a zone of the world', 'zone-trail', 1, '2026-12-26T21:30:00Z', 'Bonepool Marsh (T6) 🔶'],
