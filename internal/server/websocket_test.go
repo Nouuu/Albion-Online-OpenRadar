@@ -217,6 +217,42 @@ func TestNewPage_GetsTheChoiceMadeAtTheMistEntranceOfBrecilien_Synthetic(t *test
 	require.Equal(t, []string{"join 5001", "request 477 1", "join @MISTS@lethal"}, zoneMessages(t, nextMessage(t, openPage(t, ws))))
 }
 
+func TestNewPage_GetsTheMapsOpenedWhileTheZoneIsUnknown_PcapDerived(t *testing.T) {
+	ws := newQuietHandler()
+	broadcastCapture(t, ws, "map-request-after-world-map.pcap")
+
+	require.Equal(t, []string{
+		"request 141 [2322]",
+		"request 197 1000",
+		"request 141 []",
+		"request 197 0000",
+	}, zoneMessages(t, nextMessage(t, openPage(t, ws))))
+}
+
+func TestNewPage_GetsTheMapsOpenedBeforeTheMist_PcapDerivedMapsSyntheticJoin(t *testing.T) {
+	ws := newQuietHandler()
+	broadcastCapture(t, ws, "map-request-after-world-map.pcap")
+	ws.BroadcastResponse(joinZone("@MISTS@next"))
+	broadcastCapture(t, ws, "map-request-after-world-map.pcap")
+
+	require.Equal(t, []string{
+		"request 141 [2322]",
+		"request 197 1000",
+		"request 141 []",
+		"request 197 0000",
+		"join @MISTS@next",
+	}, zoneMessages(t, nextMessage(t, openPage(t, ws))))
+}
+
+func TestNewPage_GetsNoMapOpenedInAKnownZone_PcapDerivedMapsSyntheticJoin(t *testing.T) {
+	ws := newQuietHandler()
+	broadcastCapture(t, ws, "map-request-after-world-map.pcap")
+	ws.BroadcastResponse(joinZone("0000"))
+	broadcastCapture(t, ws, "map-request-after-world-map.pcap")
+
+	require.Equal(t, []string{"join 0000"}, zoneMessages(t, nextMessage(t, openPage(t, ws))))
+}
+
 func TestNewPage_LearnsThatTheProgramKnowsNoZone_Synthetic(t *testing.T) {
 	trail := nextMessage(t, openPage(t, newQuietHandler()))
 

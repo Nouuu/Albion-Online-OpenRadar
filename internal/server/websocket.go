@@ -309,8 +309,11 @@ func (ws *WebSocketHandler) BroadcastEvent(event *photon.EventData) {
 
 // BroadcastRequest broadcasts a request to all clients
 func (ws *WebSocketHandler) BroadcastRequest(req *photon.OperationRequest) {
-	if req.Parameters[253] == int16(operationcodes.MistsUseStaticEntrance) {
+	switch req.Parameters[253] {
+	case int16(operationcodes.MistsUseStaticEntrance):
 		ws.zoneTrail.add("request", req)
+	case int16(operationcodes.SubscribeToCluster), int16(operationcodes.GetClusterMapInfo):
+		ws.zoneTrail.addMapOrWorldMap(req)
 	}
 	ws.broadcastPayload("request", req)
 }

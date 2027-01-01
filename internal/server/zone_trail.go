@@ -3,13 +3,15 @@ package server
 import (
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/nospy/albion-openradar/internal/photon"
 )
 
 type zoneTrail struct {
-	mu       sync.Mutex
-	messages []any
+	mu          sync.Mutex
+	messages    []any
+	hasSeenZone atomic.Bool
 }
 
 func (t *zoneTrail) read() []any {
@@ -24,6 +26,12 @@ func (t *zoneTrail) add(code string, message any) {
 	t.messages = append(t.messages, wsMessage{code, message})
 }
 
+func (t *zoneTrail) addMapOrWorldMap(request *photon.OperationRequest) {
+	if !t.hasSeenZone.Load() {
+		t.add("request", request)
+	}
+}
+
 func (t *zoneTrail) enter(zone any, answer *photon.OperationResponse) {
 	name, named := zone.(string)
 	if !named {
@@ -35,6 +43,7 @@ func (t *zoneTrail) enter(zone any, answer *photon.OperationResponse) {
 		t.messages = nil
 	}
 	t.messages = append(t.messages, wsMessage{"response", answer})
+	t.hasSeenZone.Store(true)
 }
 
 func withOnly(resp *photon.OperationResponse, keys ...byte) *photon.OperationResponse {
