@@ -127,9 +127,6 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
 
 ## Tech debt
 
-- **A hit received twice can put an old health back**. The same message can arrive again about 0.2 s later. For 2 of 2343 single
-  hits in captures, a newer one had come in between, so the bar of the player or the mob shows the older health until the next
-  event.
 - **A bite sound can cut a threat sound across two pages**. The one second of silence after a threat is kept by each page, so a
   phone page with the bite sound on does not know of a threat sound asked by the page of the PC.
 - **Open water beside the sea**. With no spot in range, the fishing band gives the freshwater fish. Of the 68 world zones with
