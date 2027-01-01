@@ -251,8 +251,8 @@ describe('radar settings panel', () => {
         const route = root.querySelector('#routePanel');
         expect(outline(route)).toEqual(['Route Stop', ['Avoid', 'settingRouteAvoidEnemies', 'settingRouteAvoidRed', 'settingRouteAvoidBlack'], ['Shortcuts', 'settingRouteCityPortals', 'settingRouteFastTravel']]);
         expect(route.previousElementSibling.id).toBe('canvasContainer');
-        const [, , destination, stop] = route.querySelector('h2').children;
-        expect([destination.hidden, stop.hidden, textOf(stop)]).toEqual([true, true, 'Stop']);
+        const [, , destination, stop, warnings] = route.querySelector('h2').children;
+        expect([destination.hidden, stop.hidden, textOf(stop), warnings.dataset.head, warnings.childNodes.length]).toEqual([true, true, 'Stop', 'below', 0]);
         const [search, zones] = route.querySelector('.collapse-content').children;
         expect([search.dataset.setting, search.querySelector('input').type, zones.tagName]).toEqual(['settingRouteDestination', 'search', 'OL']);
     });

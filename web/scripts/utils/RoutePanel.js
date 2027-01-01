@@ -8,15 +8,19 @@ const DESTINATION = 'settingRouteDestination';
 const MOST_PROPOSED = 6;
 const FIGURES_INTERVAL_MS = 1500;
 const PAID = ['paidJourney', 'emptyBagJourney'];
+const PAID_TAG = '<span class="setting-tag"><i data-lucide="coins"></i>Paid</span>';
 
 function nameWithTier({name, tier}) {
     return `${name} (T${tier})`;
 }
 
+function dotHtml(pvpType) {
+    const ring = pvpType === 'black' ? ' ring-1 ring-white/60' : '';
+    return `<i class="setting-dot shrink-0${ring}" style="background: ${PVP_COLORS[pvpType]}"></i>`;
+}
+
 function zoneHtml(zone, nameClass = '') {
-    const ring = zone.pvpType === 'black' ? ' ring-1 ring-white/60' : '';
-    return `<i class="setting-dot shrink-0${ring}" style="background: ${PVP_COLORS[zone.pvpType]}"></i>`
-        + `<span class="min-w-0 grow ${nameClass}">${nameWithTier(zone)}</span>`
+    return `${dotHtml(zone.pvpType)}<span class="min-w-0 grow ${nameClass}">${nameWithTier(zone)}</span>`
         + `<span class="text-note text-base-content/70 capitalize">${zone.pvpType}</span>`;
 }
 
@@ -27,13 +31,13 @@ function proposalHtml([id, zone]) {
 const NOTES = {
     portal: name => `City portal to ${name}`,
     journey: name => `Travel Planner to ${name}`,
-    paidJourney: name => `Travel Planner to ${name}, paid`,
-    emptyBagJourney: name => `Travel Planner to ${name}, paid, empty bag`,
+    paidJourney: name => `Travel Planner to ${name} ${PAID_TAG}`,
+    emptyBagJourney: name => `Travel Planner to ${name}, empty bag ${PAID_TAG}`,
 };
 
 function noteHtml(kind, next) {
     const note = NOTES[kind]?.(zonesDatabase.getZone(next.zone).name);
-    return note ? `<span class="setting-reason">${note}</span>` : '';
+    return note ? `<span class="setting-reason flex flex-wrap items-center gap-s5">${note}</span>` : '';
 }
 
 function stepHtml({zone, kind}, index, steps) {
@@ -52,13 +56,27 @@ function lengthOf(meters) {
     return meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1)} km`;
 }
 
+function isPaid(steps) {
+    return steps.some(({kind}) => PAID.includes(kind));
+}
+
+function zonesTag(zonesAhead, pvpType) {
+    const count = zonesAhead.filter(zone => zone.pvpType === pvpType).length;
+    if (count === 0) return '';
+    return `<span class="setting-tag">${dotHtml(pvpType)}${count} ${pvpType} ${count === 1 ? 'zone' : 'zones'}</span>`;
+}
+
+function warningsHtml(steps) {
+    const zonesAhead = steps.slice(1).map(({zone}) => zonesDatabase.getZone(zone));
+    return (isPaid(steps) ? PAID_TAG : '') + zonesTag(zonesAhead, 'red') + zonesTag(zonesAhead, 'black');
+}
+
 function figuresOf({steps, position, speed, line}) {
     const zonesLeft = steps.length - 1;
     const meters = Math.round(distanceLeft(steps, position, line?.meters));
-    const paid = steps.some(({kind}) => PAID.includes(kind));
     const figures = [
         `${zonesLeft} ${zonesLeft === 1 ? 'zone' : 'zones'} left`,
-        paid ? `${lengthOf(meters)} on foot` : lengthOf(meters),
+        isPaid(steps) ? `${lengthOf(meters)} on foot` : lengthOf(meters),
     ];
     if (speed) figures.push(`${Math.max(1, Math.round(meters / speed / 60))}\u00A0min`);
     return figures.join(', ');
@@ -111,6 +129,8 @@ export function initRoutePanel(root, route, signal) {
         stop.hidden = !zone;
         if (zone) destination.querySelector('[data-route-name]').textContent = `Route to ${nameWithTier(zone)}`;
         root.querySelector('[data-route-zones]').innerHTML = route.steps.map(stepHtml).join('');
+        root.querySelector('[data-route-warnings]').innerHTML = warningsHtml(route.steps);
+        window.lucide?.createIcons({root});
         showFacts();
     };
     const goTo = id => {

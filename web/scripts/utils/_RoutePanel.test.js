@@ -12,7 +12,7 @@ import {bindSettingControls} from './SettingControls.js';
 import settingsSync from './SettingsSync.js';
 
 const KEYS = ['settingRouteDestination', 'settingRouteAvoidRed', 'settingRouteCityPortals', 'settingRouteFastTravel', 'settingRouteAvoidBlack', 'settingUiRouteOpen'];
-const [DESTINATION, AVOID_RED, CITY_PORTALS, FAST_TRAVEL] = KEYS;
+const [DESTINATION, AVOID_RED, CITY_PORTALS, FAST_TRAVEL, AVOID_BLACK] = KEYS;
 const [THETFORD, FALSESTEP_MARSH, CAERLEON, WIDEMOOR_ESTUARY, BRECILIEN, YEW_WOOD] = ['0000', '0220', '3003', '0316', '5000', '1211'];
 const PICK = 'Pick where you go. The radar draws the way from where you stand.';
 const WAITING = 'Waiting for your next step';
@@ -55,6 +55,7 @@ describe('Route panel, on the radar page and the real zones', () => {
     const title = () => [...panel.querySelector('h2').children].filter(el => !el.hidden).map(textOf).filter(Boolean);
     const facts = () => textOf(panel.querySelector('h2 [data-route-facts]'));
     const zones = () => [...panel.querySelectorAll('ol > li')].map(textOf);
+    const warnings = () => [...panel.querySelectorAll('h2 [data-route-warnings] > .setting-tag')].map(textOf);
     const stop = () => panel.querySelector('h2 [data-route-stop]');
 
     beforeEach(() => {
@@ -299,15 +300,15 @@ describe('Route panel, on the radar page and the real zones', () => {
 
     describe('by the Travel Planner', () => {
         const stopsOf = (trip, code) => trip.flatMap((message, i) => answers(code)(message) ? i : []);
-        const paid = () => zones().filter(zone => zone.includes('paid'));
+        const paid = () => zones().filter(zone => zone.includes('Paid'));
 
         test.each([
             ['Lymhurst to Thetford, then on foot to Falsestep Marsh', 'journey-lymhurst-to-thetford', FALSESTEP_MARSH,
-                '3 zones left, 1.0 km on foot', '1Lymhurst (T1)safeTravel Planner to Thetford, paid', '2 zones left, 965 m, 1 min', TO_FALSESTEP_MARSH],
+                '3 zones left, 1.0 km on foot', '1Lymhurst (T1)safeTravel Planner to Thetford Paid', '2 zones left, 965 m, 1 min', TO_FALSESTEP_MARSH],
             ['Thetford to Lymhurst, then Yew Wood', 'journey-thetford-to-lymhurst', YEW_WOOD,
-                '2 zones left, 167 m on foot', '1Thetford (T1)safeTravel Planner to Lymhurst, paid', '1 zone left, 112 m, 1 min', ['1Lymhurst (T1)safe', '2Yew Wood (T5)yellow']],
+                '2 zones left, 167 m on foot', '1Thetford (T1)safeTravel Planner to Lymhurst Paid', '1 zone left, 112 m, 1 min', ['1Lymhurst (T1)safe', '2Yew Wood (T5)yellow']],
             ['Brecilien to Lymhurst, then Yew Wood', 'journey-brecilien-to-lymhurst', YEW_WOOD,
-                '2 zones left, 237 m on foot', '1Brecilien (T1)safeTravel Planner to Lymhurst, paid', '1 zone left, 112 m, 1 min', ['1Lymhurst (T1)safe', '2Yew Wood (T5)yellow']],
+                '2 zones left, 237 m on foot', '1Brecilien (T1)safeTravel Planner to Lymhurst Paid', '1 zone left, 112 m, 1 min', ['1Lymhurst (T1)safe', '2Yew Wood (T5)yellow']],
         ])('pcap-derived: %s: the player left by the Travel Planner, and the Route goes on from the city of arrival', async (_, scenario, destination, before, step, after, zonesAfter) => {
             const trip = await messagesOf(scenario);
             const [change] = stopsOf(trip, OperationCodes.ChangeCluster);
@@ -342,7 +343,7 @@ describe('Route panel, on the radar page and the real zones', () => {
             panel.querySelector(`[data-setting="${FAST_TRAVEL}"]`).click();
             frame();
 
-            expect(zones()).toEqual(['1Thetford (T1)safeTravel Planner to Lymhurst, paid', '2Lymhurst (T1)safe']);
+            expect(zones()).toEqual(['1Thetford (T1)safeTravel Planner to Lymhurst Paid', '2Lymhurst (T1)safe']);
         });
 
         test('pcap-derived: the time left never breaks between its number and its unit', async () => {
@@ -357,7 +358,7 @@ describe('Route panel, on the radar page and the real zones', () => {
             settingsSync.setBool(FAST_TRAVEL, true);
             settingsSync.set(DESTINATION, CAERLEON);
             play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
-            expect(zones()).toEqual(['1Thetford (T1)safeTravel Planner to Caerleon, paid, empty bag', '2Caerleon (T7)safe']);
+            expect(zones()).toEqual(['1Thetford (T1)safeTravel Planner to Caerleon, empty bag Paid', '2Caerleon (T7)safe']);
         });
 
         test.each([
@@ -404,6 +405,110 @@ describe('Route panel, on the radar page and the real zones', () => {
             frame();
             expect([facts(), zones(), routeHandler.signs]).toEqual(onFoot);
         });
+    });
+
+    describe('warnings in the head', () => {
+        const joins = trip => trip.flatMap((message, i) => answers(OperationCodes.Join)(message) ? i : []);
+        const [LYMHURST, SHIFTSHADOW_EXPANSE, WHITEPEAK_SPRING] = ['1000', '2205', '4348'];
+        const setAll = switches => Object.entries(switches).forEach(([key, on]) => settingsSync.setBool(key, on));
+        const AVOID_NOTHING = {[AVOID_RED]: false, [AVOID_BLACK]: false};
+
+        test.each([
+            ['on foot to Lymhurst, none', LYMHURST, {}, []],
+            ['a paid journey to Lymhurst', LYMHURST, {[FAST_TRAVEL]: true}, ['Paid']],
+            ['three red zones to Caerleon, although they are avoided', CAERLEON, {}, ['3 red zones']],
+            ['five red zones to Caerleon when nothing is avoided', CAERLEON, AVOID_NOTHING, ['5 red zones']],
+            ['Fast travel on to a zone that no journey helps to reach, none', FALSESTEP_MARSH, {[FAST_TRAVEL]: true}, []],
+            ['the destination counts, a black zone', WIDEMOOR_ESTUARY, {}, ['1 black zone']],
+        ])('pcap-derived: from Thetford, %s', async (_, destination, switches, expected) => {
+            setAll(switches);
+            settingsSync.set(DESTINATION, destination);
+            play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
+            expect(warnings()).toEqual(expected);
+        });
+
+        test.each([
+            ['avoided', {}, ['Paid', '1 red zone', '2 black zones']],
+            ['not avoided', AVOID_NOTHING, ['Paid', '3 red zones', '2 black zones']],
+        ])('pcap-derived: from a black zone, which does not count, to a red one, both %s: the three warnings', async (_, switches, expected) => {
+            map.id = WHITEPEAK_SPRING;
+            setAll({...switches, [FAST_TRAVEL]: true});
+            settingsSync.set(DESTINATION, SHIFTSHADOW_EXPANSE);
+            play((await messagesOf('roads-and-back')).slice(0, 1));
+            expect(warnings()).toEqual(expected);
+        });
+
+        test('pcap-derived: the warning goes away with the last black zone, then with the paid journey', async () => {
+            settingsSync.setBool(FAST_TRAVEL, true);
+            settingsSync.set(DESTINATION, LYMHURST);
+            const out = await messagesOf('out-of-the-outlands');
+            const [, widemoorEstuary, thetfordPortal] = joins(out);
+
+            play(out.slice(0, widemoorEstuary));
+            expect(warnings()).toEqual(['Paid', '1 black zone']);
+            play(out.slice(widemoorEstuary, thetfordPortal + 1));
+            expect(warnings()).toEqual(['Paid']);
+
+            settingsSync.set(DESTINATION, YEW_WOOD);
+            const journey = await messagesOf('journey-thetford-to-lymhurst');
+            play(journey.slice(0, 1));
+            expect(warnings()).toEqual(['Paid']);
+            play(journey.slice(1));
+            expect(warnings()).toEqual([]);
+        });
+
+        test('synthetic: the warning goes away with the last red zone', () => {
+            settingsSync.set(DESTINATION, LYMHURST);
+            const join = (zone, place) => play([{kind: 'response', parameters: {8: zone, 9: place, 253: OperationCodes.Join}}]);
+            join(CAERLEON, [19, 21]);
+            const redZones = routeHandler.steps.filter(({zone}) => defaultZonesDatabase.getZone(zone).pvpType === 'red');
+            expect(warnings()).toEqual(['3 red zones']);
+
+            join(redZones.at(-1).zone, [19, 21]);
+            expect(warnings()).toEqual([]);
+        });
+
+        test('pcap-derived: a switch changes the warnings at once, Stop takes them away', async () => {
+            settingsSync.set(DESTINATION, CAERLEON);
+            play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
+            panel.querySelector(`[data-setting="${FAST_TRAVEL}"]`).click();
+            frame();
+            expect(warnings()).toEqual(['Paid']);
+
+            stop().click();
+            frame();
+            expect(warnings()).toEqual([]);
+        });
+
+        test('pcap-derived: no way and a pause warn of nothing', async () => {
+            settingsSync.set(DESTINATION, BRECILIEN);
+            play((await messagesOf('journey-thetford-to-lymhurst')).slice(0, 2));
+            expect(warnings()).toEqual([]);
+
+            settingsSync.set(DESTINATION, CAERLEON);
+            frame();
+            expect(warnings()).toEqual(['3 red zones']);
+            map.id = '@MISTS@0f579d32-36cb-44e4-a0f1-40b322cb24fc';
+            frame();
+            expect(warnings()).toEqual([]);
+        });
+
+        test('pcap-derived: each warning has its mark beside its words: coins, or the dot of the color', async () => {
+            map.id = WHITEPEAK_SPRING;
+            settingsSync.setBool(FAST_TRAVEL, true);
+            settingsSync.set(DESTINATION, SHIFTSHADOW_EXPANSE);
+            play((await messagesOf('roads-and-back')).slice(0, 1));
+            const marks = [...panel.querySelectorAll('h2 [data-route-warnings] > .setting-tag')].map(tag => tag.firstElementChild);
+            expect(marks[0].dataset.lucide).toBe('coins');
+            expect(marks.slice(1).map(mark => [mark.classList.contains('setting-dot'), mark.style.background])).toEqual([[true, '#ff3b30'], [true, '#05070d']]);
+        });
+    });
+
+    test('synthetic: the switch that costs silver carries the same badge as the head, the free one does not', () => {
+        const tagOf = key => panel.querySelector(`[data-row="${key}"] .setting-tag`);
+        expect(textOf(tagOf(FAST_TRAVEL))).toBe('Paid');
+        expect(tagOf(FAST_TRAVEL).firstElementChild.dataset.lucide).toBe('coins');
+        expect(tagOf(CITY_PORTALS)).toBeNull();
     });
 
     test('synthetic: leaving the page stops the clock of the panel', () => {

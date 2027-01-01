@@ -92,6 +92,13 @@
                 & > h2::after { @apply mt-0; }
                 & > div { @apply pb-0; }
             }
+            & > h2:has(> [data-head="below"]:not(:empty)) {
+                @apply flex-wrap gap-y-s5;
+                &::after { @apply relative top-1 -ml-s21 left-[calc(var(--spacing-s34)-1.4rem)] mt-0; }
+            }
+            & > h2 > [data-head="below"] {
+                @apply order-1 -mr-s13 flex basis-[calc(100%+var(--spacing-s13))] flex-wrap gap-s5 empty:hidden sm:pl-s34 phone-landscape:pl-0;
+            }
             & .select, & .input {
                 @apply text-body;
                 &:not(:focus) { --input-color: color-mix(in oklab, var(--color-base-content) 50%, #0000); }
@@ -111,6 +118,8 @@
         }
         .setting-tag {
             @apply rounded-full border border-warning/40 px-s8 text-note font-medium text-warning;
+            &:has(> [data-lucide], > .setting-dot) { @apply inline-flex items-center gap-s5 whitespace-nowrap; }
+            & > [data-lucide] { @apply size-3.5 shrink-0; }
         }
         .setting-note {
             @apply mt-s13 max-w-120 text-note text-base-content/70;
