@@ -17,6 +17,8 @@ import * as EventRouter from './EventRouter.js';
 const CITIES = ['Martlock', 'Lymhurst', 'Bridgewatch', 'Fort Sterling', 'Thetford', 'Caerleon'];
 const RAISED = {flash: true, border: true, sound: true};
 const NOTHING = {flash: false, border: false, sound: false};
+const ONLY_BORDER = {flash: false, border: true, sound: false};
+const [PASSIVE, MARTLOCK, LYMHURST, THETFORD, HOSTILE] = [0, 1, 2, 5, 255];
 
 const SEEN = [
     {scenario: 'martlock-in-red', city: 'Martlock', zone: 'red'},
@@ -151,5 +153,69 @@ describe('alert on Enemy factions', () => {
         tick(city);
         const after = await cardAfter(spawn.parameters, playersHandler);
         expect([after.parentElement.id, after.outerHTML]).toEqual(['factionList', shown]);
+    });
+
+    describe('when a player in range changes', () => {
+        const YELLOW = '3203';
+        const RED = '3208';
+        const BLACK = '0317';
+        const UNKNOWN = '@MISTS@seen';
+
+        async function alertsOfChange(zone, from, to) {
+            const [, spawn, change] = await messagesOf('joins-thetford');
+            vi.spyOn(Date, 'now').mockReturnValue(0);
+            arriveIn(zone);
+            send([{...spawn, parameters: {...spawn.parameters, 53: from}}]);
+            document.body.innerHTML = '';
+            fetch.mockClear();
+            Date.now.mockReturnValue(10000);
+            send([{...change, parameters: {...change.parameters, 1: to}}]);
+            return alerts();
+        }
+
+        beforeEach(() => tick('Martlock', 'Thetford'));
+        afterEach(() => vi.restoreAllMocks());
+
+        test('pcap-derived: a player who joins a ticked city inside a city raises nothing', async () => {
+            send(await messagesOf('joins-thetford'));
+            expect(playersHandler.playersList[0].faction).toBe(THETFORD);
+            expect(alerts()).toEqual(NOTHING);
+        });
+
+        test.each([
+            {zone: 'yellow', id: YELLOW},
+            {zone: 'red', id: RED},
+        ])('pcap-derived change, synthetic $zone zone: a player who joins a ticked city raises the alerts', async ({id}) => {
+            expect(await alertsOfChange(id, PASSIVE, THETFORD)).toEqual(RAISED);
+        });
+
+        test.each([
+            {title: 'from one Enemy faction to another', from: MARTLOCK, to: THETFORD, raised: ONLY_BORDER},
+            {title: 'from hostile to an Enemy faction', from: HOSTILE, to: THETFORD, raised: ONLY_BORDER},
+            {title: 'from an Enemy faction to passive', from: THETFORD, to: PASSIVE, raised: NOTHING},
+            {title: 'from passive to a city that is not ticked', from: PASSIVE, to: LYMHURST, raised: NOTHING},
+        ])('pcap-derived change, synthetic flags: no flash and no sound when a player goes $title', async ({from, to, raised}) => {
+            expect(await alertsOfChange(YELLOW, from, to)).toEqual(raised);
+        });
+
+        test.each([
+            {place: 'yellow', id: YELLOW},
+            {place: 'red', id: RED},
+            {place: 'black', id: BLACK},
+            {place: 'unknown', id: UNKNOWN},
+        ])('pcap-derived change, synthetic flags: a player of an Enemy faction who turns hostile raises the alerts where the PvP type is $place', async ({id}) => {
+            expect(await alertsOfChange(id, THETFORD, HOSTILE)).toEqual(RAISED);
+        });
+
+        test('pcap-derived change, synthetic flags: a passive player who turns hostile in a black zone raises the alerts again', async () => {
+            expect(await alertsOfChange(BLACK, PASSIVE, HOSTILE)).toEqual(RAISED);
+        });
+
+        test.each([
+            {place: 'black', id: BLACK, raised: ONLY_BORDER},
+            {place: 'unknown', id: UNKNOWN, raised: NOTHING},
+        ])('pcap-derived change: no flash and no sound when a player joins a ticked city where the PvP type is $place', async ({id, raised}) => {
+            expect(await alertsOfChange(id, PASSIVE, THETFORD)).toEqual(raised);
+        });
     });
 });

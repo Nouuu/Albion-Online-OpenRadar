@@ -256,12 +256,14 @@ export class PlayersHandler {
         if (!player) return;
 
         const wasHostile = player.isHostile();
+        const wasThreat = this.isAlertThreat(id);
         player.faction = newFaction;
         player.touch();
 
-        // Trigger alert if player BECAME hostile
-        if (!wasHostile && player.isHostile() && this.triggerHostileAlert(id)) {
-            window.logger?.info(CATEGORIES.PLAYERS, 'PlayerBecameHostile', {
+        const turnedHostile = !wasHostile && player.isHostile();
+        const isNewThreat = turnedHostile || !wasThreat;
+        if (isNewThreat && this.triggerHostileAlert(id)) {
+            window.logger?.info(CATEGORIES.PLAYERS, 'PlayerBecameThreat', {
                 id: player.id,
                 nickname: player.nickname,
                 faction: player.faction
