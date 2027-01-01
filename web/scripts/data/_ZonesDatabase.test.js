@@ -20,9 +20,8 @@ describe('ZonesDatabase mist overrides', () => {
     // @MISTS@9f9a62f3-... Parameters[4]="3316" (Battlebrae Flatland, BZ T5). The origin's tier is
     // dropped (0): a Mist has its own.
     test('setMistOverride from BZ origin synthesizes a black-zone clone without tier', () => {
-        const ok = zonesDatabase.setMistOverride('@MISTS@9f9a62f3-c9a8-418c-9ad0-440580332ab5', '3316');
+        zonesDatabase.setMistOverride('@MISTS@9f9a62f3-c9a8-418c-9ad0-440580332ab5', '3316');
 
-        expect(ok).toBe(true);
         const zone = zonesDatabase.getZone('@MISTS@9f9a62f3-c9a8-418c-9ad0-440580332ab5');
         expect(zone).toEqual(expect.objectContaining({
             pvpType: 'black',
@@ -40,18 +39,15 @@ describe('ZonesDatabase mist overrides', () => {
     // @verified 2026-04-29: source: fixture mists/player-joined-info.json Parameters[4]="0212"
     // (Bonepool Marsh, yellow Royal T6). Pairs with the BZ test for variant coverage.
     test('setMistOverride from yellow Royal origin inherits yellow pvpType, tier dropped', () => {
-        const ok = zonesDatabase.setMistOverride('@MISTS@a40183ea-3d07-4d85-b7a2-4db690f4e434', '0212');
+        zonesDatabase.setMistOverride('@MISTS@a40183ea-3d07-4d85-b7a2-4db690f4e434', '0212');
 
-        expect(ok).toBe(true);
         expect(zonesDatabase.getPvpType('@MISTS@a40183ea-3d07-4d85-b7a2-4db690f4e434')).toBe('yellow');
         expect(zonesDatabase.getZoneTier('@MISTS@a40183ea-3d07-4d85-b7a2-4db690f4e434')).toBe(0);
     });
 
-    // @verified 2026-04-29: synthetic. Origin id absent from zones.json.
-    test('setMistOverride returns false on unknown origin', () => {
-        const ok = zonesDatabase.setMistOverride('@MISTS@deadbeef', '99999_unknown_zone');
+    test('synthetic: a Mist entered from a zone that is not in the zone data gets no name nor PvP type', () => {
+        zonesDatabase.setMistOverride('@MISTS@deadbeef', '99999_unknown_zone');
 
-        expect(ok).toBe(false);
         expect(zonesDatabase.getZone('@MISTS@deadbeef')).toBeNull();
         expect(zonesDatabase.getPvpType('@MISTS@deadbeef')).toBe('unknown');
     });
@@ -134,17 +130,15 @@ describe('ZonesDatabase mist overrides', () => {
     // @verified 2026-05-12: source captures A/C/D op 473 param[2] discriminant.
     // Brecilien city origin (safe) with explicit pvpType override = black for lethal Mists.
     test('setMistOverride accepts forcedPvpType overriding origin pvpType', () => {
-        const ok = zonesDatabase.setMistOverride('@MISTS@brec-letal', '5001', 'black');
+        zonesDatabase.setMistOverride('@MISTS@brec-letal', '5001', 'black');
 
-        expect(ok).toBe(true);
         expect(zonesDatabase.getPvpType('@MISTS@brec-letal')).toBe('black');
         expect(zonesDatabase.getZoneName('@MISTS@brec-letal')).toBe('Mist of Brecilien');
     });
 
     test('synthetic: a Mist entered from a safe zone without a choice has an unknown PvP type, and keeps its name', () => {
-        const ok = zonesDatabase.setMistOverride('@MISTS@brec-default', '5001');
+        zonesDatabase.setMistOverride('@MISTS@brec-default', '5001');
 
-        expect(ok).toBe(true);
         expect(zonesDatabase.getPvpType('@MISTS@brec-default')).toBe('unknown');
         expect(zonesDatabase.getZoneName('@MISTS@brec-default')).toBe('Mist of Brecilien');
     });

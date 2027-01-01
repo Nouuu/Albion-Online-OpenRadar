@@ -92,7 +92,7 @@ export class ZonesDatabase {
         mistMapId,
         originZoneId,
       });
-      return false;
+      return;
     }
     const isDungeon = String(mistMapId).startsWith("@RANDOMDUNGEON@");
     const pvpType = forcedPvpType ?? origin.pvpType;
@@ -104,7 +104,6 @@ export class ZonesDatabase {
       tier: 0,
       originZoneId: origin ? String(originZoneId) : undefined,
     });
-    return true;
   }
 
   setMistTier(mistMapId, tier) {

@@ -80,7 +80,6 @@ function consumePendingMistChoice() {
 }
 
 function setZone(zoneId) {
-    seenInUnknownZone = [];
     map.id = zoneId;
     window.currentMapId = zoneId;
     radarRenderer?.setMap?.(map);
@@ -103,7 +102,6 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     const wasZoneFromMap = isZoneFromMap;
     isZoneFromMap = false;
 
-    // A random dungeon takes the PvP type of the place it was entered from, like a Mist
     if (isMistOrDungeonId(newMapId)) {
         const choice = isPlainMistId(newMapId) ? consumePendingMistChoice() : null;
         let forcedPvpType = choice ? (choice.lethal ? 'black' : 'yellow') : undefined;
@@ -143,18 +141,18 @@ function namesOwnZone({253: operation}, isOpen) {
 function findOwnZone(trail) {
     let isOpen = false;
     for (const {params} of trail) {
-        if (namesOwnZone(params, isOpen)) return params[0];
+        const {0: zoneId} = params;
+        if (namesOwnZone(params, isOpen)) return zoneId;
         isOpen = isWorldMapOpenAfter(params, isOpen);
     }
 }
 
 function learnZone(zoneId) {
-    const seen = seenInUnknownZone;
     isZoneFromMap = true;
     setZone(zoneId);
     window.logger?.info(CATEGORIES.MAP, 'ZoneLearnedFromItsMap', {zoneId});
     if (!isPlainMistId(zoneId)) return;
-    seen.forEach(readMist);
+    seenInUnknownZone.forEach(readMist);
     persistMapToSession();
 }
 
@@ -458,15 +456,14 @@ export function onEvent(Parameters) {
             break;
 
         case EventCodes.MistsPlayerJoinedInfo: {
-            const {2: newMapId, 4: worldZoneId} = Parameters;
+            const {2: newMapId, 4: worldZoneId, 5: closesAt} = Parameters;
             // Event 521 [2]: where the immediate return exit leads, never the current instance.
             const inMists = isPlainMistId(map.id) || isSanctuaryId(map.id);
             if (Parameters[3] === true && typeof newMapId === 'string' && newMapId.length > 0 && !inMists) {
                 applyMapChange(newMapId, 'MistsPlayerJoinedInfo', {originCluster: worldZoneId});
             }
             if (inMists) learnMistOrigin(worldZoneId);
-            // Event 521 [5]: closing time of the Mist, ticks of 100 ns.
-            zonesDatabase.setMistClosingTime(map.id, ticksToMs(Parameters[5]));
+            zonesDatabase.setMistClosingTime(map.id, ticksToMs(closesAt));
             persistMapToSession();
             break;
         }
@@ -496,7 +493,8 @@ export function onRequest(Parameters) {
     }
 
     isWorldMapOpen = isWorldMapOpenAfter(Parameters, isWorldMapOpen);
-    if (map.id === -1 && namesOwnZone(Parameters, isWorldMapOpen)) learnZone(Parameters[0]);
+    const {0: namedZoneId} = Parameters;
+    if (map.id === -1 && namesOwnZone(Parameters, isWorldMapOpen)) learnZone(namedZoneId);
 
     if (Parameters[253] === OperationCodes.FishingCast) handlers.fishingHandler.castLine(Parameters);
 
@@ -552,7 +550,6 @@ export function reset() {
     window.lpY = 0;
     pendingMistChoice = null;
     isWorldMapOpen = false;
-    isZoneFromMap = false;
     seenInUnknownZone = [];
 
     // Clear references to prevent memory leaks
