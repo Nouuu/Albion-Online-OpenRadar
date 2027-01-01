@@ -199,7 +199,7 @@ export class PlayersHandler {
             playersCount: this.playersList.length
         });
 
-        this.triggerHostileAlert(id);
+        this.triggerThreatAlert(id);
 
         return 2;
     }
@@ -262,7 +262,7 @@ export class PlayersHandler {
 
         const turnedHostile = !wasHostile && player.isHostile();
         const isNewThreat = turnedHostile || !wasThreat;
-        if (isNewThreat && this.triggerHostileAlert(id)) {
+        if (isNewThreat && this.triggerThreatAlert(id)) {
             window.logger?.info(CATEGORIES.PLAYERS, 'PlayerBecameThreat', {
                 id: player.id,
                 nickname: player.nickname,
@@ -278,7 +278,7 @@ export class PlayersHandler {
         return this.isPlayerThreat(player.faction, zonesDatabase.getPvpType(window.currentMapId));
     }
 
-    triggerHostileAlert(id) {
+    triggerThreatAlert(id) {
         if (!this.isAlertThreat(id)) return false;
 
         if (settingsSync.getBool('settingAlertFlash')) {
