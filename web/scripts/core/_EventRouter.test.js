@@ -44,6 +44,7 @@ describe('EventRouter', () => {
                 handleMountedPlayerEvent: vi.fn(),
                 UpdatePlayerHealth: vi.fn(),
                 UpdatePlayerLooseHealth: vi.fn(),
+                updatePlayerHealthBulk: vi.fn(),
                 updateItems: vi.fn(),
                 updatePlayerFaction: vi.fn()
             },
@@ -1181,9 +1182,7 @@ describe('EventRouter', () => {
     // onEvent HealthUpdates (7)
     // -------------------------------------------------------------------------
     describe('onEvent HealthUpdates', () => {
-        // @verified 2026-04-18: bulk health update dispatches to mobs handler only
-        test('HealthUpdates: dispatches updateMobHealthBulk', () => {
-            // synthetic: no specific bulk-health fixture in corpus
+        test('synthetic: HealthUpdates dispatches updateMobHealthBulk', () => {
             const p = {0: 1001, 252: EventCodes.HealthUpdates};
 
             EventRouter.onEvent(p);

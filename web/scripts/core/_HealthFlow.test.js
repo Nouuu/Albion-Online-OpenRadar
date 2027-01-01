@@ -47,7 +47,7 @@ describe('health told by the game, from the event to the entity', () => {
 
     describe('on the player card', () => {
         beforeEach(() => {
-            document.body.innerHTML = '<div id="playersList"><div id="playersPassive"><div id="passiveList"></div></div></div>';
+            document.body.innerHTML = '<div id="playersList"><div id="playersFaction"><div id="factionList"></div></div><div id="playersPassive"><div id="passiveList"></div></div></div>';
             window.settingsSync = settingsSync;
             PlayerListRenderer.reset();
         });
@@ -59,11 +59,27 @@ describe('health told by the game, from the event to the entity', () => {
             return document.querySelector('[data-health-text]')?.textContent;
         }
 
-        test('pcap-derived: a player who comes in hurt has a health bar at once, and it follows each change', async () => {
-            const {messages} = await loadFixture('players', 'hurt-spawn');
+        test.each([
+            {
+                title: 'a player who comes in hurt has a health bar at once, and it follows each change',
+                scenario: 'hurt-spawn',
+                bar: ['88%', '92%', '100%', '100%', '96%', '93%'],
+            },
+            {
+                title: 'two hits in one message leave the health after the last one, and the bar goes at death',
+                scenario: 'several-hits',
+                bar: ['74%', '30%', '38%', '17%', undefined],
+            },
+            {
+                title: 'hits and heals in one message leave the health after the last one, before and after a death',
+                scenario: 'hits-and-heals',
+                bar: ['23%', '3%', undefined, undefined, '100%', '93%', '78%'],
+            },
+        ])('pcap-derived: $title', async ({scenario, bar}) => {
+            const {messages} = await loadFixture('players', scenario);
             const shown = [];
             for (const {parameters} of messages) shown.push(await shownAfter(parameters));
-            expect(shown).toEqual(['88%', '92%', '100%', '100%', '96%', '93%']);
+            expect(shown).toEqual(bar);
         });
 
         test('synthetic: a player already listed who spawns again shows the health of the new spawn', async () => {

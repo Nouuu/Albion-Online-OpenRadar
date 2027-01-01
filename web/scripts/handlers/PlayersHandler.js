@@ -257,6 +257,10 @@ export class PlayersHandler {
         uPlayer.touch();
     }
 
+    updatePlayerHealthBulk({0: id, 3: healths}) {
+        this.UpdatePlayerLooseHealth({0: id, 3: healths.at(-1)});
+    }
+
     Clear() {
         this.playersList = [];
     }

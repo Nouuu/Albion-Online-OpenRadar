@@ -405,6 +405,7 @@ export function onEvent(Parameters) {
             break;
 
         case EventCodes.HealthUpdates:
+            playersHandler.updatePlayerHealthBulk(Parameters);
             mobsHandler.updateMobHealthBulk(Parameters);
             break;
 
