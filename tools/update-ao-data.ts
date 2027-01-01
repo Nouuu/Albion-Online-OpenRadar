@@ -19,7 +19,10 @@ interface ZoneInfo {
     areas?: [string, number, number][];
     landmarks?: [number, number][];
     slots?: [number, number, number, number][];
+    links?: ZoneLink[];
 }
+
+type ZoneLink = [kind: string, zone: string, x: number, y: number, arrivalX: number, arrivalY: number];
 
 // ============================================================================
 // Minified Data Structures
@@ -452,6 +455,26 @@ export function resourceAreas(cluster: any): ZoneInfo['areas'] {
 }
 
 type Point = [number, number];
+
+export function exitLinks(clusters: any[]): Map<string, ZoneLink[]> {
+    const exits = clusters
+        .filter(cluster => !cluster['@id'].includes('DNG'))
+        .flatMap(cluster => [].concat(cluster.exits?.exit ?? []).map((exit: any) => ({
+            zone: cluster['@id'] as string,
+            place: `${exit['@id']}@${cluster['@id']}`,
+            target: exit['@targetid'] as string,
+            at: exit['@pos'].split(' ').map(Number) as Point,
+        })));
+    const arrivals = new Map(exits.map(exit => [exit.place, exit]));
+    const links = new Map<string, ZoneLink[]>();
+    for (const {zone, target, at} of exits) {
+        const arrival = arrivals.get(target);
+        if (!arrival) continue;
+        links.set(zone, [...links.get(zone) ?? [], ['exit', arrival.zone, ...at, ...arrival.at]]);
+    }
+    return links;
+}
+
 interface Tile {
     name: string;
     layer?: string;
@@ -549,6 +572,7 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
         }
 
         const zones: Record<string, ZoneInfo> = {};
+        const links = exitLinks(clusters);
 
         for (const cluster of clusters) {
             const id = cluster['@id'];
@@ -582,6 +606,7 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
             }
 
             zone.areas = resourceAreas(cluster);
+            zone.links = links.get(id);
             zones[id] = zone;
         }
         Object.assign(zones, await mistZones());

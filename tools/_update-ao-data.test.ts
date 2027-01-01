@@ -1,6 +1,6 @@
 // synthetic: hand-built upstream harvestables, spells.xml and treasuredistribution.xml shapes, tests the transforms only.
 import {describe, expect, test} from 'vitest';
-import {compoundTiles, diffHarvestablePositions, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, resourceAreas, tilePositions} from './update-ao-data';
+import {compoundTiles, diffHarvestablePositions, exitLinks, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, resourceAreas, tilePositions} from './update-ao-data';
 
 const input = {
     'AO-Harvestables': {
@@ -233,5 +233,35 @@ describe('resourceAreas', () => {
         expect(resourceAreas({minimapmarkers: {marker: [marker('Bank', '1 2'), marker('Wood', '-3.5 4'), marker('Stone', '5 -6')]}})).toEqual([['Log', -3.5, 4], ['Rock', 5, -6]]);
         expect(resourceAreas({minimapmarkers: {marker: marker('Bank', '1 2')}})).toBeUndefined();
         expect(resourceAreas({})).toBeUndefined();
+    });
+});
+
+describe('exitLinks', () => {
+    const exit = (id: string, target: string, pos: string) => ({'@id': id, '@targetid': target, '@pos': pos});
+    const zone = (id: string, type: string, exits: unknown) => ({'@id': id, '@type': type, exits: {exit: exits}});
+
+    test('real rows of world.json: an exit says where it leads, where it stands and where it arrives', () => {
+        const links = exitLinks([
+            zone('0000', 'PLAYERCITY_SAFEAREA_01', exit('THETFORD', 'DUSKLIGHT@0206', '-10.5 -52.5')),
+            zone('0206', 'SAFEAREA', [exit('DUSKLIGHT', 'THETFORD@0000', '69.5 385.5'), exit('SOUTH', 'NORTH@0220', '-150.5 -380.5')]),
+            zone('0220', 'OPENPVP_YELLOW', exit('NORTH', 'SOUTH@0206', '-229.5 380.5')),
+        ]);
+        expect(Object.fromEntries(links)).toEqual({
+            '0000': [['exit', '0206', -10.5, -52.5, 69.5, 385.5]],
+            '0206': [['exit', '0000', 69.5, 385.5, -10.5, -52.5], ['exit', '0220', -150.5, -380.5, -229.5, 380.5]],
+            '0220': [['exit', '0206', -229.5, 380.5, -150.5, -380.5]],
+        });
+    });
+
+    test('real rows of world.json: nothing leads into a dungeon, out of one, or to a place the other zone does not have', () => {
+        const links = exitLinks([
+            zone('0220', 'OPENPVP_YELLOW', exit('CRYPT', 'UP@DNG-UND-01-MAIN-004', '-340 -296')),
+            zone('DNG-UND-01-MAIN-004', 'DUNGEON_SAFEAREA', exit('UP', 'CRYPT@0220', '139.5 -153.5')),
+            zone('4215', 'OPENPVP_RED', exit('TUNNEL', 'LADDER@CenterCity-DNG-01', '-140 -250')),
+            zone('CenterCity-DNG-01', 'PASSAGE_RED', exit('LADDER', 'TUNNEL@4215', '84 545')),
+            zone('PSG-0003', 'PASSAGE_RED', exit('ADIT', 'GONE@3208', '-15.5 191.5')),
+            zone('3208', 'OPENPVP_RED', []),
+        ]);
+        expect(links.size).toBe(0);
     });
 });
