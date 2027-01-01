@@ -4,7 +4,7 @@ import {farthestFrom, placesAlong} from '../__fixtures__/placesAlong.js';
 import {receive as receiveMessage} from '../__fixtures__/receive.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import {defaultZonesDatabase, installRealDatabasesOnWindow, loadRealGround, readJSON} from '../__fixtures__/realDatabases.js';
-import {spreadFrom} from '../data/GroundRoute.js';
+import {spreadFrom} from '../__fixtures__/spreadFrom.js';
 import {MapDrawing} from '../drawings/MapsDrawing.js';
 import {RouteDrawing} from '../drawings/RouteDrawing.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';

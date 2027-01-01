@@ -4,7 +4,7 @@ import {mountPage, textOf} from '../__fixtures__/pageMarkup.js';
 import {defaultZonesDatabase, loadRealGround, readJSON} from '../__fixtures__/realDatabases.js';
 import {receive} from '../__fixtures__/receive.js';
 import * as EventRouter from '../core/EventRouter.js';
-import {spreadFrom} from '../data/GroundRoute.js';
+import {spreadFrom} from '../__fixtures__/spreadFrom.js';
 import {RouteHandler} from '../handlers/RouteHandler.js';
 import {OperationCodes} from './OperationCodes.js';
 import {initRoutePanel} from './RoutePanel.js';

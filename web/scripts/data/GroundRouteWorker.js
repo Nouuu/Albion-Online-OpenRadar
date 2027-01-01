@@ -1,14 +1,23 @@
-import {spreadFrom} from './GroundRoute.js';
+import {spreadAround, spreadOverZone} from './GroundRoute.js';
+
+let zone = null;
+
+async function groundOf(name) {
+    const file = await fetch(`/ao-bin-dumps/ground/${name}.bin`);
+    return file.ok ? new Uint8Array(await file.arrayBuffer()) : null;
+}
 
 self.onmessage = async ({data: {name, bounds, exit, attackers}, ports: [answer]}) => {
-    const file = await fetch(`/ao-bin-dumps/ground/${name}.bin`);
-    if (!file.ok) {
+    const avoidsEnemies = attackers !== null;
+    const asked = JSON.stringify([name, exit, avoidsEnemies]);
+    const cells = zone?.asked === asked ? zone.spread.cells : await groundOf(name);
+    if (!cells) {
         answer.postMessage(null);
         return;
     }
-    const cells = new Uint8Array(await file.arrayBuffer());
     const start = performance.now();
-    const spread = spreadFrom({cells, bounds}, exit, attackers);
+    if (zone?.asked !== asked) zone = {asked, spread: spreadOverZone({cells, bounds}, exit, avoidsEnemies)};
+    const {left, bottom, width, dangers, costs, nextCells} = spreadAround(zone.spread, attackers ?? []);
     const ms = performance.now() - start;
-    answer.postMessage({spread, ms}, [cells.buffer, spread.dangers.buffer, spread.costs.buffer, spread.nextCells.buffer]);
+    answer.postMessage({spread: {left, bottom, width, cells, dangers, costs, nextCells}, ms}, [dangers.buffer, costs.buffer, nextCells.buffer]);
 };

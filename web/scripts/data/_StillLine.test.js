@@ -1,7 +1,8 @@
 import {beforeAll, beforeEach, describe, expect, test} from 'vitest';
 import {placesAlong} from '../__fixtures__/placesAlong.js';
 import {loadRealGround} from '../__fixtures__/realDatabases.js';
-import {distance, spreadFrom} from './GroundRoute.js';
+import {spreadFrom} from '../__fixtures__/spreadFrom.js';
+import {distance} from './GroundRoute.js';
 import {StillLine} from './StillLine.js';
 
 const EXIT_TO_FALSESTEP_MARSH = {x: -150.5, y: -380.5};

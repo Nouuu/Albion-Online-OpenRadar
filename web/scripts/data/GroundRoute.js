@@ -15,6 +15,8 @@ const SMALLEST_BEND = 0.5;
 const PIECES_OF_A_BEND = 8;
 const METERS_LOOKED_AHEAD = 30;
 
+const LONGEST_STEP = 2;
+const CELLS_OF_A_STEP = 4;
 const STEPS = [[1, 0], [2, 1], [1, 1], [1, 2]].flatMap(([x, y]) => [[x, y], [-y, x], [-x, -y], [y, -x]]);
 
 export function distance(from, to) {
@@ -84,52 +86,51 @@ function nearestCell(width, place, isUsable) {
     return nearest;
 }
 
-function dangersOf(cells, width, attackers) {
-    const dangers = cells.map(kind => kind === BIG_CAMP ? ATTACKED : 0);
-    for (const attacker of attackers) {
-        const reach = attacker.aggro + METERS_KEPT_FROM_AN_ATTACKER;
-        for (let y = Math.floor(attacker.y - reach); y <= attacker.y + reach; y++) {
-            for (let x = Math.floor(attacker.x - reach); x <= attacker.x + reach; x++) {
-                const away = distance(attacker, {x: x + 0.5, y: y + 0.5});
-                if (away > reach) continue;
-                const cell = y * width + x;
-                dangers[cell] = Math.max(dangers[cell], away < attacker.aggro ? ATTACKED : NEAR);
-            }
+function campsOf(cells) {
+    return cells.map(kind => kind === BIG_CAMP ? ATTACKED : 0);
+}
+
+function markDanger(dangers, {x, y, aggro}, {left, bottom, width}) {
+    const attacker = {x: x - left, y: y - bottom};
+    const reach = aggro + METERS_KEPT_FROM_AN_ATTACKER;
+    for (let row = Math.floor(attacker.y - reach); row <= attacker.y + reach; row++) {
+        for (let column = Math.floor(attacker.x - reach); column <= attacker.x + reach; column++) {
+            const away = distance(attacker, {x: column + 0.5, y: row + 0.5});
+            if (away > reach) continue;
+            const cell = row * width + column;
+            dangers[cell] = Math.max(dangers[cell], away < aggro ? ATTACKED : NEAR);
         }
     }
-    return dangers;
 }
 
-function stepIn(width, [x, y]) {
-    const to = y * width + x;
-    const first = Math.abs(x) >= Math.abs(y) ? Math.sign(x) : Math.sign(y) * width;
-    return {to, first, second: to - first, length: Math.hypot(x, y)};
+function stepsIn(width) {
+    const along = ([x, y]) => Math.abs(x) >= Math.abs(y) ? Math.sign(x) : Math.sign(y) * width;
+    const to = Int32Array.from(STEPS, ([x, y]) => y * width + x);
+    const first = Int32Array.from(STEPS, along);
+    const second = to.map((cell, k) => cell - first[k]);
+    const share = Float64Array.from(STEPS, ([x, y]) => Math.hypot(x, y) / CELLS_OF_A_STEP);
+    return {to, first, second, share};
 }
 
-export function spreadFrom({cells, bounds}, exit, attackers) {
-    const [left, bottom] = bounds.min;
-    const width = bounds.max[0] - left;
-    const placed = attackers?.map(({x, y, aggro}) => ({x: x - left, y: y - bottom, aggro}));
-    const dangers = placed ? dangersOf(cells, width, placed) : new Uint8Array(cells.length);
-    const costs = costsOf(cells, width, dangers);
-    const steps = STEPS.map(step => stepIn(width, step));
-    const totals = new Float32Array(cells.length).fill(Infinity);
-    const nextCells = new Int32Array(cells.length).fill(NOT_REACHED);
-    const settled = new Uint8Array(cells.length);
+function costOfStep(costs, cell, {to, first, second, share}, k) {
+    const a = costs[cell + first[k]];
+    const b = costs[cell + second[k]];
+    const c = costs[cell + to[k]];
+    if (!a || !b || !c) return Infinity;
+    return (costs[cell] + a + b + c) * share[k];
+}
 
-    const end = nearestCell(width, {x: exit.x - left, y: exit.y - bottom}, cell => costs[cell] > 0);
-    totals[end] = 0;
-    nextCells[end] = end;
-    const waiting = [[end]];
+function settle(waiting, {costs, totals, nextCells}, steps, settled) {
+    const order = [];
     for (let now = 0; now < waiting.length; now++) {
         for (const cell of waiting[now] ?? []) {
             if (settled[cell]) continue;
             settled[cell] = 1;
-            for (const {to, first, second, length} of steps) {
-                const from = cell + to;
-                if (settled[from] || !costs[from] || !costs[cell + first] || !costs[cell + second]) continue;
-                const cost = (costs[cell] + costs[cell + first] + costs[cell + second] + costs[from]) / 4;
-                const total = totals[cell] + cost * length;
+            order.push(cell);
+            for (let k = 0; k < STEPS.length; k++) {
+                const from = cell + steps.to[k];
+                if (settled[from]) continue;
+                const total = totals[cell] + costOfStep(costs, cell, steps, k);
                 if (total >= totals[from]) continue;
                 totals[from] = total;
                 nextCells[from] = cell;
@@ -137,7 +138,69 @@ export function spreadFrom({cells, bounds}, exit, attackers) {
             }
         }
     }
-    return {left, bottom, width, cells, dangers, costs, nextCells};
+    return order;
+}
+
+export function spreadOverZone({cells, bounds}, exit, avoidsEnemies) {
+    const [left, bottom] = bounds.min;
+    const width = bounds.max[0] - left;
+    const dangers = avoidsEnemies ? campsOf(cells) : new Uint8Array(cells.length);
+    const costs = costsOf(cells, width, dangers);
+    const totals = new Float32Array(cells.length).fill(Infinity);
+    const nextCells = new Int32Array(cells.length).fill(NOT_REACHED);
+    const end = nearestCell(width, {x: exit.x - left, y: exit.y - bottom}, cell => costs[cell] > 0);
+    totals[end] = 0;
+    nextCells[end] = end;
+    const spread = {left, bottom, width, cells, dangers, costs, totals, nextCells};
+    return {...spread, order: settle([[end]], spread, stepsIn(width), new Uint8Array(cells.length))};
+}
+
+function surroundings(attackers, {left, bottom, width, cells}) {
+    const near = new Uint8Array(cells.length);
+    for (const {x, y, aggro} of attackers) {
+        const reach = Math.ceil(aggro + METERS_KEPT_FROM_AN_ATTACKER + LONGEST_STEP);
+        for (let row = Math.floor(y - bottom) - reach; row <= y - bottom + reach; row++) {
+            const middle = row * width + Math.floor(x - left);
+            near.fill(1, Math.max(0, middle - reach), Math.max(0, middle + reach + 1));
+        }
+    }
+    return near;
+}
+
+export function spreadAround(zoneSpread, attackers) {
+    const {width, cells, order} = zoneSpread;
+    const near = surroundings(attackers, zoneSpread);
+    const dangers = zoneSpread.dangers.slice();
+    for (const attacker of attackers) markDanger(dangers, attacker, zoneSpread);
+    const spread = {...zoneSpread, dangers, costs: zoneSpread.costs.slice(), totals: zoneSpread.totals.slice(), nextCells: zoneSpread.nextCells.slice()};
+    const {costs, totals, nextCells} = spread;
+
+    const settled = new Uint8Array(cells.length).fill(1);
+    const behind = [];
+    for (const cell of order) {
+        if (dangers[cell] && !zoneSpread.dangers[cell]) costs[cell] *= TIMES_NEAR_AN_ATTACKER;
+        const isBehind = near[cell] || !settled[nextCells[cell]];
+        if (!isBehind || nextCells[cell] === cell) continue;
+        settled[cell] = 0;
+        totals[cell] = Infinity;
+        behind.push(cell);
+    }
+
+    const steps = stepsIn(width);
+    const waiting = [];
+    for (const cell of behind) {
+        for (let k = 0; k < STEPS.length; k++) {
+            const next = cell - steps.to[k];
+            if (!settled[next]) continue;
+            const total = totals[next] + costOfStep(costs, next, steps, k);
+            if (total >= totals[cell]) continue;
+            totals[cell] = total;
+            nextCells[cell] = next;
+        }
+        if (totals[cell] < Infinity) (waiting[Math.floor(totals[cell])] ??= []).push(cell);
+    }
+    settle(waiting, spread, steps, settled);
+    return spread;
 }
 
 function costOfStraight({width, costs}, from, to) {

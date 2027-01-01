@@ -2,7 +2,8 @@ import {describe, expect, test} from 'vitest';
 import {loadFixture} from '../__fixtures__/loader.js';
 import {placesAlong} from '../__fixtures__/placesAlong.js';
 import {loadRealGround, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
-import {lineAlong, lineFrom, spreadFrom} from './GroundRoute.js';
+import {spreadFrom} from '../__fixtures__/spreadFrom.js';
+import {lineAlong, lineFrom, spreadAround, spreadOverZone} from './GroundRoute.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -169,6 +170,46 @@ describe('line on the ground of a zone', () => {
         const {points} = lineFrom(spreadFrom(ground, EXIT_TO_FALSESTEP_MARSH), {x, y});
 
         expect(wallsMet(points, ground)).toEqual([]);
+    });
+
+    describe('synthetic: what lies behind the attackers is worked out again, the rest of the zone once', () => {
+        const AGGRO = 5;
+        const MARGIN = 3;
+
+        function paintedAsCamps({cells, bounds}, attackers) {
+            const painted = {cells: cells.slice(), bounds};
+            const [left, bottom] = bounds.min;
+            const width = bounds.max[0] - left;
+            for (const {x, y} of attackers) {
+                for (let row = Math.floor(y - 8); row <= y + 8; row++) for (let column = Math.floor(x - 8); column <= x + 8; column++) {
+                    const cell = (row - bottom) * width + column - left;
+                    const isInReach = Math.hypot(column + 0.5 - x, row + 0.5 - y) <= AGGRO + MARGIN;
+                    if (isInReach && painted.cells[cell] === 1) painted.cells[cell] = 3;
+                }
+            }
+            return painted;
+        }
+
+        test.each([
+            ['Dusklight Fen', '0206'], ['Sleetwater Basin', '0201'], ['Deepwood Gorge', '1327'], ['Windgrass Fields', '3333'], ['Redstone Pass', 'PSG-0055'],
+        ])('in %s, 40 attackers give the lines of a zone where their circles are written in the ground', (_, zone) => {
+            const ground = loadRealGround(zone);
+            const [left, bottom] = ground.bounds.min;
+            const width = ground.bounds.max[0] - left;
+            const at = groundUnder(ground);
+            const spots = (count, a, b) => Array.from({length: count}, (_, i) => ({x: left + Math.floor((i * a + 0.3) % 1 * width) + 0.5, y: bottom + Math.floor((i * b + 0.6) % 1 * width) + 0.5}));
+            const attackers = spots(40, 0.618034, 0.754878).filter(place => at(place) === 1).map(place => ({...place, aggro: AGGRO}));
+            const [[, , x, y]] = zones[zone].links;
+            const zoneSpread = spreadOverZone(ground, {x, y}, true);
+            const around = spreadAround(zoneSpread, attackers);
+            const painted = spreadOverZone(paintedAsCamps(ground, attackers), {x, y}, true);
+
+            expect(attackers.length).toBeGreaterThan(8);
+            for (const place of spots(150, 0.569840, 0.438579).filter(at)) {
+                expect(Math.abs(lineFrom(around, place).meters - lineFrom(painted, place).meters), `from ${place.x} ${place.y}`).toBeLessThan(2);
+            }
+            expect(spreadAround(zoneSpread, []).nextCells).toEqual(zoneSpread.nextCells);
+        }, 20_000);
     });
 
     describe('around attackers', () => {
