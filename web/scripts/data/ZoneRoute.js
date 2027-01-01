@@ -12,6 +12,7 @@ export function zonesToCross(zones, from, to, avoided) {
         if (entered.has(entrance)) continue;
         entered.add(entrance);
         for (const [, next, exitX, exitY, arrivalX, arrivalY] of zones[zone]?.links ?? []) {
+            if (steps.some(step => step.zone === next)) continue;
             const avoidance = next !== to && avoided.includes(zones[next].pvpType) ? COST_OF_AVOIDED_ZONE : 0;
             const distance = Math.hypot(exitX - x, exitY - y);
             waiting.push({

@@ -38,6 +38,15 @@ describe('zones to cross', () => {
         expect(steps).toMatchObject([{zone: '3003', exit: {x: -111, y: -25}}, {zone: '3201'}]);
     });
 
+    test.each([
+        ["the Conquerors' Hall of Thetford would save 14 m on the way to Lymhurst", {zone: '0000', x: -63.5, y: 104.5}, '1000', RED_AND_BLACK, 12],
+        ["a Smuggler's Den would save 65 m between two zones of the Outlands", {zone: '2356', x: 0, y: 0}, '2343', ['red'], 2],
+    ])('synthetic: a Route never comes back to a zone it left: %s', (_, from, to, avoided, zonesLeft) => {
+        const crossedZones = zonesToCross(zones, from, to, avoided).map(({zone}) => zone);
+        expect(crossedZones).toHaveLength(zonesLeft + 1);
+        expect(new Set(crossedZones).size).toBe(zonesLeft + 1);
+    });
+
     const ROYAL_CITIES = {Thetford: '0000', Lymhurst: '1000', Bridgewatch: '2000', Martlock: '3004', 'Fort Sterling': '4000'};
     const CAERLEON = '3003';
     const crossed = (from, to, avoided = RED_AND_BLACK) => zonesToCross(zones, {zone: from, x: 0, y: 0}, to, avoided).slice(1, -1).map(({zone}) => zones[zone].pvpType);
