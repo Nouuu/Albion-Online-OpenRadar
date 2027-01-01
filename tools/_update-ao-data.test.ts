@@ -240,7 +240,7 @@ describe('exitLinks', () => {
     const exit = (id: string, target: string, pos: string) => ({'@id': id, '@targetid': target, '@pos': pos});
     const zone = (id: string, type: string, exits: unknown) => ({'@id': id, '@type': type, exits: {exit: exits}});
 
-    test('real rows of world.json: an exit says where it leads, where it stands and where it arrives', () => {
+    test('synthetic ids on real places: an exit says where it leads, where it stands and where it arrives', () => {
         const links = exitLinks([
             zone('0000', 'PLAYERCITY_SAFEAREA_01', exit('THETFORD', 'DUSKLIGHT@0206', '-10.5 -52.5')),
             zone('0206', 'SAFEAREA', [exit('DUSKLIGHT', 'THETFORD@0000', '69.5 385.5'), exit('SOUTH', 'NORTH@0220', '-150.5 -380.5')]),
@@ -253,7 +253,7 @@ describe('exitLinks', () => {
         });
     });
 
-    test('real rows of world.json: nothing leads into a dungeon, out of one, or to a place the other zone does not have', () => {
+    test('synthetic ids on real places: nothing leads into a dungeon, out of one, or to a place the other zone does not have', () => {
         const links = exitLinks([
             zone('0220', 'OPENPVP_YELLOW', exit('CRYPT', 'UP@DNG-UND-01-MAIN-004', '-340 -296')),
             zone('DNG-UND-01-MAIN-004', 'DUNGEON_SAFEAREA', exit('UP', 'CRYPT@0220', '139.5 -153.5')),

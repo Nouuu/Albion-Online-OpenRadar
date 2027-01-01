@@ -1,4 +1,4 @@
-import {ZONE_COLORS} from '../constants/RadarPictures.js';
+import {PVP_COLORS} from '../constants/RadarPictures.js';
 import {destinationsNamed} from '../data/ZoneRoute.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import settingsSync from './SettingsSync.js';
@@ -13,7 +13,7 @@ function nameWithTier({name, tier}) {
 function proposalHtml([id, zone]) {
     const ring = zone.pvpType === 'black' ? ' ring-1 ring-white/60' : '';
     return `<button type="button" data-destination="${id}" class="setting-item cursor-pointer text-left hover:bg-base-content/5">`
-        + `<i class="setting-dot shrink-0${ring}" style="background: ${ZONE_COLORS[zone.pvpType]}"></i>`
+        + `<i class="setting-dot shrink-0${ring}" style="background: ${PVP_COLORS[zone.pvpType]}"></i>`
         + `<span class="min-w-0 grow">${nameWithTier(zone)}</span>`
         + `<span class="text-note text-base-content/70 capitalize">${zone.pvpType}</span></button>`;
 }

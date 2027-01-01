@@ -40,6 +40,7 @@ function isDestination({type, links}) {
 export function destinationsNamed(zones, text) {
     const typed = text.toLowerCase();
     return Object.entries(zones)
-        .filter(([, zone]) => isDestination(zone) && zone.name.toLowerCase().includes(typed))
+        .filter(([, zone]) => isDestination(zone))
+        .filter(([, {name}]) => name.toLowerCase().includes(typed))
         .sort(([, a], [, b]) => a.name.localeCompare(b.name));
 }

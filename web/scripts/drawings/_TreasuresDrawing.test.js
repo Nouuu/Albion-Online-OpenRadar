@@ -311,7 +311,7 @@ describe('TreasuresDrawing', () => {
     });
 
     describe('exit of the Route', () => {
-        const sign = (exit, posX, posY) => ({exit, posX, posY, hX: 0, hY: 0});
+        const sign = (exitSide, posX, posY) => ({exitSide, posX, posY, hX: 0, hY: 0});
 
         test.each(['ne', 'nw', 'se', 'sw'])('synthetic: the sign of the %s side has its picture, a little larger than the far treasures', side => {
             const {images} = paint([sign(side, 30, 10)], 0, 0);
