@@ -2,12 +2,11 @@
 // synthetic: the spawn of the player, whose real one carries a name
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {cardAfter, openPlayerList} from '../__fixtures__/playerCard.js';
 import {installRealDatabasesOnWindow} from '../__fixtures__/realDatabases.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 import {PlayersHandler} from '../handlers/PlayersHandler.js';
-import settingsSync from '../utils/SettingsSync.js';
 import * as EventRouter from './EventRouter.js';
-import * as PlayerListRenderer from './PlayerListRenderer.js';
 
 describe('health told by the game, from the event to the entity', () => {
     let playersHandler;
@@ -46,17 +45,11 @@ describe('health told by the game, from the event to the entity', () => {
     });
 
     describe('on the player card', () => {
-        beforeEach(() => {
-            document.body.innerHTML = '<div id="playersList"><div id="playersFaction"><div id="factionList"></div></div><div id="playersPassive"><div id="passiveList"></div></div></div>';
-            window.settingsSync = settingsSync;
-            PlayerListRenderer.reset();
-        });
+        beforeEach(openPlayerList);
 
         async function shownAfter(parameters) {
-            EventRouter.onEvent(normalizeParams(parameters));
-            PlayerListRenderer.update(playersHandler);
-            await new Promise(resolve => requestAnimationFrame(resolve));
-            return document.querySelector('[data-health-text]')?.textContent;
+            const card = await cardAfter(parameters, playersHandler);
+            return card.querySelector('[data-health-text]')?.textContent;
         }
 
         test.each([
