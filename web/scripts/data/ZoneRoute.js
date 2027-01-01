@@ -1,12 +1,18 @@
 const COST_OF_AVOIDED_ZONE = 1_000_000;
 const METERS_WALKED_PER_STRAIGHT_METER = 1.1;
 
+function isBetter(way, best) {
+    if (way.cost === best.cost) return way.steps.length < best.steps.length;
+    return way.cost < best.cost;
+}
+
 export function zonesToCross(zones, from, to, avoided, kinds) {
     const waiting = [{...from, cost: 0, steps: []}];
     const entered = new Set();
     while (waiting.length > 0) {
-        waiting.sort((a, b) => b.cost - a.cost || b.steps.length - a.steps.length);
-        const {zone, x, y, cost, steps} = waiting.pop();
+        const best = waiting.reduce((best, way) => isBetter(way, best) ? way : best);
+        waiting.splice(waiting.indexOf(best), 1);
+        const {zone, x, y, cost, steps} = best;
         if (zone === to) return [...steps, {zone}];
         const entrance = `${zone} ${x} ${y}`;
         if (entered.has(entrance)) continue;
