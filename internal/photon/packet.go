@@ -41,6 +41,7 @@ type segmentedPackage struct {
 
 type PhotonParser struct {
 	pendingSegments map[uint32]*segmentedPackage
+	received        receivedCommands
 
 	OnEvent      func(*EventData)
 	OnRequest    func(*OperationRequest)
@@ -56,6 +57,7 @@ func NewPhotonParser(
 ) *PhotonParser {
 	return &PhotonParser{
 		pendingSegments: make(map[uint32]*segmentedPackage),
+		received:        receivedCommands{known: make(map[reliableCommand]struct{})},
 		OnEvent:         onEvent,
 		OnRequest:       onRequest,
 		OnResponse:      onResponse,
@@ -100,6 +102,12 @@ func (p *PhotonParser) handleCommand(src []byte, offset int) (int, bool) {
 	}
 	// cmdType(1), channelId(1), commandFlags(1), reserved(1), length(4), reliableSequenceNumber(4)
 	cmdType := src[offset]
+	command := reliableCommand{
+		connection: binary.BigEndian.Uint32(src[8:]),
+		sender:     binary.BigEndian.Uint16(src),
+		channel:    src[offset+1],
+		number:     binary.BigEndian.Uint32(src[offset+8:]),
+	}
 	bodyLen := int(binary.BigEndian.Uint32(src[offset+4:])) - commandHeaderLength
 	offset += commandHeaderLength
 	if !available(src, offset, bodyLen) {
@@ -107,6 +115,11 @@ func (p *PhotonParser) handleCommand(src []byte, offset int) (int, bool) {
 	}
 	body := src[offset : offset+bodyLen]
 	offset += bodyLen
+
+	isReliable := cmdType == cmdSendReliable || cmdType == cmdSendFragment
+	if isReliable && p.received.isRepeat(command) {
+		return offset, true
+	}
 
 	switch cmdType {
 	case cmdSendUnreliable:

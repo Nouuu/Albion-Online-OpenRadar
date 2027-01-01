@@ -12,6 +12,11 @@ func newSingleCommandPhotonPacket(cmdType byte, cmdPayload []byte) []byte {
 	return pkt
 }
 
+func withNumber(packet []byte, number uint32) []byte {
+	binary.BigEndian.PutUint32(packet[photonHeaderLength+8:], number)
+	return packet
+}
+
 func newReliableMessagePacket(msgType byte, innerPayload []byte) []byte {
 	reliable := make([]byte, 2+len(innerPayload))
 	reliable[1] = msgType

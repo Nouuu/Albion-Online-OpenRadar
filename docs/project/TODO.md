@@ -24,10 +24,6 @@
 - [ ] **No alert when the radar starts inside an instance**. A Mist, a Knightfall Abbey or a random dungeon takes its PvP type
       from the zone it was entered from. When the radar did not see that zone, it answers safe and nothing alerts. The same
       goes for any zone id it does not know (#65).
-- [ ] **The radar can go back to a zone the player has left**. The server of the zone just left can send its last
-      ChangeCluster response (41) again, up to 26 seconds after the first, and the page follows it. In 3 of 442 zone entries
-      of the captures the wrong zone stayed up, for 8 to 220 seconds, once a safe city in place of a yellow zone. Nothing
-      drops a reliable message that comes twice. Capture cut for it: `router/zone-answer-resent.pcap`.
 - [ ] **Several hits at once do not move the bar of a player card**. `HealthUpdates` (7), several hits on one target in one
       message, reaches mobs only.
 - [ ] **Alert on enemy faction players** (#188). Outside black zones, only a hostile player raises an alert.
