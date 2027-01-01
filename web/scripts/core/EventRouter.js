@@ -109,6 +109,13 @@ function setZone(zoneId) {
     persistMapToSession();
 }
 
+function overrideMist(mistMapId, originZoneId, forcedPvpType) {
+    if (!zonesDatabase.setMistOverride(mistMapId, originZoneId, forcedPvpType)) return;
+    const {pvpType} = zonesDatabase.getZone(mistMapId);
+    lastActiveMistOverride = {mistMapId, originZoneId, pvpType, ts: Date.now()};
+    persistMistOverride(mistMapId, originZoneId, pvpType);
+}
+
 function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     const previousMapId = map.id;
     map.mistClosesAt = null;
@@ -139,16 +146,7 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
             originId = typeof previousMapId === 'string' ? previousMapId : null;
         }
 
-        if (zonesDatabase.setMistOverride(newMapId, originId, forcedPvpType)) {
-            const resolved = zonesDatabase.getZone(newMapId);
-            lastActiveMistOverride = {
-                mistMapId: newMapId,
-                originZoneId: originId,
-                pvpType: resolved.pvpType,
-                ts: Date.now(),
-            };
-            persistMistOverride(newMapId, originId, resolved.pvpType);
-        }
+        overrideMist(newMapId, originId, forcedPvpType);
     } else if (isSanctuaryId(newMapId)) {
         if (lastActiveMistOverride
             && (Date.now() - lastActiveMistOverride.ts) <= MIST_CHAIN_TTL_MS) {
@@ -285,16 +283,7 @@ export function restoreMistOverrideFromSession() {
         if (!saved) return;
         const data = JSON.parse(saved);
         if (data && typeof data.mistMapId === 'string') {
-            zonesDatabase.setMistOverride(data.mistMapId, data.originZoneId, data.pvpType);
-            const resolved = zonesDatabase.getZone(data.mistMapId);
-            if (resolved) {
-                lastActiveMistOverride = {
-                    mistMapId: data.mistMapId,
-                    originZoneId: data.originZoneId,
-                    pvpType: resolved.pvpType,
-                    ts: Date.now(),
-                };
-            }
+            overrideMist(data.mistMapId, data.originZoneId, data.pvpType);
             window.logger?.info(CATEGORIES.MAP, 'MistOverrideRestored', {
                 mistMapId: data.mistMapId,
                 originZoneId: data.originZoneId,
