@@ -1131,6 +1131,50 @@ describe('zone remembered by the program', () => {
             expect(alerts()).toEqual({flash: false, border: true, sound: false});
         });
 
+        describe('on a page that comes back after the player moved on', () => {
+            const [firstMist, abbey, nextMist] = ['@MISTS@first', '@MISTSDUNGEON@abbey', '@MISTS@next'].map(joinZone);
+            const namedBrecilien = {code: 'event', dictionary: {parameters: {252: EventCodes.MistsPlayerJoinedInfo, 2: '5001', 4: '5001'}}};
+
+            test('pcap-derived map request and clue, synthetic Join: a Mist known from its map, then the abbey entered while the settings were open', async () => {
+                await meet('mapOfMist', 'blackWisp');
+
+                await reloadPage();
+                receiveTrail([clues.mapOfMist, abbey, namedBrecilien]);
+
+                expect(zoneBoxLines()).toEqual(['Knightfall Abbey (Mist of Brecilien) 💀']);
+            });
+
+            test('pcap-derived clue, synthetic Joins: a Mist entered from Brecilien, then two places entered while the settings were open', async () => {
+                await arrive([joinZone('5001'), firstMist]);
+                await meet('blackWisp');
+
+                await reloadPage();
+                receiveTrail([joinZone('5001'), firstMist, namedBrecilien, abbey, namedBrecilien, nextMist, namedBrecilien]);
+
+                expect(zoneBoxLines()).toEqual(['Mist of Brecilien 💀']);
+            });
+
+            test('pcap-derived clue and player, synthetic Joins: a page left open empties its lists, as if it had seen the change', async () => {
+                await meet('mapOfMist', 'blackWisp');
+                await arrive(await messagesOf('players', 'spawn'));
+
+                receiveTrail([clues.mapOfMist, abbey]);
+
+                expect(zoneBoxLines()).toEqual(['Knightfall Abbey 💀']);
+                expect(window.handlers.players.playersList).toEqual([]);
+            });
+
+            test('pcap-derived clue and player, synthetic Joins: a page already in the Mist the player came back to keeps its lists', async () => {
+                const [player] = await messagesOf('players', 'spawn');
+                await arrive([joinZone('5001'), firstMist, clues.tier8Mob, player]);
+
+                receiveTrail([joinZone('5001'), firstMist, abbey, firstMist]);
+
+                expect(zoneBoxLines()).toEqual(['Mist of Brecilien (T8) 💀']);
+                expect(window.handlers.players.playersList).toHaveLength(1);
+            });
+        });
+
         describe('in a Mist entered from Brecilien whose choice was not seen', () => {
             beforeEach(() => arrive([joinZone('5001'), joinZone('@MISTS@first')]));
 

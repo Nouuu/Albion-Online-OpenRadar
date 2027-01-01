@@ -589,13 +589,11 @@ function forgetZone(clearHandlersCallback) {
 function followZoneTrail(trail, clearHandlersCallback) {
     isWorldMapOpen = false;
     seenInUnknownZone = [];
-    const lastJoin = trail.findLastIndex(({params: {253: operation}}) => operation === OperationCodes.Join);
-    const trailZone = lastJoin === -1 ? findOwnZone(trail) : trail[lastJoin].params[8];
-    const isSameZone = trailZone === map.id;
-    isZoneFromMap = isSameZone && lastJoin === -1;
-    if (!isSameZone) forgetZone(clearHandlersCallback);
-    const missed = isSameZone ? trail.slice(lastJoin + 1) : trail;
-    for (const {code, params} of missed) route(code, params, clearHandlersCallback);
+    const lastEntry = trail.findLastIndex(({params: {253: operation, 8: zoneId}}) => operation === OperationCodes.Join && zoneId === map.id);
+    const isEntrySeen = lastEntry !== -1;
+    isZoneFromMap = !isEntrySeen && findOwnZone(trail) === map.id;
+    if (!isEntrySeen && !isZoneFromMap) forgetZone(clearHandlersCallback);
+    for (const {code, params} of trail.slice(lastEntry + 1)) route(code, params, clearHandlersCallback);
 }
 
 const ROUTES = {request: onRequest, event: onEvent, response: onResponse, zoneTrail: followZoneTrail};
