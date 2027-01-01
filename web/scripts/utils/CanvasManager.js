@@ -2,7 +2,7 @@ import {CATEGORIES} from "../constants/LoggerConstants.js";
 import imageCache from "./ImageCache.js";
 
 const ARROW = '/images/Resources/player_arrow.webp';
-const ARROW_SIZE = 21;
+const ARROW_SIZE = 17;
 const RADAR_TURN = 45;
 const TURN_MS = 80;
 const STEP_MS = 100;

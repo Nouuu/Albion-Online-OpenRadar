@@ -21,7 +21,7 @@ describe('Arrow of the player', () => {
         return mgr;
     }
 
-    test.each([[300, 12.6], [500, 21], [1000, 42], [1200, 50.4]])('synthetic: on a %i px radar the arrow sits at the center, %d px wide, with an even outline', (size, wide) => {
+    test.each([[300, 10.2], [500, 17], [1000, 34], [1200, 40.8]])('synthetic: on a %i px radar the arrow sits at the center, %d px wide, with an even outline', (size, wide) => {
         vi.spyOn(imageCache, 'GetPreloadedImage').mockReturnValue(PICTURE);
         const mgr = managerOf(size);
 
@@ -46,7 +46,7 @@ describe('Arrow of the player', () => {
         window.dispatchEvent(new CustomEvent('canvasSizeChanged', {detail: {size: 300}}));
 
         expect(calls.find(([name]) => name === 'rotate')).toEqual(before);
-        expect(calls.find(([name]) => name === 'drawImage').slice(2)).toEqual([-6.3, -6.3, 12.6, 12.6]);
+        expect(calls.find(([name]) => name === 'drawImage').slice(2)).toEqual([-5.1, -5.1, 10.2, 10.2]);
         mgr.destroy();
     });
 
