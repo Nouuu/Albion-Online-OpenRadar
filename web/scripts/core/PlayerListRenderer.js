@@ -1,7 +1,7 @@
 // PlayerListRenderer.js - Player list UI rendering
 // Extracted from Utils.js during Phase 1B refactor
 
-import {FACTIONS} from '../constants/RadarPictures.js';
+import {factionOf} from '../constants/RadarPictures.js';
 import {escapeHTML} from '../utils/escapeHTML.js';
 
 // What each card was drawn from; goes with the card
@@ -51,8 +51,7 @@ function renderPlayerCard(player, threatType = null) {
     const guildBadge = window.settingsSync?.getBool('settingPlayersShowGuild') ? renderGuildBadge(player.guildName) : '';
     const allianceBadge = renderAllianceBadge(player.allianceName);
 
-    // Determine player type
-    const factionCityName = FACTIONS.find(({id}) => id === player.faction)?.city;
+    const factionCityName = factionOf(player.faction)?.city;
     const effectiveType = threatType || (player.isPassive?.() ? 'passive' : player.isFactionPlayer?.() ? 'faction' : 'hostile');
     const {name, colors, accent} = PLAYER_TYPES[effectiveType] ?? PLAYER_TYPES.hostile;
     const playerTypeBadge = badge(effectiveType === 'faction' && factionCityName ? `⚔ ${factionCityName}` : name, colors);

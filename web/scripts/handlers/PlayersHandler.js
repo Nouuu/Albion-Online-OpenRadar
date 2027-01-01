@@ -1,5 +1,5 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
-import {FACTIONS} from "../constants/RadarPictures.js";
+import {factionOf} from "../constants/RadarPictures.js";
 import zonesDatabase from "../data/ZonesDatabase.js";
 import settingsSync from "../utils/SettingsSync.js";
 import alertSound from "../utils/AlertSound.js";
@@ -39,7 +39,7 @@ class Player {
     }
 
     isFactionPlayer() {
-        return this.faction >= 1 && this.faction <= 6;
+        return factionOf(this.faction) !== undefined;
     }
 
     // Equipment slots: 0=MainHand, 1=OffHand, 2=Head, 3=Armor, 4=Shoes, 5=Bag, 6=Cape, 7=Mount, 8=Potion, 9=Food
@@ -127,7 +127,7 @@ export class PlayersHandler {
         if (pvpType === 'safe') return false;
         if (pvpType === 'black' || faction === 255) return true;
         if (pvpType === 'unknown') return false;
-        const playerFaction = FACTIONS.find(({id}) => id === faction);
+        const playerFaction = factionOf(faction);
         return playerFaction !== undefined && settingsSync.getBool(playerFaction.setting);
     }
 

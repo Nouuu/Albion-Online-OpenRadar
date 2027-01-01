@@ -43,6 +43,8 @@ export const FACTIONS = [
     {id: 6, city: 'Caerleon', crest: 'CAERLEON', setting: 'settingAlertFactionCaerleon'},
 ];
 
+export const factionOf = flag => FACTIONS.find(({id}) => id === flag);
+
 export const ENTRANCES = {
     solo: {setting: "settingDungeonsSolo", enchants: "settingDungeonsEnchant", picture: "dungeon_"},
     group: {setting: "settingDungeonsGroup", enchants: "settingDungeonsEnchant", picture: "group_"},
