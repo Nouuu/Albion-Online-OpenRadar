@@ -24,6 +24,10 @@
 - [ ] **No alert when the radar starts inside an instance**. A Mist, a Knightfall Abbey or a random dungeon takes its PvP type
       from the zone it was entered from. When the radar did not see that zone, it answers safe and nothing alerts. The same
       goes for any zone id it does not know (#65).
+- [ ] **The radar can go back to a zone the player has left**. The server of the zone just left can send its last
+      ChangeCluster response (41) again, up to 26 seconds after the first, and the page follows it. In 3 of 442 zone entries
+      of the captures the wrong zone stayed up, for 8 to 220 seconds, once a safe city in place of a yellow zone. Nothing
+      drops a reliable message that comes twice. Capture cut for it: `router/zone-answer-resent.pcap`.
 - [ ] **Several hits at once do not move the bar of a player card**. `HealthUpdates` (7), several hits on one target in one
       message, reaches mobs only.
 - [ ] **Alert on enemy faction players** (#188). Outside black zones, only a hostile player raises an alert.
@@ -85,6 +89,8 @@
 - [ ] **Tests that make up what they could read**. Older tests of `_PlayersHandler.test.js` fake the PvP type of a zone
       instead of reading the real zones database. `mockSettings` in `_RadarRendererHud.test.js` falls back to `false`, `500`
       and `1` instead of the registry defaults.
+- [ ] **A picture test can run out of time**. On a busy machine, the dungeon and Mists entrance case of
+      `_RadarScale.test.js` goes past 5 seconds, 2 runs out of 12.
 - [ ] **`photon-dump` registers id 0 for a primary without the correlation key**. `extract.go` stores
       `photonscan.Int(params[s.CorrelateBy])` even when the key is missing. Guard the primary side and test it.
 - [ ] Memory use over very long sessions was never measured.
