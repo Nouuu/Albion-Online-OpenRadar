@@ -132,7 +132,7 @@ These clues stay in the page. The program remembers the zone, not the mobs: a pa
 An instance id is in no zone table. `EventRouter` stores an override for it with `zonesDatabase.setMistOverride`, which gives the zone name and the PvP type the alerts use. A Mist is yellow, black or unknown, never safe nor red. On entry, the first of these that applies gives the type:
 
 1. **The mode picked in Brecilien.** The `MistsUseStaticEntrance` request (477) carries it at `Parameters[2]`: absent gives `yellow`, present gives `black`. The router reads it only when `Parameters[1]` is 8, the entrance of Brecilien in the captures. It expires after 30 seconds.
-2. **The Mist before.** A Mist entered from another Mist takes its type. After a Knightfall Abbey, it takes the type of the last Mist, when the router set that type less than 30 minutes before.
+2. **The Mist before.** A Mist entered from another Mist, or from a Knightfall Abbey, takes its type.
 3. **The world zone it was entered from.** A yellow zone gives `yellow`, a red or black one gives `black`. A safe one gives the name only: the type stays unknown. A zone known only from its map does not count, because that map could be the one of another zone.
 
 What comes next completes it:
@@ -142,7 +142,7 @@ What comes next completes it:
 
 The type is `unknown` when none of them applies. A radar started inside an abbey or a random dungeon learns it only once the player leaves. The name is `Mist`, `Knightfall Abbey` or `Dungeon` alone when the origin is not known either.
 
-**Knightfall Abbey.** It takes the name and the type of the last Mist, with the same 30 minutes, then those of event 521 as in point 4. No clue is read there.
+**Knightfall Abbey.** It takes the name and the type of the Mist it was entered from, then those of event 521 as in point 4. No clue is read there.
 
 **Random dungeon** (`@RANDOMDUNGEON@`). It goes through the same code, without the points 1, 4 and 5. It takes the type of the place it was entered from, a red zone stays `red` and a safe one stays `safe`. A zone known only from its map counts here. Back in the Mist, the Mist keeps its type.
 

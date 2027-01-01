@@ -21,10 +21,6 @@ let seenInUnknownZone = [];
 const PVP_TYPE_BY_WISP_COLOR = {YELLOW: 'yellow', BLACK: 'black'};
 const PVP_TYPE_BY_MIST_TIER = {5: 'yellow', 8: 'black'};
 
-// Sanctuary chain tracking
-const MIST_CHAIN_TTL_MS = 30 * 60 * 1000;
-let lastActiveMistOverride = null;
-
 function isSanctuaryId(mapId) {
     return typeof mapId === 'string' && mapId.startsWith('@MISTSDUNGEON@');
 }
@@ -35,6 +31,10 @@ function isPlainMistId(mapId) {
 
 function isRandomDungeonId(mapId) {
     return typeof mapId === 'string' && mapId.startsWith('@RANDOMDUNGEON@');
+}
+
+function isMistOrDungeonId(mapId) {
+    return isPlainMistId(mapId) || isSanctuaryId(mapId) || isRandomDungeonId(mapId);
 }
 
 // Local player position (relative coords)
@@ -118,7 +118,6 @@ function setZone(zoneId) {
 function overrideMist(mistMapId, originZoneId, forcedPvpType) {
     if (!zonesDatabase.setMistOverride(mistMapId, originZoneId, forcedPvpType)) return;
     const {pvpType} = zonesDatabase.getZone(mistMapId);
-    lastActiveMistOverride = {mistMapId, originZoneId, pvpType, ts: Date.now()};
     persistMistOverride(mistMapId, originZoneId, pvpType);
 }
 
@@ -142,43 +141,24 @@ function applyMapChange(newMapId, logEvent, extraLogFields = {}) {
     map.mistClosesAt = null;
 
     // A random dungeon takes the PvP type of the place it was entered from, like a Mist
-    if (isPlainMistId(newMapId) || isRandomDungeonId(newMapId)) {
+    if (isMistOrDungeonId(newMapId)) {
         const choice = isPlainMistId(newMapId) ? consumePendingMistChoice() : null;
         let forcedPvpType = choice ? (choice.lethal ? 'black' : 'yellow') : undefined;
         let originId;
 
-        if (isSanctuaryId(previousMapId)) {
-            if (lastActiveMistOverride
-                && (Date.now() - lastActiveMistOverride.ts) <= MIST_CHAIN_TTL_MS) {
-                originId = lastActiveMistOverride.originZoneId;
-                if (!forcedPvpType) {
-                    forcedPvpType = lastActiveMistOverride.pvpType;
-                }
-            }
-        } else if (isPlainMistId(previousMapId) || isRandomDungeonId(previousMapId)) {
-            const prevOverride = zonesDatabase.getZone(previousMapId);
-            if (prevOverride) {
-                originId = prevOverride.originZoneId;
-                if (!forcedPvpType) {
-                    forcedPvpType = prevOverride.pvpType;
-                }
-            }
+        if (isMistOrDungeonId(previousMapId)) {
+            const previous = zonesDatabase.getZone(previousMapId);
+            originId = previous?.originZoneId;
+            forcedPvpType ??= previous?.pvpType;
         } else if (!wasZoneFromMap || isRandomDungeonId(newMapId)) {
             originId = previousMapId;
         }
 
         overrideMist(newMapId, originId, forcedPvpType);
-    } else if (isSanctuaryId(newMapId)) {
-        if (lastActiveMistOverride
-            && (Date.now() - lastActiveMistOverride.ts) <= MIST_CHAIN_TTL_MS) {
-            zonesDatabase.setMistOverride(newMapId, lastActiveMistOverride.originZoneId, lastActiveMistOverride.pvpType);
-            persistMistOverride(newMapId, lastActiveMistOverride.originZoneId, lastActiveMistOverride.pvpType);
-        }
     } else {
         zonesDatabase.clearAllMistOverrides();
         clearMistOverridePersistence();
         pendingMistChoice = null;
-        lastActiveMistOverride = null;
     }
 
     setZone(newMapId);
@@ -633,14 +613,9 @@ export function reset() {
     isWorldMapOpen = false;
     isZoneFromMap = false;
     seenInUnknownZone = [];
-    lastActiveMistOverride = null;
 
     // Clear references to prevent memory leaks
     handlers = null;
     map = null;
     radarRenderer = null;
-}
-
-export function _debugGetLastActiveMistOverride() {
-    return lastActiveMistOverride;
 }

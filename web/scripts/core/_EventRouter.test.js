@@ -1578,8 +1578,7 @@ describe('EventRouter', () => {
             expect(zonesDatabase.getPvpType('@MISTS@bz-2')).toBe('black');
         });
 
-        // @verified 2026-05-14: synthetic. Chain TTL boundary.
-        test('Override chain expires after 30 minutes', () => {
+        test('synthetic: the Mist after a long stay in the abbey keeps the PvP type', () => {
             zonesDatabase.clearAllMistOverrides();
 
             vi.useFakeTimers();
@@ -1589,13 +1588,13 @@ describe('EventRouter', () => {
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@yellow-1', 9: [0, 0]}, clearHandlers);
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTSDUNGEON@long-stay', 9: [0, 0]}, clearHandlers);
 
-            vi.advanceTimersByTime(30 * 60 * 1000 + 1000);
-            EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@post-expiry', 9: [0, 0]}, clearHandlers);
+            vi.advanceTimersByTime(31 * 60 * 1000);
+            EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@after-long-stay', 9: [0, 0]}, clearHandlers);
 
             vi.useRealTimers();
             sessionStorage.clear();
 
-            expect(zonesDatabase.getPvpType('@MISTS@post-expiry')).toBe('unknown');
+            expect(zonesDatabase.getPvpType('@MISTS@after-long-stay')).toBe('yellow');
         });
 
         // @verified 2026-05-14: synthetic. Transit through a real zone clears the chain.
@@ -1606,17 +1605,6 @@ describe('EventRouter', () => {
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@new-yellow', 9: [0, 0]}, clearHandlers);
 
             expect(zonesDatabase.getPvpType('@MISTS@new-yellow')).toBe('yellow');
-            expect(EventRouter._debugGetLastActiveMistOverride()?.pvpType).toBe('yellow');
-        });
-
-        // @verified 2026-05-14: synthetic. Resetting the router clears the chain.
-        test('reset() clears lastActiveMistOverride', () => {
-            map.id = '0316';
-            EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@chain-bz', 9: [0, 0]}, clearHandlers);
-
-            EventRouter.reset();
-
-            expect(EventRouter._debugGetLastActiveMistOverride()).toBeNull();
         });
     });
 
@@ -1712,10 +1700,7 @@ describe('EventRouter', () => {
             expect(persisted.pvpType).toBe('yellow');
         });
 
-        // @verified 2026-05-16: chain restoration. After restore from a Mist override,
-        // lastActiveMistOverride must be populated so chain logic works for subsequent
-        // abbey transitions.
-        test('restoreMistOverrideFromSession also rebuilds lastActiveMistOverride for chain', () => {
+        test('synthetic: an abbey entered after a reload in the Mist takes its name and its PvP type', () => {
             sessionStorage.setItem('activeMistOverride', JSON.stringify({
                 mistMapId: '@MISTS@chain-bz',
                 originZoneId: '3316',
@@ -1724,13 +1709,10 @@ describe('EventRouter', () => {
             }));
 
             EventRouter.restoreMistOverrideFromSession();
-            const restored = EventRouter._debugGetLastActiveMistOverride();
+            map.id = '@MISTS@chain-bz';
+            join('@MISTSDUNGEON@next');
 
-            expect(restored).toMatchObject({
-                mistMapId: '@MISTS@chain-bz',
-                originZoneId: '3316',
-                pvpType: 'black'
-            });
+            expect(zonesDatabase.getZone('@MISTSDUNGEON@next')).toMatchObject({name: 'Knightfall Abbey (Mist of Battlebrae Flatland)', pvpType: 'black'});
         });
     });
 
@@ -1904,11 +1886,7 @@ describe('EventRouter', () => {
             expect(zonesDatabase.getPvpType('@MISTS@second')).toBe('black');
         });
 
-        // @verified 2026-05-16: defensive. Confirms the Mist-to-Mist elif does NOT capture
-        // @MISTSDUNGEON@ prefixes. Brec lethal -> Mist -> abbey -> Mist must keep black via
-        // the SANCTUARY branch (chain through lastActiveMistOverride), not via the plain-Mist
-        // elif (which would inherit from a wrong source if it fired here).
-        test('@MISTSDUNGEON@ previousMapId routes through sanctuary branch, not plain-Mist branch', () => {
+        test('synthetic: the lethal choice made in Brecilien holds through an abbey, to the next Mist', () => {
             map.id = '5001';
             EventRouter.onRequest({0: 1, 1: 8, 2: 2, 253: 477});
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@brec-pre-abbey', 9: [0, 0]}, clearHandlers);
@@ -1917,7 +1895,6 @@ describe('EventRouter', () => {
 
             expect(zonesDatabase.getPvpType('@MISTSDUNGEON@inner')).toBe('black');
             expect(zonesDatabase.getPvpType('@MISTS@brec-post-abbey')).toBe('black');
-            expect(EventRouter._debugGetLastActiveMistOverride()?.mistMapId).toBe('@MISTS@brec-post-abbey');
         });
     });
 });

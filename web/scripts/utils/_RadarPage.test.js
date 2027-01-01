@@ -784,6 +784,21 @@ describe('zone remembered by the program', () => {
         });
     });
 
+    test('pcap-derived choice with the operation number of today and player, synthetic Joins: after 31 minutes in a lethal Mist, the abbey is still black and a passive player raises the alerts', async () => {
+        const [choice] = await messagesOf('mists', 'brec-op473-solo-lethal');
+        choice.dictionary.parameters[253] = OperationCodes.MistsUseStaticEntrance;
+        vi.useFakeTimers({toFake: ['Date'], now: new Date('2027-01-02T12:00:00Z')});
+        await page.init();
+        turnAlertsOn();
+        await arrive([joinZone('5001'), choice, joinZone('@MISTS@chosen')]);
+
+        vi.setSystemTime(new Date('2027-01-02T12:31:00Z'));
+        await arrive([joinZone('@MISTSDUNGEON@next'), ...await messagesOf('players', 'spawn')]);
+
+        expect(zoneBoxLines()).toEqual(['Knightfall Abbey (Mist of Brecilien) 💀']);
+        expect(alerts()).toEqual({flash: true, border: true, sound: true});
+    });
+
     test.each([
         ['on an island', 3],
         ['during the loading screen of an island', 2],
