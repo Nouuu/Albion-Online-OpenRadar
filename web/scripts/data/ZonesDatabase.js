@@ -3,7 +3,7 @@ import { CATEGORIES } from "../constants/LoggerConstants.js";
 // Every Knightfall Abbey instance has the layout of this zone.
 const ABBEY_ZONE_ID = "DNG-MISTS-UND-WIP-01-01";
 
-const INSTANCE_NAMES = {"@MISTS@": "Mist", "@MISTSDUNGEON@": "Knightfall Abbey", "@RANDOMDUNGEON@": "Dungeon"};
+const INSTANCE_NAMES = {"@MISTS@": "Mist", "@MISTSDUNGEON@": "Knightfall Abbey", "@RANDOMDUNGEON@": "Dungeon", "@ISLAND@": "Island"};
 
 const MIST_PVP_TYPE_BY_ORIGIN = {yellow: "yellow", red: "black", black: "black"};
 

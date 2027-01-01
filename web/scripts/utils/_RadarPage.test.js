@@ -569,6 +569,7 @@ describe('zone remembered by the program', () => {
     const messagesOf = async (folder, scenario) => (await loadFixture(folder, scenario)).messages
         .map(({kind, parameters}) => ({code: kind, dictionary: {parameters}}));
     const joinZone = zone => ({code: 'response', dictionary: {parameters: {253: OperationCodes.Join, 8: zone, 9: [0, 0]}}});
+    const mapOf = zone => ({code: 'request', dictionary: {parameters: {0: zone, 253: OperationCodes.GetClusterMapInfo}}});
     const receiveTrail = trail => receiver()(JSON.stringify({type: 'zoneTrail', messages: trail}));
     let contexts;
 
@@ -813,6 +814,15 @@ describe('zone remembered by the program', () => {
         expect(zoneBox()).toBe(`${zonesDatabase.zones['ISLAND-PLAYER-SWAMP-0001f'].name} (T1) 🛡️`);
     });
 
+    test('pcap-derived island, synthetic map request: an island whose entry was not seen is called Island', async () => {
+        const [announcement] = await messagesOf('router', 'enter-island');
+        await page.init();
+
+        await arrive([mapOf(announcement.dictionary.parameters['0'])]);
+
+        expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Island ❔'));
+    });
+
     test('synthetic Joins, pcap-derived order: a page opened in a random dungeon shows the zone it was entered from', async () => {
         await page.init();
 
@@ -839,7 +849,6 @@ describe('zone remembered by the program', () => {
     });
 
     describe('a program started again while the page stays open in a Mist', () => {
-        const mapOf = zone => ({code: 'request', dictionary: {parameters: {0: zone, 253: OperationCodes.GetClusterMapInfo}}});
         let mist;
         let camps;
 
