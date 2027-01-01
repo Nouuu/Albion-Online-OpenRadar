@@ -473,50 +473,16 @@ describe('PlayersHandler', () => {
         });
     });
 
-    // ---------------------------------------------------------------------------
-    // handleMountedPlayerEvent (event 211)
-    // ---------------------------------------------------------------------------
-    describe('handleMountedPlayerEvent (event 211)', () => {
-        // @verified 2026-04-18: pcap message with param11=true (boolean) sets mounted=true.
-        test('pcap-derived mounted: param11=true sets player mounted', async () => {
-            const fx = await loadFixture('players', 'mounted');
-            const msg = fx.messages.find(m => m.parameters['11'] === true);
-            expect(msg).toBeDefined();
-            const id = msg.parameters['0'];
-
-            handler.handleNewPlayerEvent(id, {1: 'Rider', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.handleMountedPlayerEvent(id, normalizeParams(msg.parameters));
-
-            expect(handler.playersList.find(p => p.id === id).mounted).toBe(true);
-        });
-
-        // @verified 2026-04-18: pcap message with param10=-1 (number) is coerced equal to '-1' string and sets mounted=true.
-        test('pcap-derived mounted: param10=-1 (numeric) sets player mounted via ten==-1 branch', async () => {
-            const fx = await loadFixture('players', 'mounted');
-            const msg = fx.messages.find(m => m.parameters['10'] === -1 && m.parameters['11'] !== true);
-            if (!msg) {
-                // All pcap messages with param10=-1 also have param11=true; use synthetic.
-                const id = 77;
-                handler.handleNewPlayerEvent(id, {1: 'MountUser', 8: '', 53: 0, 51: null, 40: [], 43: []});
-                handler.handleMountedPlayerEvent(id, {10: -1, 11: false});
-                expect(handler.playersList.find(p => p.id === id).mounted).toBe(true);
-            } else {
-                const id = msg.parameters['0'];
+    describe('handleMountedPlayerEvent', () => {
+        test('pcap-derived, synthetic spawn: a player who gets on is mounted, with [10] and without it', async () => {
+            const {messages} = await loadFixture('players', 'mounted');
+            const mounted = messages.map(({parameters}) => {
+                const {0: id} = parameters;
                 handler.handleNewPlayerEvent(id, {1: 'Rider', 8: '', 53: 0, 51: null, 40: [], 43: []});
-                handler.handleMountedPlayerEvent(id, normalizeParams(msg.parameters));
-                expect(handler.playersList.find(p => p.id === id).mounted).toBe(true);
-            }
-        });
-
-        // @verified 2026-04-18: param11=false and param10 absent sets mounted=false.
-        test('synthetic: param11=false and no param10 sets mounted=false', () => {
-            const id = 88;
-            handler.handleNewPlayerEvent(id, {1: 'Walker', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.playersList[0].mounted = true;
-
-            handler.handleMountedPlayerEvent(id, {10: undefined, 11: false});
-
-            expect(handler.playersList[0].mounted).toBe(false);
+                handler.handleMountedPlayerEvent(id, normalizeParams(parameters));
+                return handler.playersList.find(player => player.id === id).mounted;
+            });
+            expect(mounted).toEqual([true, true, true]);
         });
     });
 

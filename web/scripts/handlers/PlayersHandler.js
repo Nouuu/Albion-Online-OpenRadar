@@ -204,18 +204,8 @@ export class PlayersHandler {
         return 2;
     }
 
-    handleMountedPlayerEvent(id, parameters) {
-        let ten = parameters[10];
-
-        let mounted = parameters[11];
-
-        if (mounted == "true" || mounted == true) {
-            this.updatePlayerMounted(id, true);
-        } else if (ten == "-1") {
-            this.updatePlayerMounted(id, true);
-        } else {
-            this.updatePlayerMounted(id, false);
-        }
+    handleMountedPlayerEvent(id, {2: mountId}) {
+        this.updatePlayerMounted(id, Boolean(mountId));
     }
 
     updatePlayerMounted(id, mounted) {

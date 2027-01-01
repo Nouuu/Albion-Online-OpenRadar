@@ -48,7 +48,7 @@ params[252] byte(3)     added by PostProcessEvent
 | 95 | `RegenerationHealthEnergyComboChanged` | on mobs: same keys as 91, the other keys are not read |
 | 96 | `RegenerationPlayerComboChanged` | on players: same keys as 91, the other keys are not read |
 | 123 | `NewMob` | `[0]` id, `[1]` type id, `[7]` X/Y, `[13]` float32 health, left out at 0, `[14]` float32 max health, `[33]` `MISTS_*` tag on Mists portal wisps only, `[34]` enchant |
-| 210 | `Mounted` | `[0]` id, `[11]` true or `[10]` at -1 reads as mounted, anything else as dismounted |
+| 210 | `Mounted` | `[0]` id, `[2]` item id of the mount, left out when the player gets off |
 | 284 | `LocalTreasuresUpdate` | see [Zone treasure list](#zone-treasure-list-284) |
 | 324 | `NewRandomDungeonExit` | `[0]` id, `[1]` X/Y, `[3]` name, `[9]` enchant. On Mists entrances only: `[16]` `MISTS_*` tag, read when `[3]` is empty, and `[19]` closing time |
 | 357 | `FishingFinished` | `[0]` spot id. Not in the captures |
