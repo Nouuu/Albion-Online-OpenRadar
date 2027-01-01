@@ -124,16 +124,14 @@ function overrideMist(mistMapId, originZoneId, forcedPvpType) {
 
 function learnMistOrigin(zoneId) {
     const {originZoneId, pvpType} = zonesDatabase.getZone(map.id) ?? {};
-    if (originZoneId) return;
-    const isSafe = zonesDatabase.isSafeZone(zoneId);
-    if (isSafe && !pvpType) return;
-    overrideMist(map.id, zoneId, isSafe ? pvpType : undefined);
+    if (originZoneId && pvpType !== 'unknown') return;
+    overrideMist(map.id, zoneId, zonesDatabase.isSafeZone(zoneId) ? pvpType : undefined);
     syncMapIsBZ();
 }
 
 function learnMistPvpType(pvpType) {
     if (zonesDatabase.getPvpType(map.id) !== 'unknown') return;
-    overrideMist(map.id, undefined, pvpType);
+    overrideMist(map.id, zonesDatabase.getZone(map.id)?.originZoneId, pvpType);
     syncMapIsBZ();
 }
 

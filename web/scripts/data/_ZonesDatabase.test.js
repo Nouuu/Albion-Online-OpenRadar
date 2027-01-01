@@ -141,12 +141,12 @@ describe('ZonesDatabase mist overrides', () => {
         expect(zonesDatabase.getZoneName('@MISTS@brec-letal')).toBe('Mist of Brecilien');
     });
 
-    // @verified 2026-05-12: backward compatibility check.
-    test('setMistOverride without forcedPvpType keeps origin pvpType', () => {
+    test('synthetic: a Mist entered from a safe zone without a choice has an unknown PvP type, and keeps its name', () => {
         const ok = zonesDatabase.setMistOverride('@MISTS@brec-default', '5001');
 
         expect(ok).toBe(true);
-        expect(zonesDatabase.getPvpType('@MISTS@brec-default')).toBe('safe');
+        expect(zonesDatabase.getPvpType('@MISTS@brec-default')).toBe('unknown');
+        expect(zonesDatabase.getZoneName('@MISTS@brec-default')).toBe('Mist of Brecilien');
     });
 });
 

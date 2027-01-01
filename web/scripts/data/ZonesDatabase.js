@@ -5,6 +5,8 @@ const ABBEY_ZONE_ID = "DNG-MISTS-UND-WIP-01-01";
 
 const INSTANCE_NAMES = {"@MISTS@": "Mist", "@MISTSDUNGEON@": "Knightfall Abbey", "@RANDOMDUNGEON@": "Dungeon"};
 
+const MIST_PVP_TYPE_BY_ORIGIN = {yellow: "yellow", red: "black", black: "black"};
+
 function instanceName(zoneId) {
   const [prefix] = String(zoneId).match(/^@\w+@/) ?? [];
   return INSTANCE_NAMES[prefix];
@@ -93,12 +95,12 @@ export class ZonesDatabase {
       return false;
     }
     const isDungeon = String(mistMapId).startsWith("@RANDOMDUNGEON@");
-    // Red zones are lethal full-loot; Mists entered from them are lethal black, not red.
-    const inheritedPvpType = origin?.pvpType === "red" && !isDungeon ? "black" : origin?.pvpType;
+    const pvpType = forcedPvpType ?? origin.pvpType;
+    const mistPvpType = MIST_PVP_TYPE_BY_ORIGIN[pvpType] ?? "unknown";
     this.overrides.set(String(mistMapId), {
       name: nameFromOrigin(mistMapId, origin),
       type: "MISTS",
-      pvpType: forcedPvpType || inheritedPvpType,
+      pvpType: isDungeon ? pvpType : mistPvpType,
       tier: 0,
       originZoneId: origin ? String(originZoneId) : undefined,
     });

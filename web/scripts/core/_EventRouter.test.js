@@ -1529,7 +1529,7 @@ describe('EventRouter', () => {
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@deadbeef-3', 9: [0, 0]}, clearHandlers);
             vi.useRealTimers();
 
-            expect(zonesDatabase.getPvpType('@MISTS@deadbeef-3')).toBe('safe');
+            expect(zonesDatabase.getPvpType('@MISTS@deadbeef-3')).toBe('unknown');
         });
 
         // @verified 2026-05-12: synthetic. Pending choice cleared after successful consumption.

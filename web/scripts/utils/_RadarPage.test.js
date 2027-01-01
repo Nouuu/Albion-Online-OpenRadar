@@ -926,7 +926,7 @@ describe('zone remembered by the program', () => {
 
             await arrive([entry, leadingTo(joined, '5001')]);
 
-            expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist ❔'));
+            expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist of Brecilien ❔'));
         });
 
         test('pcap-derived, synthetic order: after the map of another zone, it is never said safe and a Hostile player raises the alerts', async () => {
@@ -1129,6 +1129,55 @@ describe('zone remembered by the program', () => {
             await meet('blackWisp');
 
             expect(alerts()).toEqual({flash: false, border: true, sound: false});
+        });
+
+        describe('in a Mist entered from Brecilien whose choice was not seen', () => {
+            beforeEach(() => arrive([joinZone('5001'), joinZone('@MISTS@first')]));
+
+            test('pcap-derived players, synthetic Joins: it is never said safe, and only a Hostile player raises the alerts', async () => {
+                const [[passive], [hostile]] = await Promise.all(['spawn', 'hostile-spawn'].map(scenario => messagesOf('players', scenario)));
+                turnAlertsOn();
+                expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist of Brecilien ❔'));
+
+                await arrive([passive]);
+                expect(alerts()).toEqual({flash: false, border: false, sound: false});
+
+                await arrive([hostile]);
+                expect(alerts()).toEqual({flash: true, border: true, sound: true});
+            });
+
+            test('pcap-derived clue, synthetic Joins: the first clue tells it and the name stays, in the next Mist and after a reload', async () => {
+                await meet('blackWisp');
+                expect(zoneBoxLines()).toEqual(['Mist of Brecilien 💀']);
+
+                await arrive([joinZone('@MISTS@second')]);
+                expect(zoneBoxLines()).toEqual(['Mist of Brecilien 💀']);
+
+                await reloadPage();
+                expect(zoneBoxLines()).toEqual(['Mist of Brecilien 💀']);
+            });
+
+            test('pcap-derived zone named by the game, synthetic Joins: a yellow zone named after the entry tells it', async () => {
+                const [, joined] = await messagesOf('mists', 'unseen-origin');
+
+                await arrive([joined]);
+
+                expect(zoneBoxLines()).toEqual(['Mist of Falsestep Marsh 🔶']);
+            });
+
+            test.each([
+                ['a random dungeon', '@RANDOMDUNGEON@inside', 'Dungeon of Brecilien ❔'],
+                ['a Knightfall Abbey', '@MISTSDUNGEON@inside', 'Knightfall Abbey (Mist of Brecilien) ❔'],
+            ])('synthetic Joins: it stays unknown in %s opened there, after a reload, and back in a Mist', async (_, zone, shown) => {
+                await arrive([joinZone(zone)]);
+                expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn(shown));
+
+                await reloadPage();
+                expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn(shown));
+
+                await arrive([joinZone('@MISTS@back')]);
+                expect(zoneBoxLines()).toEqual(pvpTypeUnknownIn('Mist of Brecilien ❔'));
+            });
         });
 
         describe('seen before the map was opened', () => {

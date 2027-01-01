@@ -307,7 +307,7 @@ describe('RadarRenderer HUD gates and zone guard', () => {
             for (const {kind, parameters} of [entry, joined, tier7Mob]) EventRouter.route(kind, normalizeParams(parameters), vi.fn());
             const clock = vi.spyOn(Date, 'now').mockReturnValue(map.mistClosesAt - 754000);
 
-            expect(boxLines(true)).toEqual(['Mist (T7) ❔ ⏳ 12:34', 'PvP type unknown', LIMIT]);
+            expect(boxLines(true)).toEqual(['Mist of Brecilien (T7) ❔ ⏳ 12:34', 'PvP type unknown', LIMIT]);
             expect(boxLines(false)).toEqual(['PvP type unknown ❔', LIMIT]);
             clock.mockRestore();
         });
