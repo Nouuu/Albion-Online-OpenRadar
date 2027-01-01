@@ -509,6 +509,17 @@ export function portalTownLinks(clusters: any[]): LinkOfZone[] {
     });
 }
 
+export function fastTravelLinks(clusters: any[]): LinkOfZone[] {
+    const clusterOf = new Map(clusters.map(cluster => [cluster['@id'], cluster]));
+    const caerleon = clusterOf.get('3003');
+    const offered = caerleon.travelpoints.travelpoint.connections.connection.map((connection: any) => clusterOf.get(connection['@to'].split('@')[1]));
+    const cities = [caerleon, ...offered];
+    return cities.flatMap((city, i) => cities.slice(i + 1).flatMap(other => {
+        const kind = city === caerleon ? 'emptyBagJourney' : 'paidJourney';
+        return bothWays(kind, city['@id'], city.travelpoints.travelpoint, other['@id'], other.travelpoints.travelpoint);
+    }));
+}
+
 interface Tile {
     name: string;
     layer?: string;
@@ -607,7 +618,7 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
 
         const zones: Record<string, ZoneInfo> = {};
         const links = exitLinks(clusters);
-        for (const [zone, link] of portalTownLinks(clusters)) links.get(zone)!.push(link);
+        for (const [zone, link] of [...portalTownLinks(clusters), ...fastTravelLinks(clusters)]) links.get(zone)!.push(link);
 
         for (const cluster of clusters) {
             const id = cluster['@id'];

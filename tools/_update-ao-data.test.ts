@@ -1,6 +1,6 @@
 // synthetic: hand-built upstream harvestables, spells.xml and treasuredistribution.xml shapes, tests the transforms only.
 import {describe, expect, test} from 'vitest';
-import {compoundTiles, diffHarvestablePositions, exitLinks, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, portalTownLinks, resourceAreas, tilePositions} from './update-ao-data';
+import {compoundTiles, diffHarvestablePositions, exitLinks, fastTravelLinks, minifyHarvestables, minifyMobs, minifySpellsXml, minifyTreasuresXml, portalTownLinks, resourceAreas, tilePositions} from './update-ao-data';
 
 const input = {
     'AO-Harvestables': {
@@ -311,5 +311,33 @@ describe('portalTownLinks', () => {
             ['0301', ['journey', '0000', 49, 21, -2, 36]],
             ['0000', ['journey', '0301', -2, 36, 49, 21]],
         ]);
+    });
+});
+
+describe('fastTravelLinks', () => {
+    const city = (id: string, pos: string, to: string[]) => ({
+        '@id': id, travelpoints: {travelpoint: {'@id': `PLANNER_${id}`, '@pos': pos, connections: {connection: to.map(zone => ({'@to': `PLANNER_${zone}@${zone}`}))}}},
+    });
+
+    test('real places, shortened lists: any city the Travel Planner of Caerleon offers is joined to any other, even when its own list leaves it out', () => {
+        const links = fastTravelLinks([
+            city('0000', '-2 36', ['3003', '0301', '5000']),
+            city('1000', '-30 51', ['3003', '1301', '5000']),
+            city('3003', '19 21', ['1000', '0000', '5000']),
+            city('5000', '-46 -16', ['0000', '1000', '3003']),
+            city('0301', '49 21', ['0000']),
+            city('0004', '63 117', ['3002']),
+            {'@id': '0206'},
+        ]);
+        const from = (zone: string) => links.filter(([id]) => id === zone).map(([, link]) => link);
+
+        expect(from('1000')).toEqual([
+            ['emptyBagJourney', '3003', -30, 51, 19, 21],
+            ['paidJourney', '0000', -30, 51, -2, 36],
+            ['paidJourney', '5000', -30, 51, -46, -16],
+        ]);
+        expect(from('0000')).toContainEqual(['paidJourney', '1000', -2, 36, -30, 51]);
+        expect(from('3003').map(([kind, zone]) => [kind, zone])).toEqual([['emptyBagJourney', '1000'], ['emptyBagJourney', '0000'], ['emptyBagJourney', '5000']]);
+        expect(links).toHaveLength(12);
     });
 });

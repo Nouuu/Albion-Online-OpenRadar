@@ -7,6 +7,8 @@ const zones = readJSON('zones.json');
 const RED_AND_BLACK = ['red', 'black'];
 const ON_FOOT = ['exit'];
 const WITH_PORTALS = ['exit', 'portal', 'journey'];
+const WITH_FAST_TRAVEL = ['exit', 'paidJourney', 'emptyBagJourney'];
+const WITH_BOTH = [...WITH_PORTALS, 'paidJourney', 'emptyBagJourney'];
 
 describe('zones to cross', () => {
     test('pcap-derived: from Thetford to Falsestep Marsh, the player left each zone by the exit of the Route', async () => {
@@ -143,10 +145,41 @@ describe('zones to cross', () => {
         });
 
         test('real zones: each royal city has one Portal Town, joined by a Realmgate and by a free journey, and nothing else has any', () => {
-            const joined = Object.values(zones).flatMap(({name, links = []}) => links.filter(([kind]) => kind !== 'exit').map(([kind, to]) => `${name}, ${kind} to ${zones[to].name}`));
+            const joined = Object.values(zones).flatMap(({name, links = []}) => links.filter(([kind]) => ['portal', 'journey'].includes(kind)).map(([kind, to]) => `${name}, ${kind} to ${zones[to].name}`));
             expect(joined.sort()).toEqual(Object.keys(ROYAL_CITIES).flatMap(city => [
                 `${city} Portal, journey to ${city}`, `${city} Portal, portal to Conquerors' Hall Lvl. 1`, `${city}, journey to ${city} Portal`, `Conquerors' Hall Lvl. 1, portal to ${city} Portal`,
             ]).sort());
+        });
+    });
+
+    describe('synthetic: by the Travel Planner', () => {
+        const CITIES = {...ROYAL_CITIES, Brecilien: '5000', Caerleon: CAERLEON};
+        const kindsOf = steps => steps.map(({kind}) => kind).filter(Boolean);
+
+        test.each(Object.entries(CITIES))('%s reaches each other city in one journey, never a chain, with an empty bag for Caerleon alone', (city, zone) => {
+            for (const [otherCity, other] of Object.entries(CITIES).filter(([, id]) => id !== zone)) {
+                const withCaerleon = [city, otherCity].includes('Caerleon');
+                const steps = zonesToCross(zones, {zone, x: 0, y: 0}, other, RED_AND_BLACK, WITH_BOTH);
+                expect(kindsOf(steps), `${city} to ${otherCity}`).toEqual([withCaerleon ? 'emptyBagJourney' : 'paidJourney']);
+            }
+        });
+
+        test.each([
+            ['Lymhurst to Falsestep Marsh goes on from Thetford', {zone: '1000', x: -31.214417, y: 15.974066}, '0220', WITH_FAST_TRAVEL, ['paidJourney', 'exit', 'exit'], 1013],
+            ['Dusklight Fen to Lymhurst walks to the Travel Planner of Thetford', {zone: '0206', x: 70, y: 370.5}, '1000', WITH_FAST_TRAVEL, ['exit', 'paidJourney'], 114],
+            ['Lymhurst to Windgrass Border takes a paid journey, then the free one', {zone: '1000', x: 0, y: 0}, '3318', WITH_BOTH, ['paidJourney', 'journey', 'exit'], 156],
+            ['Falsestep Marsh to Thetford stays on foot, no journey would help', {zone: '0220', x: -159, y: 231}, '0000', WITH_BOTH, ['exit', 'exit'], 1058],
+        ])('%s', (_, from, to, kinds, taken, meters) => {
+            const steps = zonesToCross(zones, from, to, RED_AND_BLACK, kinds);
+            expect(kindsOf(steps)).toEqual(taken);
+            expect(Math.round(distanceLeft(steps, from))).toBe(meters);
+        });
+
+        test('from Brecilien there is a way to a royal city with the Travel Planner alone, and to the Outlands with the city portals too', () => {
+            const brecilien = {zone: '5000', x: 0, y: 0};
+            const wayTo = (to, kinds) => zonesToCross(zones, brecilien, to, RED_AND_BLACK, kinds)?.length ?? 0;
+            expect([wayTo('1000', WITH_PORTALS), wayTo('1000', WITH_FAST_TRAVEL)]).toEqual([0, 2]);
+            expect([wayTo('1355', WITH_PORTALS), wayTo('1355', WITH_FAST_TRAVEL), wayTo('1355', WITH_BOTH)]).toEqual([0, 0, 8]);
         });
     });
 
