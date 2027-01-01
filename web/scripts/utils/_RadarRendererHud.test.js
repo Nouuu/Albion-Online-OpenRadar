@@ -233,13 +233,6 @@ describe('RadarRenderer HUD gates and zone guard', () => {
         expect(texts.some(text => text.includes('resources'))).toBe(true);
     });
 
-    // @verified 2026-09-24: the -1 sentinel (cold-start map object) must never draw the zone box.
-    test('map.id -1 draws no zone box', () => {
-        mockSettings();
-        renderer.renderZoneInfo(ctx);
-        expect(ctx.calls).toHaveLength(0);
-    });
-
     // @verified 2026-09-24: pcap-derived. router/change-cluster.json message[0] carries zone "0000", a valid
     // zone id distinct from the -1 sentinel, and must draw the zone box.
     test('zone "0000" draws the zone box', async () => {
@@ -286,6 +279,66 @@ describe('RadarRenderer HUD gates and zone guard', () => {
 
         expect(zoneTexts()[0]).not.toContain('⏳');
         clock.mockRestore();
+    });
+
+    describe('what the radar does not know', () => {
+        const LIMIT = 'Alerts only for hostile players';
+        const join = zone => EventRouter.onResponse({253: OperationCodes.Join, 8: zone, 9: [0, 0]}, vi.fn());
+
+        const boxTexts = ({calls}) => calls.filter(([name, , x]) => name === 'fillText' && x === 18);
+
+        function boxLines(settingRadarHudZoneInfo) {
+            mockSettings({bool: {settingRadarHudZoneInfo, settingRadarHudStats: false}});
+            ctx.calls.length = 0;
+            renderer.renderUI();
+            return boxTexts(ctx).map(([, text]) => text);
+        }
+
+        test('synthetic: the Unknown zone is said, with the Zone info box on or off', () => {
+            expect(boxLines(true)).toEqual(['Zone unknown ❔', LIMIT]);
+            expect(boxLines(false)).toEqual(['Zone unknown ❔', LIMIT]);
+        });
+
+        test('pcap-derived: a Mist entered from a place the radar did not see gives its tier and its time left, and only the warning with the Zone info box off', async () => {
+            installRealDatabasesOnWindow();
+            handlers.mobsHandler = new MobsHandler();
+            const {messages} = await loadFixture('mists', 'unseen-origin');
+            for (const {kind, parameters} of messages.slice(0, 3)) EventRouter.route(kind, normalizeParams(parameters), vi.fn());
+            const clock = vi.spyOn(Date, 'now').mockReturnValue(map.mistClosesAt - 754000);
+
+            expect(boxLines(true)).toEqual(['Mist (T5) ❔ ⏳ 12:34', 'PvP type unknown', LIMIT]);
+            expect(boxLines(false)).toEqual(['PvP type unknown ❔', LIMIT]);
+            clock.mockRestore();
+        });
+
+        test.each([
+            ['a Knightfall Abbey', '@MISTSDUNGEON@c21e6e24', 'Knightfall Abbey ❔'],
+            ['a random dungeon', '@RANDOMDUNGEON@75f0cd5b', 'Dungeon ❔'],
+            ['a zone that is not in the zone data', '9999', '9999 ❔'],
+        ])('synthetic: %s is named, and only the warning stays with the Zone info box off', (_, zone, name) => {
+            join(zone);
+
+            expect(boxLines(true)).toEqual([name, 'PvP type unknown', LIMIT]);
+            expect(boxLines(false)).toEqual(['PvP type unknown ❔', LIMIT]);
+        });
+
+        test.each([
+            [300, [16, 26, 36], 37],
+            [500, [16, 32, 48], 58],
+            [1000, [16, 32, 48], 58],
+        ])('synthetic: on a radar of %i px the white box holds its three lines', (size, lines, height) => {
+            mockSettings({bool: {settingRadarHudStats: false}});
+            const canvas = createRecordingContext(makeCanvas(size));
+            renderer.contexts = {uiCanvas: canvas};
+            join('@MISTSDUNGEON@c21e6e24');
+
+            renderer.renderUI();
+
+            expect(boxTexts(canvas).map(([, , , y]) => y)).toEqual(lines);
+            const widest = 18 + canvas.measureText(LIMIT).width + 8;
+            expect(canvas.calls.filter(([name]) => name === 'strokeRect')).toEqual([['strokeRect', 10, 10, widest - 10, height]]);
+            expect([canvas.strokeStyle, canvas.fillStyle]).toEqual(['#ffffff', '#ffffff']);
+        });
     });
 });
 

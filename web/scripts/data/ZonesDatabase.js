@@ -3,6 +3,13 @@ import { CATEGORIES } from "../constants/LoggerConstants.js";
 // Every Knightfall Abbey instance has the layout of this zone.
 const ABBEY_ZONE_ID = "DNG-MISTS-UND-WIP-01-01";
 
+const INSTANCE_NAMES = {"@MISTS@": "Mist", "@MISTSDUNGEON@": "Knightfall Abbey", "@RANDOMDUNGEON@": "Dungeon"};
+
+function instanceName(zoneId) {
+  const [prefix] = String(zoneId).match(/^@\w+@/) ?? [];
+  return INSTANCE_NAMES[prefix];
+}
+
 // Image to world, 4 - n goes back
 export function quarterTurn([x, y], n) {
   for (; n > 0; n--) [x, y] = [-y, x];
@@ -83,7 +90,7 @@ export class ZonesDatabase {
     // Red zones are lethal full-loot; Mists entered from them are lethal black, not red.
     const inheritedPvpType = origin.pvpType === "red" && !isDungeon ? "black" : origin.pvpType;
     this.overrides.set(String(mistMapId), {
-      name: isAbbey ? `Knightfall Abbey (Mist of ${origin.name})` : `${isDungeon ? "Dungeon" : "Mist"} of ${origin.name}`,
+      name: isAbbey ? `${instanceName(mistMapId)} (Mist of ${origin.name})` : `${instanceName(mistMapId)} of ${origin.name}`,
       type: "MISTS",
       pvpType: forcedPvpType || inheritedPvpType,
       tier: 0,
@@ -171,7 +178,7 @@ export class ZonesDatabase {
   }
 
   getZoneName(zoneId) {
-    return this.getZone(zoneId)?.name || zoneId;
+    return this.getZone(zoneId)?.name ?? instanceName(zoneId) ?? zoneId;
   }
 
   getZoneTier(zoneId) {

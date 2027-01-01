@@ -88,7 +88,7 @@ const LABELS = {
 const TOOLTIPS = {
     settingRadarSize: 'Width and height of the radar, smaller when the window has no room for it. Does nothing while Fit to screen is on.',
     settingRadarFitToScreen: 'Makes the radar as large as the window allows, up to 1200 px, and leaves room for the player list when it sits beside. Max size is then ignored.',
-    settingRadarHudZoneInfo: 'Zone name, tier and PvP marker in the top left corner. In the Mists, it also shows the time left.',
+    settingRadarHudZoneInfo: 'Zone name, tier and PvP marker, and the time left in the Mists. When off, the box still shows up while the zone or its PvP type is unknown.',
     settingRadarHudStats: 'Resource and mob counts in the top right corner, and player count while detection is on.',
     settingRadarPlayersBeside: 'Shows the player list to the right of the radar when the window is wide enough.',
     settingRadarKeepAwake: 'Stops the screen from sleeping while the radar page is open. Uses more battery on phones.',
