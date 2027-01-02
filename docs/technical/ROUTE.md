@@ -153,7 +153,7 @@ The head holds the destination, its figures and the badges, and stays when the s
 | `paused` | the zone has no known way out | Paused in the Mists, in a dungeon, on the Roads of Avalon or here, goes on when you leave. In an Unknown zone: Paused in an unknown zone, open its map in game |
 | `noWay` | nothing leads there | No way there, with the switch to turn on |
 
-While a zone loads, its name is the new one and the position still the old one. `map.loading` is true from the `ChangeCluster` response to the `Join` one, and the Route waits. A page opened in the middle of a zone only knows the door the player came in by, so it waits for the next step too.
+While a zone loads, its name is the new one and the position still the old one. `map.loading` is true from the `ChangeCluster` response to the `Join` one, and the Route waits. A page opened in the middle of a zone only knows the door the player came in by, so it waits for the next step too. So does a page left open while the program started again: the player may have changed zone meanwhile.
 
 ## Settings
 

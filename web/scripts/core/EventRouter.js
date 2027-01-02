@@ -543,11 +543,13 @@ function followZoneTrail(trail, clearHandlersCallback) {
     const lastEntry = trail.findLastIndex(({params: {253: operation, 8: zoneId}}) => operation === OperationCodes.Join && zoneId === map.id);
     const isEntrySeen = lastEntry !== -1;
     isZoneFromMap = !isEntrySeen && findOwnZone(trail) === map.id;
-    if (!isEntrySeen && !isZoneFromMap) forgetZone(clearHandlersCallback);
+    const isZoneKept = isEntrySeen || isZoneFromMap;
+    if (!isZoneKept) forgetZone(clearHandlersCallback);
     const unseen = trail.slice(lastEntry + 1);
     for (const {code, params} of unseen) route(code, params, clearHandlersCallback);
     const isOnlyEntryKnown = unseen.some(({params: {253: operation}}) => operation === OperationCodes.Join);
-    if (isOnlyEntryKnown) map.loading = true;
+    const isPositionKnown = isZoneKept && !isOnlyEntryKnown;
+    if (!isPositionKnown) map.loading = true;
 }
 
 const ROUTES = {request: onRequest, event: onEvent, response: onResponse, zoneTrail: followZoneTrail};

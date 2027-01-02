@@ -122,6 +122,44 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
 
             expect([routeHandler.state, routeHandler.steps[0].zone, routeHandler.steps.at(-1).zone]).toEqual(['underWay', '0210', FALSESTEP_MARSH]);
         });
+
+        describe('the program started again after the player changed zone unseen', () => {
+            const mapOfDusklightFen = {code: 'request', params: {0: DUSKLIGHT_FEN, 253: OperationCodes.GetClusterMapInfo}};
+            const ride = zone => {
+                receive({kind: 'response', parameters: {8: zone, 9: [300, 300], 253: OperationCodes.Join}});
+                receive({kind: 'request', parameters: {1: [300, 300], 4: 9.5, 253: OperationCodes.Move}});
+                look();
+            };
+
+            test.each([
+                ['the page knew the zone before', () => ride('0201')],
+                ['the page did not know it', () => {
+                    ride('0201');
+                    openPage([]);
+                    receive({kind: 'request', parameters: {1: [300, 300], 4: 9.5, 253: OperationCodes.Move}});
+                }],
+            ])('synthetic: %s, the map of the new one is opened: the way starts at the next step, never from the last place of the zone before', (_, before) => {
+                settingsSync.set(DESTINATION, WYRE_FOREST);
+                before();
+
+                openPage([mapOfDusklightFen]);
+                expect(look().picture).toBeUndefined();
+
+                receive({kind: 'request', parameters: NEAR_FALSESTEP_MARSH});
+                look();
+                expect(routeHandler.steps.slice(0, 2).map(({zone}) => zone)).toEqual([DUSKLIGHT_FEN, FALSESTEP_MARSH]);
+            });
+
+            test('synthetic: until its map is opened, the Route says at once that the zone is unknown', () => {
+                settingsSync.set(DESTINATION, WYRE_FOREST);
+                ride('0201');
+
+                openPage([]);
+                look();
+
+                expect([routeHandler.state, routeHandler.zone]).toEqual(['paused', -1]);
+            });
+        });
     });
 
     test('pcap-derived: from Thetford to Falsestep Marsh, a sign shows the next exit of each zone, then the Route ends', async () => {
