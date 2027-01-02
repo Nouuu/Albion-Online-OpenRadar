@@ -16,8 +16,8 @@ const withoutFile = among => among.filter(([id]) => !files.includes(fileOf(id)))
 const CAMP = 3;
 const ZONES_WITH_A_CAMP = `
     0005 0201 0202 0204 0205 0210 0211 0213 0214 0216 0307 0309 0314 0317 0323 0329 0335 0342 0347 0353 0355 0356 0357
-    0359 1201 1202 1205 1208 1210 1212 1215 1216 1217 1218 1220 1308 1311 1316 1322 1334 1337 1338 1342 1343 1344 1349
-    1358 2009 2202 2204 2205 2210 2211 2213 2214 2215 2217 2221 2318 2320 2321 2324 2325 2332 2335 2336 2339 2340 2342
+    0359 1007 1201 1202 1205 1208 1210 1212 1215 1216 1217 1218 1220 1308 1311 1316 1322 1334 1337 1338 1342 1343 1344 1349
+    1356 1357 1358 2009 2202 2204 2205 2210 2211 2213 2214 2215 2217 2221 2318 2320 2321 2324 2325 2332 2335 2336 2339 2340 2342
     2343 2346 2354 2355 2356 2357 2358 2359 2360 3203 3207 3209 3210 3211 3215 3218 3221 3245 3315 3316 3318 3322 3332
     3336 3337 3339 3346 3348 3351 3353 3354 3356 3358 3359 4201 4202 4203 4206 4208 4210 4218 4223 4305 4306 4311 4322
     4324 4332 4340 4341 4343 4347 4348 4350 4351 4354 PSG-0004 PSG-0008 PSG-0009 PSG-0028 PSG-0031 PSG-0034 PSG-0036
@@ -25,12 +25,10 @@ const ZONES_WITH_A_CAMP = `
 `.trim().split(/\s+/);
 
 describe('ground data of the zones', () => {
-    test('every linked open world zone has its file, but seven whose ground is not known', () => {
+    test('every linked open world zone has its file, but the four of the tutorial', () => {
         const openWorld = zones.filter(([, {type, links}]) => links && /^(OPENPVP_|SAFEAREA|TUTORIAL)/.test(type));
 
-        expect(withoutFile(openWorld)).toEqual([
-            'Eldersleep', 'Eye of the Forest', 'Forgotten Woods', 'Inis Mon', 'Mountain Fort', 'The Cove', 'The Lighthouse',
-        ]);
+        expect(withoutFile(openWorld)).toEqual(['Forgotten Woods', 'Mountain Fort', 'The Cove', 'The Lighthouse']);
     });
 
     test('every passage has its file', () => {
@@ -59,6 +57,7 @@ describe('ground data of the zones', () => {
         ['a base, Wailing Bulwark', '2356', 52876],
         ['a camp of a starting zone, Chillhag', '0202', 13190],
         ['a passage', 'PSG-0050', 6147],
+        ['the elite camp of Inis Mon', '1007', 34875],
     ])('the marked ground of %s', (_, id, meters) => {
         expect(groundOf(fileOf(id)).filter(cell => cell === CAMP)).toHaveLength(meters);
     });
