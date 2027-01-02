@@ -226,11 +226,12 @@ describe('one primary color', () => {
         expect(mountPage(name).querySelectorAll('.btn-primary').length).toBeLessThanOrEqual(1);
     });
 
-    test('@verified 2026-12-26: the header buttons are plain, picture in picture turns primary only while it is on', () => {
+    test('@verified 2026-12-26: the header buttons are plain, picture in picture and the players window turn primary only while on', () => {
         const header = layoutOf('header');
         expect([...header.matchAll(/<button id="(\w+)" class="([^"]*)"/g)].map(([, id, classes]) => [id, classes.includes('btn-primary')]))
-            .toEqual([['pipToggleBtn', false], ['fullscreenToggleBtn', false]]);
+            .toEqual([['pipToggleBtn', false], ['pipPlayersBtn', false], ['fullscreenToggleBtn', false]]);
         expect(header).toContain("pipBtn.classList.toggle('btn-primary', isActive)");
+        expect(header).toContain("playersBtn.classList.toggle('btn-primary', isOpen)");
     });
 });
 
@@ -240,7 +241,7 @@ describe('radar settings panel', () => {
 
     test('@verified 2026-12-26: holds View, Map and Resources on the map, under the canvas and inside its card', () => {
         expect(outline(panel)).toEqual(['Radar settings',
-            ['View', 'settingRadarZoom', 'settingRadarIconSize', 'settingRadarSize', 'settingRadarFitToScreen', 'settingRadarPlayersBeside', 'settingRadarKeepAwake'],
+            ['View', 'settingRadarZoom', 'settingRadarIconSize', 'settingRadarSize', 'settingRadarFitToScreen', 'settingRadarPlayersBeside', 'settingRadarPipPlayers', 'settingRadarKeepAwake'],
             ['Map', 'settingRadarMapBackground', 'settingRadarHudZoneInfo', 'settingRadarHudStats'],
             ['Resources on the map', 'settingRadarResourceCount', 'settingRadarResourceDistance', 'settingRadarResourceTierBadges']]);
         expect(panel.previousElementSibling.id).toBe('canvasContainer');

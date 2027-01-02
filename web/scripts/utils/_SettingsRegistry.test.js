@@ -170,7 +170,7 @@ describe('SettingsRegistry', () => {
         const expected = {
             settingRadarZoom: 1, settingRadarSize: 500, settingRadarFitToScreen: false, settingRadarIconSize: 1,
             settingRadarMapBackground: true, settingRadarHudZoneInfo: true,
-            settingRadarHudStats: true, settingRadarPlayersBeside: false, settingRadarKeepAwake: true, settingRadarResourceCount: false, settingRadarResourceDistance: false,
+            settingRadarHudStats: true, settingRadarPlayersBeside: false, settingRadarKeepAwake: true, settingRadarPipPlayers: 'off', settingRadarResourceCount: false, settingRadarResourceDistance: false,
             settingRadarResourceTierBadges: false,
             settingPlayersDetect: true, settingPlayersShowEquipment: true, settingPlayersShowSpells: false,
             settingPlayersShowGuild: true, settingPlayersShowTotalIp: true, settingPlayersShowMounted: true,
