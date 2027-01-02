@@ -48,6 +48,10 @@ export class WebSocketEventQueue {
     queueRawMessage(rawData) {
         try {
             const data = JSON.parse(rawData);
+            if (data.type === 'zoneTrail') {
+                this.deliver('zoneTrail', data.messages.map(this.parseMessage));
+                return;
+            }
             const messages = data.type === 'batch' ? data.messages : [data];
 
             for (const msg of messages) {

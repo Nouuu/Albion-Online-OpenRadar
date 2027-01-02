@@ -1,4 +1,4 @@
-import {CAGE_PICTURES, CHEST_PICTURES, COUNT_COLOR, DISTANCE_COLORS, ENEMY_LOOKS, ENTRANCES, MIST_BOSSES, RESOURCE_COLORS} from '../constants/RadarPictures.js';
+import {CAGE_PICTURES, CHEST_PICTURES, COUNT_COLOR, DISTANCE_COLORS, ENEMY_LOOKS, ENTRANCES, FACTIONS, MIST_BOSSES, RESOURCE_COLORS} from '../constants/RadarPictures.js';
 import {imageName} from './ResourcesHelper.js';
 import {FAMILIES} from './SettingsRegistry.js';
 
@@ -24,6 +24,7 @@ export const LEGENDS = {
     settingPlayersHostile: [{color: 'var(--color-error)'}],
     settingPlayersFaction: [{color: 'var(--color-info)'}],
     settingPlayersPassive: [{color: 'var(--color-success)'}],
+    ...Object.fromEntries(FACTIONS.map(({setting, crest}) => [setting, [{image: crest, folder: 'Flags'}]])),
     ...Object.fromEntries(Object.values(ENEMY_LOOKS).map(({setting, ...look}) => [setting, [look]])),
     ...Object.fromEntries(MIST_BOSSES.map(({setting, icon}) => [setting, pictures(icon)])),
     settingEnemiesWorldBossCrystal: pictures('ARCANECRYSTALSPIDERBOSS1', 'ARCANECRYSTALCOBRABOSS1', 'ARCANECRYSTALBEETLEBOSS1'),
@@ -40,7 +41,6 @@ export const LEGENDS = {
     unknownChest: pictures('unknown'),
     ...entranceLegends(),
     settingMistsWispCages: pictures(...Object.values(CAGE_PICTURES)),
-    settingResourcesFishing: pictures('fish'),
     settingResourcesFishingSingle: pictures('fish_6', 'fish_sea_6'),
     settingResourcesFishingShoal: pictures('fish_6', 'fish_sea_6').map(mark => ({...mark, sample: 'shoal', copies: 2})),
     settingResourcesFishingChest: pictures('fish_chest'),
@@ -56,8 +56,8 @@ export const LEGENDS = {
 };
 
 export function legendHtml(marks) {
-    return marks.map(({image, color, sample, copies = 1, text}) => {
-        const picture = image ? `<img src="/images/Resources/${image}.webp" alt="">` : '';
+    return marks.map(({image, folder = 'Resources', color, sample, copies = 1, text}) => {
+        const picture = image ? `<img src="/images/${folder}/${image}.webp" alt="">` : '';
         if (sample) return `<i class="sample-${sample}">${picture.repeat(copies)}</i>`;
         return picture || `<i class="${text ? 'setting-badge' : 'setting-dot'}" style="background: ${color}">${text ?? ''}</i>`;
     }).join('');

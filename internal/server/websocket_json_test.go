@@ -12,14 +12,18 @@ import (
 	"github.com/nospy/albion-openradar/internal/photonscan"
 )
 
-func replayFixtures(t *testing.T) []any {
-	t.Helper()
-	ws := &WebSocketHandler{}
-	parser := photon.NewPhotonParser(
+func broadcastingParser(ws *WebSocketHandler) *photon.PhotonParser {
+	return photon.NewPhotonParser(
 		func(e *photon.EventData) { photon.PostProcessEvent(e); ws.BroadcastEvent(e) },
 		func(r *photon.OperationRequest) { photon.PostProcessRequest(r); ws.BroadcastRequest(r) },
 		func(r *photon.OperationResponse) { photon.PostProcessResponse(r); ws.BroadcastResponse(r) },
 	)
+}
+
+func replayFixtures(t *testing.T) []any {
+	t.Helper()
+	ws := &WebSocketHandler{}
+	parser := broadcastingParser(ws)
 	files, err := filepath.Glob(filepath.Join("..", "photon", "testdata", "*.pcap"))
 	require.NoError(t, err)
 	require.NotEmpty(t, files)

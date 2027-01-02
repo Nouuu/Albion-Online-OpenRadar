@@ -284,10 +284,10 @@ For the keys each event carries, see [PROTOCOL18_PARAM_LAYOUTS.md](./PROTOCOL18_
 | 98 | `ContainerOpen` | 7 |  |
 | 99 | `ContainerClose` | 6 |  |
 | 128 | `LogoutStart` | 3 |  |
-| 141 | `SubscribeToCluster` | 3 |  |
+| 141 | `SubscribeToCluster` | 3 | yes |
 | 144 | `GetCharacterSteamAchievements` | 2 |  |
 | 145 | `GetCharacterStats` | 1 |  |
-| 197 | `GetClusterMapInfo` | 13 |  |
+| 197 | `GetClusterMapInfo` | 13 | yes |
 | 199 | `Mount` | 174 |  |
 | 200 | `MountCancel` | 1 |  |
 | 201 | `BuyJourney` | 1 |  |

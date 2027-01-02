@@ -20,7 +20,6 @@ import {FishingHandler} from '../handlers/FishingHandler.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const IMAGES = join(WEB, 'images', 'Resources');
 const images = key => LEGENDS[key].map(mark => mark.image).filter(Boolean).sort();
 const ENCHANTS = [0, 1, 2, 3, 4];
 const at = {hX: 0, hY: 0};
@@ -46,7 +45,8 @@ describe('legend marks', () => {
     });
 
     test('@verified 2026-12-26: every picture of a legend is on disk', () => {
-        const missing = Object.values(LEGENDS).flat().filter(mark => mark.image && !existsSync(join(IMAGES, `${mark.image}.webp`)));
+        const sources = Object.values(LEGENDS).flatMap(marks => [...legendHtml(marks).matchAll(/src="([^"]+)"/g)].map(([, src]) => src));
+        const missing = sources.filter(src => !existsSync(join(WEB, src)));
         expect(missing).toEqual([]);
     });
 
@@ -56,6 +56,17 @@ describe('legend marks', () => {
         expect(host.querySelector('img').getAttribute('alt')).toBe('');
         expect(host.querySelector('img').getAttribute('src')).toBe('/images/Resources/green.webp');
         expect(host.querySelectorAll('img, i')).toHaveLength(2);
+    });
+
+    test.each([
+        ['Martlock', 'MARTLOCK'],
+        ['Lymhurst', 'LYMHURST'],
+        ['Bridgewatch', 'BRIDGEWATCH'],
+        ['FortSterling', 'FORTSTERLING'],
+        ['Thetford', 'THETFORD'],
+        ['Caerleon', 'CAERLEON'],
+    ])('synthetic: the Enemy faction %s shows the crest of its city', (city, crest) => {
+        expect(legendHtml(LEGENDS[`settingAlertFaction${city}`])).toBe(`<img src="/images/Flags/${crest}.webp" alt="">`);
     });
 });
 
@@ -173,7 +184,7 @@ describe('legends against the drawings', () => {
 
         test.each(['Single', 'Shoal', 'Chest', 'Shark'])('@verified 2026-12-26: %s shows every picture the radar paints for that kind, as many times', kind => {
             const key = `settingResourcesFishing${kind}`;
-            on = ['settingResourcesFishing', key];
+            on = [key];
             drawSpots();
             const host = document.createElement('div');
             host.innerHTML = legendHtml(LEGENDS[key]);
@@ -182,7 +193,7 @@ describe('legends against the drawings', () => {
         });
 
         test('@verified 2026-12-26: the two tiles of a shoal overlap in its sample as they do on the radar', () => {
-            on = ['settingResourcesFishing', 'settingResourcesFishingShoal'];
+            on = ['settingResourcesFishingShoal'];
             drawSpots();
             const [[, x1, y1, , , size], [, x2, y2]] = vi.mocked(DrawingUtils.prototype.DrawCustomImage).mock.calls;
             const tile = new DrawingUtils().getScaledSize(size);
@@ -236,14 +247,12 @@ describe('legends against the drawings', () => {
         for (const color of stops) expect(sample.toUpperCase()).toContain(color);
     });
 
-    test('@verified 2026-12-26: cages, the abbey and fishing pools show what their drawing paints', () => {
+    test('synthetic: cages and the abbey show what their drawing paints', () => {
         const cages = ['MOR', 'UNDEAD', 'HERETICS'].map(kind => ({...at, name: `SHARED_FILL_CAGE_WISP_${kind}_A`}));
         expect(images('settingMistsWispCages')).toEqual(paint(() => new WispCageDrawing().draw({}, cages)));
 
         const abbey = new DungeonsHandler();
         abbey.addDungeon(1, 0, 0, 'MISTS_DUNGEON_SOLO_YELLOW', 0);
         expect(images('settingMistsKnightfallAbbey')).toEqual(paint(() => new DungeonsDrawing().draw({}, abbey.dungeonList)));
-
-        expect(images('settingResourcesFishing')).toEqual(paint(() => new FishingDrawing().draw(createRecordingContext(), [{...at, kind: 'Fish', sizeSpawned: 1}])));
     });
 });

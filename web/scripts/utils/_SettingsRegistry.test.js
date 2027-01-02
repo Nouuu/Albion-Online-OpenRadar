@@ -55,7 +55,6 @@ const TABLE = [
     ['settingLivingOreEnchants', 'settingResourcesLivingOre', 'product'],
     ['settingStaticRockEnchants', 'settingResourcesStaticRock', 'product'],
     ['settingLivingRockEnchants', 'settingResourcesLivingRock', 'product'],
-    ['settingFishing', 'settingResourcesFishing', 'product'],
     ['settingLivingResourcesHealthBar', 'settingResourcesShowHealthBars', 'rename'],
     ['settingLivingResourcesID', 'settingDebugResourcesTypeId', 'rename'],
     ['settingLivingResourcesName', 'settingDebugResourcesDbName', 'rename'],
@@ -124,6 +123,8 @@ const TABLE = [
     ['collapse-debug', null, 'remove'],
     ['settingUiResourcesDisplayOpen', null, 'remove'],
     ['settingResourcesFishingRareChance', null, 'remove'],
+    ['settingFishing', null, 'remove'],
+    ['settingResourcesFishing', null, 'remove'],
     ['collapse-fiber', null, 'remove'],
     ['settingUiResourcesFiberOpen', null, 'remove'],
     ['collapse-hide', null, 'remove'],
@@ -177,6 +178,8 @@ describe('SettingsRegistry', () => {
             settingPlayersHostile: true, settingPlayersMaxDisplayed: 50,
             settingAlertFlash: false, settingAlertBorder: false, settingAlertSound: false,
             settingAlertSoundFile: 'player.wav', settingAlertSoundVolume: 1, settingAlertSoundCooldown: 500,
+            settingAlertFactionMartlock: false, settingAlertFactionLymhurst: false, settingAlertFactionBridgewatch: false,
+            settingAlertFactionFortSterling: false, settingAlertFactionThetford: false, settingAlertFactionCaerleon: false,
             settingResourcesFishingBiteSound: false, settingResourcesFishingBiteSoundFile: 'pop.wav', settingResourcesFishingBiteSoundVolume: 1,
             settingDebugPlayersIds: false,
             settingIgnoreList: [],
@@ -188,7 +191,7 @@ describe('SettingsRegistry', () => {
             settingEnemiesAvalonianDrones: false, settingEnemiesShowHealthBars: false,
             settingDebugEnemiesUnidentified: false, settingDebugEnemiesTypeId: false, settingDebugEnemiesTier: false,
             settingDebugEnemiesName: false, settingDebugEnemiesCategoryBadge: false,
-            settingResourcesFishing: true, settingResourcesShowHealthBars: false,
+            settingResourcesShowHealthBars: false,
             settingResourcesFishingSingle: true, settingResourcesFishingShoal: true, settingResourcesFishingChest: true,
             settingResourcesFishingShark: true, settingResourcesFishingOdds: true, settingResourcesFishingBiteWaves: true,
             settingDebugResourcesTypeId: false, settingDebugResourcesDbName: false,
@@ -312,6 +315,7 @@ describe('SettingsRegistry filters', () => {
         const levels = [0, 1, 2, 3, 4];
         const expected = [
             ...['Hostile', 'Faction', 'Passive'].map(name => `settingPlayers${name}`),
+            ...['Martlock', 'Lymhurst', 'Bridgewatch', 'FortSterling', 'Thetford', 'Caerleon'].map(city => `settingAlertFaction${city}`),
             ...['Normal', 'Champion', 'MiniBoss', 'Boss', 'AvalonianDrones', 'MistsFairyDragon', 'MistsVeilWeaver', 'MistsGriffin',
                 'WorldBossCrystal', 'WorldBossKeeper', 'WorldBossMorgana', 'WorldBossUndead'].map(name => `settingEnemies${name}`),
             ...['Green', 'Blue', 'Purple', 'Yellow', 'HiddenTreasures', 'Dragons', 'Crates', 'PowerCores'].map(name => `settingChests${name}`),
@@ -321,6 +325,6 @@ describe('SettingsRegistry filters', () => {
             ...['System', 'Network', 'Map', 'Players', 'Mobs', 'Resources', 'Dungeons', 'Fishing'].map(name => `settingLogCategory${name}`),
         ];
         expect(SETTINGS.filter(entry => entry.filter).map(entry => entry.key).sort()).toEqual(expected.sort());
-        expect(expected).toHaveLength(56);
+        expect(expected).toHaveLength(62);
     });
 });

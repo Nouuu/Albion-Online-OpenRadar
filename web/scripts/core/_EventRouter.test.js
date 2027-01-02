@@ -44,6 +44,7 @@ describe('EventRouter', () => {
                 handleMountedPlayerEvent: vi.fn(),
                 UpdatePlayerHealth: vi.fn(),
                 UpdatePlayerLooseHealth: vi.fn(),
+                updatePlayerHealthBulk: vi.fn(),
                 updateItems: vi.fn(),
                 updatePlayerFaction: vi.fn()
             },
@@ -72,7 +73,7 @@ describe('EventRouter', () => {
             treasuresHandler: {updateList: vi.fn(), updateReleased: vi.fn(), removeReleased: vi.fn()}
         };
 
-        map = {id: -1, hX: 0, hY: 0, isBZ: false};
+        map = {id: -1, hX: 0, hY: 0};
         radarRenderer = {
             setLocalPlayerPosition: vi.fn(),
             setMap: vi.fn()
@@ -95,6 +96,10 @@ describe('EventRouter', () => {
 
     const MIST = '@MISTS@x';
     const join = id => EventRouter.onResponse({253: OperationCodes.Join, 8: id, 9: [0, 0]}, clearHandlers);
+    const reopenPage = () => {
+        zonesDatabase.clearAllMistOverrides();
+        EventRouter.restoreMapFromSession();
+    };
     const mistEvents = async scenario => (await loadFixture('mists', scenario)).messages.map(m => normalizeParams(m.parameters));
 
     // -------------------------------------------------------------------------
@@ -226,12 +231,11 @@ describe('EventRouter', () => {
 
         beforeEach(() => sessionStorage.clear());
 
-        // pcap-derived
-        test('event 521 keeps the closing time on the map and in the session', async () => {
+        test('pcap-derived event 521, synthetic Join: it keeps the closing time with the Mist and in the session', async () => {
             await joinMist();
 
-            expect(map.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
-            expect(saved().mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+            expect(zonesDatabase.getMistClosingTime('@MISTS@x')).toBeCloseTo(CLOSES_AT, 0);
+            expect(new Map(saved().mists).get('@MISTS@x').closesAt).toBeCloseTo(CLOSES_AT, 0);
         });
 
         // pcap-derived
@@ -244,30 +248,30 @@ describe('EventRouter', () => {
             EventRouter.onEvent(p);
 
             expect(map.id).toBe('@MISTS@a40183ea-3d07-4d85-b7a2-4db690f4e434');
-            expect(map.mistClosesAt).toBeCloseTo(1776977367941, -1);
+            expect(zonesDatabase.getMistClosingTime(map.id)).toBeCloseTo(1776977367941, -1);
         });
 
-        // synthetic
-        test('a map change drops the closing time', async () => {
+        test('pcap-derived event 521, synthetic zones: entering a zone of the world drops the closing time', async () => {
             await joinMist();
 
             EventRouter.onResponse({253: OperationCodes.ChangeCluster, 0: '0317'}, clearHandlers);
 
-            expect(map.mistClosesAt).toBeNull();
-            expect(saved().mistClosesAt).toBeNull();
+            expect(zonesDatabase.getMistClosingTime('@MISTS@x')).toBeUndefined();
+            expect(saved().mists).toEqual([]);
         });
 
         // pcap-derived
         test('the closing time comes back when the radar page is opened again', async () => {
             await joinMist();
             EventRouter.reset();
-            const reopened = {id: -1, hX: 0, hY: 0, isBZ: false};
+            zonesDatabase.clearAllMistOverrides();
+            const reopened = {id: -1, hX: 0, hY: 0};
             EventRouter.init({handlers, map: reopened, radarRenderer});
 
             EventRouter.restoreMapFromSession();
 
             expect(reopened.id).toBe('@MISTS@x');
-            expect(reopened.mistClosesAt).toBeCloseTo(CLOSES_AT, 0);
+            expect(zonesDatabase.getMistClosingTime('@MISTS@x')).toBeCloseTo(CLOSES_AT, 0);
         });
     });
 
@@ -417,10 +421,7 @@ describe('EventRouter', () => {
             zonesDatabase.clearAllMistOverrides();
         });
 
-        // @verified 2026-04-29: source: session log 2026-04-26T14-33-25.jsonl event 521
-        // @MISTS@9f9a62f3-... fired while map.id was already a BZ. Override origin is taken
-        // from the previous map id, not Parameters[4] (which carries the joining player's origin).
-        test('MIST-90: event 521 entry from BZ registers black-zone override and persists sessionStorage', () => {
+        test('pcap-derived: a Mist entered from a black zone through event 521 is black, and a reload keeps it', () => {
             map.id = '3316';
 
             EventRouter.onEvent({
@@ -432,12 +433,8 @@ describe('EventRouter', () => {
             });
 
             expect(zonesDatabase.getPvpType('@MISTS@9f9a62f3-c9a8-418c-9ad0-440580332ab5')).toBe('black');
-            const persisted = JSON.parse(sessionStorage.getItem('activeMistOverride'));
-            expect(persisted).toMatchObject({
-                mistMapId: '@MISTS@9f9a62f3-c9a8-418c-9ad0-440580332ab5',
-                originZoneId: '3316'
-            });
-            expect(typeof persisted.timestamp).toBe('number');
+            reopenPage();
+            expect(zonesDatabase.getZone('@MISTS@9f9a62f3-c9a8-418c-9ad0-440580332ab5')).toMatchObject({originZoneId: '3316', pvpType: 'black'});
         });
 
         // @verified 2026-04-29: pcap-derived. Source: fixture mists/player-joined-info.json
@@ -465,12 +462,9 @@ describe('EventRouter', () => {
             });
 
             expect(zonesDatabase.getZone('@MISTS@x')).toBeNull();
-            expect(sessionStorage.getItem('activeMistOverride')).toBeNull();
         });
 
-        // @verified 2026-04-29: synthetic. Origin id absent from zones.json. Protects against
-        // upstream zone additions not yet mirrored locally.
-        test('MIST-90: unknown previous map does not persist sessionStorage', () => {
+        test('synthetic: a Mist entered from a zone that is not in the zone data has no origin', () => {
             map.id = '99999_unknown_zone';
             EventRouter.onEvent({
                 0: 1,
@@ -481,13 +475,10 @@ describe('EventRouter', () => {
             });
 
             expect(zonesDatabase.getZone('@MISTS@deadbeef')).toBeNull();
-            expect(sessionStorage.getItem('activeMistOverride')).toBeNull();
             expect(map.id).toBe('@MISTS@deadbeef');
         });
 
-        // @verified 2026-04-29: synthetic. ChangeClusterResponse with a non-Mist destination is
-        // the standard Mist exit path observed in pcap captures.
-        test('MIST-90: ChangeClusterResponse to non-Mist clears overrides and sessionStorage', () => {
+        test('synthetic: leaving a Mist for a zone of the world forgets the Mist, also after a reload', () => {
             map.id = '3316';
             EventRouter.onEvent({
                 0: 1,
@@ -497,12 +488,12 @@ describe('EventRouter', () => {
                 4: '3316'
             });
             expect(zonesDatabase.getPvpType('@MISTS@x')).toBe('black');
-            expect(sessionStorage.getItem('activeMistOverride')).not.toBeNull();
 
             EventRouter.onResponse({253: OperationCodes.ChangeCluster, 0: '0317'}, clearHandlers);
 
             expect(zonesDatabase.getZone('@MISTS@x')).toBeNull();
-            expect(sessionStorage.getItem('activeMistOverride')).toBeNull();
+            reopenPage();
+            expect(zonesDatabase.getZone('@MISTS@x')).toBeNull();
             expect(map.id).toBe('0317');
         });
 
@@ -529,32 +520,10 @@ describe('EventRouter', () => {
             expect(radarRenderer.setMap).not.toHaveBeenCalled();
         });
 
-        // @verified 2026-04-29: synthetic. Mirrors the F5 sequence (sessionStorage seeded by a
-        // prior session, reload triggers restoreMistOverrideFromSession before init).
-        test('MIST-90: restoreMistOverrideFromSession reapplies persisted override on F5', () => {
-            sessionStorage.setItem('activeMistOverride', JSON.stringify({
-                mistMapId: '@MISTS@x',
-                originZoneId: '3316',
-                timestamp: Date.now()
-            }));
+        test('synthetic: a page whose session cannot be read opens all the same', () => {
+            sessionStorage.setItem('lastMapDisplayed', '{not-json');
 
-            EventRouter.restoreMistOverrideFromSession();
-
-            expect(zonesDatabase.getPvpType('@MISTS@x')).toBe('black');
-        });
-
-        // @verified 2026-04-29: synthetic. Cold start (no prior session).
-        test('MIST-90: restoreMistOverrideFromSession with empty sessionStorage is a no-op', () => {
-            EventRouter.restoreMistOverrideFromSession();
-
-            expect(zonesDatabase.overrides.size).toBe(0);
-        });
-
-        // @verified 2026-04-29: synthetic. Defensive against sessionStorage tampering or partial writes.
-        test('MIST-90: corrupted sessionStorage payload does not throw', () => {
-            sessionStorage.setItem('activeMistOverride', '{not-json');
-
-            expect(() => EventRouter.restoreMistOverrideFromSession()).not.toThrow();
+            expect(() => EventRouter.restoreMapFromSession()).not.toThrow();
             expect(zonesDatabase.overrides.size).toBe(0);
         });
 
@@ -572,12 +541,8 @@ describe('EventRouter', () => {
             }, clearHandlers);
 
             expect(zonesDatabase.getPvpType('@MISTS@b0676408-0f0f-4b0a-8207-3ebd0ad2664f')).toBe('black');
-            expect(map.isBZ).toBe(true);
-            const persisted = JSON.parse(sessionStorage.getItem('activeMistOverride'));
-            expect(persisted).toMatchObject({
-                mistMapId: '@MISTS@b0676408-0f0f-4b0a-8207-3ebd0ad2664f',
-                originZoneId: '0344'
-            });
+            reopenPage();
+            expect(zonesDatabase.getZone('@MISTS@b0676408-0f0f-4b0a-8207-3ebd0ad2664f')).toMatchObject({originZoneId: '0344', pvpType: 'black'});
         });
 
         // @verified 2026-04-29: synthetic. Mist-to-Mist transition via op 2 Join keeps the
@@ -596,8 +561,8 @@ describe('EventRouter', () => {
             }, clearHandlers);
 
             expect(zonesDatabase.getPvpType('@MISTS@second')).toBe('black');
-            const persisted = JSON.parse(sessionStorage.getItem('activeMistOverride'));
-            expect(persisted.originZoneId).toBe('0344');
+            reopenPage();
+            expect(zonesDatabase.getZone('@MISTS@second')).toMatchObject({originZoneId: '0344', pvpType: 'black'});
         });
 
         // @verified 2026-04-29: synthetic. Cold start (map.id === -1, no prior real zone)
@@ -610,7 +575,6 @@ describe('EventRouter', () => {
             }, clearHandlers);
 
             expect(zonesDatabase.getZone('@MISTS@x')).toBeNull();
-            expect(sessionStorage.getItem('activeMistOverride')).toBeNull();
         });
     });
 
@@ -655,33 +619,31 @@ describe('EventRouter', () => {
             expect(clearHandlers).toHaveBeenCalledTimes(1);
         });
 
-        // @verified 2026-04-25: closes ROUTER-1 / #57. JoinMap derives map.isBZ from zonesDatabase.
-        // pcap-derived: router/join-finished-bz.json from capture-57 (Thetford Portal -> Widemoor Delta).
-        test('opcode 2 leaves map.isBZ false for safe params[8]', async () => {
+        test('pcap-derived: a Join of a safe zone', async () => {
             const fix = await loadFixture('router', 'join-finished-bz');
             const p = normalizeParams(fix.messages[0].parameters);
 
             EventRouter.onResponse(p, clearHandlers);
 
             expect(map.id).toBe('0301');
-            expect(map.isBZ).toBe(false);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('safe');
         });
 
-        test('opcode 2 sets map.isBZ true for black-zone params[8]', async () => {
+        test('pcap-derived: a Join of a black zone', async () => {
             const fix = await loadFixture('router', 'join-finished-bz');
             const p = normalizeParams(fix.messages[1].parameters);
 
             EventRouter.onResponse(p, clearHandlers);
 
             expect(map.id).toBe('0317');
-            expect(map.isBZ).toBe(true);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('black');
         });
 
-        test('opcode 2 unknown map id leaves map.isBZ false', () => {
+        test('synthetic: a Join of a zone that is not in the zone data', () => {
             EventRouter.onResponse({253: 2, 8: 'UNKNOWN_ZONE', 9: [0, 0]}, clearHandlers);
 
             expect(map.id).toBe('UNKNOWN_ZONE');
-            expect(map.isBZ).toBe(false);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('unknown');
         });
 
         // @verified 2026-04-18: second pcap JoinFinished message updates position from array
@@ -759,9 +721,7 @@ describe('EventRouter', () => {
             expect(clearHandlers).toHaveBeenCalledTimes(1);
         });
 
-        // @verified 2026-04-25: ChangeCluster derives map.isBZ from new zone id (#57).
-        // pcap-derived: router/change-cluster-bz.json from capture-57.
-        test('opcode 41 sets map.isBZ true when entering black zone', async () => {
+        test('pcap-derived: a zone change to a black zone', async () => {
             const fix = await loadFixture('router', 'change-cluster-bz');
             const p = normalizeParams(fix.messages[0].parameters);
             map.id = 'previous-map';
@@ -769,20 +729,20 @@ describe('EventRouter', () => {
             EventRouter.onResponse(p, clearHandlers);
 
             expect(map.id).toBe('0317');
-            expect(map.isBZ).toBe(true);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('black');
         });
 
-        test('opcode 41 clears map.isBZ when leaving black zone for safe city', async () => {
+        test('pcap-derived: a zone change from a black zone to a city', async () => {
             const fix = await loadFixture('router', 'change-cluster-bz');
             const pBz = normalizeParams(fix.messages[0].parameters);
             const pSafe = normalizeParams(fix.messages[2].parameters);
 
             EventRouter.onResponse(pBz, clearHandlers);
-            expect(map.isBZ).toBe(true);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('black');
 
             EventRouter.onResponse(pSafe, clearHandlers);
             expect(map.id).toBe('0000');
-            expect(map.isBZ).toBe(false);
+            expect(zonesDatabase.getPvpType(map.id)).toBe('safe');
         });
     });
 
@@ -836,6 +796,28 @@ describe('EventRouter', () => {
     // -------------------------------------------------------------------------
     // onResponse legacy map change (opcode 35)
     // -------------------------------------------------------------------------
+    test('pcap-derived: a router set back to its start forgets that the world map was open', async () => {
+        const [opened, mapRequest] = (await loadFixture('router', 'map-request-after-world-map')).messages.map(m => normalizeParams(m.parameters));
+        EventRouter.onRequest(opened);
+        EventRouter.reset();
+        EventRouter.init({handlers, map, radarRenderer});
+
+        EventRouter.onRequest(mapRequest);
+
+        expect(map.id).toBe('1000');
+    });
+
+    test('pcap-derived: a router set back to its start forgets what it saw in the Unknown zone', async () => {
+        const [, , mapRequest, , wisp] = await mistEvents('clue-yellow');
+        EventRouter.onEvent(wisp);
+        EventRouter.reset();
+        EventRouter.init({handlers, map, radarRenderer});
+
+        EventRouter.onRequest(mapRequest);
+
+        expect(zonesDatabase.getPvpType(mapRequest[0])).toBe('unknown');
+    });
+
     describe('onResponse for an operation that is not a zone change', () => {
         // synthetic: no capture holds one. 35 is InventoryStack.
         test.each([[{253: 35}], [{253: 35, 0: '0317'}]])('@verified 2026-12-26: stacking items leaves the zone alone: %o', params => {
@@ -1181,9 +1163,7 @@ describe('EventRouter', () => {
     // onEvent HealthUpdates (7)
     // -------------------------------------------------------------------------
     describe('onEvent HealthUpdates', () => {
-        // @verified 2026-04-18: bulk health update dispatches to mobs handler only
-        test('HealthUpdates: dispatches updateMobHealthBulk', () => {
-            // synthetic: no specific bulk-health fixture in corpus
+        test('synthetic: HealthUpdates dispatches updateMobHealthBulk', () => {
             const p = {0: 1001, 252: EventCodes.HealthUpdates};
 
             EventRouter.onEvent(p);
@@ -1407,37 +1387,13 @@ describe('EventRouter', () => {
     // restoreMapFromSession (#57)
     // -------------------------------------------------------------------------
     describe('restoreMapFromSession', () => {
-        // @verified 2026-04-25: derives isBZ from saved mapId, ignores stale persisted value (#57)
-        test('overrides stale persisted isBZ with zonesDatabase lookup on restore', () => {
-            sessionStorage.setItem('lastMapDisplayed', JSON.stringify({
-                mapId: '0317',
-                hX: 100,
-                hY: 200,
-                isBZ: false,
-                timestamp: Date.now()
-            }));
+        test.each([['0317', 'black'], ['0000', 'safe']])('synthetic: zone %s comes back %s when the radar page is opened again', (mapId, pvpType) => {
+            sessionStorage.setItem('lastMapDisplayed', JSON.stringify({mapId, hX: 100, hY: 200, timestamp: Date.now()}));
 
             EventRouter.restoreMapFromSession();
 
-            expect(map.id).toBe('0317');
-            expect(map.isBZ).toBe(true);
-
-            sessionStorage.clear();
-        });
-
-        test('restores safe zone with isBZ false', () => {
-            sessionStorage.setItem('lastMapDisplayed', JSON.stringify({
-                mapId: '0000',
-                hX: 0,
-                hY: 0,
-                isBZ: true,
-                timestamp: Date.now()
-            }));
-
-            EventRouter.restoreMapFromSession();
-
-            expect(map.id).toBe('0000');
-            expect(map.isBZ).toBe(false);
+            expect(map.id).toBe(mapId);
+            expect(zonesDatabase.getPvpType(map.id)).toBe(pvpType);
 
             sessionStorage.clear();
         });
@@ -1508,7 +1464,7 @@ describe('EventRouter', () => {
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@deadbeef-3', 9: [0, 0]}, clearHandlers);
             vi.useRealTimers();
 
-            expect(zonesDatabase.getPvpType('@MISTS@deadbeef-3')).toBe('safe');
+            expect(zonesDatabase.getPvpType('@MISTS@deadbeef-3')).toBe('unknown');
         });
 
         // @verified 2026-05-12: synthetic. Pending choice cleared after successful consumption.
@@ -1557,8 +1513,7 @@ describe('EventRouter', () => {
             expect(zonesDatabase.getPvpType('@MISTS@bz-2')).toBe('black');
         });
 
-        // @verified 2026-05-14: synthetic. Chain TTL boundary.
-        test('Override chain expires after 30 minutes', () => {
+        test('synthetic: the Mist after a long stay in the abbey keeps the PvP type', () => {
             zonesDatabase.clearAllMistOverrides();
 
             vi.useFakeTimers();
@@ -1568,13 +1523,13 @@ describe('EventRouter', () => {
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@yellow-1', 9: [0, 0]}, clearHandlers);
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTSDUNGEON@long-stay', 9: [0, 0]}, clearHandlers);
 
-            vi.advanceTimersByTime(30 * 60 * 1000 + 1000);
-            EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@post-expiry', 9: [0, 0]}, clearHandlers);
+            vi.advanceTimersByTime(31 * 60 * 1000);
+            EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@after-long-stay', 9: [0, 0]}, clearHandlers);
 
             vi.useRealTimers();
             sessionStorage.clear();
 
-            expect(zonesDatabase.getPvpType('@MISTS@post-expiry')).toBe('safe');
+            expect(zonesDatabase.getPvpType('@MISTS@after-long-stay')).toBe('yellow');
         });
 
         // @verified 2026-05-14: synthetic. Transit through a real zone clears the chain.
@@ -1585,17 +1540,6 @@ describe('EventRouter', () => {
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@new-yellow', 9: [0, 0]}, clearHandlers);
 
             expect(zonesDatabase.getPvpType('@MISTS@new-yellow')).toBe('yellow');
-            expect(EventRouter._debugGetLastActiveMistOverride()?.pvpType).toBe('yellow');
-        });
-
-        // @verified 2026-05-14: synthetic. Resetting the router clears the chain.
-        test('reset() clears lastActiveMistOverride', () => {
-            map.id = '0316';
-            EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@chain-bz', 9: [0, 0]}, clearHandlers);
-
-            EventRouter.reset();
-
-            expect(EventRouter._debugGetLastActiveMistOverride()).toBeNull();
         });
     });
 
@@ -1624,92 +1568,36 @@ describe('EventRouter', () => {
             sessionStorage.clear();
         });
 
-        // @verified 2026-05-16: bug report. User entered a Brec lethal Mist (black banner),
-        // switched tab, came back. Without pvpType in the persisted payload, restore inherits
-        // from origin 5001 = safe = green banner.
-        test('Brec lethal Mist override persists pvpType, not just originZoneId', () => {
+        test.each([
+            ['lethal', {2: 2}, 'black'],
+            ['non-lethal', {}, 'yellow'],
+        ])('synthetic: a reload in a %s Mist entered from Brecilien keeps the PvP type of the choice', (_, mode, pvpType) => {
             map.id = '5001';
-            EventRouter.onRequest({0: 1, 1: 8, 2: 2, 253: 477});
-            EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@brec-letal', 9: [0, 0]}, clearHandlers);
+            EventRouter.onRequest({0: 1, 1: 8, ...mode, 253: 477});
+            join('@MISTS@brec');
 
-            const persisted = JSON.parse(sessionStorage.getItem('activeMistOverride'));
-            expect(persisted.pvpType).toBe('black');
+            reopenPage();
+
+            expect(zonesDatabase.getPvpType('@MISTS@brec')).toBe(pvpType);
         });
 
-        // @verified 2026-05-16: companion to the above. restoreMistOverrideFromSession must
-        // forward pvpType to setMistOverride so Brec lethal stays black after SPA navigation.
-        test('restoreMistOverrideFromSession applies persisted pvpType (Brec lethal stays black)', () => {
-            sessionStorage.setItem('activeMistOverride', JSON.stringify({
-                mistMapId: '@MISTS@brec-letal',
-                originZoneId: '5001',
-                pvpType: 'black',
-                timestamp: Date.now()
-            }));
-
-            EventRouter.restoreMistOverrideFromSession();
-
-            expect(zonesDatabase.getPvpType('@MISTS@brec-letal')).toBe('black');
-        });
-
-        // @verified 2026-05-16: companion. Brec non-lethal stays yellow on restore.
-        test('restoreMistOverrideFromSession applies persisted yellow pvpType (Brec non-lethal)', () => {
-            sessionStorage.setItem('activeMistOverride', JSON.stringify({
-                mistMapId: '@MISTS@brec-yellow',
-                originZoneId: '5001',
-                pvpType: 'yellow',
-                timestamp: Date.now()
-            }));
-
-            EventRouter.restoreMistOverrideFromSession();
-
-            expect(zonesDatabase.getPvpType('@MISTS@brec-yellow')).toBe('yellow');
-        });
-
-        // @verified 2026-05-16: backward compat. Legacy payloads without pvpType still
-        // restore via origin inheritance (the prior MIST-90 behavior). BZ origin -> black.
-        test('restoreMistOverrideFromSession without persisted pvpType falls back to origin inheritance', () => {
-            sessionStorage.setItem('activeMistOverride', JSON.stringify({
-                mistMapId: '@MISTS@bz-legacy',
-                originZoneId: '3316',
-                timestamp: Date.now()
-            }));
-
-            EventRouter.restoreMistOverrideFromSession();
-
-            expect(zonesDatabase.getPvpType('@MISTS@bz-legacy')).toBe('black');
-        });
-
-        // @verified 2026-05-16: sanctuary persistence. When the user switches tab while inside
-        // an abbey, the abbey override must survive so the in-abbey banner stays correct.
-        test('Knightfall Abbey entry persists the abbey override with parent pvpType', () => {
+        test('synthetic: a reload in a Knightfall Abbey keeps the PvP type of the Mist before', () => {
             map.id = '0220';
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@parent', 9: [0, 0]}, clearHandlers);
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTSDUNGEON@abbey-1', 9: [0, 0]}, clearHandlers);
 
-            const persisted = JSON.parse(sessionStorage.getItem('activeMistOverride'));
-            expect(persisted.mistMapId).toBe('@MISTSDUNGEON@abbey-1');
-            expect(persisted.pvpType).toBe('yellow');
+            reopenPage();
+
+            expect(zonesDatabase.getPvpType('@MISTSDUNGEON@abbey-1')).toBe('yellow');
         });
 
-        // @verified 2026-05-16: chain restoration. After restore from a Mist override,
-        // lastActiveMistOverride must be populated so chain logic works for subsequent
-        // abbey transitions.
-        test('restoreMistOverrideFromSession also rebuilds lastActiveMistOverride for chain', () => {
-            sessionStorage.setItem('activeMistOverride', JSON.stringify({
-                mistMapId: '@MISTS@chain-bz',
-                originZoneId: '3316',
-                pvpType: 'black',
-                timestamp: Date.now()
-            }));
+        test('synthetic: an abbey entered after a reload in the Mist takes its name and its PvP type', () => {
+            join('3316');
+            join('@MISTS@chain-bz');
+            reopenPage();
+            join('@MISTSDUNGEON@next');
 
-            EventRouter.restoreMistOverrideFromSession();
-            const restored = EventRouter._debugGetLastActiveMistOverride();
-
-            expect(restored).toMatchObject({
-                mistMapId: '@MISTS@chain-bz',
-                originZoneId: '3316',
-                pvpType: 'black'
-            });
+            expect(zonesDatabase.getZone('@MISTSDUNGEON@next')).toMatchObject({name: 'Knightfall Abbey (Mist of Battlebrae Flatland)', pvpType: 'black'});
         });
     });
 
@@ -1731,7 +1619,6 @@ describe('EventRouter', () => {
             join(DUNGEON);
 
             expect(zonesDatabase.getZone(DUNGEON)).toMatchObject({name: 'Dungeon of Greenshore Bay', pvpType: 'black', tier: 0});
-            expect(map.isBZ).toBe(true);
         });
 
         // A Mist entered from a red zone is black, a dungeon stays red.
@@ -1778,9 +1665,8 @@ describe('EventRouter', () => {
         test('@verified 2026-12-27: a page reloaded inside a dungeon keeps its type', () => {
             join('3208');
             join(DUNGEON);
-            zonesDatabase.clearAllMistOverrides();
 
-            EventRouter.restoreMistOverrideFromSession();
+            reopenPage();
 
             expect(zonesDatabase.getZone(DUNGEON)).toMatchObject({name: 'Dungeon of Bowscale Fell', pvpType: 'red'});
         });
@@ -1790,14 +1676,15 @@ describe('EventRouter', () => {
             join(DUNGEON);
             EventRouter.onResponse({253: OperationCodes.ChangeCluster, 0: '1355'}, clearHandlers);
 
+            reopenPage();
+
             expect(zonesDatabase.overrides.size).toBe(0);
-            expect(sessionStorage.getItem('activeMistOverride')).toBeNull();
         });
 
-        test('@characterization 2026-12-27: a radar started inside a dungeon does not know its type and answers safe', () => {
+        test('synthetic: a radar started inside a dungeon does not know its PvP type', () => {
             join(DUNGEON);
 
-            expect(zonesDatabase.getPvpType(DUNGEON)).toBe('safe');
+            expect(zonesDatabase.getPvpType(DUNGEON)).toBe('unknown');
         });
     });
 
@@ -1882,11 +1769,7 @@ describe('EventRouter', () => {
             expect(zonesDatabase.getPvpType('@MISTS@second')).toBe('black');
         });
 
-        // @verified 2026-05-16: defensive. Confirms the Mist-to-Mist elif does NOT capture
-        // @MISTSDUNGEON@ prefixes. Brec lethal -> Mist -> abbey -> Mist must keep black via
-        // the SANCTUARY branch (chain through lastActiveMistOverride), not via the plain-Mist
-        // elif (which would inherit from a wrong source if it fired here).
-        test('@MISTSDUNGEON@ previousMapId routes through sanctuary branch, not plain-Mist branch', () => {
+        test('synthetic: the lethal choice made in Brecilien holds through an abbey, to the next Mist', () => {
             map.id = '5001';
             EventRouter.onRequest({0: 1, 1: 8, 2: 2, 253: 477});
             EventRouter.onResponse({253: OperationCodes.Join, 8: '@MISTS@brec-pre-abbey', 9: [0, 0]}, clearHandlers);
@@ -1895,7 +1778,6 @@ describe('EventRouter', () => {
 
             expect(zonesDatabase.getPvpType('@MISTSDUNGEON@inner')).toBe('black');
             expect(zonesDatabase.getPvpType('@MISTS@brec-post-abbey')).toBe('black');
-            expect(EventRouter._debugGetLastActiveMistOverride()?.mistMapId).toBe('@MISTS@brec-post-abbey');
         });
     });
 });

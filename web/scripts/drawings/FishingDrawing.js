@@ -207,7 +207,6 @@ export class FishingDrawing extends DrawingUtils
 
     draw(ctx, fishes)
     {
-        if (!settingsSync.getBool("settingResourcesFishing")) return;
         const showCount = settingsSync.getBool("settingRadarResourceCount");
         const tier = zonesDatabase.getZoneTier(window.currentMapId);
         for (const fish of fishes)

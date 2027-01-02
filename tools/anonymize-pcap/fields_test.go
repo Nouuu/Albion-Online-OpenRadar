@@ -27,10 +27,10 @@ func TestScrubPrefixedValues_ReplacesTheLengthPrefixedOccurrenceOnly(t *testing.
 }
 
 func TestScrubPrefixedValues_KeepsPayloadLength(t *testing.T) {
-	payload := []byte("\x0bFarmeurChinois")
+	payload := []byte("\x0bCrafterPatient")
 	counts := map[string]int{}
 
-	out := scrubPrefixedValues(payload, []string{"FarmeurChinois"}, counts)
+	out := scrubPrefixedValues(payload, []string{"CrafterPatient"}, counts)
 
 	require.Len(t, out, len(payload))
 }
@@ -56,16 +56,16 @@ func TestScrubPrefixedValues_CountsEveryOccurrence(t *testing.T) {
 
 func TestScrubSplitValues_PatchesAValueCutBetweenTwoPackets(t *testing.T) {
 	payloads := [][]byte{
-		[]byte("tail\x0eFarmeur"),
-		[]byte("Chinois head"),
+		[]byte("tail\x0eCrafter"),
+		[]byte("Patient head"),
 	}
 	counts := map[string]int{}
 
-	scrubSplitValues(payloads, []string{"FarmeurChinois"}, counts)
+	scrubSplitValues(payloads, []string{"CrafterPatient"}, counts)
 
 	require.Equal(t, []byte("tail\x0eXXXXXXX"), payloads[0])
 	require.Equal(t, []byte("XXXXXXX head"), payloads[1])
-	require.Equal(t, 1, counts["FarmeurChinois"])
+	require.Equal(t, 1, counts["CrafterPatient"])
 }
 
 // synthetic: a real fragment starts with its headers, the rest of the value comes after
@@ -75,36 +75,36 @@ func TestScrubSplitValues_LooksAfterTheHeadersOfAFragment(t *testing.T) {
 		b[commandTypeOffset] = commandSendFragment
 		return append(b, data...)
 	}
-	payloads := [][]byte{fragment("tail\x0eFarmeur"), fragment("Chinois head")}
+	payloads := [][]byte{fragment("tail\x0eCrafter"), fragment("Patient head")}
 	counts := map[string]int{}
 
-	scrubSplitValues(payloads, []string{"FarmeurChinois"}, counts)
+	scrubSplitValues(payloads, []string{"CrafterPatient"}, counts)
 
 	require.Equal(t, fragment("tail\x0eXXXXXXX"), payloads[0])
 	require.Equal(t, fragment("XXXXXXX head"), payloads[1])
-	require.Equal(t, 1, counts["FarmeurChinois"])
+	require.Equal(t, 1, counts["CrafterPatient"])
 }
 
 func TestScrubSplitValues_IgnoresAHalfMatchWithoutItsCounterpart(t *testing.T) {
 	payloads := [][]byte{
-		[]byte("tail Farmeur"),
+		[]byte("tail Crafter"),
 		[]byte("unrelated"),
 	}
 	counts := map[string]int{}
 
-	scrubSplitValues(payloads, []string{"FarmeurChinois"}, counts)
+	scrubSplitValues(payloads, []string{"CrafterPatient"}, counts)
 
-	require.Equal(t, []byte("tail Farmeur"), payloads[0])
-	require.Equal(t, 0, counts["FarmeurChinois"])
+	require.Equal(t, []byte("tail Crafter"), payloads[0])
+	require.Equal(t, 0, counts["CrafterPatient"])
 }
 
 func TestScrubSplitValues_LeavesAContiguousValueToTheOtherPass(t *testing.T) {
-	payloads := [][]byte{[]byte("\x0eFarmeurChinois"), []byte("x")}
+	payloads := [][]byte{[]byte("\x0eCrafterPatient"), []byte("x")}
 	counts := map[string]int{}
 
-	scrubSplitValues(payloads, []string{"FarmeurChinois"}, counts)
+	scrubSplitValues(payloads, []string{"CrafterPatient"}, counts)
 
-	require.Equal(t, []byte("\x0eFarmeurChinois"), payloads[0])
+	require.Equal(t, []byte("\x0eCrafterPatient"), payloads[0])
 }
 
 func TestIdentityFields_CoverEveryPlaceAPlayerTextWasSeen(t *testing.T) {

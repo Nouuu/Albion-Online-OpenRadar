@@ -1,5 +1,6 @@
 import {describe, test, expect, beforeEach, vi} from 'vitest';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
+import {openPlayerList} from '../__fixtures__/playerCard.js';
 import {loadRealItemsDatabase, loadRealSpellsDatabase} from '../__fixtures__/realDatabases.js';
 
 const {registryDefault} = await vi.hoisted(() => import('../utils/SettingsRegistry.js'));
@@ -148,7 +149,7 @@ describe('player equipment resolves to the correct items', () => {
         window.settingsSync = {getBool: () => true};
         const id = 900500;
         handler.handleNewPlayerEvent(id, {1: 'Merged', 8: 'Some Guild', 53: 0, 51: null, 40: [], 43: []});
-        handler.updatePlayerMounted(id, true);
+        handler.handleMountedPlayerEvent(id, {2: 3050});
 
         document.body.innerHTML = '<div id="playersList"><div id="playersPassive"><div id="passiveList"></div></div></div>';
         renderer.reset();
@@ -240,7 +241,7 @@ describe('player card refreshes on a display setting change without a new spawn'
     });
 
     test.each([
-        ['settingPlayersShowGuild', '[Treasure Map]', async () => {
+        ['settingPlayersShowGuild', '[Invented Guild]', async () => {
             const msg = (await loadFixture('players', 'faction-spawn')).messages[3];
             handler.handleNewPlayerEvent(msg.parameters['0'], normalizeParams(msg.parameters));
         }],
@@ -422,6 +423,29 @@ describe('player card refreshes on a display setting change without a new spawn'
 
         expect(document.querySelectorAll('[data-player-id]')).toHaveLength(1);
         expect(document.body.innerHTML).toContain(text);
+    });
+});
+
+describe('badge of a Faction player', () => {
+    test.each([
+        [1, '⚔ Martlock'],
+        [2, '⚔ Lymhurst'],
+        [3, '⚔ Bridgewatch'],
+        [4, '⚔ Fort Sterling'],
+        [5, '⚔ Thetford'],
+        [6, '⚔ Caerleon'],
+    ])('synthetic: a player with the flag %i reads %s', async (flag, text) => {
+        const renderer = await import('./PlayerListRenderer.js');
+        window.logger = {debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn()};
+        const handler = new PlayersHandler();
+        openPlayerList();
+        handler.handleNewPlayerEvent(90200, {1: 'Flagged', 53: flag});
+
+        renderer.update(handler);
+        await new Promise(resolve => requestAnimationFrame(resolve));
+
+        const texts = [...document.querySelectorAll('[data-player-id="90200"] span')].map(span => span.textContent);
+        expect(texts).toContain(text);
     });
 });
 

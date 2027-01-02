@@ -104,18 +104,6 @@ describe('PlayersHandler', () => {
             expect(handler.playersList[0].faction).toBe(5);
         });
 
-        // @suspect 2026-04-18 PLAY-1 (issue #65): hostile player in unknown zone does not trigger alert because zonesDatabase falls back to 'safe' for missing zones, and isPlayerThreat returns false for 'safe'.
-        test('synthetic hostile in unknown zone: alert should fire but does not', () => {
-            zonesDatabase.getPvpType.mockReturnValue('safe');
-            window.currentMapId = 'UNMAPPED_AVALON_HIDEOUT';
-            const playSpy = vi.spyOn(handler, 'playThreatSound').mockImplementation(() => {});
-
-            handler.handleNewPlayerEvent(1, {1: 'Hostile', 8: '', 53: 255, 51: null, 40: [], 43: []});
-
-            expect(handler.getSize()).toBe(1);
-            expect(playSpy).not.toHaveBeenCalled();
-        });
-
         // @verified 2026-04-18: duplicate id does not add second entity to list.
         test('synthetic: duplicate spawn for same id keeps list size at 1', () => {
             const params = {1: 'Alice', 8: '', 53: 0, 51: null, 40: [], 43: []};
@@ -201,17 +189,6 @@ describe('PlayersHandler', () => {
             handler.handleNewPlayerEvent(1, {1: 'Passive', 8: '', 53: 0, 51: null, 40: [], 43: []});
 
             expect(playSpy).toHaveBeenCalled();
-        });
-
-        // @verified 2026-04-18: alert gate requires mapId to be truthy; null mapId blocks both flash and sound.
-        test('synthetic: missing mapId suppresses alert even in red zone', () => {
-            zonesDatabase.getPvpType.mockReturnValue('red');
-            window.currentMapId = null;
-            const playSpy = vi.spyOn(handler, 'playThreatSound').mockImplementation(() => {});
-
-            handler.handleNewPlayerEvent(1, {1: 'Hostile', 8: '', 53: 255, 51: null, 40: [], 43: []});
-
-            expect(playSpy).not.toHaveBeenCalled();
         });
 
         // @verified 2026-04-18: when both settingAlertFlash and settingAlertSound are false, no DOM flash element is created and no audio fires.
@@ -473,50 +450,16 @@ describe('PlayersHandler', () => {
         });
     });
 
-    // ---------------------------------------------------------------------------
-    // handleMountedPlayerEvent (event 211)
-    // ---------------------------------------------------------------------------
-    describe('handleMountedPlayerEvent (event 211)', () => {
-        // @verified 2026-04-18: pcap message with param11=true (boolean) sets mounted=true.
-        test('pcap-derived mounted: param11=true sets player mounted', async () => {
-            const fx = await loadFixture('players', 'mounted');
-            const msg = fx.messages.find(m => m.parameters['11'] === true);
-            expect(msg).toBeDefined();
-            const id = msg.parameters['0'];
-
-            handler.handleNewPlayerEvent(id, {1: 'Rider', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.handleMountedPlayerEvent(id, normalizeParams(msg.parameters));
-
-            expect(handler.playersList.find(p => p.id === id).mounted).toBe(true);
-        });
-
-        // @verified 2026-04-18: pcap message with param10=-1 (number) is coerced equal to '-1' string and sets mounted=true.
-        test('pcap-derived mounted: param10=-1 (numeric) sets player mounted via ten==-1 branch', async () => {
-            const fx = await loadFixture('players', 'mounted');
-            const msg = fx.messages.find(m => m.parameters['10'] === -1 && m.parameters['11'] !== true);
-            if (!msg) {
-                // All pcap messages with param10=-1 also have param11=true; use synthetic.
-                const id = 77;
-                handler.handleNewPlayerEvent(id, {1: 'MountUser', 8: '', 53: 0, 51: null, 40: [], 43: []});
-                handler.handleMountedPlayerEvent(id, {10: -1, 11: false});
-                expect(handler.playersList.find(p => p.id === id).mounted).toBe(true);
-            } else {
-                const id = msg.parameters['0'];
+    describe('handleMountedPlayerEvent', () => {
+        test('pcap-derived, synthetic spawn: a player who gets on is mounted, with [10] and without it', async () => {
+            const {messages} = await loadFixture('players', 'mounted');
+            const mounted = messages.map(({parameters}) => {
+                const {0: id} = parameters;
                 handler.handleNewPlayerEvent(id, {1: 'Rider', 8: '', 53: 0, 51: null, 40: [], 43: []});
-                handler.handleMountedPlayerEvent(id, normalizeParams(msg.parameters));
-                expect(handler.playersList.find(p => p.id === id).mounted).toBe(true);
-            }
-        });
-
-        // @verified 2026-04-18: param11=false and param10 absent sets mounted=false.
-        test('synthetic: param11=false and no param10 sets mounted=false', () => {
-            const id = 88;
-            handler.handleNewPlayerEvent(id, {1: 'Walker', 8: '', 53: 0, 51: null, 40: [], 43: []});
-            handler.playersList[0].mounted = true;
-
-            handler.handleMountedPlayerEvent(id, {10: undefined, 11: false});
-
-            expect(handler.playersList[0].mounted).toBe(false);
+                handler.handleMountedPlayerEvent(id, normalizeParams(parameters));
+                return handler.playersList.find(player => player.id === id).mounted;
+            });
+            expect(mounted).toEqual([true, true, true]);
         });
     });
 
@@ -1007,9 +950,8 @@ describe('PlayersHandler', () => {
             expect(handler.getThreatPlayers()).toEqual([]);
         });
 
-        // @verified 2026-09-24: the threat list honors the ignore list; 1441 belongs to the ignored guild.
-        test('faction-spawn in 0317 with ignore list ["Treasure Map"] returns 3 threats, not 1441', async () => {
-            settingsSync.getJSON.mockImplementation(k => k === 'settingIgnoreList' ? ['Treasure Map'] : null);
+        test('pcap-derived spawns in a black zone, invented guild: a player of an ignored guild is no threat, the three others are', async () => {
+            settingsSync.getJSON.mockImplementation(k => k === 'settingIgnoreList' ? ['Invented Guild'] : null);
             await spawnAll('faction-spawn');
 
             const ids = handler.getThreatPlayers().map(p => p.id);

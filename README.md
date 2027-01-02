@@ -78,7 +78,7 @@ New here? The [user guide](docs/USER_GUIDE.md) explains every page, and what eac
    [Releases](https://github.com/Nouuu/Albion-Online-OpenRadar/releases/latest).
 3. Run it. The terminal window shows a localhost URL and, when available, a `http://<your-lan-ip>:5001 (LAN)` one.
 4. Open **http://localhost:5001**, or the LAN URL from a phone on the same network.
-5. Launch Albion.
+5. Launch Albion. Already in game? Open the map of your zone there, so that the radar knows where you are.
 
 Building from source: see [docs/WINDOWS.md](docs/WINDOWS.md) (required materials + steps).
 
@@ -170,6 +170,14 @@ them on the map. The radar still knows who is around: the **Detected players** l
 alliance, gear and item power, and the alerts work from it. The details are in
 [PLAYER_POSITIONS_MITM.md](docs/technical/PLAYER_POSITIONS_MITM.md).
 
+### The radar shows no map, or the wrong one
+
+Open the map of your zone in the game. The radar learns where you are when you enter a zone, so it is lost when you start it in the middle of one. The map gives it the name, the tier and the PvP type of the zone, and the alerts follow.
+
+![The same spot before and after the map of the zone was opened in the game](docs/images/zone_unknown.webp)
+
+If it shows the map of another zone, press `r` in the terminal window to restart it first. The [user guide](docs/USER_GUIDE.md#zone-unknown-or-wrong-map) has the details, and what to do inside a Mist.
+
 ### Nothing is detected at all
 
 Check these in order:
@@ -216,7 +224,7 @@ call and your risk.
 |---------------|------------------------------------------------------------------------------------------------|
 | **Resources** | Wood, Rock, Fiber, Hide, Ore. T1-T8, enchanted `.1 .2 .3 .4`, static and living                |
 | **Mobs**      | 5,479 catalogued, colour-coded from green (normal) to red (boss). Mists bosses and world bosses (crystal creatures, Keeper, Morgana, Undead) show their portrait |
-| **Players**   | Faction flag, guild, alliance, equipment, item power, zone-aware threat alerts                  |
+| **Players**   | Faction flag, guild, alliance, equipment, item power, health. Threat alerts that follow the zone and the enemy factions you pick |
 | **Zones**     | 1,423 zones. Safe, Yellow, Red or Black decides which players raise an alert                    |
 | **Mists**     | Wisps, wisp cages, Solo and Duo entrances by rarity, Knightfall Abbey. Map, camps and tier of the current Mist. Time left before an entrance or the current Mist closes |
 | **Dungeons**  | Solo and Group, one filter per enchantment. Corrupted, Hellgate, solo and group boss lairs |
@@ -231,14 +239,18 @@ Who raises an alert depends on where you are:
 | Zone type      | Alerts on                                     |
 |----------------|-----------------------------------------------|
 | Safe           | nothing                                       |
-| Yellow, Red    | hostile-flagged players only (faction warfare flags do not alert) |
+| Yellow, Red    | hostile-flagged players, and the enemy factions you tick on the Players page |
 | Black          | every player                                  |
+| Unknown        | hostile-flagged players only                  |
 
 Three places follow their own rule:
 
 - **Roads of Avalon** always count as Black.
 - **A random dungeon** takes the type of the zone you entered it from.
-- **A Mist** does too, except that it counts as Black from a red zone, or when you pick the lethal mode.
+- **A Mist** does too, except that it counts as Black from a red zone. From Brecilien, the mode you pick decides.
+
+The type is unknown when you start the radar in the middle of a zone. Open the map of that zone in the game to tell it where you are:
+see [Zone unknown or wrong map](docs/USER_GUIDE.md#zone-unknown-or-wrong-map) in the user guide.
 
 An alert flashes the screen and plays a sound, each with its
 own toggle on the Players page. While a threat is around, the radar border pulses red. Players on your ignore list
@@ -259,7 +271,7 @@ never flash, sound or pulse the border. Alerts need player detection on.
 | Fit to screen              | toggle, fills the window up to 1200px           |
 | Icon size                  | 50% to 200%                                     |
 | Map background             | toggle, zone map under the radar                |
-| Zone info box              | toggle, zone name, tier and PvP marker          |
+| Zone info box              | toggle, zone name, tier and PvP marker. Off, it still warns when the zone or its PvP type is unknown |
 | Stats box                  | toggle, resource, mob and player counts         |
 | Players beside radar       | toggle, player list right of the radar if room  |
 | Keep screen awake          | toggle on touch screens, keeps the screen on    |
@@ -335,7 +347,7 @@ When detection breaks after a game update, the fix comes as a new release.
 - **Player positions**: Albion encrypts them. The radar lists players but cannot put them on the map without a proxy between
   the game and its servers, and I will not go there. See
   [PLAYER_POSITIONS_MITM.md](docs/technical/PLAYER_POSITIONS_MITM.md).
-- **No alert if you start the radar inside a random dungeon or a Mist**: it does not know which zone you came from. Alerts work again from the next zone.
+- **Fewer alerts if you start the radar inside a Mist, a Knightfall Abbey or a random dungeon**: it does not know which zone you came from, so only hostile players raise an alert. In a Mist, the first wisp tells the PvP type, or the first Heretic, Morgana or Undead mob of tier 5 or 8. In the other two, it stays unknown until you leave.
 - **The camps of a Mist show up as you come close**: each Mist draws its own camps, ponds and special exits, and the radar only knows the ones around you. Until then it shows plain woods there.
 - **No map background in random dungeons**: their layout changes every time. An island has none either if you were already on it when you started the radar. Turn off Map background in the radar settings panel on the Radar page.
 - **Resource counts can lag**: the server sometimes skips or delays the update after a harvest, and the radar only shows

@@ -175,6 +175,7 @@ The manager owns an active capturer set keyed by interface name. `Reconfigure` a
 | File | Purpose |
 |---|---|
 | `packet.go` | entry point (`ReceivePacket`): Photon header, commands, reassembly of fragmented messages |
+| `received_commands.go` | the last 4096 numbered messages: the game sends one again until it is acknowledged, the radar reads it once |
 | `deserializer.go` | Protocol18 values, events, requests and responses |
 | `events.go` | post-processing: Albion code in `[252]` or `[253]`, positions of `Move` |
 | `readers.go` | readers for the number, string and compressed formats |
@@ -254,6 +255,10 @@ The handler refuses a page past 100, and drops one that holds up a send for more
 
 The game sends the zone treasure list (event 284) on zone entry and on change only. The handler keeps the last one and sends it to each page that connects later.
 
+Before that list, a page that connects gets one message of type `zoneTrail`, with the same `messages` as a batch: what led to the current zone, oldest first (`zone_trail.go`). It starts again at each ChangeCluster (41) or Join (2) response that names a zone of the world, so a Mist keeps the zone it was entered from. The page plays them in this order. When they hold the zone it shows, it plays only what came after the last time the player entered it, and keeps what it has learned there. An empty list says that the program has not seen any zone yet: the page forgets the one it had.
+
+Until the first ChangeCluster or Join response, a Mist included, the trail holds every map request (197) and every list of the world map (141). The page finds in them the first map opened with the world map closed: it is the zone of the player. The program does not choose, so a page that connects later takes the same one as a page that saw them live.
+
 ## Frontend internals
 
 ### SPA navigation
@@ -309,7 +314,7 @@ Page registration: in the page gohtml `<script>`, dynamic-import `registerBoundP
 
 Adding a setting:
 
-1. Add its row to `ROWS` and its name and tooltip to `TEXTS` in `web/scripts/utils/SettingsRegistry.js`. Type `'filter'` when it picks what the radar, the player list or the log shows (a checkbox, written by the All and Clear buttons), `'bool'` for any other choice (a switch).
+1. Add its row to `ROWS` and its name and tooltip to `TEXTS` in `web/scripts/utils/SettingsRegistry.js`. Type `'filter'` when it picks what the radar, the player list or the log shows, or what raises an alert (a checkbox, written by the All and Clear buttons), `'bool'` for any other choice (a switch).
 2. Write `<div data-row="<key>"></div>` in the page template, in a group of its kind: a group holds filters only or switches only. `SettingRows.js` builds the control, the name and the info icon, `SettingControls.js` binds them.
 3. If the radar draws something for it, add its picture or color to `LEGENDS` in `SettingLegends.js`. A test asks for one on every filter, the log areas aside. Pictures shared with the drawings live in `web/scripts/constants/RadarPictures.js`.
 4. Read it in the handler or the drawing with `settingsSync`. A test refuses a setting that no code reads.

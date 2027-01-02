@@ -1,0 +1,49 @@
+{
+  "scenario": "map-request-world-map-open.json",
+  "handler": "router",
+  "messages": [
+    {
+      "kind": "request",
+      "parameters": {
+        "0": [
+          "4210"
+        ],
+        "253": 141
+      }
+    },
+    {
+      "kind": "request",
+      "parameters": {
+        "0": "1220",
+        "253": 197,
+        "255": 245
+      }
+    },
+    {
+      "kind": "request",
+      "parameters": {
+        "0": [],
+        "253": 141
+      }
+    },
+    {
+      "kind": "response",
+      "parameters": {
+        "0": "1000",
+        "253": 41,
+        "255": 247
+      }
+    },
+    {
+      "kind": "response",
+      "parameters": {
+        "253": 2,
+        "8": "1000",
+        "9": [
+          -31.214417,
+          15.974066
+        ]
+      }
+    }
+  ]
+}

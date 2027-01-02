@@ -28,7 +28,7 @@ func TestStringsIn_CountsRepeatedValuesAtTheSameSite(t *testing.T) {
 	found, err := stringsIn(filepath.Join("..", "..", "internal", "photon", "testdata", "fishing", "spawn.pcap"))
 
 	require.NoError(t, err)
-	require.Equal(t, 4, found[site{
+	require.Equal(t, 2, found[site{
 		kind:  photonscan.KindEvent,
 		code:  359,
 		index: 4,

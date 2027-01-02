@@ -58,7 +58,7 @@ describe('harvestable detection flow', () => {
         mobsHandler = new MobsHandler();
         harvestablesHandler = new HarvestablesHandler(mobsHandler);
         drawing = buildDrawing();
-        map = {id: -1, hX: 0, hY: 0, isBZ: false};
+        map = {id: -1, hX: 0, hY: 0};
         EventRouter.reset();
         EventRouter.init({
             handlers: {mobsHandler, harvestablesHandler},

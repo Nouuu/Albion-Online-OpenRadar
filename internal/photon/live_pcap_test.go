@@ -27,7 +27,7 @@ type pcapStats struct {
 	ops       map[string][]decodedOp
 }
 
-func replayPcap(t *testing.T, path string) pcapStats {
+func receivePcap(t *testing.T, path string, parser *PhotonParser) {
 	t.Helper()
 	f, err := os.Open(path)
 	require.NoError(t, err)
@@ -36,6 +36,20 @@ func replayPcap(t *testing.T, path string) pcapStats {
 	reader, err := pcapgo.NewReader(f)
 	require.NoError(t, err)
 
+	for {
+		data, _, err := reader.ReadPacketData()
+		if err != nil {
+			break
+		}
+		pkt := gopacket.NewPacket(data, layers.LayerTypeEthernet, gopacket.Default)
+		if udp := pkt.Layer(layers.LayerTypeUDP); udp != nil {
+			parser.ReceivePacket(udp.(*layers.UDP).Payload)
+		}
+	}
+}
+
+func replayPcap(t *testing.T, path string) pcapStats {
+	t.Helper()
 	stats := pcapStats{
 		events:    map[byte]int{},
 		requests:  map[byte]int{},
@@ -74,16 +88,7 @@ func replayPcap(t *testing.T, path string) pcapStats {
 		},
 	)
 
-	for {
-		data, _, err := reader.ReadPacketData()
-		if err != nil {
-			break
-		}
-		pkt := gopacket.NewPacket(data, layers.LayerTypeEthernet, gopacket.Default)
-		if udp := pkt.Layer(layers.LayerTypeUDP); udp != nil {
-			parser.ReceivePacket(udp.(*layers.UDP).Payload)
-		}
-	}
+	receivePcap(t, path, parser)
 	return stats
 }
 
@@ -226,6 +231,13 @@ func TestLivePcap_RouterContract(t *testing.T) {
 			fixture: "router/enter-island.pcap",
 			signals: []signal{
 				{"response", 41, 1, []byte{0, 1, 253}, "ChangeCluster to an instance (its zone in Parameters[1])"},
+			},
+		},
+		{
+			fixture: "router/map-request-after-world-map.pcap",
+			signals: []signal{
+				{"request", 141, 2, []byte{0, 253}, "SubscribeToCluster (zones shown by the world map in Parameters[0])"},
+				{"request", 197, 2, []byte{0, 253}, "GetClusterMapInfo (zone whose map is opened in Parameters[0])"},
 			},
 		},
 		{

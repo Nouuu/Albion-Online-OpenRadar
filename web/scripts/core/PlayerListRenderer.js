@@ -1,6 +1,7 @@
 // PlayerListRenderer.js - Player list UI rendering
 // Extracted from Utils.js during Phase 1B refactor
 
+import {factionOf} from '../constants/RadarPictures.js';
 import {escapeHTML} from '../utils/escapeHTML.js';
 
 // What each card was drawn from; goes with the card
@@ -9,9 +10,6 @@ const drawnFrom = new WeakMap();
 // Cached DOM references
 let _playerElements = null;
 let _lastPlayerCounts = {hostile: -1, faction: -1, passive: -1};
-
-// Faction city names constant
-const FACTION_CITIES = ['', 'Martlock', 'Lymhurst', 'Bridgewatch', 'Fort Sterling', 'Thetford', 'Caerleon'];
 
 // Badge rendering helpers (extracted for readability)
 function formatElapsedTime(detectedAt) {
@@ -53,8 +51,7 @@ function renderPlayerCard(player, threatType = null) {
     const guildBadge = window.settingsSync?.getBool('settingPlayersShowGuild') ? renderGuildBadge(player.guildName) : '';
     const allianceBadge = renderAllianceBadge(player.allianceName);
 
-    // Determine player type
-    const factionCityName = player.isFactionPlayer?.() ? FACTION_CITIES[player.faction] : null;
+    const factionCityName = factionOf(player.faction)?.city;
     const effectiveType = threatType || (player.isPassive?.() ? 'passive' : player.isFactionPlayer?.() ? 'faction' : 'hostile');
     const {name, colors, accent} = PLAYER_TYPES[effectiveType] ?? PLAYER_TYPES.hostile;
     const playerTypeBadge = badge(effectiveType === 'faction' && factionCityName ? `⚔ ${factionCityName}` : name, colors);

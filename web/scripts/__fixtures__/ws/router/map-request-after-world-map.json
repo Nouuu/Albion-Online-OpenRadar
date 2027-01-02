@@ -1,0 +1,38 @@
+{
+  "scenario": "map-request-after-world-map.json",
+  "handler": "router",
+  "messages": [
+    {
+      "kind": "request",
+      "parameters": {
+        "0": [
+          "2322"
+        ],
+        "253": 141
+      }
+    },
+    {
+      "kind": "request",
+      "parameters": {
+        "0": "1000",
+        "253": 197,
+        "255": 56
+      }
+    },
+    {
+      "kind": "request",
+      "parameters": {
+        "0": [],
+        "253": 141
+      }
+    },
+    {
+      "kind": "request",
+      "parameters": {
+        "0": "0000",
+        "253": 197,
+        "255": 57
+      }
+    }
+  ]
+}

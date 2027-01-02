@@ -59,7 +59,8 @@ func buildFragmentedEventPackets(n int) [][]byte {
 		binary.BigEndian.PutUint32(fragHeader[12:], uint32(total))
 		binary.BigEndian.PutUint32(fragHeader[16:], uint32(start))
 
-		packets = append(packets, newSingleCommandPhotonPacket(cmdSendFragment, append(fragHeader, chunk...)))
+		packet := newSingleCommandPhotonPacket(cmdSendFragment, append(fragHeader, chunk...))
+		packets = append(packets, withNumber(packet, uint32(100+i)))
 	}
 	return packets
 }
@@ -117,13 +118,58 @@ func TestPhotonParser_Fragment_Eviction(t *testing.T) {
 		binary.BigEndian.PutUint32(fragHeader[8:], 0)   // fragNum
 		binary.BigEndian.PutUint32(fragHeader[12:], 10) // totalLen
 		binary.BigEndian.PutUint32(fragHeader[16:], 0)  // fragOffset
-		return newSingleCommandPhotonPacket(cmdSendFragment,
+		packet := newSingleCommandPhotonPacket(cmdSendFragment,
 			append(fragHeader, 0x00, 0x00, 0x00, 0x00, 0x00))
+		return withNumber(packet, startSeq)
 	}
 	for i := range uint32(maxPendingSegments + 5) {
 		p.ReceivePacket(buildIncompleteFragment(i))
 	}
 	require.LessOrEqual(t, len(p.pendingSegments), maxPendingSegments)
+}
+
+func TestPhotonParser_AnAnswerOfTheZoneLeftComesOnce_PcapDerived(t *testing.T) {
+	var zones []string
+	parser := NewPhotonParser(nil, nil, func(resp *OperationResponse) {
+		switch intFromParam(resp.Parameters[253]) {
+		case 2:
+			zones = append(zones, "joined "+resp.Parameters[8].(string))
+		case 41:
+			zones = append(zones, "announced "+resp.Parameters[0].(string))
+		}
+	})
+
+	receivePcap(t, fixturePath(t, "router/zone-answer-resent.pcap"), parser)
+
+	require.Equal(t, []string{"joined 0000", "announced 0203", "announced 0000", "joined 0203"}, zones)
+}
+
+func TestPhotonParser_TheSameNumberFromElsewhereIsAnotherMessage_Synthetic(t *testing.T) {
+	const connectionAt, channelAt = 11, photonHeaderLength + 1
+	for name, changedByte := range map[string]int{"connection": connectionAt, "channel": channelAt} {
+		t.Run(name, func(t *testing.T) {
+			received := 0
+			p := NewPhotonParser(func(*EventData) { received++ }, nil, nil)
+			first := withNumber(buildReliableEventPacket(), 7)
+			other := withNumber(buildReliableEventPacket(), 7)
+			other[changedByte]++
+
+			for _, packet := range [][]byte{first, other, first, other} {
+				require.True(t, p.ReceivePacket(packet))
+			}
+
+			require.Equal(t, 2, received)
+		})
+	}
+}
+
+func TestPhotonParser_RemembersALimitedNumberOfMessages_Synthetic(t *testing.T) {
+	p := NewPhotonParser(nil, nil, nil)
+	for number := range uint32(maxReceivedCommands + 5) {
+		require.True(t, p.ReceivePacket(withNumber(buildReliableEventPacket(), number)))
+	}
+	require.Len(t, p.received.known, maxReceivedCommands)
+	require.Len(t, p.received.latest, maxReceivedCommands)
 }
 
 func TestPhotonParser_UnreliableEvent_FiresOnEvent(t *testing.T) {
