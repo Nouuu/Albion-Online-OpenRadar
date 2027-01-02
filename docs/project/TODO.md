@@ -68,8 +68,13 @@
 
 ### Platforms
 
-- [ ] **macOS** (#182). No official build. One user runs the radar there by typing the build commands by hand, another saw
-      no traffic (#151). An open question, not a commitment.
+- [ ] **macOS build not tried on a real Mac** (#182). The release zips are built and run on GitHub's Mac machines only.
+      Nobody has played with them: the Gatekeeper prompt, the double click, the console dashboard and the alert sound are
+      unseen, and so is a Mac on WiFi. With the first release that holds them: add the call for testers to the release
+      notes and answer #182.
+- [ ] **The ExitLag note shows on a Mac**. The settings page gives the Windows steps of ExitLag on every system.
+- [ ] **`lo0` is tagged "Other" on a Mac**, "Virtual" elsewhere.
+- [ ] **A Linux USB WiFi card named `wlx...` is not ticked by itself**. The radar tags it "Other".
 
 ### Testing
 

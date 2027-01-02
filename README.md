@@ -115,6 +115,18 @@ sudo ln -s /usr/lib/libpcap.so /usr/lib/libpcap.so.0.8
 
 </details>
 
+### macOS (experimental)
+
+1. Download `OpenRadar-macos-arm64.zip` (Apple chip) or `OpenRadar-macos-amd64.zip` (Intel) from
+   [Releases](https://github.com/Nouuu/Albion-Online-OpenRadar/releases/latest) and unzip it.
+2. Double click `start.command`. macOS blocks it the first time: open **System Settings -> Privacy & Security** and
+   click **Open Anyway**.
+3. Type your Mac password when asked. Nothing shows while you type.
+4. Open **http://localhost:5001**, or the LAN URL from a phone on the same network.
+5. Launch Albion.
+
+Needs macOS 13 or newer, nothing else to install. More in the `README-macos.txt` of the zip.
+
 ### CLI options
 
 ```bash
@@ -177,8 +189,8 @@ Network interfaces, backend logs and pcap recording can only be changed from the
 
 ### Is there a macOS build?
 
-No official build. One user tried to set it up on macOS and the capture saw no traffic. See
-[#151](https://github.com/Nouuu/Albion-Online-OpenRadar/issues/151).
+Yes, experimental: see [Quick Start](#macos-experimental). I have no Mac, so it is tested on GitHub's Mac machines only.
+If you try it, tell me how it goes in [#182](https://github.com/Nouuu/Albion-Online-OpenRadar/issues/182).
 
 ### Is there a Discord?
 

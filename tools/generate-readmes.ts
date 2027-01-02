@@ -34,6 +34,7 @@ interface PlatformConfig {
     exeName: string;
     platform: string;
     readmeFileName: string;
+    create: (exeName: string) => string;
 }
 
 const platforms: Record<string, PlatformConfig> = {
@@ -41,11 +42,19 @@ const platforms: Record<string, PlatformConfig> = {
         exeName: "OpenRadar-windows-amd64.exe",
         platform: "win64",
         readmeFileName: "README-windows.txt",
+        create: createWindowsReadme,
     },
     linux: {
         exeName: "OpenRadar-linux-amd64",
         platform: "linux-x64",
         readmeFileName: "README-linux.txt",
+        create: createLinuxReadme,
+    },
+    macos: {
+        exeName: "start.command",
+        platform: "macos",
+        readmeFileName: "README-macos.txt",
+        create: createMacosReadme,
     },
 };
 
@@ -273,15 +282,113 @@ Built for: linux-x64
 `;
 }
 
-// Generate README for each platform
-for (const [key, config] of Object.entries(platforms)) {
-    const readmePath = path.join(OUTPUT_DIR, config.readmeFileName);
-    const content =
-        key === "windows"
-            ? createWindowsReadme(config.exeName)
-            : createLinuxReadme(config.exeName);
+function createMacosReadme(exeName: string): string {
+    return `# OpenRadar v${VERSION} - Albion Online Radar (macOS, experimental)
 
-    fs.writeFileSync(readmePath, content, "utf8");
+## About
+
+A single program with every asset embedded. macOS already has the capture
+library: there is nothing else to install. The radar reads Albion's network
+traffic and draws what it finds in your browser. It never touches the game
+client.
+
+This macOS build is experimental. I have no Mac, so it is tested on GitHub's Mac
+machines only. If you try it, tell me how it goes:
+https://github.com/Nouuu/Albion-Online-OpenRadar/issues/182
+
+## Which file
+
+  OpenRadar-macos-arm64.zip   Mac with an Apple chip (M1 or newer)
+  OpenRadar-macos-amd64.zip   Mac with an Intel processor
+
+Apple menu -> About This Mac tells you which one you have.
+
+## Installation
+
+1. Unzip the file. Keep ${exeName} and OpenRadar in the same folder.
+
+2. Double click ${exeName}. The first time, macOS blocks it: open
+   System Settings -> Privacy & Security and click Open Anyway.
+
+3. A Terminal window opens. Type your Mac password and press Enter. Nothing
+   shows while you type. Reading network traffic needs it, and your account
+   must be an administrator.
+
+4. Read the URLs in that window:
+   http://localhost:5001                  from this Mac
+   http://<your-lan-ip>:5001  (LAN)       from a phone or a second computer
+
+5. Open one of them in a browser, then launch Albion. Already in game? Open the
+   map of your zone there, so that the radar knows where you are.
+
+If the macOS firewall asks whether OpenRadar may accept incoming connections,
+click Allow. A phone cannot open the page without it.
+
+Your choice of interfaces (network.json) and the logs go in the folder of
+${exeName}.
+
+## If Open Anyway is not offered
+
+In Terminal, type cd and a space, drag the folder into the window, press Enter,
+then run:
+
+  xattr -d com.apple.quarantine ${exeName}
+
+## Starting without a password
+
+With Wireshark's ChmodBPF package your account may capture, and the radar then
+starts without asking. If you started it with the password before, move the
+logs folder to the Trash first: it belongs to the administrator and the radar
+cannot write in it any more.
+
+## Command-line Options
+
+  ./${exeName} -ip X.X.X.X  Capture on the interface with this IP, this run only
+
+## Nothing is detected
+
+- Open Settings -> Network. At least one interface must be ticked and applied,
+  and the page must say "Capturing on".
+- Detection often breaks the day Albion ships a patch. Check the releases page
+  for a newer build before opening an issue.
+
+## Players do not appear on the radar
+
+That is expected. Albion encrypts live player positions, so the radar cannot
+place other players on the map. It detects them, and lists them with their
+guild, alliance and gear under "Detected players" on the Radar page. Threat
+alerts work from that.
+
+## Prerequisites
+
+- macOS 13 or newer
+- An administrator account
+
+## Verification
+
+This program was built from open source code via GitHub Actions CI/CD.
+Compare the result of this command with checksums-sha256.txt from the release:
+
+  shasum -a 256 OpenRadar-macos-arm64.zip
+
+## Support
+
+GitHub: https://github.com/Nouuu/Albion-Online-OpenRadar
+
+## Technical Details
+
+- Single binary, assets embedded
+- Server on port 5001 (HTTP + WebSocket on /ws)
+- Captures UDP traffic on port 5056
+
+Built for: macos
+`;
+}
+
+// Generate README for each platform
+for (const config of Object.values(platforms)) {
+    const readmePath = path.join(OUTPUT_DIR, config.readmeFileName);
+    fs.writeFileSync(readmePath, config.create(config.exeName), "utf8");
     console.log(` ${config.readmeFileName} created`);
 }
 
