@@ -68,13 +68,15 @@ Four examples:
   </tr>
   <tr>
     <td><strong>Rich deposits and a loot chest.</strong> The chest is blue and opens in 23 minutes. The arrows point to two deposits, one of them locked for another hour.</td>
-    <td><strong>An open Mists entrance.</strong> Duo, enchantment 2, and 24 seconds left to get in.</td>
+    <td><strong>An open Mists entrance.</strong> Duo, enchantment 2, and 23 seconds left to get in.</td>
   </tr>
 </table>
 
 You will not see other players on the map, because the game encrypts their position. They are in the player list instead.
 
 ### Trace behind you
+
+![The trace of the last 30 seconds, then of the last 5 minutes in pink](images/trace.webp)
 
 Small dots show where you went in the last 30 seconds, with or without a Route. Old dots are darker, so you can tell one passage from another when you go in circles. Zoom in to see the trace in more detail. It starts again in each zone.
 
@@ -126,6 +128,8 @@ If you only restarted the radar and its page stayed open, the map is enough. The
 
 Pick a zone or a city, and the radar leads you there: a line to the next exit, and the list of the zones to cross.
 
+![The blue line goes around rocks and enemies, and the Route panel under the radar lists the zones to Thetford](images/route.webp)
+
 1. Under the radar, type a name in **Route**. Cities, towns and open world zones are all there.
 2. Click the one you want. The Route starts from where you stand. If the panel says `Waiting for your next step`, move a little.
 3. Follow the line. In the next zone the Route goes on by itself, even if you took another exit.
@@ -148,6 +152,8 @@ The line goes around the enemies that attack on sight, even those you hide on th
 Cities, towns and a few zones have no line. The sign of the next exit then sits on the edge of the radar, with its direction and distance.
 
 ### The panel
+
+![A Route with its three badges: paid, one red zone, two black zones](images/route_panel.webp)
 
 The top of the section gives your destination, the zones left, the distance and the time at your current speed. It stays there when you fold the section. The list under it gives each zone with its tier and its PvP type, and the first one is where you are.
 
