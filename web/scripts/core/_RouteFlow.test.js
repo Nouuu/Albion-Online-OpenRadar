@@ -124,6 +124,24 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
             expect([routeHandler.state, routeHandler.steps[0].zone, routeHandler.steps.at(-1).zone]).toEqual(['underWay', '0210', FALSESTEP_MARSH]);
         });
 
+        test.each([
+            ['the zone comes after the first frames', async () => openPage([await entryOfDusklightFen()].map(({kind, parameters}) => ({code: kind, params: parameters})))],
+            ['the map of an Unknown zone is opened', async () => {
+                openPage([]);
+                look();
+                receive({kind: 'request', parameters: {0: DUSKLIGHT_FEN, 253: OperationCodes.GetClusterMapInfo}});
+            }],
+        ])('pcap-derived entry, synthetic map request: %s, the Route no longer says that the zone is unknown, it waits for the next step', async (_, learnZone) => {
+            settingsSync.set(DESTINATION, WYRE_FOREST);
+            look();
+            expect([routeHandler.state, routeHandler.zone]).toEqual(['paused', -1]);
+
+            await learnZone();
+            look();
+
+            expect([map.id, routeHandler.state]).toEqual([DUSKLIGHT_FEN, 'waiting']);
+        });
+
         describe('the program started again after the player changed zone unseen', () => {
             const mapOfDusklightFen = {code: 'request', params: {0: DUSKLIGHT_FEN, 253: OperationCodes.GetClusterMapInfo}};
             const ride = zone => {

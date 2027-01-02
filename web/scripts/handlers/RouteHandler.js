@@ -141,9 +141,11 @@ export class RouteHandler {
     chooseZones({id: zone, loading}, position) {
         const destination = settingsSync.get(DESTINATION);
         if (destination !== this.destination) this.start(destination);
-        const isZoneUnknown = zone === -1;
-        const mustWait = loading && !isZoneUnknown;
-        if (!destination || mustWait) return;
+        if (!destination) return;
+        const mustWait = loading && zone !== -1;
+        const saysZoneUnknown = this.state === 'paused' && this.zone === -1;
+        if (mustWait && saysZoneUnknown) this.become('waiting');
+        if (mustWait) return;
         if (zone === destination) {
             settingsSync.set(DESTINATION, '');
             return;
