@@ -11,6 +11,7 @@ const MIST_CHOICE_TTL_MS = 30000;
 let pendingMistChoice = null;
 let isWorldMapOpen = false;
 let isZoneFromMap = false;
+let isOnlyEntryKnown = false;
 let seenInUnknownZone = [];
 
 const PVP_TYPE_BY_WISP_COLOR = {YELLOW: 'yellow', BLACK: 'black'};
@@ -223,6 +224,7 @@ function handleChangeClusterResponse(Parameters, clearHandlersCallback) {
 
 function handleJoinResponse(Parameters, clearHandlersCallback) {
     decodeJoinPosition(Parameters[9]);
+    isOnlyEntryKnown = false;
     map.loading = false;
     if (typeof Parameters[8] === 'string' && Parameters[8].length > 0) {
         applyMapChange(Parameters[8], 'MapChangedFromJoinMap');
@@ -480,6 +482,10 @@ export function onRequest(Parameters) {
             updateLocalPlayerPosition(x, y);
             radarRenderer?.canvasManager.setHeading(heading);
             handlers.routeHandler.speed = speed;
+            if (isOnlyEntryKnown) {
+                isOnlyEntryKnown = false;
+                map.loading = false;
+            }
             // Move [0]: server time, ticks of 100 ns.
             if (Parameters[0]) syncClock(Parameters[0]);
             window.logger?.debug(CATEGORIES.PLAYERS, 'LocalPlayerMoved', {lpX, lpY});
@@ -539,7 +545,10 @@ function followZoneTrail(trail, clearHandlersCallback) {
     const isEntrySeen = lastEntry !== -1;
     isZoneFromMap = !isEntrySeen && findOwnZone(trail) === map.id;
     if (!isEntrySeen && !isZoneFromMap) forgetZone(clearHandlersCallback);
-    for (const {code, params} of trail.slice(lastEntry + 1)) route(code, params, clearHandlersCallback);
+    const unseen = trail.slice(lastEntry + 1);
+    for (const {code, params} of unseen) route(code, params, clearHandlersCallback);
+    isOnlyEntryKnown = unseen.some(({params: {253: operation}}) => operation === OperationCodes.Join);
+    if (isOnlyEntryKnown) map.loading = true;
 }
 
 const ROUTES = {request: onRequest, event: onEvent, response: onResponse, zoneTrail: followZoneTrail};
@@ -555,6 +564,7 @@ export function reset() {
     window.lpY = 0;
     pendingMistChoice = null;
     isWorldMapOpen = false;
+    isOnlyEntryKnown = false;
     seenInUnknownZone = [];
 
     // Clear references to prevent memory leaks

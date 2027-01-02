@@ -11,6 +11,7 @@ import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 import {MobsHandler} from '../handlers/MobsHandler.js';
 import {RouteHandler} from '../handlers/RouteHandler.js';
 import {MapH} from '../utils/Map.js';
+import {OperationCodes} from '../utils/OperationCodes.js';
 import settingsSync from '../utils/SettingsSync.js';
 import * as EventRouter from './EventRouter.js';
 
@@ -61,6 +62,39 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
         }
         return seen;
     }
+
+    describe('on a page opened in the middle of a zone', () => {
+        const WYRE_FOREST = '1213';
+        const NEAR_FALSESTEP_MARSH = {1: [-148, -360], 4: 9.5, 253: OperationCodes.Move};
+        const openPage = trail => EventRouter.route('zoneTrail', trail, () => routeHandler.Clear());
+        const entryOfDusklightFen = async () => (await trip()).filter(({parameters}) => parameters['253'] === OperationCodes.Join)[1];
+
+        test('pcap-derived zone, synthetic step: the way waits for the next step, then starts where the player stands, not at the door', async () => {
+            const {kind, parameters} = await entryOfDusklightFen();
+            settingsSync.set(DESTINATION, WYRE_FOREST);
+
+            openPage([{code: kind, params: parameters}]);
+            expect([look().picture, routeHandler.state]).toEqual([undefined, 'waiting']);
+
+            receive({kind: 'request', parameters: NEAR_FALSESTEP_MARSH});
+            look();
+            expect(routeHandler.steps.slice(0, 2).map(({zone}) => zone)).toEqual([DUSKLIGHT_FEN, FALSESTEP_MARSH]);
+        });
+
+        test('pcap-derived map request, synthetic step: in a zone the radar did not see, the Route starts once the map of the zone is opened', async () => {
+            const [opened] = (await loadFixture('router', 'map-request-yellow')).messages;
+            settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+            openPage([]);
+            receive({kind: 'request', parameters: {1: [20, 30], 4: 9.5, 253: OperationCodes.Move}});
+            look();
+            expect(routeHandler.state).toBe('paused');
+
+            receive(opened);
+            look();
+
+            expect([routeHandler.state, routeHandler.steps[0].zone, routeHandler.steps.at(-1).zone]).toEqual(['underWay', '0210', FALSESTEP_MARSH]);
+        });
+    });
 
     test('pcap-derived: from Thetford to Falsestep Marsh, a sign shows the next exit of each zone, then the Route ends', async () => {
         settingsSync.set(DESTINATION, FALSESTEP_MARSH);
