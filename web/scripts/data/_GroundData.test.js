@@ -3,7 +3,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {gunzipSync} from 'node:zlib';
 import {describe, expect, test} from 'vitest';
-import {loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
+import {groundUnder, loadRealGround, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
 
 const folder = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'ao-bin-dumps', 'ground');
 const files = readdirSync(folder);
@@ -13,6 +13,7 @@ const fileOf = id => `${database.getMapImageName(id)}.bin.gz`;
 const groundOf = name => gunzipSync(readFileSync(join(folder, name)));
 const withoutFile = among => among.filter(([id]) => !files.includes(fileOf(id))).map(([, {name}]) => name).sort();
 
+const BLOCKED = 0;
 const CAMP = 3;
 const ZONES_WITH_A_CAMP = `
     0005 0201 0202 0204 0205 0210 0211 0213 0214 0216 0307 0309 0314 0317 0323 0329 0335 0342 0347 0353 0355 0356 0357
@@ -53,12 +54,28 @@ describe('ground data of the zones', () => {
     });
 
     test.each([
-        ['a ruin, Tharcal Fissure', '4206', 29923],
-        ['a base, Wailing Bulwark', '2356', 52876],
-        ['a camp of a starting zone, Chillhag', '0202', 13190],
+        ['a ruin, Tharcal Fissure', '4206', 29799],
+        ['a base, Wailing Bulwark', '2356', 52865],
+        ['a camp of a starting zone, Chillhag', '0202', 13187],
         ['a passage', 'PSG-0050', 6147],
         ['the elite camp of Inis Mon', '1007', 34875],
     ])('the marked ground of %s', (_, id, meters) => {
         expect(groundOf(fileOf(id)).filter(cell => cell === CAMP)).toHaveLength(meters);
+    });
+
+    test.each([
+        ['a tree of one meter, Dusklight Fen', '0206', {x: 99.5, y: 61.5}],
+        ['a tree of two meters, Aspenwood', '1220', {x: -339, y: -28}],
+        ['the tower of a faction outpost, Bonepool Marsh', '0212', {x: 234, y: 6}],
+        ['a repair shop, Inis Mon', '1007', {x: -105, y: 246}],
+    ])('the ground is blocked under %s', (_, id, place) => {
+        expect(groundUnder(loadRealGround(id))(place)).toBe(BLOCKED);
+    });
+
+    test.each([
+        ['the gate of a castle, which opens, Greenshore Peninsula', '1307', {x: -85, y: -5}],
+        ['a wooden bridge between two railings, Deathreach Priory', '0359', {x: -51, y: -174}],
+    ])('the ground is free under %s', (_, id, place) => {
+        expect(groundUnder(loadRealGround(id))(place)).not.toBe(BLOCKED);
     });
 });
