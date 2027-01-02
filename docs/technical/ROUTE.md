@@ -37,7 +37,13 @@ One game unit is one meter: on foot, captures show the player moving 5.50 units 
 
 With the `bounds` of the zone, the cell of a position is `floor(y - min[1]) * (max[0] - min[0]) + floor(x - min[0])`.
 
-A cell is blocked as soon as a fixed object of the zone blocks it, down to the trees of one meter and the towers of the faction outposts. The gates of the castles are free, because they can open. The objects of a place that the game fills in several ways block nothing, because they change. All the free cells of a file are joined.
+`tools/update-ground.ts` makes these files from the layout of each zone in ao-bin-dumps:
+
+- A cell is blocked when an object blocks it: cliffs, banks of the rivers, walls, trees of one meter, towers of the faction outposts. A place that the game fills in several ways has the objects of its usual layout.
+- The walls of a faction fortress stand as they do at its first tier.
+- A gate is free, because it can open.
+- A cell without a floor is blocked.
+- The free cells are the ones that can be reached from the starting points that ao-bin-dumps gives for the map of the zone. A passage needs two cells side by side. A narrower one is free but leads nowhere: two cliffs that do not quite touch leave such holes. All the free cells of a file are joined.
 
 The camps of value 3 are the fixed spawn points whose mob attacks: 152 camps in 137 zones. Each one covers the widest attack radius of its mobs, plus 3 m. Small camps and roaming groups are not marked, because their places are empty more than half the time.
 
@@ -205,7 +211,11 @@ The dots behind the player do not depend on the Route. They show in every zone, 
 
 `make update-ao-data` writes the ways out, the S.A.F.E. portals and the attack radius, with the rest of `zones.json` and `mobs.min.json`.
 
-The ground files are committed files, like the zone maps, and no command of the repository makes them. They must come from the same version of the game as the maps. `_GroundData.test.js` fails when an open world zone or a passage has no file, when a zone has changed size, or when the zones with a marked camp are not the ones expected.
+Then it makes the ground files again. `make update-ground` does this part alone. It downloads about 1,100 files, 115 MB, in two to three minutes, and writes only the files whose cells changed. It ends with the list of the zones that are new, changed, gone or failed. A zone that fails keeps its file, and the command ends with an error: run it again.
+
+The files are committed, already compressed: they weigh 8 MB instead of 288 MB. The release puts them in the binary as they are and never makes them again, so a release holds the ground that was tested.
+
+`_GroundData.test.js` fails when an open world zone or a passage has no file, when a zone has changed size, when an exit is too far from free ground, or when the zones with a marked camp are not the ones expected.
 
 ## Measured
 
@@ -213,7 +223,7 @@ On captures and on replayed captures, in December 2026 and January 2027.
 
 | What | Result | On |
 |---|---|---|
-| Real positions of the player on free ground | 99.91 %, none of the 121 others in water | 146,594 positions in 49 zones |
+| Real positions of the player on free ground | 99.92 %, 113 of the 121 others in places that the game fills in several ways | 146,594 positions in 49 zones |
 | Real positions of the player in Inis Mon on free ground | 5,067 of 5,067 | six rides |
 | Real zone changes that follow a known way out | 135, left 7.5 m from the exit (median) | 149 zone changes |
 | Way on the ground between two exits, against the straight line | 1.05 times as long (median), 1.14 for the 95th percentile | 3,550 ways in 418 zones |
@@ -234,8 +244,9 @@ None of the times was measured with the game running on the same PC.
 - **Attack radius.** It comes from the game data and was never measured in game. Nine of the 152 marked camps were visited in captures, with enemies there every time.
 - **Brecilien.** No exit leads to Brecilien or to the four zones around it. Without Fast travel, there is no way there nor back.
 - **Places that the game fills in several ways.** They hold most of the positions found off the free ground. The line crosses one only when the way around is clearly longer.
-- **Gates of the castles.** The ground does not know whether a gate is open. Of the 3,550 ways between two exits, 42 go through one, in 17 zones.
-- **Inis Mon, Eye of the Forest and Eldersleep.** The game shows their map as a finished picture, so their ground is made only from what the game data say of each object. Nobody went through the north gate of the camp in their middle, nor over its four bridges, in a capture. No capture holds Eye of the Forest or Eldersleep.
+- **Gates.** The ground does not know whether the gate of a castle or of a faction fortress is open. Of the 3,550 ways between two exits, ten go through one, in five zones. No capture goes through one.
+- **Walls of the territories.** The walls that a guild builds around its territory are not in the ground.
+- **Inis Mon, Eye of the Forest and Eldersleep.** Nobody went through the north gate of the camp in their middle, nor over its four bridges, in a capture. No capture holds Eye of the Forest or Eldersleep.
 - **An enemy killed from far away.** Over 40 m, it is remembered until its place is in sight.
 - **An enemy radius crossed in less than 1.5 seconds** can be missed: the line may then still go around that enemy.
 - **Players are never avoided.** Their positions are encrypted, see [PLAYER_POSITIONS_MITM.md](./PLAYER_POSITIONS_MITM.md).
@@ -261,3 +272,4 @@ None of the times was measured with the game running on the same PC.
 | `web/scripts/constants/RadarPictures.js` | `ROUTE_LINE`, `TRACE`, `PVP_COLORS`, the pictures of the ways out and of the arrow |
 | `internal/templates/pages/radar.gohtml` | the Route section of the Radar page |
 | `tools/update-ao-data.ts` | ways out, S.A.F.E. portals, attack radius |
+| `tools/update-ground.ts` | ground of the zones |

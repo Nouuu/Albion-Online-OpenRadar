@@ -106,7 +106,8 @@ Common targets:
 | `make lint-fix` | lint and auto-fix |
 | `make assets` | install deps, build CSS, copy vendors, replace the game data JSON files with their `.gz` |
 | `make restore-assets` | undo that last step: `web/ao-bin-dumps/` from git, `*.gz` removed |
-| `make update-ao-data` | refresh game data from upstream |
+| `make update-ao-data` | refresh game data from upstream, then the ground of the zones |
+| `make update-ground` | make the ground of the zones again, where it changed |
 | `make refresh-assets` | refresh ao-data, icons, spells |
 | `make gen-codes` | regenerate Go event/op code mirrors from current JS |
 | `make refresh-codes` | overwrite both JS enums from a community enum, then regenerate the Go mirrors. Read [Event and operation codes](#event-and-operation-codes) first |
@@ -439,7 +440,8 @@ lands, SPA lifecycle regressions are caught by the handler and renderer unit tes
 ### Update game data
 
 ```bash
-make update-ao-data       # JSON dumps from upstream
+make update-ao-data       # JSON dumps from upstream, then the ground of the zones
+make update-ground        # the ground of the zones alone
 make download-icons       # item icons
 make download-spells      # spell icons
 make refresh-assets       # all of the above
@@ -448,8 +450,9 @@ make refresh-assets       # all of the above
 The zone maps in `web/images/Maps/` are committed files, no command refreshes them. One WebP per zone file, named after
 its prefix (`TNL-001.webp`), square, north down, covering the `bounds` of the zone in `zones.json`.
 
-The ground of the zones in `web/ao-bin-dumps/ground/`, which the Route reads, is committed too, and comes from the same version of the game as
-the maps. See [ROUTE.md](../technical/ROUTE.md#where-the-data-come-from).
+The ground of the zones in `web/ao-bin-dumps/ground/`, which the Route reads, is committed already compressed. A release
+does not make it again: after a game update, run `make update-ao-data`, run the tests and commit, then release. See
+[ROUTE.md](../technical/ROUTE.md#refresh-the-data).
 
 No target refreshes the fish odds (`RARE_SHARES` and `RARES_BY_BIOME` in `web/scripts/data/FishOdds.js`). After a game
 update, compare them with the `T<n>_FISHING_ZONE_*_BASE_*_LOOT` lists of `loot.xml` in ao-bin-dumps: common fish share what
