@@ -66,13 +66,16 @@ export class RouteHandler {
 
     forgetLine() {
         this.asked = null;
-        this.isGroundKnown = false;
         this.campEntered = null;
         this.still = new StillLine();
     }
 
     get line() {
         return this.still.line;
+    }
+
+    get isGroundKnown() {
+        return Boolean(this.still.spread);
     }
 
     async measureGround({zone, exit}) {
@@ -85,7 +88,6 @@ export class RouteHandler {
         this.asked = null;
         if (!answer) return;
         this.measuredFor = attackers;
-        this.isGroundKnown = true;
         this.still.setSpread(answer.spread);
         this.signs[0].endsTheLine = true;
         window.logger?.info(CATEGORIES.MAP, 'RouteGroundMeasured', {zone, ms: Math.round(answer.ms)});
@@ -93,13 +95,14 @@ export class RouteHandler {
 
     watchAttackers(inSight) {
         if (this.state !== 'underWay') return;
-        const remembered = this.attackers.filter(({id, x, y}) => inSight.some(mob => mob.id === id) || distance({x, y}, this.position) >= METERS_IN_SIGHT);
         const places = inSight.map(({id, posX: x, posY: y, aggro}) => {
-            const known = remembered.find(attacker => attacker.id === id);
-            return known && distance(known, {x, y}) <= METERS_KEPT_FROM_AN_ATTACKER ? known : {id, x, y, aggro};
+            const known = this.attackers.find(attacker => attacker.id === id);
+            const keepsItsPlace = known && distance(known, {x, y}) <= METERS_KEPT_FROM_AN_ATTACKER;
+            return keepsItsPlace ? known : {id, x, y, aggro};
         });
-        const outOfSight = remembered.filter(({id}) => !inSight.some(mob => mob.id === id));
-        this.attackers = [...outOfSight, ...places];
+        const outOfSight = this.attackers.filter(({id}) => !inSight.some(mob => mob.id === id));
+        const remembered = outOfSight.filter(place => distance(place, this.position) >= METERS_IN_SIGHT);
+        this.attackers = [...remembered, ...places];
         this.onThePlayer = inSight.filter(mob => this.isOnThePlayer(mob)).map(({id}) => id);
         const goesAroundThem = this.isGroundKnown && this.measuredFor;
         if (goesAroundThem && !this.asked && this.haveAttackersChanged()) this.measureGround(this.steps[0]);

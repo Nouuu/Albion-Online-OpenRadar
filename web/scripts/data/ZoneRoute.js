@@ -21,7 +21,8 @@ function* waysByCost(zones, starts, to, avoided, kinds) {
         for (const [kind, next, exitX, exitY, arrivalX, arrivalY] of zones[zone]?.links ?? []) {
             if (!kinds.includes(kind)) continue;
             if (steps.some(step => step.zone === next)) continue;
-            const avoidance = next !== to && avoided.includes(zones[next].pvpType) ? COST_OF_AVOIDED_ZONE : 0;
+            const isAvoided = next !== to && avoided.includes(zones[next].pvpType);
+            const avoidance = isAvoided ? COST_OF_AVOIDED_ZONE : 0;
             const shortcut = kind === 'exit' ? 0 : COST_OF_SHORTCUT;
             const distance = Math.hypot(exitX - x, exitY - y);
             waiting.push({

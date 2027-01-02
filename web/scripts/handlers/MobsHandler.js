@@ -120,6 +120,7 @@ export class MobsHandler {
             const maxHealth = this.normalizeNumber(parameters[14], 0);
             const enchant = this.normalizeNumber(parameters[34], 0) || 0;
             const rarity = this.normalizeNumber(parameters[19], null);
+            const {2: side} = parameters;
 
             // Dragonfire: the portal tag sits at [33], the enchant at [34], and [31] carries
             // MISTS_ prefixed creature names that must never be read as a portal.
@@ -128,7 +129,7 @@ export class MobsHandler {
             if (isMistPortalName(name)) {
                 this.AddMist(mobId, posX, posY, name, enchant);
             } else {
-                this.AddEnemy(mobId, typeId, posX, posY, health, maxHealth, enchant, rarity, parameters[2]);
+                this.AddEnemy(mobId, typeId, posX, posY, health, maxHealth, enchant, rarity, side);
             }
         } catch (e) {
             // ❌ ERROR (always logged) - Critical error in NewMobEvent
