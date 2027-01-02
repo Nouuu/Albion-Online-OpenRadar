@@ -8,6 +8,7 @@ import {TraceDrawing} from '../drawings/TraceDrawing.js';
 import {RouteHandler} from '../handlers/RouteHandler.js';
 import {TraceHandler} from '../handlers/TraceHandler.js';
 import {MapH} from '../utils/Map.js';
+import {OperationCodes} from '../utils/OperationCodes.js';
 import settingsSync from '../utils/SettingsSync.js';
 import * as EventRouter from './EventRouter.js';
 
@@ -130,6 +131,20 @@ describe('the trace behind the player, from the messages of the game to the dots
             look(400);
         }
         expect(map.id).toBe(-1);
+        expect(dots().length).toBeGreaterThan(5);
+    });
+
+    test('pcap-derived steps, synthetic way out: the program started again while the next zone loads, the dots are back with the next steps', async () => {
+        const [, ...moves] = await messagesOf('ride-across-cairn-camain');
+        receive({kind: 'response', parameters: {0: '4213', 253: OperationCodes.ChangeCluster}});
+        look(500);
+
+        EventRouter.route('zoneTrail', [], () => traceHandler.Clear());
+        for (const move of moves.slice(0, 20)) {
+            receive(move);
+            look(400);
+        }
+
         expect(dots().length).toBeGreaterThan(5);
     });
 

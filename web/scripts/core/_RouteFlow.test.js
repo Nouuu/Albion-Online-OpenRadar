@@ -81,6 +81,34 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
             expect(routeHandler.steps.slice(0, 2).map(({zone}) => zone)).toEqual([DUSKLIGHT_FEN, FALSESTEP_MARSH]);
         });
 
+        test('pcap-derived zone, synthetic step: the connection lost and back while the player stands still, the Route starts at the next step', async () => {
+            const {kind, parameters} = await entryOfDusklightFen();
+            settingsSync.set(DESTINATION, WYRE_FOREST);
+            openPage([{code: kind, params: parameters}]);
+            look();
+
+            openPage([{code: kind, params: parameters}]);
+            expect([look().picture, routeHandler.state]).toEqual([undefined, 'waiting']);
+
+            receive({kind: 'request', parameters: NEAR_FALSESTEP_MARSH});
+            expect(look().picture).toBe('/images/Resources/exit_sw.webp');
+        });
+
+        test('pcap-derived, synthetic order: the connection lost and back while the next zone loads, a late step of the zone just left starts nothing', async () => {
+            const messages = await trip();
+            const change = messages.findIndex(({parameters}) => parameters['253'] === OperationCodes.ChangeCluster);
+            const [lastStep, leaving, entry] = messages.slice(change - 1);
+            settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+            await follow(messages.slice(0, change + 1));
+
+            openPage([{code: leaving.kind, params: leaving.parameters}]);
+            receive(lastStep);
+            expect(look()).toEqual({zone: DUSKLIGHT_FEN, picture: undefined, distance: undefined});
+
+            receive(entry);
+            expect(look()).toMatchObject({zone: DUSKLIGHT_FEN, distance: '783m'});
+        });
+
         test('pcap-derived map request, synthetic step: in a zone the radar did not see, the Route starts once the map of the zone is opened', async () => {
             const [opened] = (await loadFixture('router', 'map-request-yellow')).messages;
             settingsSync.set(DESTINATION, FALSESTEP_MARSH);
