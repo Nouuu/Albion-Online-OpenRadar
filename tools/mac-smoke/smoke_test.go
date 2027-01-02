@@ -99,6 +99,7 @@ func unzip(t *testing.T) string {
 		require.NoError(t, err)
 		require.NotZero(t, info.Mode()&0o111, "%s is not executable", name)
 	}
+	require.FileExists(t, filepath.Join(folder, "README-macos.txt"))
 	return folder
 }
 
