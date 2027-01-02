@@ -144,7 +144,7 @@ It ends when you enter the zone you picked, or when you click **Stop**. Your des
 | Red dashes on the line | Enemies will attack you there, and there is no other way |
 | Yellow signpost | The next exit |
 | Compass | The Travel Planner |
-| Purple portal | The portal between a Conquerors' Hall and its Portal Town |
+| Portal in the color of a city | The portal between a Conquerors' Hall and its Portal Town |
 | Blue portal | The S.A.F.E. portal of a Portal Town |
 
 <table>
@@ -156,7 +156,7 @@ It ends when you enter the zone you picked, or when you click **Stop**. Your des
 </td>
 <td valign="top">
 
-The line goes around the enemies that attack on sight, even those you hide on the [Enemies](#enemies) page. It knows the biggest camps before you see them, and the other enemies as soon as they come on the radar.
+The line goes around the enemies that attack on sight, even those you hide on the [Enemies](#enemies) page. Animals that attack count too, such as wolves, bears and cougars. Peaceful ones do not. It knows the biggest camps before you see them, and the other enemies as soon as they come on the radar.
 
 Here, the line has just changed. The old one, red where two enemies attack, fades out while the new one goes around them.
 
