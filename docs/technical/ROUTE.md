@@ -26,7 +26,7 @@ One game unit is one meter: on foot, captures show the player moving 5.50 units 
 | Radius under which a mob attacks | `aggro` in `web/ao-bin-dumps/mobs.min.json` | meters, on the 4,807 mobs out of 5,479 that attack |
 | Ground of a zone | `web/ao-bin-dumps/ground/<name>.bin.gz` | one byte per square meter |
 
-**Ground.** 453 files, 16 KB each on average, for 396 open world zones and the 77 underground passages. The name is the one of the zone map (`getMapImageName`), so the copies of a passage share one file. The page asks for `<name>.bin`, and the server sends the `.gz` beside it.
+**Ground.** 456 files, 16 KB each on average, for 399 open world zones and the 77 underground passages. The name is the one of the zone map (`getMapImageName`), so the copies of a passage share one file. The page asks for `<name>.bin`, and the server sends the `.gz` beside it.
 
 | Value | Cell |
 |---|---|
@@ -37,7 +37,7 @@ One game unit is one meter: on foot, captures show the player moving 5.50 units 
 
 With the `bounds` of the zone, the cell of a position is `floor(y - min[1]) * (max[0] - min[0]) + floor(x - min[0])`.
 
-The camps of value 3 are the fixed spawn points whose mob attacks: 149 camps in 134 zones. Each one covers the widest attack radius of its mobs, plus 3 m. Small camps and roaming groups are not marked, because their places are empty more than half the time.
+The camps of value 3 are the fixed spawn points whose mob attacks: 152 camps in 137 zones. Each one covers the widest attack radius of its mobs, plus 3 m. Small camps and roaming groups are not marked, because their places are empty more than half the time.
 
 ## Zones to cross
 
@@ -137,7 +137,7 @@ Colors and widths are in `ROUTE_LINE` of `RadarPictures.js`. They follow the zoo
 
 **Sign of the next way out.** `TreasuresDrawing` draws it with the far treasures. The picture is `exit_ne`, `exit_nw`, `exit_se` or `exit_sw` by the side of the zone, `realmgate_*`, `travel_planner` or `safe_portal`. With a line, it shows at its end once it is in view. Without a line, it also sits on the edge of the radar, with an arrow and the distance.
 
-**Zones without a line.** A zone without a ground file shows the sign only: the cities, the towns, their markets, banks and halls, the dens, and seven open world zones (Eldersleep, Eye of the Forest, Forgotten Woods, Inis Mon, Mountain Fort, The Cove, The Lighthouse).
+**Zones without a line.** A zone without a ground file shows the sign only: the cities, the towns, their markets, banks and halls, the dens, and the four tutorial zones (Forgotten Woods, Mountain Fort, The Cove, The Lighthouse).
 
 ## The panel
 
@@ -212,6 +212,7 @@ On captures and on replayed captures, in December 2026 and January 2027.
 | What | Result | On |
 |---|---|---|
 | Real positions of the player on free ground | 99.91 %, none of the 121 others in water | 140,119 positions in 48 zones |
+| Real positions of the player in Inis Mon on free ground | 5,067 of 5,067 | six rides |
 | Real zone changes that follow a known way out | 135, left 7.5 m from the exit (median) | 149 zone changes |
 | Way on the ground between two exits, against the straight line | 1.08 times as long (median), 1.19 for the 95th percentile | 180 pairs of exits |
 | Points of the line on a wall, without enemies | 0 | 5,518 lines in 42 zones |
@@ -228,9 +229,11 @@ None of the times was measured with the game running on the same PC.
 ## Known limits
 
 - **Shortcuts seen in captures.** The Realmgate, the free journey and the S.A.F.E. portal of Thetford, both ways, and three paid journeys: Lymhurst to Thetford, Thetford to Lymhurst, Brecilien to Lymhurst. The others come from the game data.
-- **Attack radius.** It comes from the game data and was never measured in game. Eight of the 149 marked camps were visited in captures, with enemies there every time.
+- **Attack radius.** It comes from the game data and was never measured in game. Nine of the 152 marked camps were visited in captures, with enemies there every time.
 - **Brecilien.** No exit leads to Brecilien or to the four zones around it. Without Fast travel, there is no way there nor back.
 - **Places that the game fills in several ways.** They hold most of the positions found off the free ground. The line crosses one only when the way around is clearly longer.
+- **Single trees.** In most zones the ground does not hold the trees of one or two meters that stand alone, nor the tower of a faction outpost. The line can go through one.
+- **Inis Mon, Eye of the Forest and Eldersleep.** The game shows their map as a finished picture, so their ground is made from what the game data say of each object, single trees included. Nobody went through the north gate of the camp in their middle, nor over its four bridges, in a capture. No capture holds Eye of the Forest or Eldersleep.
 - **An enemy killed from far away.** Over 40 m, it is remembered until its place is in sight.
 - **An enemy radius crossed in less than 1.5 seconds** can be missed: the line may then still go around that enemy.
 - **Players are never avoided.** Their positions are encrypted, see [PLAYER_POSITIONS_MITM.md](./PLAYER_POSITIONS_MITM.md).

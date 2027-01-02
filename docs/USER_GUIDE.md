@@ -166,7 +166,7 @@ If you ride past an enemy all the same, the line goes straight on from there.
 </tr>
 </table>
 
-Cities, towns and a few zones have no line. The sign of the next exit then sits on the edge of the radar, with its direction and distance.
+Cities and towns have no line, nor do the halls, markets and banks inside them. The sign of the next exit then sits on the edge of the radar, with its direction and distance.
 
 ### The panel
 

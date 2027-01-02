@@ -51,6 +51,9 @@
 - [ ] **A map of the world** with the Route on it.
 - [ ] **The Roads of Avalon** as a way. Their links open and close with time, so the Route pauses there and never goes through.
 - [ ] **Share or keep a Route**.
+- [ ] **Single trees on the line**. In most zones the ground misses the trees of one or two meters that stand alone and the
+      tower of a faction outpost, 0.1 to 0.7 percent of the free ground. The line can go through one. The game data say what
+      each object blocks: the ground of Inis Mon, Eye of the Forest and Eldersleep already comes from there.
 - [ ] **A kept destination that leaves the game data can stop the radar**. With S.A.F.E. portals on and a Portal Town on the
       way, `costsToReach` in `ZoneRoute.js` reads a zone that is gone, on every frame. Look at it at the next data refresh.
 
@@ -123,6 +126,8 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
   with 0.
 - **Shortcuts of the Route**. Captures hold the Realmgate, the free journey and the S.A.F.E. portal of Thetford only, and three paid
   journeys. The others come from the game data.
+- **The camp in the middle of Eye of the Forest and Eldersleep**. The ground of both zones was never checked in game. In Inis
+  Mon, which has the same layout, six rides were, but none took the north gate or the four bridges of the camp.
 - **A way that must go through an enemy**. The red part of the line was checked with a made-up enemy: no capture holds one that
   blocks the only way.
 - **Daily resource hotspots** (#212). The game marks them on its map once the player is near. Event 604 names the place
