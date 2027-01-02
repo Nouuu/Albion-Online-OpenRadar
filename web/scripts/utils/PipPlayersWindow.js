@@ -144,6 +144,7 @@ body.pp-empty{background:#0c1015}
 .pp-gear-item{display:flex;flex-direction:column;align-items:center;gap:1px}
 .pp-tile{width:40px;height:40px;border-radius:6px;background:${COLORS.tile};border:1px solid ${COLORS.tileEdge};overflow:hidden}
 .pp-tile img{width:100%;height:100%;display:block;font-size:10px;color:${COLORS.faint}}
+.pp-note{font:500 10px "JetBrains Mono",ui-monospace,monospace}
 .pp-tier{font:700 8px "JetBrains Mono",ui-monospace,monospace}
 .pp-spells{display:flex;gap:4px;flex-wrap:wrap}
 .pp-spell{width:28px;height:28px;border-radius:5px;background:${COLORS.tile};border:1px solid ${COLORS.tileEdge};overflow:hidden}
