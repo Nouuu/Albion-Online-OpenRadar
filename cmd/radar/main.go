@@ -472,7 +472,7 @@ func bootInterfaces(appDir string, persisted capture.Config, all []capture.Netwo
 func autoPickDefaults(all []capture.NetworkInterface) []capture.NetworkInterface {
 	out := make([]capture.NetworkInterface, 0)
 	for _, i := range capture.RankCandidates(all) {
-		c := capture.Categorize(i.Name, i.Description)
+		c := i.Category()
 		if (c == capture.CategoryEthernet || c == capture.CategoryWiFi || c == capture.CategoryExitLag) && capture.IsRFC1918(i.Address) {
 			out = append(out, i)
 		}

@@ -1,0 +1,41 @@
+name: macOS
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  zip:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            arch: arm64
+          - runner: macos-15-intel
+            arch: amd64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+
+      - name: Build the zip
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: make assets build-macos ${RELEASE_VERSION:+"VERSION=$RELEASE_VERSION"}
+
+      - name: Run the zip
+        run: go test -count=1 -v -tags macsmoke ./tools/mac-smoke -args -zip="$PWD/dist/OpenRadar-macos-${{ matrix.arch }}.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/OpenRadar-macos-${{ matrix.arch }}.zip
+          retention-days: 1

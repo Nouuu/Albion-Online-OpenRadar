@@ -70,7 +70,7 @@ func (a *NetworkAPI) handleList(w http.ResponseWriter, _ *http.Request) {
 			Name:        i.Name,
 			Description: i.Description,
 			Address:     i.Address,
-			Category:    string(capture.Categorize(i.Name, i.Description)),
+			Category:    string(i.Category()),
 			IsPersisted: persisted[i.Name],
 			IsAvailable: true,
 		})

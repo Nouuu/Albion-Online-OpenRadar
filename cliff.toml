@@ -40,6 +40,8 @@ sha256sum -c checksums-sha256.txt
 
 **Linux:** libpcap (`apt install libpcap0.8`)
 
+**macOS (experimental):** macOS 13 or newer, nothing to install.
+
 ---
 {% if previous.version and version -%}
 **Full Changelog**: {{ repo_url }}/compare/{{ previous.version }}...{{ version }}

@@ -51,9 +51,12 @@ jobs:
       - name: Test Frontend
         run: npm test
 
+  macos:
+    uses: ./.github/workflows/macos.yml
+
   lint-and-test:
-    needs: [lint, test]
+    needs: [lint, test, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
-      - run: echo "lint + test succeeded"
+      - run: echo "lint + test + macos succeeded"

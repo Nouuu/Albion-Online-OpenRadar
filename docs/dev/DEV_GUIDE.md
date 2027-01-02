@@ -112,6 +112,7 @@ Common targets:
 | `make refresh-codes` | overwrite both JS enums from a community enum, then regenerate the Go mirrors. Read [Event and operation codes](#event-and-operation-codes) first |
 | `make build-linux` | Linux binary, native on Linux, Docker elsewhere |
 | `make build-windows` | Windows `.exe`, native on Windows, Docker elsewhere |
+| `make build-macos` | macOS zip of this processor, on a Mac only, after `make assets`. Pull requests and releases run `.github/workflows/macos.yml`, which builds it and runs it (`tools/mac-smoke/`) |
 | `make all-in-one` | full release artifacts (both binaries, READMEs, checksums), then `restore-assets` |
 | `make release-dry-run` | full build plus generated `RELEASE.md` for review |
 | `make release` | full build, then tag, push the tag and create a draft GitHub release (requires `TAG=x.y.z`) |
@@ -119,8 +120,8 @@ Common targets:
 
 Run `make assets` for a release build only. The Go server reads the `.gz` files, the tests read the JSON files it deletes.
 
-A pushed version tag also starts `.github/workflows/release.yml`. It lints, tests, builds both binaries, adds the icon and
-version details to the Windows one, and creates a draft release.
+A pushed version tag also starts `.github/workflows/release.yml`. It lints, tests, builds the Linux and Windows binaries and
+the two macOS zips, adds the icon and version details to the Windows binary, and creates a draft release.
 
 ### Asset embedding
 

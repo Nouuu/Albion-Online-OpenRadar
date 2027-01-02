@@ -28,11 +28,14 @@ const (
 	ReadTimeout = 100 * time.Millisecond
 )
 
+const pcapIfWireless = 0x8
+
 type NetworkInterface struct {
 	Name        string
 	Description string
 	Address     string
 	Device      string
+	Wireless    bool
 }
 
 type PacketHandler func(payload []byte)
@@ -230,6 +233,7 @@ func EnumerateInterfaces() ([]NetworkInterface, error) {
 				Description: d.Description,
 				Address:     ip4.String(),
 				Device:      d.Name,
+				Wireless:    d.Flags&pcapIfWireless != 0,
 			})
 			break
 		}
