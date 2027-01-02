@@ -13,7 +13,7 @@ The player picks a destination, a whole zone. From then on:
 3. `RouteHandler.refresh` runs on each frame and brings the line up to date. `RouteDrawing` draws it, above the map and the trace, under everything else.
 4. On a zone change, all of it starts again from the new zone. The Route ends when the player enters the destination.
 
-The radar already read every message it needs. The Route adds three keys of two of them, see [Messages read](#messages-read).
+The radar already received every message that the Route needs. It now reads three more keys of two of them, see [Messages read](#messages-read).
 
 One game unit is one meter: on foot, captures show the player moving 5.50 units per second, and the base speed of the game is 5.5 meters per second.
 
@@ -98,7 +98,7 @@ Each cell has a cost:
 | less than 3 m outside the attack radius of an enemy | 15 times as much |
 | inside the radius, or inside a marked camp | 200 times as much |
 
-`spreadOverZone` starts from the exit and gives every cell the next one towards it, in 16 directions. `lineFrom` then follows these cells from any position, makes straight pieces of them and rounds the bends. A player on a blocked cell starts from the nearest free one, and so does an exit that stands outside of the free ground.
+`spreadOverZone` starts from the exit and gives every cell the next one towards it, in 16 directions. `lineFrom` then follows these cells from any position, makes straight pieces of them and rounds the bends. A player on a blocked cell starts from the nearest free one. An exit can stand a few meters outside of the free ground: the way then ends at the free cell nearest to it.
 
 The line does not prefer the roads of the map: it cuts when that is shorter.
 
@@ -212,9 +212,9 @@ On captures and on replayed captures, in December 2026 and January 2027.
 | Way on the ground between two exits, against the straight line | 1.08 times as long (median), 1.19 for the 95th percentile | 180 pairs of exits |
 | Points of the line on a wall, without enemies | 0 | 5,518 lines in 42 zones |
 | Lines with a red part | 6, over 2 m, each time with the player at the edge of an attack radius | 1,060 lines from real positions, with the enemies seen there |
-| Time of the ground when a zone is entered | 170 and 189 ms | the same ride on a real page |
+| Time of the ground when a zone is entered | 170 and 189 ms | a real ride through three zones, replayed on the page |
 | Time of the ground when the enemies change | 27 and 36 ms (median by zone), 47 ms at most | the same ride |
-| Drawing the line from a position | 0.3 ms per frame | a real page |
+| Drawing the line from a position | 0.3 ms per frame | the radar page |
 | Choice of the zones | 2.4 ms (median), 9.2 ms from a Portal Town with S.A.F.E. portals on | random ways |
 | Frames per second with and without the line | 30.0 both, 29.7 and 29.8 with the processor slowed four times | test browser, graphics card off |
 
