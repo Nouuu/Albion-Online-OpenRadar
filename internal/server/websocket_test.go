@@ -90,7 +90,7 @@ func nextMessage(t *testing.T, conn *websocket.Conn) string {
 }
 
 func newQuietHandler() *WebSocketHandler {
-	return &WebSocketHandler{clients: map[*websocket.Conn]bool{}, stopBatch: make(chan struct{})}
+	return &WebSocketHandler{clients: map[*websocket.Conn]bool{}, stopBatch: make(chan struct{}), writeTimeout: timeBeforeAStuckPageIsDropped}
 }
 
 // synthetic
@@ -333,11 +333,8 @@ func TestWebSocket_OnlyAcceptsPagesOfTheRadar(t *testing.T) {
 
 // synthetic
 func TestFlushBatch_DropsAPageThatStopsReading(t *testing.T) {
-	previous := writeTimeout
-	writeTimeout = 100 * time.Millisecond
-	t.Cleanup(func() { writeTimeout = previous })
-
 	ws := newQuietHandler()
+	ws.writeTimeout = 100 * time.Millisecond
 	openPage(t, ws) // never reads
 	reading := openPage(t, ws)
 	require.Eventually(t, func() bool { return ws.ClientCount() == 2 }, 2*time.Second, 5*time.Millisecond)

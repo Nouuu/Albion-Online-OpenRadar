@@ -26,9 +26,7 @@ const (
 	maxClientMessage = 1 << 20
 )
 
-// writeTimeout is how long one page may hold up the others before it is dropped.
-// Tests shorten it.
-var writeTimeout = time.Second
+const timeBeforeAStuckPageIsDropped = time.Second
 
 // WSBatchMessage represents a batch of messages
 type WSBatchMessage struct {
@@ -70,6 +68,8 @@ type WebSocketHandler struct {
 	upgrader  websocket.Upgrader
 	logger    *logger.Logger
 
+	writeTimeout time.Duration
+
 	// Batching
 	batchBuffer []any
 	batchMu     sync.Mutex
@@ -88,10 +88,11 @@ type WebSocketHandler struct {
 // NewWebSocketHandler creates a new WebSocket handler
 func NewWebSocketHandler(log *logger.Logger) *WebSocketHandler {
 	ws := &WebSocketHandler{
-		clients:     make(map[*websocket.Conn]bool),
-		logger:      log,
-		batchBuffer: make([]any, 0, MaxBatchSize),
-		stopBatch:   make(chan struct{}),
+		clients:      make(map[*websocket.Conn]bool),
+		logger:       log,
+		writeTimeout: timeBeforeAStuckPageIsDropped,
+		batchBuffer:  make([]any, 0, MaxBatchSize),
+		stopBatch:    make(chan struct{}),
 	}
 	ws.startBatchTicker()
 	return ws
@@ -112,8 +113,8 @@ func (ws *WebSocketHandler) startBatchTicker() {
 	})
 }
 
-func writeMessage(conn *websocket.Conn, messageType int, data []byte) error {
-	if err := conn.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+func (ws *WebSocketHandler) writeMessage(conn *websocket.Conn, messageType int, data []byte) error {
+	if err := conn.SetWriteDeadline(time.Now().Add(ws.writeTimeout)); err != nil {
 		return err
 	}
 	return conn.WriteMessage(messageType, data)
@@ -149,7 +150,7 @@ func (ws *WebSocketHandler) flushBatch() {
 
 	ws.clientsMu.RLock()
 	for client := range ws.clients {
-		if err := writeMessage(client, websocket.TextMessage, data); err != nil {
+		if err := ws.writeMessage(client, websocket.TextMessage, data); err != nil {
 			failedClients = append(failedClients, client)
 		} else {
 			sentCount++
@@ -218,16 +219,16 @@ func (ws *WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (ws *WebSocketHandler) sendZone(conn *websocket.Conn) {
-	sendToNewPage(conn, "zoneTrail", ws.zoneTrail.read())
+	ws.sendToNewPage(conn, "zoneTrail", ws.zoneTrail.read())
 	if treasures := ws.zoneTreasures.Load(); treasures != nil {
-		sendToNewPage(conn, "batch", []any{wsMessage{"event", treasures}})
+		ws.sendToNewPage(conn, "batch", []any{wsMessage{"event", treasures}})
 	}
 }
 
-func sendToNewPage(conn *websocket.Conn, kind string, messages []any) {
+func (ws *WebSocketHandler) sendToNewPage(conn *websocket.Conn, kind string, messages []any) {
 	data, err := encodeMessages(kind, messages)
 	if err == nil {
-		err = writeMessage(conn, websocket.TextMessage, data)
+		err = ws.writeMessage(conn, websocket.TextMessage, data)
 	}
 	if err != nil {
 		logger.PrintWarn("WS", "zone not sent to the new client: %v", err)
@@ -283,7 +284,7 @@ func (ws *WebSocketHandler) CloseAllClients() {
 
 	ws.clientsMu.Lock()
 	for client := range ws.clients {
-		_ = writeMessage(client,
+		_ = ws.writeMessage(client,
 			websocket.CloseMessage,
 			websocket.FormatCloseMessage(websocket.CloseGoingAway, "server shutting down"),
 		)
