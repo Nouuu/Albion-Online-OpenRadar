@@ -147,7 +147,24 @@ It ends when you enter the zone you picked, or when you click **Stop**. Your des
 | Purple portal | The portal between a Conquerors' Hall and its Portal Town |
 | Blue portal | The S.A.F.E. portal of a Portal Town |
 
-The line goes around the enemies that attack on sight, even those you hide on the [Enemies](#enemies) page. It knows the biggest camps before you see them, and the other enemies as soon as they come on the radar. If you ride past one all the same, the line goes straight on from there.
+<table>
+<tr>
+<td width="45%">
+
+[![The line moves away from two enemies, in a real game](images/route_around.webp)](images/route_around.webp)
+
+</td>
+<td valign="top">
+
+The line goes around the enemies that attack on sight, even those you hide on the [Enemies](#enemies) page. It knows the biggest camps before you see them, and the other enemies as soon as they come on the radar.
+
+Here, the line has just changed. The old one, red where two enemies attack, fades out while the new one goes around them.
+
+If you ride past an enemy all the same, the line goes straight on from there.
+
+</td>
+</tr>
+</table>
 
 Cities, towns and a few zones have no line. The sign of the next exit then sits on the edge of the radar, with its direction and distance.
 
