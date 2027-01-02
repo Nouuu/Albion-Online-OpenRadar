@@ -120,8 +120,8 @@ Common targets:
 
 Run `make assets` for a release build only. The Go server reads the `.gz` files, the tests read the JSON files it deletes.
 
-A pushed version tag also starts `.github/workflows/release.yml`. It lints, tests, builds both binaries, adds the icon and
-version details to the Windows one, and creates a draft release.
+A pushed version tag also starts `.github/workflows/release.yml`. It lints, tests, builds the Linux and Windows binaries and
+the two macOS zips, adds the icon and version details to the Windows binary, and creates a draft release.
 
 ### Asset embedding
 

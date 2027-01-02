@@ -178,7 +178,7 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Regenerate checksums (Windows .exe changed)
+      - name: Regenerate checksums
         working-directory: dist
         run: sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe OpenRadar-macos-arm64.zip OpenRadar-macos-amd64.zip README-linux.txt README-windows.txt README-macos.txt > checksums-sha256.txt
 

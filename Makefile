@@ -188,7 +188,7 @@ build-macos: | $(DIST)
 	CGO_ENABLED=1 MACOSX_DEPLOYMENT_TARGET=13.0 \
 		go build -ldflags="$(LDFLAGS)" -o $(DIST)/macos/OpenRadar ./cmd/radar
 	cp packaging/macos/start.command $(DIST)/macos/
-	npx tsx tools/generate-readmes.ts --output-dir=$(DIST)/macos --version=$(VERSION)
+	$(MAKE) readmes DIST=$(DIST)/macos VERSION=$(VERSION)
 	cd $(DIST)/macos && zip -q ../OpenRadar-macos-$$(go env GOARCH).zip OpenRadar start.command README-macos.txt
 
 readmes: | $(DIST) ## Generate platform-specific README files
