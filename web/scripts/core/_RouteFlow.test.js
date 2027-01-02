@@ -605,6 +605,25 @@ describe('Route, from the messages of the game to the line on the ground', () =>
             expect(routeHandler.attackers.some(({id}) => id === remembered[0].id)).toBe(false);
         }, 20_000);
 
+        test('pcap-derived ride, synthetic Stop and new destination: the enemies out of sight are still remembered, and the new line leaves them too', async () => {
+            const PEN_GARN = '4201';
+            await play('enemies-across-cairn-gorm');
+            await tick();
+            const inSight = mobsHandler.attackers().map(({id}) => id);
+            const outOfSight = () => routeHandler.attackers.filter(({id}) => !inSight.includes(id));
+            const remembered = outOfSight();
+            expect(remembered.length).toBeGreaterThan(3);
+
+            settingsSync.set(DESTINATION, '');
+            frame();
+            settingsSync.set(DESTINATION, PEN_GARN);
+            await tick();
+
+            expect(outOfSight()).toEqual(remembered);
+            const places = placesAlong(routeHandler.line.points, 0.5);
+            expect(remembered.filter(({x, y, aggro}) => places.some(place => Math.hypot(place.x - x, place.y - y) < aggro))).toEqual([]);
+        }, 20_000);
+
         test('synthetic: an enemy is ignored from the moment the player is inside its radius until they are out of its margin', async () => {
             const {messages} = await loadFixture('router', 'enemies-at-the-door-of-sleetwater-basin');
             hear(messages[0]);

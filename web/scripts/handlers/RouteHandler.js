@@ -41,13 +41,13 @@ export class RouteHandler {
         this.spreadOver = spreadOver;
         this.onChange = () => {};
         this.speed = 0;
+        this.forgetAttackers();
         this.start('');
     }
 
     start(destination) {
         this.destination = destination;
         this.chosenFor = null;
-        this.forgetAttackers();
         this.become('waiting');
     }
 
