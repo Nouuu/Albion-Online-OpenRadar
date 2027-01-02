@@ -1,3 +1,5 @@
+import {distance} from '../data/GroundRoute.js';
+
 export function placesAlong(points, metersApart) {
     return points.slice(1).flatMap((to, i) => {
         const from = points[i];
@@ -6,7 +8,7 @@ export function placesAlong(points, metersApart) {
     });
 }
 
-export function farthestFrom(points, others) {
+export function straysFrom(points, others, meters) {
     const places = placesAlong(points, 1);
-    return Math.max(...placesAlong(others, 1).map(other => Math.min(...places.map(({x, y}) => Math.hypot(x - other.x, y - other.y)))));
+    return placesAlong(others, 1).some(other => !places.some(place => distance(place, other) <= meters));
 }

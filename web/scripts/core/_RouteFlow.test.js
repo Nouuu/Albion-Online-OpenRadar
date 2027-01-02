@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {loadFixture} from '../__fixtures__/loader.js';
-import {farthestFrom, placesAlong} from '../__fixtures__/placesAlong.js';
+import {placesAlong, straysFrom} from '../__fixtures__/placesAlong.js';
 import {receive as receiveMessage} from '../__fixtures__/receive.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import {defaultZonesDatabase, installRealDatabasesOnWindow, loadRealGround, readJSON} from '../__fixtures__/realDatabases.js';
@@ -446,8 +446,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
             await ride(player => {
                 const {points, joinAt} = routeHandler.line;
                 expect(Math.hypot(points[0].x - player.x, points[0].y - player.y)).toBeLessThan(0.001);
-                const moved = ahead ? farthestFrom(ahead, points.slice(joinAt)) : 0;
-                if (moved > 0.6) newWays++;
+                if (ahead && straysFrom(ahead, points.slice(joinAt), 0.6)) newWays++;
                 ahead = points.slice(joinAt);
             });
             expect(newWays).toBeGreaterThan(4);
