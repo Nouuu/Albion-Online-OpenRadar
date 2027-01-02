@@ -1,7 +1,7 @@
 # OpenRadar Roadmap
 
 **Last release**: 2.4.0
-**Last update**: 2027-01-01
+**Last update**: 2027-01-02
 
 ## Detection systems status
 
@@ -30,6 +30,9 @@
 
 ### Detection
 
+- [ ] **Guards of a city draw as ordinary enemies**. The 153 guard types show as mobs, mini-bosses or bosses and count in
+      the mobs of the stats box. `NewMob` `[2]` tells them apart: 255 on hostile mobs, the number of their city on guards.
+      `MobsHandler` keeps it, and only the Route reads it.
 - [ ] **A released power core or wisp is lost when the radar page is reloaded or reopened**. Event 486 comes once, and
       the server keeps only the way to the zone and its treasure list (284) for a page that connects.
 - [ ] **A listed mob that moves keeps its first marker** (#212). `MinimapPositionMarkers` (447) sends its new positions:
@@ -40,6 +43,16 @@
 - [ ] **Avalonian dungeons have no category**. The radar draws them as solo or group dungeons. There is no filter by
       dungeon family or difficulty either.
 - [ ] **Tier of the road behind an Avalon portal** (#207). The zone box gives the tier of a road only once inside.
+
+### Route
+
+- [ ] **A point as destination**: a chest, a dungeon, a click on the map. Today the Route ends at the door of the zone.
+- [ ] **Several stops** on the way.
+- [ ] **A map of the world** with the Route on it.
+- [ ] **The Roads of Avalon** as a way. Their links open and close with time, so the Route pauses there and never goes through.
+- [ ] **Share or keep a Route**.
+- [ ] **A kept destination that leaves the game data can stop the radar**. With S.A.F.E. portals on and a Portal Town on the
+      way, `costsToReach` in `ZoneRoute.js` reads a zone that is gone, on every frame. Look at it at the next data refresh.
 
 ### Radar and pages
 
@@ -55,6 +68,8 @@
       and nothing names the grid. A `role="group"` labelled by the grid heading would tell them apart.
 - [ ] **The dark fill behind the map never paints**. `DrawImageMap` in `MapsDrawing.js` reads `ctx.width`, which a 2D
       context does not have, so the area outside the map stays transparent. It should read `ctx.canvas.width`.
+- [ ] **Two colors for the same PvP type on the radar page**. A safe zone is green in the zone box (`PVP_MARKS` in
+      `RadarRenderer.js`) and blue in the Route section under it (`PVP_COLORS` in `RadarPictures.js`). Red differs too.
 - [ ] **The notice for missing game data has no style**. `DatabaseLoader.js` adds it with classes no stylesheet defines, on
       top of the toast that says the same.
 
@@ -106,6 +121,12 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
   reads a missing `[21]` as not revealed. `UpdateLootChest` leaves its rarity out when it is 0. If `NewLootChest` does the
   same, a standard chest already unlocked shows "?" instead of green. Every chest in the captures carries `[21]`, none
   with 0.
+- **Shortcuts of the Route**. Captures hold the Realmgate, the free journey and the S.A.F.E. portal of Thetford only, and three paid
+  journeys. The others come from the game data.
+- **The camp in the middle of Eye of the Forest and Eldersleep**. The ground of both zones was never checked in game. In Inis
+  Mon, which has the same layout, six rides were, but none took the north gate or the four bridges of the camp.
+- **A way that must go through an enemy**. The red part of the line was checked with a made-up enemy: no capture holds one that
+  blocks the only way.
 - **Daily resource hotspots** (#212). The game marks them on its map once the player is near. Event 604 names the place
   (`[0]`, a slot of the zone file) and its state (`[1]`), not the resource, so a hotspot and a mob camp look the same.
 - **Enchant of a listed treasure animal** (#212). The radar reads `[3]` of event 284 as the enchant of deposits and of

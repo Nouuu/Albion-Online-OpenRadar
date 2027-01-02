@@ -48,7 +48,7 @@ export const LEGENDS = {
     ...Object.fromEntries(FAMILIES.flatMap(family => [[`rich${family}`, [{image: `${imageName(family)}_6_1`, sample: 'halo'}]],
         [`area${family}`, pictures(`area_${imageName(family)}`)]])),
     settingRadarResourceCount: [{color: COUNT_COLOR, text: '5'}],
-    settingRadarResourceDistance: [{color: DISTANCE_COLORS[0][1], text: '8m'}],
+    settingRadarResourceDistance: [{color: DISTANCE_COLORS[0][1], text: '24m'}],
     settingRadarResourceTierBadges: [{color: RESOURCE_COLORS.Ore, text: 'T6'}],
     settingEnemiesShowHealthBars: [{sample: 'health'}],
     settingResourcesShowHealthBars: [{sample: 'health'}],

@@ -227,7 +227,7 @@ describe('legends against the drawings', () => {
         };
         const samples = key => LEGENDS[key].map(({color, text}) => [text, color]);
         expect(samples('settingRadarResourceCount')).toEqual([['5', fills(ctx => drawing.drawResourceCountBadge(ctx, 0, 0, 5))]]);
-        expect(samples('settingRadarResourceDistance')).toEqual([['8m', fills(ctx => drawing.drawDistanceIndicator(ctx, 0, 0, 8 * 3))]]);
+        expect(samples('settingRadarResourceDistance')).toEqual([['24m', fills(ctx => drawing.drawDistanceIndicator(ctx, 0, 0, 24))]]);
         expect(samples('settingRadarResourceTierBadges')).toEqual([['T6', fills(ctx => drawing.drawResourceBadge(ctx, 0, 0, 26, 'Ore', 6, 0, false))]]);
     });
 

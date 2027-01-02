@@ -11,7 +11,7 @@
     "vendors:fonts": "cpy \"node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-{400,500}-normal.woff2\" \"node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-{400,500,700}-normal.woff2\" web/styles/fonts --flat",
     "vendors": "npm run vendors:js && npm run vendors:fonts",
     "build": "npm run css && npm run vendors",
-    "update-data": "tsx tools/update-ao-data.ts --replace-existing",
+    "update-data": "tsx tools/update-ao-data.ts --replace-existing && tsx tools/update-ground.ts",
     "download-icons": "tsx tools/download-and-optimize-item-icons.ts",
     "download-spells": "tsx tools/download-and-optimize-spell-icons.ts",
     "download-assets": "npm run download-icons && npm run download-spells",

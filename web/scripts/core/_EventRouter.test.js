@@ -70,13 +70,15 @@ describe('EventRouter', () => {
             dungeonsHandler: {removeDungeon: vi.fn(), dungeonEvent: vi.fn()},
             fishingHandler: {removeFish: vi.fn(), newFishEvent: vi.fn(), fishingEnd: vi.fn(), castLine: vi.fn(), updateFloat: vi.fn(), hookFish: vi.fn()},
             wispCageHandler: {removeCage: vi.fn(), newCageEvent: vi.fn(), cageOpenedEvent: vi.fn()},
-            treasuresHandler: {updateList: vi.fn(), updateReleased: vi.fn(), removeReleased: vi.fn()}
+            treasuresHandler: {updateList: vi.fn(), updateReleased: vi.fn(), removeReleased: vi.fn()},
+            routeHandler: {}
         };
 
         map = {id: -1, hX: 0, hY: 0};
         radarRenderer = {
             setLocalPlayerPosition: vi.fn(),
-            setMap: vi.fn()
+            setMap: vi.fn(),
+            canvasManager: {setHeading: vi.fn()}
         };
         clearHandlers = vi.fn();
 

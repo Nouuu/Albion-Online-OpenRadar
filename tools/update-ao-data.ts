@@ -4,7 +4,7 @@ import {pathToFileURL} from 'url';
 import {downloadFile, DownloadStatus} from "./common";
 
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/ao-data/ao-bin-dumps/refs/heads/master';
-const OUTPUT_DIR = 'web/ao-bin-dumps';
+export const OUTPUT_DIR = 'web/ao-bin-dumps';
 
 // Zone types and their PvP classification
 type PvpType = 'safe' | 'yellow' | 'red' | 'black';
@@ -19,6 +19,15 @@ interface ZoneInfo {
     areas?: [string, number, number][];
     landmarks?: [number, number][];
     slots?: [number, number, number, number][];
+    links?: ZoneLink[];
+    safePortal?: SafePortal;
+}
+
+type ZoneLink = [kind: string, zone: string, x: number, y: number, arrivalX: number, arrivalY: number];
+
+interface SafePortal {
+    at: Point;
+    arrivals: string[];
 }
 
 // ============================================================================
@@ -53,6 +62,7 @@ interface MinifiedMob {
     hp?: number;
     avatar?: string;
     danger?: string;
+    aggro?: number;
     wb?: string;
 }
 
@@ -214,6 +224,10 @@ export function minifyMobs(rawData: any): MinifiedMob[] {
         if (mob['@avatar']) minMob.avatar = mob['@avatar'];
         if (mob['@dangerstate']) minMob.danger = mob['@dangerstate'];
 
+        const attacks = mob['@npchostility'] === 'hostile' && !uniqueName.startsWith('MOB_UNIQUE_');
+        const aggro = parseFloat(mob['@aggroradius']) || 0;
+        if (attacks && aggro > 0) minMob.aggro = aggro;
+
         const marker = [].concat(mob.MinimapDisplay ?? [])
             .map((d: any): string => d['@minimapmarker'] ?? '')
             .find(m => m.startsWith(WORLD_BOSS_MARKER));
@@ -237,7 +251,7 @@ export function minifyMobs(rawData: any): MinifiedMob[] {
 }
 
 const SPELL_TAGS = new Set(['activespell', 'passivespell', 'togglespell']);
-const XML_TOKEN = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([\w.-]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+export const XML_TOKEN = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([\w.-]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
 
 function xmlAttr(attrs: string, name: string): string | undefined {
     return attrs.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
@@ -341,7 +355,7 @@ export function minifyTreasuresXml(xml: string, dragonAreaXml: string): (Minifie
     })];
 }
 
-async function fetchText(filename: string): Promise<string> {
+export async function fetchText(filename: string): Promise<string> {
     const res = await downloadFile(`${GITHUB_RAW_BASE}/${filename}`);
     if (res.status !== DownloadStatus.SUCCESS || !res.buffer) throw new Error(`Failed to download ${filename}: ${res.message}`);
     return res.buffer.toString('utf-8');
@@ -451,7 +465,78 @@ export function resourceAreas(cluster: any): ZoneInfo['areas'] {
     return areas.length > 0 ? areas : undefined;
 }
 
-type Point = [number, number];
+export type Point = [number, number];
+
+function positionOf(place: any): Point {
+    return place['@pos'].split(' ').map(Number);
+}
+
+export function exitLinks(clusters: any[]): Map<string, ZoneLink[]> {
+    const exits = clusters
+        .filter(cluster => !cluster['@id'].includes('DNG'))
+        .flatMap(cluster => [].concat(cluster.exits?.exit ?? []).map((exit: any) => ({
+            zone: cluster['@id'] as string,
+            place: `${exit['@id']}@${cluster['@id']}`,
+            target: exit['@targetid'] as string,
+            at: positionOf(exit),
+        })));
+    const arrivals = new Map(exits.map(exit => [exit.place, exit]));
+    const links = new Map<string, ZoneLink[]>();
+    for (const {zone, target, at} of exits) {
+        const arrival = arrivals.get(target);
+        if (!arrival) continue;
+        links.set(zone, [...links.get(zone) ?? [], ['exit', arrival.zone, ...at, ...arrival.at]]);
+    }
+    return links;
+}
+
+type LinkOfZone = [zone: string, link: ZoneLink];
+
+function bothWays(kind: string, zone: string, place: any, otherZone: string, otherPlace: any): LinkOfZone[] {
+    const here = positionOf(place);
+    const there = positionOf(otherPlace);
+    return [
+        [zone, [kind, otherZone, ...here, ...there]],
+        [otherZone, [kind, zone, ...there, ...here]],
+    ];
+}
+
+export function portalTownLinks(clusters: any[]): LinkOfZone[] {
+    const clusterOf = new Map(clusters.map(cluster => [cluster['@id'], cluster]));
+    return clusters.filter(cluster => cluster['@type'] === 'PLAYERCITY_BLACK_PORTALCITY_NOFURNITURE').flatMap(town => {
+        const {portalexit: realmgate} = town.portalexits;
+        const {travelpoint: travelPlanner} = town.travelpoints;
+        const [, hall] = realmgate['@targetid'].split('@');
+        const [, city] = travelPlanner.connections.connection['@to'].split('@');
+        return [
+            ...bothWays('portal', town['@id'], realmgate, hall, clusterOf.get(hall).portalentrances.portalentrance),
+            ...bothWays('journey', town['@id'], travelPlanner, city, clusterOf.get(city).travelpoints.travelpoint),
+        ];
+    });
+}
+
+export function fastTravelLinks(clusters: any[]): LinkOfZone[] {
+    const clusterOf = new Map(clusters.map(cluster => [cluster['@id'], cluster]));
+    const caerleon = clusterOf.get('3003');
+    const offered = caerleon.travelpoints.travelpoint.connections.connection.map((connection: any) => clusterOf.get(connection['@to'].split('@')[1]));
+    const cities = [caerleon, ...offered];
+    return cities.flatMap((city, i) => cities.slice(i + 1).flatMap(other => {
+        const kind = city === caerleon ? 'emptyBagJourney' : 'paidJourney';
+        return bothWays(kind, city['@id'], city.travelpoints.travelpoint, other['@id'], other.travelpoints.travelpoint);
+    }));
+}
+
+export function safePortals(source: any, clusters: any[]): Record<string, SafePortal> {
+    const clusterOf = new Map(clusters.map(cluster => [cluster['@id'], cluster]));
+    const {portal: portals} = source.outlandsteleportationportals.destinationselection;
+    return Object.fromEntries(portals.map((portal: any) => {
+        const town = portal['@cluster'];
+        const marker = clusterOf.get(town).minimapmarkers.marker.find((place: any) => place['@type'] === 'outlands_teleportation_portal');
+        const arrivals = portal.destination.map((destination: any) => destination['@cluster']);
+        return [town, {at: positionOf(marker), arrivals}];
+    }));
+}
+
 interface Tile {
     name: string;
     layer?: string;
@@ -549,6 +634,9 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
         }
 
         const zones: Record<string, ZoneInfo> = {};
+        const links = exitLinks(clusters);
+        for (const [zone, link] of [...portalTownLinks(clusters), ...fastTravelLinks(clusters)]) links.get(zone)!.push(link);
+        const safePortalOf = safePortals(JSON.parse(await fetchText('outlandsteleportationportals.json')), clusters);
 
         for (const cluster of clusters) {
             const id = cluster['@id'];
@@ -582,6 +670,8 @@ async function processWorldJson(): Promise<{ success: boolean, zonesCount: numbe
             }
 
             zone.areas = resourceAreas(cluster);
+            zone.links = links.get(id);
+            zone.safePortal = safePortalOf[id];
             zones[id] = zone;
         }
         Object.assign(zones, await mistZones());

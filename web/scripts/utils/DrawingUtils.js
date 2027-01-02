@@ -231,16 +231,13 @@ export class DrawingUtils {
     }
 
     drawDistanceIndicator(ctx, x, y, distance) {
-        if (!distance || distance <= 0) return;
+        if (distance <= 6) return;
         ctx.save();
 
-        const realDistanceFloat = distance / 3;
-        if (realDistanceFloat <= 2) { ctx.restore(); return; }
-
-        const realDistance = Math.round(realDistanceFloat);
+        const meters = Math.round(distance);
         const fontSize = this.getScaledSize(9);
         ctx.font = `bold ${fontSize}px monospace`;
-        const text = realDistance < 1000 ? `${realDistance}m` : `${(realDistance / 1000).toFixed(1)}km`;
+        const text = `${meters}m`;
 
         const textWidth = ctx.measureText(text).width;
         const padding = this.getScaledSize(3);
@@ -250,7 +247,7 @@ export class DrawingUtils {
         const rectX = x - rectWidth - this.getScaledSize(8);
         const rectY = y - this.getScaledSize(20);
 
-        [, ctx.fillStyle] = DISTANCE_COLORS.find(([under]) => realDistance < under);
+        [, ctx.fillStyle] = DISTANCE_COLORS.find(([under]) => meters < under);
         this.roundedRect(ctx, rectX, rectY, rectWidth, rectHeight, radius);
         ctx.fill();
 
@@ -309,14 +306,5 @@ export class DrawingUtils {
     calculateDistance(x1, y1, x2, y2) {
         const dx = x2 - x1; const dy = y2 - y1;
         return Math.sqrt(dx * dx + dy * dy);
-    }
-
-    convertGameUnitsToMeters(gameUnits) {
-        return Math.round(gameUnits / 3);
-    }
-
-    metersToGameUnits(meters) {
-        if (!meters || meters <= 0) return 0;
-        return Math.ceil(meters * 3);
     }
 }

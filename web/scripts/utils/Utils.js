@@ -8,6 +8,8 @@ import {WispCageDrawing} from '../drawings/WispCageDrawing.js';
 import {MistsWispDrawing} from '../drawings/MistsWispDrawing.js';
 import {FishingDrawing} from '../drawings/FishingDrawing.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
+import {RouteDrawing} from '../drawings/RouteDrawing.js';
+import {TraceDrawing} from '../drawings/TraceDrawing.js';
 
 import {PlayersHandler} from '../handlers/PlayersHandler.js';
 import {WispCageHandler} from '../handlers/WispCageHandler.js';
@@ -16,6 +18,8 @@ import {MobsHandler} from '../handlers/MobsHandler.js';
 import {ChestsHandler} from '../handlers/ChestsHandler.js';
 import {HarvestablesHandler} from '../handlers/HarvestablesHandler.js';
 import {TreasuresHandler} from '../handlers/TreasuresHandler.js';
+import {RouteHandler} from '../handlers/RouteHandler.js';
+import {TraceHandler} from '../handlers/TraceHandler.js';
 import {MapH} from './Map.js';
 import {DungeonsHandler} from '../handlers/DungeonsHandler.js';
 import {DrawingUtils} from './DrawingUtils.js';
@@ -24,6 +28,7 @@ import {RadarRenderer} from './RadarRenderer.js';
 import {destroyEventQueue, getEventQueue} from './WebSocketEventQueue.js';
 import pictureInPictureManager from './PictureInPictureManager.js';
 import {destroyRadarSettingsPanel, initRadarSettingsPanel} from './RadarSettingsPanel.js';
+import {initRoutePanel} from './RoutePanel.js';
 import {exitFullscreenIfActive} from './FullscreenButton.js';
 import {startScreenWakeLock, stopScreenWakeLock} from './ScreenWakeLock.js';
 import settingsSync from './SettingsSync.js';
@@ -38,15 +43,16 @@ let radarRenderer = null;
 let eventQueue = null;
 let playerListIntervalId = null;
 let cleanupIntervalId = null;
+let groundRouteWorker = null;
 
 let handlers = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, fishing: null, treasures: null
+    dungeons: null, wispCage: null, fishing: null, treasures: null, route: null, trace: null
 };
 
 let drawings = {
     harvestables: null, mobs: null, players: null, chests: null,
-    dungeons: null, wispCage: null, mistsWisp: null, fishing: null, maps: null, treasures: null
+    dungeons: null, wispCage: null, mistsWisp: null, fishing: null, maps: null, treasures: null, route: null, trace: null
 };
 
 let drawingUtils = null;
@@ -83,7 +89,9 @@ function initializeRadarRenderer(namedHandlers) {
             wispCageDrawing: drawings.wispCage,
             fishingDrawing: drawings.fishing,
             mistsWispDrawing: drawings.mistsWisp,
-            treasuresDrawing: drawings.treasures
+            treasuresDrawing: drawings.treasures,
+            routeDrawing: drawings.route,
+            traceDrawing: drawings.trace
         },
         drawingUtils
     });
@@ -99,6 +107,18 @@ function initializeRadarRenderer(namedHandlers) {
 
 export function clearHandlers() {
     for (const handler of Object.values(handlers)) handler.Clear();
+}
+
+function spreadOver(request) {
+    groundRouteWorker ??= new Worker('/scripts/data/GroundRouteWorker.js', {type: 'module'});
+    const {port1, port2} = new MessageChannel();
+    return new Promise(resolve => {
+        port1.onmessage = ({data}) => {
+            port1.close();
+            resolve(data);
+        };
+        groundRouteWorker.postMessage(request, [port2]);
+    });
 }
 
 async function initRadar(signal) {
@@ -124,6 +144,8 @@ async function initRadar(signal) {
         handlers.wispCage = new WispCageHandler();
         handlers.fishing = new FishingHandler();
         handlers.treasures = new TreasuresHandler();
+        handlers.route = new RouteHandler(spreadOver);
+        handlers.trace = new TraceHandler();
 
         drawings.maps = new MapDrawing();
         drawings.harvestables = new HarvestablesDrawing();
@@ -135,6 +157,8 @@ async function initRadar(signal) {
         drawings.mistsWisp = new MistsWispDrawing();
         drawings.fishing = new FishingDrawing();
         drawings.treasures = new TreasuresDrawing();
+        drawings.route = new RouteDrawing();
+        drawings.trace = new TraceDrawing();
 
         window.playersHandler = handlers.players;
         window.handlers = handlers;
@@ -147,7 +171,9 @@ async function initRadar(signal) {
             dungeonsHandler: handlers.dungeons,
             fishingHandler: handlers.fishing,
             wispCageHandler: handlers.wispCage,
-            treasuresHandler: handlers.treasures
+            treasuresHandler: handlers.treasures,
+            routeHandler: handlers.route,
+            traceHandler: handlers.trace
         };
         EventRouter.init({
             handlers: namedHandlers,
@@ -170,6 +196,7 @@ async function initRadar(signal) {
 
         playerListIntervalId = setInterval(() => {
             PlayerListRenderer.update(handlers.players);
+            handlers.route.watchAttackers(handlers.mobs.attackers());
         }, 1500);
         cleanupIntervalId = setInterval(cleanupStaleEntities, 60000);
 
@@ -206,6 +233,9 @@ export function destroyRadar() {
         clearInterval(cleanupIntervalId);
         cleanupIntervalId = null;
     }
+
+    groundRouteWorker?.terminate();
+    groundRouteWorker = null;
 
     if (window.pipManager) {
         pictureInPictureManager.destroy();
@@ -273,6 +303,7 @@ export async function initRadarPage({root, signal}) {
     }, {once: true});
 
     await initRadar(signal);
+    if (!signal.aborted) initRoutePanel(root, handlers.route, signal);
 }
 
 export async function destroyRadarPage() {

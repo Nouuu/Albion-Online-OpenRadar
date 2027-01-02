@@ -44,7 +44,7 @@ describe('setting rows', () => {
 
     test('@verified 2026-12-26: a number with a unit is a slider with minus, plus, readout and reset', () => {
         const sliders = SETTINGS.filter(entry => entry.unit).map(entry => entry.key);
-        expect(sliders).toEqual(['settingRadarZoom', 'settingRadarSize', 'settingRadarIconSize', 'settingAlertSoundVolume', 'settingAlertSoundCooldown', 'settingResourcesFishingBiteSoundVolume']);
+        expect(sliders).toEqual(['settingRadarZoom', 'settingRadarSize', 'settingRadarIconSize', 'settingRadarTraceSeconds', 'settingAlertSoundVolume', 'settingAlertSoundCooldown', 'settingResourcesFishingBiteSoundVolume']);
         for (const key of sliders) {
             const el = row(key);
             const {min, max, step, label} = registryEntry(key);
@@ -92,6 +92,25 @@ describe('setting rows', () => {
         expect(field.dataset.enabledBy).toBe('settingEnemiesMinHealthFilter');
         expect(field.closest('label')).toBeNull();
         expect(field.getAttribute('aria-labelledby')).toBe('label-settingEnemiesMinHealth');
+    });
+
+    test('synthetic: several settings can wait for one switch: each has its own line, in order, and a list shows its name and its color', () => {
+        const el = row('settingRadarTrace', ' data-with="settingRadarTraceSeconds settingRadarTraceColor"');
+        const [lead, time, color] = el.children;
+        expect(el.children).toHaveLength(3);
+        expect(lead.contains(time)).toBe(false);
+        expect([...time.children].map(child => child.dataset.dir ?? child.type ?? (textOf(child) || 'value'))).toEqual(['Trace time', '-1', 'range', '1', 'value', 'button']);
+        expect(time.firstElementChild.className).toBe('sr-only');
+        expect([...color.children].map(child => [child.tagName, child.className])).toEqual([['LABEL', ''], ['I', 'setting-dot'], ['SELECT', 'select select-sm']]);
+        expect(color.querySelector('label').control).toBe(color.querySelector('select'));
+        expect(color.querySelector('i').dataset.colorFor).toBe('settingRadarTraceColor');
+        expect([...color.querySelectorAll('option')].map(textOf)).toEqual(['Pale', 'Pink', 'Violet', 'Turquoise']);
+    });
+
+    test('synthetic: what waits for a switch waits whole: the slider, its minus, its plus and its reset', () => {
+        const el = row('settingRadarTrace', ' data-with="settingRadarTraceSeconds settingRadarTraceColor"');
+        const waiting = [...el.querySelectorAll('.setting-control :is(input, button, select)')];
+        expect(waiting.map(control => control.dataset.enabledBy)).toEqual(Array(5).fill('settingRadarTrace'));
     });
 
     test('@verified 2026-12-26: what the template puts in a row stays, after the built part and outside the label', () => {

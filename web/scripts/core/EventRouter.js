@@ -11,6 +11,7 @@ const MIST_CHOICE_TTL_MS = 30000;
 let pendingMistChoice = null;
 let isWorldMapOpen = false;
 let isZoneFromMap = false;
+let isEntryToCome = false;
 let seenInUnknownZone = [];
 
 const PVP_TYPE_BY_WISP_COLOR = {YELLOW: 'yellow', BLACK: 'black'};
@@ -217,11 +218,15 @@ function handleChangeClusterResponse(Parameters, clearHandlersCallback) {
         return;
     }
     applyMapChange(newMapId, 'ChangeClusterResponse');
+    map.loading = true;
+    isEntryToCome = true;
     clearHandlersCallback();
 }
 
 function handleJoinResponse(Parameters, clearHandlersCallback) {
     decodeJoinPosition(Parameters[9]);
+    isEntryToCome = false;
+    map.loading = false;
     if (typeof Parameters[8] === 'string' && Parameters[8].length > 0) {
         applyMapChange(Parameters[8], 'MapChangedFromJoinMap');
     }
@@ -474,7 +479,11 @@ export function onEvent(Parameters) {
 export function onRequest(Parameters) {
     if (Parameters[253] == OperationCodes.Move) {
         if (Array.isArray(Parameters[1]) && Parameters[1].length === 2) {
-            updateLocalPlayerPosition(Parameters[1][0], Parameters[1][1]);
+            const {1: [x, y], 2: heading = 0, 4: speed = 0} = Parameters;
+            updateLocalPlayerPosition(x, y);
+            radarRenderer?.canvasManager.setHeading(heading);
+            handlers.routeHandler.speed = speed;
+            if (!isEntryToCome) map.loading = false;
             // Move [0]: server time, ticks of 100 ns.
             if (Parameters[0]) syncClock(Parameters[0]);
             window.logger?.debug(CATEGORIES.PLAYERS, 'LocalPlayerMoved', {lpX, lpY});
@@ -529,12 +538,18 @@ function forgetZone(clearHandlersCallback) {
 
 function followZoneTrail(trail, clearHandlersCallback) {
     isWorldMapOpen = false;
+    isEntryToCome = false;
     seenInUnknownZone = [];
     const lastEntry = trail.findLastIndex(({params: {253: operation, 8: zoneId}}) => operation === OperationCodes.Join && zoneId === map.id);
     const isEntrySeen = lastEntry !== -1;
     isZoneFromMap = !isEntrySeen && findOwnZone(trail) === map.id;
-    if (!isEntrySeen && !isZoneFromMap) forgetZone(clearHandlersCallback);
-    for (const {code, params} of trail.slice(lastEntry + 1)) route(code, params, clearHandlersCallback);
+    const isZoneKept = isEntrySeen || isZoneFromMap;
+    if (!isZoneKept) forgetZone(clearHandlersCallback);
+    const unseen = trail.slice(lastEntry + 1);
+    for (const {code, params} of unseen) route(code, params, clearHandlersCallback);
+    const isOnlyEntryKnown = unseen.some(({params: {253: operation}}) => operation === OperationCodes.Join);
+    const isPositionKnown = isZoneKept && !isOnlyEntryKnown;
+    if (!isPositionKnown) map.loading = true;
 }
 
 const ROUTES = {request: onRequest, event: onEvent, response: onResponse, zoneTrail: followZoneTrail};
@@ -550,6 +565,7 @@ export function reset() {
     window.lpY = 0;
     pendingMistChoice = null;
     isWorldMapOpen = false;
+    isEntryToCome = false;
     seenInUnknownZone = [];
 
     // Clear references to prevent memory leaks

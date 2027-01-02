@@ -122,6 +122,11 @@ describe('SettingsSync registry reads', () => {
         expect(s.get('settingAlertSoundFile')).toBe('player.wav');
     });
 
+    test('synthetic: a text is read back as it was written, leading zeros included', async () => {
+        const s = await freshSync({settingRouteDestination: '0220'});
+        expect(s.get('settingRouteDestination')).toBe('0220');
+    });
+
     test('a JSON parse error reads the frozen default', async () => {
         const s = await freshSync({settingResourcesStaticFiber: '{broken', settingIgnoreList: 'nope'});
         const matrix = s.getJSON('settingResourcesStaticFiber');

@@ -4,7 +4,7 @@ How to read the radar, and what each page is for. If you have not installed it y
 
 The pictures come from real game sessions, replayed with made-up player names.
 
-**On this page**: [First start](#first-start) · [Reading the radar](#reading-the-radar) · [Zone unknown or wrong map](#zone-unknown-or-wrong-map) · [Radar settings](#radar-settings) · [Players](#players) · [Resources](#resources) · [Fishing](#fishing) · [Enemies](#enemies) · [Chests](#chests) · [Dungeons & Mists](#dungeons--mists) · [Ignore list](#ignore-list) · [Settings](#settings) · [Phone and second PC](#phone-and-second-pc) · [Picture-in-Picture](#picture-in-picture)
+**On this page**: [First start](#first-start) · [Reading the radar](#reading-the-radar) · [Zone unknown or wrong map](#zone-unknown-or-wrong-map) · [Route](#route) · [Radar settings](#radar-settings) · [Players](#players) · [Resources](#resources) · [Fishing](#fishing) · [Enemies](#enemies) · [Chests](#chests) · [Dungeons & Mists](#dungeons--mists) · [Ignore list](#ignore-list) · [Settings](#settings) · [Phone and second PC](#phone-and-second-pc) · [Picture-in-Picture](#picture-in-picture)
 
 ---
 
@@ -26,7 +26,7 @@ There is no Save button. Your choices are saved as you make them, in the browser
 
 ![Radar page with the player list beside the radar](images/radar_1.png)
 
-You are the blue dot in the center. The rings are 5, 10 and 20 meters away. The box at the top left gives the zone, its tier and its PvP type. The one at the top right counts what is on the radar.
+You are the blue arrow in the center, turned the way you face. It points to the top until you first move. The rings are 15, 30 and 60 meters away. The box at the top left gives the zone, its tier and its PvP type. The one at the top right counts what is on the radar.
 
 **What is around you**
 
@@ -47,7 +47,7 @@ Dungeons, boss lairs, Hellgates and Mists entrances each have their own picture.
 
 | Sign | Meaning |
 |---|---|
-| Picture on the edge, with an arrow | Something the zone announces, with its direction and distance |
+| Picture on the edge, with an arrow | Something the zone announces, or the next exit of your [Route](#route), with its direction and distance |
 | Orange time | Time left before it opens |
 | Green time | Time left before it closes |
 
@@ -59,7 +59,7 @@ Four examples:
     <td width="50%"><img src="images/mists.png" alt="Inside a Mist"></td>
   </tr>
   <tr>
-    <td><strong>Treasures of the zone.</strong> At the lower left, a dragon portal 233 m away opens in 28 minutes, next to smuggler crates. At the lower right, a chest opens in under two minutes.</td>
+    <td><strong>Treasures of the zone.</strong> At the lower left, a dragon portal 698 m away opens in 28 minutes, next to smuggler crates. At the lower right, a chest opens in under two minutes.</td>
     <td><strong>Inside a Mist.</strong> The zone box shows its tier and how long it has left. You can see a wisp cage, fishing spots, and what a turbulent Mists release left on the ground.</td>
   </tr>
   <tr>
@@ -68,11 +68,19 @@ Four examples:
   </tr>
   <tr>
     <td><strong>Rich deposits and a loot chest.</strong> The chest is blue and opens in 23 minutes. The arrows point to two deposits, one of them locked for another hour.</td>
-    <td><strong>An open Mists entrance.</strong> Duo, enchantment 2, and 24 seconds left to get in.</td>
+    <td><strong>An open Mists entrance.</strong> Duo, enchantment 2, and 23 seconds left to get in.</td>
   </tr>
 </table>
 
 You will not see other players on the map, because the game encrypts their position. They are in the player list instead.
+
+### Trace behind you
+
+![The trace of the last 30 seconds, then of the last 5 minutes in pink](images/trace.webp)
+
+Small dots show where you went in the last 30 seconds, with or without a Route. Old dots are darker, so you can tell one passage from another when you go in circles. Zoom in to see the trace in more detail. It starts again in each zone.
+
+In the [Radar settings](#radar-settings), you can turn it off, keep it up to 5 minutes, and pick its color.
 
 ---
 
@@ -116,11 +124,96 @@ If you only restarted the radar and its page stayed open, the map is enough. The
 
 ---
 
+## Route
+
+Pick a zone or a city, and the radar leads you there: a line to the next exit, and the list of the zones to cross.
+
+![The blue line goes around rocks and enemies, and the Route panel under the radar lists the zones to Thetford](images/route.webp)
+
+1. Under the radar, type a name in **Route**. Cities, towns and open world zones are all there.
+2. Click the one you want. The Route starts from where you stand. If the panel says `Waiting for your next step`, move a little.
+3. Follow the line. In the next zone the Route goes on by itself, even if you took another exit.
+
+It ends when you enter the zone you picked, or when you click **Stop**. Your destination and your switches stay when you reload the page, and each device has its own.
+
+### On the radar
+
+| Sign | Meaning |
+|---|---|
+| Blue line | The way to the next exit, around walls, trees, water and cliffs, by the bridges and the fords |
+| Red dashes on the line | Enemies will attack you there, and there is no other way |
+| Yellow signpost | The next exit |
+| Compass | The Travel Planner |
+| Portal in the color of a city | The portal between a Conquerors' Hall and its Portal Town |
+| Blue portal | The S.A.F.E. portal of a Portal Town |
+
+<table>
+<tr>
+<td width="45%">
+
+[![The line moves away from two enemies, in a real game](images/route_around.webp)](images/route_around.webp)
+
+</td>
+<td valign="top">
+
+The line goes around the enemies that attack on sight, even those you hide on the [Enemies](#enemies) page. Animals that attack count too, such as wolves, bears and cougars. Peaceful ones do not. It knows the biggest camps before you see them, and the other enemies as soon as they come on the radar.
+
+Here, the line has just changed. The old one, red where two enemies attack, fades out while the new one goes around them.
+
+If you ride past an enemy all the same, the line goes straight on from there.
+
+</td>
+</tr>
+</table>
+
+Cities and towns have no line, nor do the halls, markets and banks inside them. The sign of the next exit then sits on the edge of the radar, with its direction and distance.
+
+### The panel
+
+![A Route with its three badges: paid, one red zone, two black zones](images/route_panel.webp)
+
+The top of the section gives your destination, the zones left, the distance and the time at your current speed. It stays there when you fold the section. The list under it gives each zone with its tier and its PvP type, and the first one is where you are.
+
+Up to three badges warn you about what is ahead:
+
+- **Paid**: a journey on the way costs silver. The distance is then the one you do on foot.
+- **Red zones** and **black zones**, with how many of them you will cross.
+
+| Switch | At first | When it is on |
+|---|---|---|
+| **Enemies** | On | The line goes around them |
+| **Red zones**, **Black zones** | On | The Route crosses as few as possible. It never refuses: on foot from a royal city, Caerleon takes at least three red zones |
+| **City portals** | On | The Route can use the portal of a Conquerors' Hall, and the free journey between a royal city and its Portal Town |
+| **Fast travel** | Off | The Route can use the paid journeys of the Travel Planner, between the royal cities, Brecilien and Caerleon |
+| **S.A.F.E. portals** | Off | The Route can use the paid portal of a Portal Town, which takes you to a random zone of the Outlands |
+
+When there is no way, the panel names the switch that opens one.
+
+### Paid journeys
+
+Fast travel and S.A.F.E. portals cost silver, more with a full bag. The radar does not know the price: look at it in the game before you pay.
+
+- **Caerleon**: the Travel Planner takes you there, or away from there, with an empty bag only. The step says `empty bag`.
+- **S.A.F.E. portals**: there are 43 zones where you can land, and nobody knows which one before. The Route picks the portal only when that is better on average. The list then ends with `Arrival at random`, the badges have no number, and the Route starts again from where you land.
+
+### When it pauses
+
+The Route pauses in the Mists, in dungeons and on the Roads of Avalon, and goes on when you leave. In an [unknown zone](#zone-unknown-or-wrong-map), open the map of the zone in the game.
+
+### What it does not do
+
+- It leads to a zone, not to a point inside it: no chest, no dungeon.
+- It never goes through a dungeon or the Roads of Avalon.
+- It reaches Brecilien and the four zones around it only with **Fast travel** on.
+- It does not avoid players, because the game encrypts their position.
+
+---
+
 ## Radar settings
 
 ![Radar settings panel](images/radar_3.png)
 
-The panel is under the radar.
+The panel is under the radar, below the Route.
 
 | Setting | Use |
 |---|---|
@@ -131,6 +224,7 @@ The panel is under the radar.
 | **Players beside radar** | Puts the player list to the right, when the window is wide enough |
 | **Map background, Stats box** | Show or hide each of them |
 | **Zone info box** | Shows the zone, its tier, its PvP type and the time left in a Mist. When it is off, the box still comes back while the [zone or its PvP type is unknown](#zone-unknown-or-wrong-map) |
+| **Trace behind you** | [Dots where you went](#trace-behind-you). Under it, how long they stay and their color |
 | **Resource count, Resource distance** | Add what is left on a node, and how far it is |
 | **Tier color badges** | Replace the resource pictures with colored squares |
 | **Keep screen awake** | On touch screens, keeps the screen on while the radar is open |

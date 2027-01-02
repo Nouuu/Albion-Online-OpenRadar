@@ -3,7 +3,7 @@ import {describe, test, expect} from 'vitest';
 import {SETTINGS, registryEntry, registryDefault, MIGRATION_ROWS} from './SettingsRegistry.js';
 import {ALERT_SOUNDS, DEFAULT_SOUND} from './AlertSoundCatalog.js';
 
-const KEY_PATTERN = /^setting(Radar|Players|Alert|Ignore|Enemies|Resources|Chests|Mists|Dungeons|Log|Debug|Ui)[A-Z][A-Za-z0-9]*$/;
+const KEY_PATTERN = /^setting(Radar|Route|Players|Alert|Ignore|Enemies|Resources|Chests|Mists|Dungeons|Log|Debug|Ui)[A-Z][A-Za-z0-9]*$/;
 
 const TABLE = [
     ['settingRadarZoom', 'settingRadarZoom', 'keep'],
@@ -171,7 +171,8 @@ describe('SettingsRegistry', () => {
             settingRadarZoom: 1, settingRadarSize: 500, settingRadarFitToScreen: false, settingRadarIconSize: 1,
             settingRadarMapBackground: true, settingRadarHudZoneInfo: true,
             settingRadarHudStats: true, settingRadarPlayersBeside: false, settingRadarKeepAwake: true, settingRadarResourceCount: false, settingRadarResourceDistance: false,
-            settingRadarResourceTierBadges: false,
+            settingRadarResourceTierBadges: false, settingRadarTrace: true, settingRadarTraceSeconds: 30, settingRadarTraceColor: 'Pale',
+            settingRouteDestination: '', settingRouteAvoidEnemies: true, settingRouteAvoidRed: true, settingRouteAvoidBlack: true, settingRouteCityPortals: true, settingRouteFastTravel: false, settingRouteSafePortals: false,
             settingPlayersDetect: true, settingPlayersShowEquipment: true, settingPlayersShowSpells: false,
             settingPlayersShowGuild: true, settingPlayersShowTotalIp: true, settingPlayersShowMounted: true,
             settingPlayersShowHealthBars: true, settingPlayersPassive: true, settingPlayersFaction: true,
@@ -212,7 +213,7 @@ describe('SettingsRegistry', () => {
             settingLogCategoryMap: false, settingLogCategoryPlayers: false, settingLogCategoryMobs: false,
             settingLogCategoryResources: false, settingLogCategoryDungeons: false, settingLogCategoryFishing: false,
             settingLogToConsole: false, settingLogToServer: false, settingDebugWsCoalescing: true,
-            settingUiRadarSettingsOpen: false,
+            settingUiRadarSettingsOpen: false, settingUiRouteOpen: true,
             settingUiPlayersDisplayOpen: true, settingUiPlayersAlertsOpen: true,
             settingUiPlayersTypesOpen: true,
             settingUiChestsRaritiesOpen: true, settingUiChestsTreasuresOpen: true, settingUiChestsMistsOpen: true, settingUiChestsDungeonsOpen: true,
@@ -245,6 +246,7 @@ describe('SettingsRegistry', () => {
             settingRadarZoom: [0.1, 3, 0.1],
             settingRadarSize: [300, 1200, 50],
             settingRadarIconSize: [0.5, 2, 0.1],
+            settingRadarTraceSeconds: [10, 300, 10],
             settingEnemiesMinHealth: [100, 1000000, 100],
             settingPlayersMaxDisplayed: [1, 100, 1],
             settingAlertSoundVolume: [0, 1, 0.05],

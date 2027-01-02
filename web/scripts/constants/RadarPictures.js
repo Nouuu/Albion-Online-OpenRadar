@@ -63,5 +63,32 @@ export const COUNT_COLOR = "rgba(0,0,0,0.85)";
 
 export const RARE_FISH_COLOR = "#D8A0FF";
 
+export const REALMGATE_PICTURES = {
+    '0360-HALL-01': 'realmgate_hall_thetford', '0301': 'realmgate_town_thetford',
+    '1013-HALL-01': 'realmgate_hall_lymhurst', '1301': 'realmgate_town_lymhurst',
+    '2010-HALL-01': 'realmgate_hall_bridgewatch', '2301': 'realmgate_town_bridgewatch',
+    '3014-HALL-01': 'realmgate_hall_martlock', '3301': 'realmgate_town_martlock',
+    '4007-HALL-01': 'realmgate_hall_fort_sterling', '4301': 'realmgate_town_fort_sterling',
+};
+
+export const EXIT_PICTURES = {ne: 'exit_ne', nw: 'exit_nw', se: 'exit_se', sw: 'exit_sw'};
+
+export const SAFE_PORTAL_PICTURE = 'safe_portal';
+
+export const JOURNEY_PICTURE = 'travel_planner';
+
+export const PLAYER_ARROW = '/images/Resources/player_arrow.webp';
+
+export const ROUTE_LINE = {color: '#4FB4FF', edgeColor: 'rgba(0,0,0,0.7)', width: 4.5, widthWithEdge: 7.5, attackedColor: '#FF3B30', attackedDashes: [7, 4]};
+
+export const TRACE = {
+    edgeColor: 'rgba(0,0,0,0.55)', radius: 1.8, radiusWithEdge: 2.6, space: 16,
+    shown: 0.95, shownAtTheEnd: 0.7, darkColor: [48, 52, 62], darkenedAtTheEnd: 0.55,
+};
+
+export const TRACE_COLORS = {Pale: [232, 236, 242], Pink: [255, 91, 224], Violet: [166, 107, 255], Turquoise: [31, 224, 200]};
+
+export const PVP_COLORS = {safe: '#3b9dff', yellow: '#ffd21f', red: '#ff3b30', black: '#05070d'};
+
 // Meters under which each color applies
-export const DISTANCE_COLORS = [[10, "rgba(0,200,0,0.85)"], [20, "rgba(255,200,0,0.85)"], [Infinity, "rgba(255,100,0,0.85)"]];
+export const DISTANCE_COLORS = [[30, "rgba(0,200,0,0.85)"], [60, "rgba(255,200,0,0.85)"], [Infinity, "rgba(255,100,0,0.85)"]];

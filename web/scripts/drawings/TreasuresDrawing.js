@@ -4,11 +4,16 @@ import {isStaticResourceTicked, shouldRenderResource} from '../utils/LivingResou
 import {ChestsDrawing} from './ChestsDrawing.js';
 import {serverNow} from '../handlers/TreasuresHandler.js';
 
+function isInView({x, y}, size) {
+    const center = size / 2;
+    return Math.max(Math.abs(x - center), Math.abs(y - center)) < center;
+}
+
 export function placeMarkers(points, size, margin, spacing) {
     const center = size / 2;
     const half = center - margin;
     const direction = ({x, y}) => Math.atan2(y - center, x - center);
-    const markers = points.map(point => ({...point, inside: Math.max(Math.abs(point.x - center), Math.abs(point.y - center)) < center}));
+    const markers = points.map(point => ({...point, inside: isInView(point, size)}));
 
     let last = -Infinity;
     for (const marker of markers.filter(({inside}) => !inside).sort((a, b) => direction(a) - direction(b))) {
@@ -27,7 +32,8 @@ function isNear({id}, {harvestables, mobs}) {
     return [harvestables, mobs].some(list => list.some(entity => entity.id === id));
 }
 
-function iconOf({area, h, t, a, c, r, i, enchant, closesAt, chest}) {
+function iconOf({sign, area, h, t, a, c, r, i, enchant, closesAt, chest}) {
+    if (sign) return {image: sign, size: ICON_SIZES.padded};
     if (area) {
         return isStaticResourceTicked(area, key => settingsSync.getJSON(key)) ? {image: `area_${area.toLowerCase()}`, size: ICON_SIZES.standard} : null;
     }
@@ -66,6 +72,7 @@ export class TreasuresDrawing extends DrawingUtils {
             const icon = iconOf(treasure);
             if (!icon) continue;
             const {x, y} = this.transformPoint(treasure.hX, treasure.hY);
+            if (treasure.endsTheLine && !isInView({x, y}, this.getCanvasSize())) continue;
             if (chest || isNear(treasure, near)) this.drawLabels(ctx, x, y, false, [countdownOf(treasure)]);
             else shown.push({treasure, ...icon, x, y});
         }
@@ -74,7 +81,7 @@ export class TreasuresDrawing extends DrawingUtils {
             if (treasure.h) this.drawHalo(ctx, x, y);
             this.DrawCustomImage(ctx, x, y, image, 'Resources', size);
             if (!inside) this.drawArrow(ctx, x, y, angle);
-            const distance = `${this.convertGameUnitsToMeters(Math.hypot(treasure.hX, treasure.hY))}m`;
+            const distance = `${Math.round(Math.hypot(treasure.hX, treasure.hY))}m`;
             this.drawLabels(ctx, x, y, Math.sin(angle) > 0.5, [inside ? null : [distance, this.textColor], countdownOf(treasure)]);
         }
     }

@@ -106,6 +106,11 @@ export class RadarRenderer {
         window.pipManager?.onRadarRendered();
     }
 
+    farMarks() {
+        const {treasuresHandler, routeHandler} = this.handlers;
+        return [...treasuresHandler.treasureList, ...this.resourceAreas, ...routeHandler.signs];
+    }
+
     /**
      * Update phase - interpolate entity positions
      */
@@ -114,11 +119,13 @@ export class RadarRenderer {
         const currentTime = performance.now();
         const t = Math.min(1, (currentTime - this.previousTime) / 100);
 
-        if (settingsSync.getBool('settingRadarMapBackground')) {
-            drawings.mapsDrawing.interpolate(this.map, this.lpX, this.lpY, t);
-        }
+        this.canvasManager.turnArrow(t);
+
+        drawings.mapsDrawing.interpolate(this.map, this.lpX, this.lpY, t);
 
         handlers.harvestablesHandler.removeNotInRange(this.lpX, this.lpY);
+        handlers.routeHandler.refresh(this.map, {x: this.lpX, y: this.lpY});
+        handlers.traceHandler.refresh(this.map, {x: this.lpX, y: this.lpY});
 
         for (const [drawing, entities] of [
             [drawings.harvestablesDrawing, handlers.harvestablesHandler.harvestableList],
@@ -129,7 +136,7 @@ export class RadarRenderer {
             [drawings.mistsWispDrawing, handlers.mobsHandler.mistList],
             [drawings.fishingDrawing, handlers.fishingHandler.fishes],
             [drawings.dungeonsDrawing, handlers.dungeonsHandler.dungeonList],
-            [drawings.treasuresDrawing, handlers.treasuresHandler.treasureList.concat(this.resourceAreas)],
+            [drawings.treasuresDrawing, this.farMarks()],
         ]) {
             drawing.interpolate(entities, this.lpX, this.lpY, t);
         }
@@ -146,6 +153,8 @@ export class RadarRenderer {
         this.canvasManager.clearDynamicLayers();
 
         drawings.mapsDrawing.draw(this.contexts.mapCanvas, this.map);
+        drawings.traceDrawing.draw(context, handlers.traceHandler.places, this.map);
+        drawings.routeDrawing.draw(context, handlers.routeHandler, this.map);
         drawings.harvestablesDrawing.invalidate(context, handlers.harvestablesHandler.harvestableList);
         drawings.mobsDrawing.invalidate(context, handlers.mobsHandler.mobsList);
         drawings.chestsDrawing.invalidate(context, handlers.chestsHandler.chestsList);
@@ -154,7 +163,7 @@ export class RadarRenderer {
         drawings.mistsWispDrawing.invalidate(context, handlers.mobsHandler.mistList);
         drawings.fishingDrawing.draw(context, handlers.fishingHandler.fishes);
         drawings.dungeonsDrawing.draw(context, handlers.dungeonsHandler.dungeonList);
-        drawings.treasuresDrawing.draw(context, handlers.treasuresHandler.treasureList.concat(this.resourceAreas), {
+        drawings.treasuresDrawing.draw(context, this.farMarks(), {
             harvestables: handlers.harvestablesHandler.harvestableList,
             mobs: handlers.mobsHandler.mobsList,
             chests: handlers.chestsHandler.chestsList
@@ -203,7 +212,7 @@ export class RadarRenderer {
     renderDistanceRings(ctx) {
         const canvasSize = ctx.canvas.width;
         const center = canvasSize / 2;
-        const distances = [5, 10, 20];
+        const distances = [15, 30, 60];
         const labelScale = Math.max(1, canvasSize / 500);
 
         ctx.save();
@@ -212,7 +221,7 @@ export class RadarRenderer {
         ctx.lineWidth = 1;
 
         distances.forEach(dist => {
-            const radius = this.drawingUtils.metersToGameUnits(dist) * this.drawingUtils.getPixelsPerUnit();
+            const radius = dist * this.drawingUtils.getPixelsPerUnit();
             if (radius < 26 * labelScale || radius > center - 5) return;
 
             ctx.beginPath();

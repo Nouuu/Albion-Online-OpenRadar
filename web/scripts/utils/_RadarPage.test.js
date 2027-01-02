@@ -17,11 +17,14 @@ import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 import {ALERTS, alertsOf, turnAlertsOn} from '../__fixtures__/alerts.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {loadRealMobsDatabase, loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
+import {loadRealGround, loadRealMobsDatabase, loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
+import {spreadFrom} from '../__fixtures__/spreadFrom.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {EventCodes} from './EventCodes.js';
 import {OperationCodes} from './OperationCodes.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
+import {syncClock, ticksToMs} from '../handlers/TreasuresHandler.js';
+import imageCache from './ImageCache.js';
 
 vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
 vi.mock('../core/DatabaseLoader.js', () => ({load: vi.fn()}));
@@ -38,10 +41,11 @@ vi.mock('./RadarSettingsPanel.js', async importOriginal => {
 });
 
 const RADAR_PATH = join(dirname(fileURLToPath(import.meta.url)), '../../../internal/templates/pages/radar.gohtml');
-const KEYS = ['settingRadarSize', 'settingRadarHudStats', 'settingPlayersDetect'];
+const KEYS = ['settingRadarSize', 'settingRadarHudStats', 'settingPlayersDetect', 'settingRouteDestination'];
 
 let page = null;
 let observers = [];
+let workers = [];
 let root = null;
 let remote = null;
 
@@ -51,6 +55,13 @@ class FakeResizeObserver {
         this.observe = vi.fn();
         this.disconnect = vi.fn();
         observers.push(this);
+    }
+}
+
+class FakeWorker {
+    constructor(path, options) {
+        Object.assign(this, {path, options, postMessage: vi.fn(), terminate: vi.fn()});
+        workers.push(this);
     }
 }
 
@@ -89,7 +100,9 @@ beforeEach(() => {
     localStorage.clear();
     KEYS.forEach(key => settingsSync.remove(key));
     observers = [];
+    workers = [];
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    vi.stubGlobal('Worker', FakeWorker);
     stub(document, 'fullscreenElement', null);
     stub(document, 'exitFullscreen', vi.fn(() => Promise.resolve()));
     DatabaseLoader.load.mockReset();
@@ -101,6 +114,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+    syncClock((Date.now() - ticksToMs(0)) * 1e4);
     await page.destroy();
     remote?.destroy();
     remote = null;
@@ -398,6 +412,83 @@ describe('zone entry', () => {
         expect(window.handlers.mobs.mobsList.map(m => m.id)).toEqual([mob['0']]);
         expect(window.handlers.harvestables.getHarvestableList().map(h => h.id)).toEqual([node['0']]);
         expect(window.handlers.players.playersList.map(p => p.id)).toEqual([player['0']]);
+    });
+});
+
+describe('arrow of the player', () => {
+    test('pcap-derived: it turns on the frames of the radar, and is there on the second one 50 ms apart', async () => {
+        const contexts = installRecordingContext();
+        const picture = vi.spyOn(imageCache, 'GetPreloadedImage').mockReturnValue({width: 128, height: 128});
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        const [before, after] = (await loadFixture('router', 'turn-on-the-spot')).messages;
+        await page.init();
+        send('response', {253: 0});
+        send('request', before.parameters);
+        window.radarRenderer.update();
+        const {calls} = window.radarRenderer.contexts.ourPlayerCanvas;
+        calls.length = 0;
+
+        send('request', after.parameters);
+        for (const time of [1050, 1100, 1150, 1200, 1250]) {
+            now.mockReturnValue(time);
+            window.radarRenderer.update();
+        }
+
+        const headings = calls.filter(([name]) => name === 'rotate').map(([, angle]) => Math.round(angle * 180 / Math.PI - 45));
+        expect(headings).toEqual([119, 156]);
+        now.mockRestore();
+        picture.mockRestore();
+        contexts.mockRestore();
+    });
+});
+
+describe('Route', () => {
+    test('pcap-derived: with a destination kept from before, the sign of the next exit joins the far treasures', async () => {
+        const contexts = installRecordingContext();
+        const {messages} = await loadFixture('router', 'thetford-to-falsestep-marsh');
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        settingsSync.set('settingRouteDestination', '0220');
+        await page.init();
+
+        send('response', {253: 0});
+        for (const {kind, parameters} of messages.slice(0, 6)) send(kind, parameters);
+        await frame();
+
+        expect(drawnTreasures()[1]).toContainEqual(expect.objectContaining({sign: 'exit_sw', posX: -150.5, posY: -380.5}));
+        expect(root.querySelector('[data-route-name]').textContent).toBe('Route to Falsestep Marsh (T5)');
+        contexts.mockRestore();
+    });
+});
+
+describe('trace behind the player', () => {
+    afterEach(() => settingsSync.remove('settingRadarMapBackground'));
+
+    test.each([
+        ['on', true],
+        ['off', false],
+    ])('pcap-derived: with no destination and the map background %s the page draws it, and empties it on the way out of the zone', async (_, isShown) => {
+        settingsSync.setBool('settingRadarMapBackground', isShown);
+        const contexts = installRecordingContext();
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        const messages = (await loadFixture('router', 'dungeon-and-back')).messages.slice(2);
+        await page.init();
+        const {calls} = window.radarRenderer.contexts.drawCanvas;
+        const dotsAfter = ({kind, parameters}) => {
+            send(kind, parameters);
+            for (let time = 0; time < 40; time++) {
+                now.mockReturnValue(performance.now() + 50);
+                window.radarRenderer.update();
+            }
+            calls.length = 0;
+            window.radarRenderer.render();
+            return calls.filter(([name, , , radius]) => name === 'arc' && radius === 1.8).length;
+        };
+
+        send('response', {253: 0});
+        expect(messages.slice(0, 4).map(dotsAfter)).toEqual([0, 0, 2, 0]);
+
+        now.mockRestore();
+        contexts.mockRestore();
     });
 });
 
@@ -1501,5 +1592,57 @@ describe('zone remembered by the program', () => {
 
             expect(zoneBoxLines()).toEqual(['Lymhurst (T1) 🛡️']);
         });
+    });
+});
+
+describe('line of the Route', () => {
+    test('pcap-derived: entering Dusklight Fen asks for its ground beside the display, leaving the page stops the calculation under way', async () => {
+        const contexts = installRecordingContext();
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        const {messages} = await loadFixture('router', 'thetford-to-falsestep-marsh');
+        const [, join] = messages.filter(({parameters}) => parameters['253'] === OperationCodes.Join);
+        await page.init();
+        expect(workers).toEqual([]);
+        settingsSync.set('settingRouteDestination', '0220');
+
+        send('response', {253: 0});
+        send('response', join.parameters);
+        await frame();
+        window.radarRenderer.update();
+
+        expect(workers.map(({path, options}) => [path, options])).toEqual([['/scripts/data/GroundRouteWorker.js', {type: 'module'}]]);
+        expect(workers[0].postMessage.mock.calls.map(([request]) => request)).toEqual([
+            {name: '0206', bounds: {min: [-415, -415], max: [415, 415]}, exit: {x: -150.5, y: -380.5}, attackers: [], campEntered: null},
+        ]);
+        expect(workers[0].terminate).not.toHaveBeenCalled();
+
+        await page.destroy();
+
+        expect(workers[0].terminate).toHaveBeenCalledTimes(1);
+        contexts.mockRestore();
+    });
+
+    test('pcap-derived: two enemies come in sight at the door of Sleetwater Basin, the page asks for a way around them within 1.5 s', async () => {
+        vi.useFakeTimers({toFake: ['setInterval', 'clearInterval']});
+        vi.stubGlobal('mobsDatabase', loadRealMobsDatabase());
+        const contexts = installRecordingContext();
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        const [join, ...others] = (await loadFixture('router', 'enemies-at-the-door-of-sleetwater-basin')).messages;
+        await page.init();
+        settingsSync.set('settingRouteDestination', '0203');
+        send('response', join.parameters);
+        window.radarRenderer.update();
+        const {calls} = workers[0].postMessage.mock;
+        const [[{exit}, [answer]]] = calls;
+        answer.postMessage({spread: spreadFrom(loadRealGround('0201'), exit, []), ms: 24});
+        await vi.waitFor(() => expect(window.handlers.route.isGroundKnown).toBe(true));
+        for (const {kind, parameters} of others.filter(({kind}) => kind === 'event').slice(0, 6)) send(kind, parameters);
+        await frame();
+        expect(calls).toHaveLength(1);
+
+        vi.advanceTimersByTime(1500);
+
+        expect(calls.slice(1).map(([{attackers}]) => attackers.map(({aggro}) => aggro))).toEqual([[5, 5]]);
+        contexts.mockRestore();
     });
 });
