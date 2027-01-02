@@ -66,6 +66,8 @@ An interface is identified by its `name`, not by its IP. The `description` is th
 - `exitlag` before `vpn` so the user sees a distinct badge for ExitLag.
 - `vpn` before `wifi`/`ethernet` so a VPN over WiFi does not tag as the underlying transport.
 
+macOS names its network cards `en<n>` and gives them no description. Such a card is `wifi` when libpcap flags it wireless, `ethernet` otherwise. The table above does not apply to it.
+
 `RankCandidates` sorts a list by category priority `ethernet > wifi > exitlag > vpn > virtual > other`. The settings page lists the interfaces in this order. The LAN addresses follow it too, so a host with several adapters announces a real LAN URL before the ones of its virtual adapters.
 
 ## Default selection at boot

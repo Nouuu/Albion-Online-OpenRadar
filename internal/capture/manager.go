@@ -210,7 +210,7 @@ func (m *Manager) State() State {
 			Name:        i.Name,
 			Description: i.Description,
 			Address:     i.Address,
-			Category:    Categorize(i.Name, i.Description),
+			Category:    i.Category(),
 			StartedAt:   mc.startedAt,
 		})
 	}

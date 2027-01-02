@@ -30,6 +30,18 @@ var categoryRules = []struct {
 	{CategoryEthernet, regexp.MustCompile(`ethernet|gigabit|family controller|\beth\d|\benp\d|\beno\d|\bens\d`)},
 }
 
+var macCard = regexp.MustCompile(`^en\d+$`)
+
+func (i NetworkInterface) Category() Category {
+	if !macCard.MatchString(i.Name) {
+		return Categorize(i.Name, i.Description)
+	}
+	if i.Wireless {
+		return CategoryWiFi
+	}
+	return CategoryEthernet
+}
+
 func Categorize(name, description string) Category {
 	hay := strings.ToLower(name + " " + description)
 	for _, r := range categoryRules {
@@ -52,7 +64,7 @@ var categoryRank = map[Category]int{
 func RankCandidates(in []NetworkInterface) []NetworkInterface {
 	out := slices.Clone(in)
 	slices.SortStableFunc(out, func(a, b NetworkInterface) int {
-		if c := cmp.Compare(categoryRank[Categorize(a.Name, a.Description)], categoryRank[Categorize(b.Name, b.Description)]); c != 0 {
+		if c := cmp.Compare(categoryRank[a.Category()], categoryRank[b.Category()]); c != 0 {
 			return c
 		}
 		switch {

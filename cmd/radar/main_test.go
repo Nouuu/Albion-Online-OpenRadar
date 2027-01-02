@@ -93,6 +93,29 @@ func TestAutoPickDefaultsExcludesVirtualAndVPN(t *testing.T) {
 	}
 }
 
+func TestAutoPickDefaultsTicksTheHomeCardOfAMacRunner(t *testing.T) {
+	all := []capture.NetworkInterface{
+		{Name: "en0", Address: "192.168.64.9"},
+		{Name: "lo0", Address: "127.0.0.1"},
+	}
+	got := autoPickDefaults(all)
+	if len(got) != 1 || got[0].Name != "en0" {
+		t.Errorf("got %+v, want en0 only", got)
+	}
+}
+
+func TestAutoPickDefaultsSkipsTheOtherCardsOfAMacSynthetic(t *testing.T) {
+	all := []capture.NetworkInterface{
+		{Name: "utun4", Address: "10.8.0.5"},
+		{Name: "awdl0", Address: "192.168.2.1"},
+		{Name: "bridge0", Address: "192.168.3.1"},
+	}
+	got := autoPickDefaults(all)
+	if len(got) != 0 {
+		t.Errorf("got %+v, want none", got)
+	}
+}
+
 func TestRunInterfaceKeepsRunningWhenTheDashboardCannotStart(t *testing.T) {
 	waited := false
 

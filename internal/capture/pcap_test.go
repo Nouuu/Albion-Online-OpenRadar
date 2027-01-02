@@ -56,6 +56,60 @@ func TestEnumerateInterfacesPicksFirstIPv4(t *testing.T) {
 	}
 }
 
+func TestEnumerateInterfacesListsTheCardsOfAMacRunner(t *testing.T) {
+	withStubFindAllDevs(t, []pcap.Interface{
+		{Name: "en0", Flags: 0x16, Addresses: []pcap.InterfaceAddress{
+			{IP: net.ParseIP("fe80::c07:ea5d:f2cb:228b")},
+			{IP: net.ParseIP("192.168.64.9")},
+		}},
+		{Name: "utun0", Flags: 0x36, Addresses: []pcap.InterfaceAddress{{IP: net.ParseIP("fe80::5f24:48e5:88ca:d249")}}},
+		{Name: "lo0", Flags: 0x37, Addresses: []pcap.InterfaceAddress{{IP: net.ParseIP("127.0.0.1")}}},
+		{Name: "en1", Flags: 0x26},
+	}, nil)
+
+	out, err := EnumerateInterfaces()
+	if err != nil {
+		t.Fatalf("EnumerateInterfaces: %v", err)
+	}
+	if len(out) != 2 {
+		t.Fatalf("got %+v, want en0 and lo0", out)
+	}
+	if got := out[0].Category(); got != CategoryEthernet {
+		t.Errorf("en0 = %q, want %q", got, CategoryEthernet)
+	}
+	if got := out[1].Category(); got != CategoryOther {
+		t.Errorf("lo0 = %q, want %q", got, CategoryOther)
+	}
+}
+
+func TestEnumerateInterfacesListsAWirelessMacCardAsWiFiSynthetic(t *testing.T) {
+	withStubFindAllDevs(t, []pcap.Interface{
+		{Name: "en0", Flags: 0x1e, Addresses: []pcap.InterfaceAddress{{IP: net.ParseIP("192.168.1.42")}}},
+	}, nil)
+
+	out, err := EnumerateInterfaces()
+	if err != nil {
+		t.Fatalf("EnumerateInterfaces: %v", err)
+	}
+	if got := out[0].Category(); got != CategoryWiFi {
+		t.Errorf("wireless en0 = %q, want %q", got, CategoryWiFi)
+	}
+}
+
+func TestEnumerateInterfacesKeepsTheCategoryOfAWirelessLinuxCardSynthetic(t *testing.T) {
+	withStubFindAllDevs(t, []pcap.Interface{
+		{Name: "wlx00c0caaabbcc", Flags: 0x1e, Addresses: []pcap.InterfaceAddress{{IP: net.ParseIP("192.168.1.43")}}},
+	}, nil)
+
+	out, err := EnumerateInterfaces()
+	if err != nil {
+		t.Fatalf("EnumerateInterfaces: %v", err)
+	}
+	if got := out[0].Category(); got != CategoryOther {
+		t.Errorf("wlx card = %q, want %q as before", got, CategoryOther)
+	}
+}
+
 func TestEnumerateInterfacesError(t *testing.T) {
 	withStubFindAllDevs(t, nil, errors.New("permission denied"))
 	if _, err := EnumerateInterfaces(); err == nil {
