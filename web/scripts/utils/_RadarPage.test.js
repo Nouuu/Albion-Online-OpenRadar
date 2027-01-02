@@ -1600,7 +1600,7 @@ describe('line of the Route', () => {
         const contexts = installRecordingContext();
         zonesDatabase.zones = loadRealZonesDatabase().zones;
         const {messages} = await loadFixture('router', 'thetford-to-falsestep-marsh');
-        const [, join] = messages.filter(({parameters}) => parameters['253'] === 2);
+        const [, join] = messages.filter(({parameters}) => parameters['253'] === OperationCodes.Join);
         await page.init();
         expect(workers).toEqual([]);
         settingsSync.set('settingRouteDestination', '0220');

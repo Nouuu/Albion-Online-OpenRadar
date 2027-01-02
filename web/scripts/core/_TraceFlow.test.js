@@ -85,7 +85,7 @@ describe('the trace behind the player, from the messages of the game to the dots
 
         receive(messages[5]);
         look(500);
-        receive({kind: 'request', parameters: {1: [40, 25.8], 253: 22}});
+        receive({kind: 'request', parameters: {1: [40, 25.8], 253: OperationCodes.Move}});
         look(500);
 
         expect(map.loading).toBe(true);
@@ -94,7 +94,7 @@ describe('the trace behind the player, from the messages of the game to the dots
 
     test('synthetic: when the page opens, nothing joins the middle of the map to the first known position', () => {
         look(500);
-        receive({kind: 'request', parameters: {1: [9, 9], 253: 22}});
+        receive({kind: 'request', parameters: {1: [9, 9], 253: OperationCodes.Move}});
         look(1000);
         expect(dots()).toEqual([]);
     });
@@ -102,7 +102,7 @@ describe('the trace behind the player, from the messages of the game to the dots
     const walk = async meters => {
         const {x, y} = EventRouter.getLocalPlayerPosition();
         for (let ridden = 1; ridden <= meters; ridden++) {
-            receive({kind: 'request', parameters: {1: [x + ridden, y], 253: 22}});
+            receive({kind: 'request', parameters: {1: [x + ridden, y], 253: OperationCodes.Move}});
             look(100);
         }
         look(500);
@@ -194,12 +194,12 @@ describe('the trace behind the player, from the messages of the game to the dots
             const before = beforeTheJump();
             expect(before.length).toBeGreaterThan(3);
 
-            receive({kind: 'request', parameters: {1: [there.x, there.y], 253: 22}});
+            receive({kind: 'request', parameters: {1: [there.x, there.y], 253: OperationCodes.Move}});
             look(1000);
             expect(beforeTheJump()).toEqual(before);
             expect(dots().filter(dot => metersTo(dot, [{x, y}, there]) < 0.5 && dot.x < x - 1)).toEqual([]);
 
-            receive({kind: 'request', parameters: {1: [there.x - 10, there.y], 253: 22}});
+            receive({kind: 'request', parameters: {1: [there.x - 10, there.y], 253: OperationCodes.Move}});
             look(1000);
             const after = dots().filter(dot => dot.x < x - JUMP);
             expect(after.length).toBeGreaterThan(1);
@@ -225,15 +225,15 @@ describe('the trace behind the player, from the messages of the game to the dots
         test('another zone empties it', async () => {
             await ride();
             expect(dots().length).toBeGreaterThan(0);
-            receive({kind: 'response', parameters: {0: '4214', 253: 41, 255: 13}});
+            receive({kind: 'response', parameters: {0: '4214', 253: OperationCodes.ChangeCluster, 255: 13}});
             look(FRAME_MS);
             expect(dots()).toEqual([]);
         });
 
         test('synthetic: in the next zone, no dot while the map slides to the new place', async () => {
             await ride();
-            receive({kind: 'response', parameters: {0: '4214', 253: 41, 255: 13}});
-            receive({kind: 'response', parameters: {8: '4214', 9: [-300, 200], 253: 2}});
+            receive({kind: 'response', parameters: {0: '4214', 253: OperationCodes.ChangeCluster, 255: 13}});
+            receive({kind: 'response', parameters: {8: '4214', 9: [-300, 200], 253: OperationCodes.Join}});
             for (let frame = 0; frame < 60; frame++) {
                 look(FRAME_MS);
                 expect(dots()).toEqual([]);
@@ -254,7 +254,7 @@ describe('the trace behind the player, from the messages of the game to the dots
             for (let lap = 0; lap < 8; lap++) {
                 for (let meters = 0; meters < 500; meters += 1.25) {
                     const along = lap % 2 ? 500 - meters : meters;
-                    receive({kind: 'request', parameters: {1: [x + along, y], 253: 22}});
+                    receive({kind: 'request', parameters: {1: [x + along, y], 253: OperationCodes.Move}});
                     look(100);
                 }
             }

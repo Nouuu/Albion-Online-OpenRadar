@@ -94,7 +94,7 @@ describe('setting rows', () => {
         expect(field.getAttribute('aria-labelledby')).toBe('label-settingEnemiesMinHealth');
     });
 
-    test('several settings can wait for one switch: each has its own line, in order, and a list shows its name and its color', () => {
+    test('synthetic: several settings can wait for one switch: each has its own line, in order, and a list shows its name and its color', () => {
         const el = row('settingRadarTrace', ' data-with="settingRadarTraceSeconds settingRadarTraceColor"');
         const [lead, time, color] = el.children;
         expect(el.children).toHaveLength(3);
@@ -107,7 +107,7 @@ describe('setting rows', () => {
         expect([...color.querySelectorAll('option')].map(textOf)).toEqual(['Pale', 'Pink', 'Violet', 'Turquoise']);
     });
 
-    test('what waits for a switch waits whole: the slider, its minus, its plus and its reset', () => {
+    test('synthetic: what waits for a switch waits whole: the slider, its minus, its plus and its reset', () => {
         const el = row('settingRadarTrace', ' data-with="settingRadarTraceSeconds settingRadarTraceColor"');
         const waiting = [...el.querySelectorAll('.setting-control :is(input, button, select)')];
         expect(waiting.map(control => control.dataset.enabledBy)).toEqual(Array(5).fill('settingRadarTrace'));

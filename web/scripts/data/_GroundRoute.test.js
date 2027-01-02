@@ -4,6 +4,7 @@ import {placesAlong} from '../__fixtures__/placesAlong.js';
 import {loadRealGround, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
 import {spreadFrom} from '../__fixtures__/spreadFrom.js';
 import {lineAlong, lineFrom, spreadAround, spreadOverZone} from './GroundRoute.js';
+import {OperationCodes} from '../utils/OperationCodes.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -43,7 +44,7 @@ const EXIT_TO_FALSESTEP_MARSH = {x: -150.5, y: -380.5};
 
 async function placesInDusklightFen() {
     const {messages} = await loadFixture('router', 'thetford-to-falsestep-marsh');
-    const answers = messages.filter(({parameters}) => parameters[253] === 2);
+    const answers = messages.filter(({parameters}) => parameters[253] === OperationCodes.Join);
     const from = messages.indexOf(answers[1]);
     const to = messages.indexOf(answers[2]);
     return messages.slice(from, to).filter(({kind}) => kind === 'request').map(({parameters: {1: [x, y]}}) => ({x, y}));

@@ -2,6 +2,7 @@ import {describe, expect, test} from 'vitest';
 import {loadFixture} from '../__fixtures__/loader.js';
 import {readJSON} from '../__fixtures__/realDatabases.js';
 import {destinationsNamed, distanceLeft, zonesToCross} from './ZoneRoute.js';
+import {OperationCodes} from '../utils/OperationCodes.js';
 
 const zones = readJSON('zones.json');
 const RED_AND_BLACK = ['red', 'black'];
@@ -15,8 +16,8 @@ describe('zones to cross', () => {
         const {messages} = await loadFixture('router', 'thetford-to-falsestep-marsh');
         const stays = [];
         for (const {parameters} of messages) {
-            if (parameters[253] === 2) stays.push({zone: parameters[8], places: [parameters[9]]});
-            if (parameters[253] === 22) stays.at(-1).places.push(parameters[1]);
+            if (parameters[253] === OperationCodes.Join) stays.push({zone: parameters[8], places: [parameters[9]]});
+            if (parameters[253] === OperationCodes.Move) stays.at(-1).places.push(parameters[1]);
         }
         const [x, y] = stays[0].places[0];
 

@@ -84,7 +84,7 @@ describe('bindSettingControls, a switch and the settings that wait for it', () =
         return {sync, root, toggle, slider, list: root.querySelector('select'), dot: root.querySelector('[data-color-for]')};
     };
 
-    test('the dot beside the list has the color chosen, at once', () => {
+    test('synthetic: the dot beside the list has the color chosen, at once', () => {
         const {list, dot} = open();
         expect([list.value, dot.style.background]).toEqual(['Pale', 'rgb(232, 236, 242)']);
         list.value = 'Turquoise';
@@ -93,7 +93,7 @@ describe('bindSettingControls, a switch and the settings that wait for it', () =
         expect(dot.style.background).toBe('rgb(31, 224, 200)');
     });
 
-    test('with the switch off, nothing that waits for it can change', () => {
+    test('synthetic: with the switch off, nothing that waits for it can change', () => {
         const {root, toggle, sync} = open();
         const waiting = [...root.querySelectorAll('[data-enabled-by]')];
         expect(waiting.map(({disabled}) => disabled)).toEqual(Array(5).fill(false));
@@ -104,7 +104,7 @@ describe('bindSettingControls, a switch and the settings that wait for it', () =
         expect(sync.get('settingRadarTraceSeconds')).toBe(30);
     });
 
-    test('the time goes from 10 to 300 s by steps of 10', () => {
+    test('synthetic: the time goes from 10 to 300 s by steps of 10', () => {
         const {root, slider} = open();
         expect([slider.min, slider.max, slider.step, root.querySelector('[data-value-for]').textContent]).toEqual(['10', '300', '10', '30 s']);
         root.querySelector('[data-dir="1"]').click();

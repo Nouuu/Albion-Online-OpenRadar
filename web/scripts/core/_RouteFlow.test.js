@@ -59,7 +59,7 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
         const seen = [];
         for (const message of messages) {
             receive(message);
-            if (message.parameters['253'] !== 41) seen.push(look());
+            if (message.parameters['253'] !== OperationCodes.ChangeCluster) seen.push(look());
         }
         return seen;
     }
@@ -187,7 +187,7 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
     test('pcap-derived: while the next zone loads there is no sign: the position is still the one of the zone just left', async () => {
         settingsSync.set(DESTINATION, FALSESTEP_MARSH);
         const messages = await trip();
-        const change = messages.findIndex(({parameters}) => parameters['253'] === 41);
+        const change = messages.findIndex(({parameters}) => parameters['253'] === OperationCodes.ChangeCluster);
         await follow(messages.slice(0, change - 1));
 
         receive(messages[change - 1]);
@@ -206,7 +206,7 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
         const left = [];
         const seen = [];
         for (const message of messages) {
-            if (message.parameters['253'] === 41) left.push(routeHandler.signs.map(({hX, hY}) => Math.hypot(hX, hY))[0]);
+            if (message.parameters['253'] === OperationCodes.ChangeCluster) left.push(routeHandler.signs.map(({hX, hY}) => Math.hypot(hX, hY))[0]);
             seen.push(...await follow([message]));
         }
 
@@ -254,7 +254,7 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
         settingsSync.set(DESTINATION, FALSESTEP_MARSH);
         await follow((await trip()).slice(0, 10));
 
-        receive({kind: 'response', parameters: {8: '0205', 9: [405, -14], 253: 2}});
+        receive({kind: 'response', parameters: {8: '0205', 9: [405, -14], 253: OperationCodes.Join}});
 
         expect(look()).toMatchObject({zone: '0205', picture: '/images/Resources/exit_se.webp'});
     });
@@ -331,7 +331,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
         const seen = [];
         for (const message of messages) {
             receive(message);
-            if (message.parameters['253'] === 41) continue;
+            if (message.parameters['253'] === OperationCodes.ChangeCluster) continue;
             frame();
             await answersCome();
             seen.push(frame());
@@ -504,7 +504,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
         });
 
         test.each([
-            ['another zone', () => receive({kind: 'response', parameters: {0: CAIRN_FIDAIR, 253: 41, 255: 13}})],
+            ['another zone', () => receive({kind: 'response', parameters: {0: CAIRN_FIDAIR, 253: OperationCodes.ChangeCluster, 255: 13}})],
             ['Stop', () => settingsSync.set(DESTINATION, '')],
         ])('%s: no line is left', async (_, leave) => {
             await ride();
@@ -517,8 +517,8 @@ describe('Route, from the messages of the game to the line on the ground', () =>
         test('synthetic: on entering a zone there is no line while the map still slides to the new place', async () => {
             const {messages} = await loadFixture('router', 'ride-across-cairn-camain');
             await follow(messages.slice(0, 2));
-            receive({kind: 'response', parameters: {0: '4213', 253: 41, 255: 13}});
-            receive({kind: 'response', parameters: {8: '4213', 9: [-300, 200], 253: 2}});
+            receive({kind: 'response', parameters: {0: '4213', 253: OperationCodes.ChangeCluster, 255: 13}});
+            receive({kind: 'response', parameters: {8: '4213', 9: [-300, 200], 253: OperationCodes.Join}});
             const {x, y} = EventRouter.getLocalPlayerPosition();
             new MapDrawing().interpolate(map, x, y, 0.3);
             routeHandler.refresh(map, {x, y});
@@ -639,7 +639,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
             expect(routeHandler.attackers).toHaveLength(new Set([...remembered.map(({id}) => id), ...inSight()]).size);
 
             const {x: itsX, y: itsY} = remembered[0];
-            hear({kind: 'request', parameters: {1: [itsX + 30, itsY], 253: 22}});
+            hear({kind: 'request', parameters: {1: [itsX + 30, itsY], 253: OperationCodes.Move}});
             await tick();
             expect(routeHandler.attackers.some(({id}) => id === remembered[0].id)).toBe(false);
         }, 20_000);
@@ -669,7 +669,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
             for (const message of messages.filter(({kind}) => kind === 'event').slice(0, 6)) hear(message);
             const axeThrower = mobsHandler.attackers().find(({name}) => name.endsWith('AXE_THROWER'));
             const standAt = async meters => {
-                hear({kind: 'request', parameters: {1: [axeThrower.posX + meters, axeThrower.posY], 4: 10, 253: 22}});
+                hear({kind: 'request', parameters: {1: [axeThrower.posX + meters, axeThrower.posY], 4: 10, 253: OperationCodes.Move}});
                 await tick();
                 await tick();
                 return avoided.includes(axeThrower.id);
@@ -696,7 +696,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
         test('pcap-derived: another zone, nobody is remembered', async () => {
             await play('enemies-across-cairn-gorm');
             expect(routeHandler.attackers.length).toBeGreaterThan(0);
-            hear({kind: 'response', parameters: {0: SLEETWATER_BASIN, 253: 41, 255: 13}});
+            hear({kind: 'response', parameters: {0: SLEETWATER_BASIN, 253: OperationCodes.ChangeCluster, 255: 13}});
             expect(routeHandler.attackers).toEqual([]);
         }, 20_000);
 
