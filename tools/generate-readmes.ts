@@ -370,6 +370,7 @@ This program was built from open source code via GitHub Actions CI/CD.
 Compare the result of this command with checksums-sha256.txt from the release:
 
   shasum -a 256 OpenRadar-macos-arm64.zip
+  shasum -a 256 OpenRadar-macos-amd64.zip
 
 ## Support
 

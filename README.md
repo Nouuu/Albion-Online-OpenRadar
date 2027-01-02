@@ -12,7 +12,7 @@
   <a href="https://github.com/Nouuu/Albion-Online-OpenRadar/releases">
     <img src="https://img.shields.io/github/v/release/Nouuu/Albion-Online-OpenRadar?style=flat-square&label=Download&color=7c3aed" alt="Download">
   </a>
-  <img src="https://img.shields.io/badge/Windows%20%7C%20Linux-blue?style=flat-square" alt="Platform">
+  <img src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-blue?style=flat-square" alt="Platform">
   <img src="https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go">
   <a href="https://github.com/Nouuu/Albion-Online-OpenRadar/stargazers">
     <img src="https://img.shields.io/github/stars/Nouuu/Albion-Online-OpenRadar?style=flat-square&color=yellow" alt="Stars">
@@ -121,9 +121,12 @@ sudo ln -s /usr/lib/libpcap.so /usr/lib/libpcap.so.0.8
    [Releases](https://github.com/Nouuu/Albion-Online-OpenRadar/releases/latest) and unzip it.
 2. Double click `start.command`. macOS blocks it the first time: open **System Settings -> Privacy & Security** and
    click **Open Anyway**.
-3. Type your Mac password when asked. Nothing shows while you type.
+3. Type your Mac password when asked: reading network traffic needs it. Nothing shows while you type.
 4. Open **http://localhost:5001**, or the LAN URL from a phone on the same network.
 5. Launch Albion.
+
+If the macOS firewall asks whether OpenRadar may accept incoming connections, click Allow, or a phone cannot open the
+page. With Wireshark's ChmodBPF package the radar starts without a password.
 
 Needs macOS 13 or newer, nothing else to install. More in the `README-macos.txt` of the zip.
 
