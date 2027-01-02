@@ -27,7 +27,7 @@ DIST := dist
         install-tools assets restore-assets refresh-assets \
         update-ao-data download-icons download-spells \
         refresh-codes gen-codes \
-        build-linux build-windows readmes checksums all-in-one \
+        build-linux build-windows build-macos readmes checksums all-in-one \
         release release-dry-run
 
 .DEFAULT_GOAL := help
@@ -49,6 +49,7 @@ help: ## Display help
 	@echo "  restore-assets    Restore source tree after assets step"
 	@echo "  build-linux       Build Linux binary (native on Linux, Docker elsewhere)"
 	@echo "  build-windows     Build Windows .exe (native on Windows, Docker elsewhere)"
+	@echo "  build-macos       Build the macOS zip of this processor (on a Mac only)"
 	@echo "  all-in-one        assets + both binaries + READMEs + checksums + restore"
 	@echo ""
 	@echo "Assets refresh (committed to repo):"
@@ -181,6 +182,11 @@ else
 	docker build -f Dockerfile.windows -o $(DIST)/ \
 		--build-arg VERSION=$(VERSION) --build-arg BUILD_TIME=$(BUILD_TIME) .
 endif
+
+build-macos: | $(DIST)
+	CGO_ENABLED=1 MACOSX_DEPLOYMENT_TARGET=13.0 \
+		go build -ldflags="$(LDFLAGS)" -o $(DIST)/macos/OpenRadar ./cmd/radar
+	cd $(DIST)/macos && zip -q ../OpenRadar-macos-$$(go env GOARCH).zip OpenRadar
 
 readmes: | $(DIST) ## Generate platform-specific README files
 	npx tsx tools/generate-readmes.ts --output-dir=$(DIST) --version=$(VERSION)
