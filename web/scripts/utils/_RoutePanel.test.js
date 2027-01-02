@@ -169,6 +169,17 @@ describe('Route panel, on the radar page and the real zones', () => {
             expect(Math.abs(meters / 799 - 1)).toBeLessThan(0.02);
         });
 
+        test('pcap-derived place, synthetic step without its speed: the time left hides, the distance stays', async () => {
+            settingsSync.set(DESTINATION, FALSESTEP_MARSH);
+            play((await messagesOf('thetford-to-falsestep-marsh')).slice(0, 2));
+            vi.advanceTimersByTime(1500);
+            expect(facts()).toBe('2 zones left, 912 m, 2 min');
+
+            play([{kind: 'request', parameters: {1: [-10, -20.750141], 253: OperationCodes.Move}}]);
+            vi.advanceTimersByTime(1500);
+            expect(facts()).toBe('2 zones left, 912 m');
+        });
+
         test('pcap-derived: a long way is told in kilometers', async () => {
             settingsSync.set(DESTINATION, CAERLEON);
             play((await messagesOf('thetford-to-falsestep-marsh')).slice(0, 2));

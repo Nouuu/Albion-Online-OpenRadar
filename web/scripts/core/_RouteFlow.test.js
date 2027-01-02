@@ -409,6 +409,17 @@ describe('Route, from the messages of the game to the line on the ground', () =>
         });
     });
 
+    test('pcap-derived place, synthetic step without its speed: the line stays', async () => {
+        await follow((await trip()).slice(0, 7));
+        const {meters} = routeHandler.line;
+        const {x, y} = EventRouter.getLocalPlayerPosition();
+
+        receive({kind: 'request', parameters: {1: [x, y], 253: OperationCodes.Move}});
+        frame();
+
+        expect(routeHandler.line.meters / meters).toBeCloseTo(1, 1);
+    });
+
     test('synthetic: Stop takes the line away at once', async () => {
         await follow((await trip()).slice(0, 7));
         settingsSync.set(DESTINATION, '');

@@ -479,7 +479,7 @@ export function onEvent(Parameters) {
 export function onRequest(Parameters) {
     if (Parameters[253] == OperationCodes.Move) {
         if (Array.isArray(Parameters[1]) && Parameters[1].length === 2) {
-            const {1: [x, y], 2: heading = 0, 4: speed} = Parameters;
+            const {1: [x, y], 2: heading = 0, 4: speed = 0} = Parameters;
             updateLocalPlayerPosition(x, y);
             radarRenderer?.canvasManager.setHeading(heading);
             handlers.routeHandler.speed = speed;
