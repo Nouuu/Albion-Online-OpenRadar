@@ -21,6 +21,7 @@ Everything that ships with the repo, and what each file is for.
 | [PLAYER_POSITIONS_MITM.md](./technical/PLAYER_POSITIONS_MITM.md) | why live positions are encrypted, why no MITM |
 | [HARVEST_EVENTS.md](./technical/HARVEST_EVENTS.md) | resource events, family and count from the game data, living vs static |
 | [MISTS_DETECTION.md](./technical/MISTS_DETECTION.md) | wisps, entrances, cages, bosses, closing countdowns |
+| [ROUTE.md](./technical/ROUTE.md) | way to a destination: zones to cross, line on the ground, enemies, trace |
 | [CAPTURE_INTERFACES.md](./technical/CAPTURE_INTERFACES.md) | multi-interface manager, network.json schema, ExitLag behavior |
 | [LOGGING.md](./technical/LOGGING.md) | log routing, file naming, pcap recording |
 | [PROTOCOL18_OBSERVED_CODES.md](./technical/PROTOCOL18_OBSERVED_CODES.md) | observed event and op codes with counts |

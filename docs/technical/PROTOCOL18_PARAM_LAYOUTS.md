@@ -47,7 +47,7 @@ params[252] byte(3)     added by PostProcessEvent
 | 91 | `RegenerationHealthChanged` | `[0]` id, `[2]` float32 health, left out at 0, `[3]` float32 max health |
 | 95 | `RegenerationHealthEnergyComboChanged` | on mobs: same keys as 91, the other keys are not read |
 | 96 | `RegenerationPlayerComboChanged` | on players: same keys as 91, the other keys are not read |
-| 123 | `NewMob` | `[0]` id, `[1]` type id, `[7]` X/Y, `[13]` float32 health, left out at 0, `[14]` float32 max health, `[33]` `MISTS_*` tag on Mists portal wisps only, its last word is the PvP type of the Mist the wisp leads to, and inside a Mist of that one too, `[34]` enchant |
+| 123 | `NewMob` | `[0]` id, `[1]` type id, `[2]` flag, `[7]` X/Y, `[13]` float32 health, left out at 0, `[14]` float32 max health, `[33]` `MISTS_*` tag on Mists portal wisps only, its last word is the PvP type of the Mist the wisp leads to, and inside a Mist of that one too, `[34]` enchant |
 | 210 | `Mounted` | `[0]` id, `[2]` item id of the mount, left out when the player gets off |
 | 284 | `LocalTreasuresUpdate` | see [Zone treasure list](#zone-treasure-list-284) |
 | 324 | `NewRandomDungeonExit` | `[0]` id, `[1]` X/Y, `[3]` name, `[9]` enchant. On Mists entrances only: `[16]` `MISTS_*` tag, read when `[3]` is empty, and `[19]` closing time |
@@ -89,7 +89,7 @@ The common and rare fish of T7 and T8, and sharks, are not in the captures.
 
 ### Keys that are easy to misread
 
-- `NewMob` `[2]` is a flag with the values of `NewCharacter` `[53]`. It is 255 on 9009 of the 9145 mobs seen.
+- `NewMob` `[2]` is a flag with the values of `NewCharacter` `[53]`. It is 255 on 9009 of the 9145 mobs seen. The Route goes around the mobs at 255 only, so not around the guards of a city.
 - `NewMob` `[19]` is not a rarity. `MobsHandler` keeps it under that name, and nothing draws it.
 - `NewMob` `[31]` is a name on a few creatures, such as `MOB_CRYSTALSPIDER_T8` or `MISTS_BLACK_HIDEMOB_MISTS_T7`. It is never a portal tag, even with a `MISTS_` prefix.
 - `Mounted` `[10]` does not tell whether the player is mounted. It is -1 or left out when the player gets on, and a heading or -1 when the player gets off. Only `[2]` tells.

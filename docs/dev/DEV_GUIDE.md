@@ -308,7 +308,7 @@ class XHandler {
 
 Handlers have no `destroy()`. Listeners and repeating timers belong to the page, which releases them through its `signal` or its own `destroy`.
 
-Drawing skeleton: extends `DrawingUtils`. `interpolate(entities, lpX, lpY, t)` is inherited and calls `interpolateEntity` per entry. The paint method is `invalidate(ctx, entities)` in the chests, harvestables, wisps, mobs and players drawings, `draw(ctx, entities)` in the others. `RadarRenderer.js` calls each by its own name. The paint method reads settings via `settingsSync.getBool(...)` and draws via inherited `DrawCustomImage`, `drawFilledCircle`, `transformPoint`. Every size goes through `getScaledSize`, so pictures and text follow the zoom, the radar size and the icon size.
+Drawing skeleton: extends `DrawingUtils`. `interpolate(entities, lpX, lpY, t)` is inherited and calls `interpolateEntity` per entry. The paint method is `invalidate(ctx, entities)` in the chests, harvestables, wisps, mobs and players drawings, `draw(ctx, entities)` in the others. `RadarRenderer.js` calls each by its own name. The paint method reads settings via `settingsSync.getBool(...)` and draws via inherited `DrawCustomImage`, `drawFilledCircle`, `transformPoint`. Every size goes through `getScaledSize`, so pictures and text follow the zoom, the radar size and the icon size. The trace behind the player is the exception: its dots follow the radar size only.
 
 Page registration: in the page gohtml `<script>`, dynamic-import `registerBoundPage` from `SettingControls.js` and call `registerBoundPage('<name>', {init, destroy})`. The script runs on a full load and after every swap, and that call is the only thing that starts a page. `PageController` ends the page before the next swap. The page script may add classes and styles to any element: `base.gohtml` tells htmx not to put back the ones of the template.
 
@@ -364,6 +364,7 @@ Files by feature:
 | Mists wisps (feu follets) | `MobsHandler.mistList` (shared) | `MistsWispDrawing.js` |
 | Knightfall Abbey | `DungeonsHandler.js` | `DungeonsDrawing.js` |
 | Treasures of the zone, resource areas | `TreasuresHandler.js`, areas from `zones.json` | `TreasuresDrawing.js` |
+| Route to a destination | `RouteHandler.js`, with `ZoneRoute.js`, `GroundRoute.js` and `StillLine.js` of `data/`. See [ROUTE.md](../technical/ROUTE.md) | `RouteDrawing.js`, and `TreasuresDrawing.js` for the sign of the next exit |
 | Trace behind the player | `TraceHandler.js` | `TraceDrawing.js` |
 | Map background | (no handler) | `MapsDrawing.js` |
 | Network settings | `NetworkSettingsHandler.js` | (no drawing) |
@@ -446,6 +447,9 @@ make refresh-assets       # all of the above
 
 The zone maps in `web/images/Maps/` are committed files, no command refreshes them. One WebP per zone file, named after
 its prefix (`TNL-001.webp`), square, north down, covering the `bounds` of the zone in `zones.json`.
+
+The ground of the zones in `web/ao-bin-dumps/ground/`, which the Route reads, is committed too, and comes from the same version of the game as
+the maps. See [ROUTE.md](../technical/ROUTE.md#where-the-data-come-from).
 
 No target refreshes the fish odds (`RARE_SHARES` and `RARES_BY_BIOME` in `web/scripts/data/FishOdds.js`). After a game
 update, compare them with the `T<n>_FISHING_ZONE_*_BASE_*_LOOT` lists of `loot.xml` in ao-bin-dumps: common fish share what

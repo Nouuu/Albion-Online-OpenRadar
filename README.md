@@ -63,6 +63,8 @@ New here? The [user guide](docs/USER_GUIDE.md) explains every page, and what eac
 
 <p align="center"><sub>Real game sessions replayed in the radar, with invented player names.</sub></p>
 
+**Route**: pick a zone or a city, and the radar draws the way there, around walls, water and the enemies that attack. It gives the zones to cross, the distance and the time left. The [user guide](docs/USER_GUIDE.md#route) explains it.
+
 **1,212 zone maps made for OpenRadar**, most of them 3000 px wide. As far as I know, you will not find them this sharp anywhere else.
 
 ![Five zone maps: forest, Road of Avalon, steppe, swamp and mountain](docs/images/maps.webp)
@@ -256,6 +258,12 @@ never flash, sound or pulse the border. Alerts need player detection on.
 | Resource count             | toggle, what is left on each node               |
 | Resource distance          | toggle, distance in meters per node             |
 | Tier color badges          | toggle, colored squares with tier and enchant   |
+| Route                      | zone or city by name, and a button to stop      |
+| Enemies                    | toggle, the Route goes around them, on at first |
+| Red zones, Black zones     | toggles, the Route crosses as few as possible, on at first |
+| City portals               | toggle, free shortcuts of the Route, on at first |
+| Fast travel                | toggle, paid journeys between cities, off at first |
+| S.A.F.E. portals           | toggle, paid, arrival at random in the Outlands, off at first |
 | Fullscreen                 | header button                                   |
 | PiP                        | Picture-in-Picture floating window              |
 

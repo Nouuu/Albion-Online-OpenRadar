@@ -1,7 +1,7 @@
 # OpenRadar Roadmap
 
 **Last release**: 2.4.0
-**Last update**: 2027-01-01
+**Last update**: 2027-01-02
 
 ## Detection systems status
 
@@ -32,7 +32,7 @@
 
 - [ ] **Guards of a city draw as ordinary enemies**. The 153 guard types show as mobs, mini-bosses or bosses and count in
       the mobs of the stats box. `NewMob` `[2]` tells them apart: 255 on hostile mobs, the number of their city on guards.
-      No handler reads it.
+      `MobsHandler` keeps it, and only the Route reads it.
 - [ ] **A released power core or wisp is lost when the radar page is reloaded or reopened**. Event 486 comes once, and
       the server keeps only the way to the zone and its treasure list (284) for a page that connects.
 - [ ] **A listed mob that moves keeps its first marker** (#212). `MinimapPositionMarkers` (447) sends its new positions:
@@ -43,6 +43,14 @@
 - [ ] **Avalonian dungeons have no category**. The radar draws them as solo or group dungeons. There is no filter by
       dungeon family or difficulty either.
 - [ ] **Tier of the road behind an Avalon portal** (#207). The zone box gives the tier of a road only once inside.
+
+### Route
+
+- [ ] **A point as destination**: a chest, a dungeon, a click on the map. Today the Route ends at the door of the zone.
+- [ ] **Several stops** on the way.
+- [ ] **A map of the world** with the Route on it.
+- [ ] **The Roads of Avalon** as a way. Their links open and close with time, so the Route pauses there and never goes through.
+- [ ] **Share or keep a Route**.
 
 ### Radar and pages
 
@@ -109,6 +117,10 @@ Not seen yet, or not settled. Each one needs a capture or a look in game before 
   reads a missing `[21]` as not revealed. `UpdateLootChest` leaves its rarity out when it is 0. If `NewLootChest` does the
   same, a standard chest already unlocked shows "?" instead of green. Every chest in the captures carries `[21]`, none
   with 0.
+- **Shortcuts of the Route**. Captures hold the Realmgate, the free journey and the S.A.F.E. portal of Thetford only, and three paid
+  journeys. The others come from the game data.
+- **A way that must go through an enemy**. The red part of the line was checked with a made-up enemy: no capture holds one that
+  blocks the only way.
 - **Daily resource hotspots** (#212). The game marks them on its map once the player is near. Event 604 names the place
   (`[0]`, a slot of the zone file) and its state (`[1]`), not the resource, so a hotspot and a mob camp look the same.
 - **Enchant of a listed treasure animal** (#212). The radar reads `[3]` of event 284 as the enchant of deposits and of
