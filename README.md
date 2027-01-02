@@ -258,6 +258,8 @@ never flash, sound or pulse the border. Alerts need player detection on.
 
 **Picture-in-Picture**: playing in windowed or borderless mode? Pop the radar into a floating always-on-top window. It takes one
 click, and the red border and the flash show there too.
+Turn on **Players in PiP** in the radar settings to add a player panel with gear, IP and health, beside the radar or
+under it.
 
 <table>
   <tr>
