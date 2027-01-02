@@ -17,7 +17,8 @@ import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
 import {ALERTS, alertsOf, turnAlertsOn} from '../__fixtures__/alerts.js';
 import {mountPage} from '../__fixtures__/pageMarkup.js';
 import {loadFixture, normalizeParams} from '../__fixtures__/loader.js';
-import {loadRealMobsDatabase, loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
+import {loadRealGround, loadRealMobsDatabase, loadRealTreasuresDatabase, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
+import {spreadFrom} from '../__fixtures__/spreadFrom.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {EventCodes} from './EventCodes.js';
 import {OperationCodes} from './OperationCodes.js';
@@ -460,7 +461,13 @@ describe('Route', () => {
 });
 
 describe('trace behind the player', () => {
-    test('pcap-derived: with no destination the page draws it, and empties it on the way out of the zone', async () => {
+    afterEach(() => settingsSync.remove('settingRadarMapBackground'));
+
+    test.each([
+        ['on', true],
+        ['off', false],
+    ])('pcap-derived: with no destination and the map background %s the page draws it, and empties it on the way out of the zone', async (_, isShown) => {
+        settingsSync.setBool('settingRadarMapBackground', isShown);
         const contexts = installRecordingContext();
         const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
         const messages = (await loadFixture('router', 'dungeon-and-back')).messages.slice(2);
@@ -1612,6 +1619,30 @@ describe('line of the Route', () => {
         await page.destroy();
 
         expect(workers[0].terminate).toHaveBeenCalledTimes(1);
+        contexts.mockRestore();
+    });
+
+    test('pcap-derived: two enemies come in sight at the door of Sleetwater Basin, the page asks for a way around them within 1.5 s', async () => {
+        vi.useFakeTimers({toFake: ['setInterval', 'clearInterval']});
+        vi.stubGlobal('mobsDatabase', loadRealMobsDatabase());
+        const contexts = installRecordingContext();
+        zonesDatabase.zones = loadRealZonesDatabase().zones;
+        const [join, ...others] = (await loadFixture('router', 'enemies-at-the-door-of-sleetwater-basin')).messages;
+        await page.init();
+        settingsSync.set('settingRouteDestination', '0203');
+        send('response', join.parameters);
+        window.radarRenderer.update();
+        const {calls} = workers[0].postMessage.mock;
+        const [[{exit}, [answer]]] = calls;
+        answer.postMessage({spread: spreadFrom(loadRealGround('0201'), exit, []), ms: 24});
+        await vi.waitFor(() => expect(window.handlers.route.isGroundKnown).toBe(true));
+        for (const {kind, parameters} of others.filter(({kind}) => kind === 'event').slice(0, 6)) send(kind, parameters);
+        await frame();
+        expect(calls).toHaveLength(1);
+
+        vi.advanceTimersByTime(1500);
+
+        expect(calls.slice(1).map(([{attackers}]) => attackers.map(({aggro}) => aggro))).toEqual([[5, 5]]);
         contexts.mockRestore();
     });
 });

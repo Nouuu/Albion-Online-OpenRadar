@@ -145,6 +145,21 @@ describe('synthetic: a line that lies still on the ground of Dusklight Fen', () 
         expect(away(onTheWay, still.line.points)).toBeGreaterThan(5);
     });
 
+    test.each([
+        ['the bridge: the way over it is laid again, 100 m shorter', () => ({x: -101, y: -176, aggro: 5}), 100],
+        ['open ground: the way around it is 10 m longer, it stays', () => ({...along(40), aggro: 20}), 0],
+    ])('an attacker leaves %s', (_, attacker, metersSaved) => {
+        still = new StillLine();
+        still.setSpread(spreadFrom(loadRealGround('0206'), EXIT_TO_FALSESTEP_MARSH, [attacker()]));
+        still.follow(ON_OPEN_GROUND, RIDING, 0);
+        const around = still.line.meters;
+
+        still.setSpread(spread);
+        still.follow(ON_OPEN_GROUND, RIDING, SECOND);
+
+        expect(around - still.line.meters).toBeCloseTo(metersSaved, -1);
+    });
+
     test('the same attackers stand there: the line keeps its side, frame after frame', () => {
         const onTheWay = {...along(40), aggro: 5};
         still.setSpread(spreadFrom(loadRealGround('0206'), EXIT_TO_FALSESTEP_MARSH, [onTheWay]));
