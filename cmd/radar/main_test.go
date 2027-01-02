@@ -104,6 +104,14 @@ func TestAutoPickDefaultsTicksTheHomeCardOfAMacRunner(t *testing.T) {
 	}
 }
 
+func TestAutoPickDefaultsTicksASecondCardOfAMacSynthetic(t *testing.T) {
+	all := []capture.NetworkInterface{{Name: "en1", Address: "192.168.1.50"}}
+	got := autoPickDefaults(all)
+	if len(got) != 1 {
+		t.Errorf("got %+v, want en1", got)
+	}
+}
+
 func TestAutoPickDefaultsSkipsTheOtherCardsOfAMacSynthetic(t *testing.T) {
 	all := []capture.NetworkInterface{
 		{Name: "utun4", Address: "10.8.0.5"},

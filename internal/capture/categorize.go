@@ -30,10 +30,10 @@ var categoryRules = []struct {
 	{CategoryEthernet, regexp.MustCompile(`ethernet|gigabit|family controller|\beth\d|\benp\d|\beno\d|\bens\d`)},
 }
 
-var macCard = regexp.MustCompile(`^en\d+$`)
+var macCardName = regexp.MustCompile(`^en\d+$`)
 
 func (i NetworkInterface) Category() Category {
-	if !macCard.MatchString(i.Name) {
+	if !macCardName.MatchString(i.Name) {
 		return Categorize(i.Name, i.Description)
 	}
 	if i.Wireless {
