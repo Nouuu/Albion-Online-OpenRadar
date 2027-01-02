@@ -22,6 +22,7 @@ import zonesDatabase from '../data/ZonesDatabase.js';
 import {EventCodes} from './EventCodes.js';
 import {OperationCodes} from './OperationCodes.js';
 import {installRecordingContext} from '../__fixtures__/recordingContext.js';
+import {syncClock, ticksToMs} from '../handlers/TreasuresHandler.js';
 import imageCache from './ImageCache.js';
 
 vi.mock('../core/PageController.js', () => ({registerPage: vi.fn()}));
@@ -112,6 +113,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+    syncClock((Date.now() - ticksToMs(0)) * 1e4);
     await page.destroy();
     remote?.destroy();
     remote = null;
