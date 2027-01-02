@@ -112,6 +112,7 @@ Common targets:
 | `make refresh-codes` | overwrite both JS enums from a community enum, then regenerate the Go mirrors. Read [Event and operation codes](#event-and-operation-codes) first |
 | `make build-linux` | Linux binary, native on Linux, Docker elsewhere |
 | `make build-windows` | Windows `.exe`, native on Windows, Docker elsewhere |
+| `make build-macos` | macOS zip of this processor, on a Mac only, after `make assets`. Pull requests and releases run `.github/workflows/macos.yml`, which builds it and runs it (`tools/mac-smoke/`) |
 | `make all-in-one` | full release artifacts (both binaries, READMEs, checksums), then `restore-assets` |
 | `make release-dry-run` | full build plus generated `RELEASE.md` for review |
 | `make release` | full build, then tag, push the tag and create a draft GitHub release (requires `TAG=x.y.z`) |

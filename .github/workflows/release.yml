@@ -141,8 +141,16 @@ jobs:
           path: dist/OpenRadar-windows-amd64.exe
           retention-days: 1
 
+  macos:
+    needs: [lint, test]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/macos.yml
+    with:
+      version: ${{ github.event.inputs.tag || github.ref_name }}
+
   release:
-    needs: [build, enhance-windows]
+    needs: [build, enhance-windows, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -163,9 +171,16 @@ jobs:
           name: windows-enhanced
           path: dist
 
+      - name: Add the macOS zips
+        uses: actions/download-artifact@v7
+        with:
+          pattern: macos-*
+          path: dist
+          merge-multiple: true
+
       - name: Regenerate checksums (Windows .exe changed)
         working-directory: dist
-        run: sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe README-linux.txt README-windows.txt > checksums-sha256.txt
+        run: sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe OpenRadar-macos-arm64.zip OpenRadar-macos-amd64.zip README-linux.txt README-windows.txt README-macos.txt > checksums-sha256.txt
 
       - name: Generate release notes
         uses: orhun/git-cliff-action@v4
@@ -186,6 +201,9 @@ jobs:
             --notes-file dist/RELEASE.md \
             dist/OpenRadar-linux-amd64 \
             dist/OpenRadar-windows-amd64.exe \
+            dist/OpenRadar-macos-arm64.zip \
+            dist/OpenRadar-macos-amd64.zip \
+            dist/README-macos.txt \
             dist/README-linux.txt \
             dist/README-windows.txt \
             dist/checksums-sha256.txt

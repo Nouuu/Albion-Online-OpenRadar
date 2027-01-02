@@ -52,25 +52,7 @@ jobs:
         run: npm test
 
   macos:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-latest
-            arch: arm64
-          - runner: macos-15-intel
-            arch: amd64
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v6
-      - uses: ./.github/actions/setup
-
-      - name: Build the zip
-        run: make assets build-macos
-
-      - name: Run the zip
-        run: go test -count=1 -v -tags macsmoke ./tools/mac-smoke -args -zip="$PWD/dist/OpenRadar-macos-${{ matrix.arch }}.zip"
+    uses: ./.github/workflows/macos.yml
 
   lint-and-test:
     needs: [lint, test, macos]
