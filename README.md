@@ -249,6 +249,7 @@ never flash, sound or pulse the border. Alerts need player detection on.
 | Zone info box              | toggle, zone name, tier and PvP marker. Off, it still warns when the zone or its PvP type is unknown |
 | Stats box                  | toggle, resource, mob and player counts         |
 | Players beside radar       | toggle, player list right of the radar if room  |
+| Players in PiP             | off, beside or under the radar, with gear       |
 | Keep screen awake          | toggle on touch screens, keeps the screen on    |
 | Resource count             | toggle, what is left on each node               |
 | Resource distance          | toggle, distance in meters per node             |
