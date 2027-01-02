@@ -86,7 +86,7 @@ export class PlayersHandler {
         this.lastThreatSoundAt = -Infinity;
     }
 
-    playThreatSound() {
+    playThreatSound(faction = 0) {
         const at = Date.now();
         const cooldown = settingsSync.getNumber('settingAlertSoundCooldown');
         const sinceLastMs = at - this.lastThreatSoundAt;
@@ -95,6 +95,10 @@ export class PlayersHandler {
             return;
         }
         this.lastThreatSoundAt = at;
+        if (faction >= 1 && faction <= 6) {
+            // Faction alarms use the faction sound and volume settings.
+            return alertSound.play(settingsSync.get('settingAlertFactionSoundFile'), settingsSync.getFloat('settingAlertFactionSoundVolume'));
+        }
         return alertSound.play();
     }
 
@@ -286,7 +290,8 @@ export class PlayersHandler {
         }
 
         if (settingsSync.getBool('settingAlertSound')) {
-            this.playThreatSound();
+            const player = this.playersList.find(p => p.id === id);
+            this.playThreatSound(player?.faction ?? 0);
         }
         return true;
     }

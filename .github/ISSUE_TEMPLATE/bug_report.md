@@ -29,7 +29,7 @@ In game:
 3.
 
 ## Environment
-- **OS**: Windows / Linux, and the version
+- **OS**: Windows / Linux / macOS / iOS, and the version
 - **OpenRadar version**: from the startup banner or `-version`
 - **Npcap / libpcap version**:
 - **ExitLag, VPN or proxy in use**: yes / no, which one

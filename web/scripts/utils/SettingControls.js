@@ -21,7 +21,7 @@ function showValue(el, entry, value) {
     el.value = String(value);
 }
 
-const PREVIEWS = {threat: threatSound, bite: biteSound};
+const PREVIEWS = {threat: threatSound, bite: biteSound, faction: {preview: () => threatSound.previewFaction()}};
 
 function countBoxes(root) {
     const boxes = [...root.querySelectorAll('.setting-cell input, [data-row] .checkbox')];

@@ -9,6 +9,8 @@ Everything that ships with the repo, and what each file is for.
 | [Main README](../README.md) | install, quick start, what the radar detects |
 | [USER_GUIDE.md](./USER_GUIDE.md) | every page of the radar, and how to read it |
 | [DEV_GUIDE.md](./dev/DEV_GUIDE.md) | development setup, build system, testing |
+| [DARWIN.md](./DARWIN.md) | macOS: build, install, run |
+| [IOS.md](./IOS.md) | iPhone/iPad: build, install, run |
 | [TODO.md](./project/TODO.md) | roadmap, open observations, tech debt |
 
 ## Technical deep-dives

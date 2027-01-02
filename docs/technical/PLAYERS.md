@@ -86,7 +86,7 @@ mute every threat. Ignored players still render in the list. Only the alert, and
 | `yellow`, `red` | `faction === 255`, and the players of an Enemy faction |
 | `black` | every player |
 
-**Enemy factions.** Six filters, `settingAlertFactionMartlock` to `settingAlertFactionCaerleon`, off by default and saved by
+**Enemy factions.** Six filters, `settingAlertFactionMartlock` to `settingAlertFactionCaerleon`, on by default and saved by
 each browser like every setting. A player flagged for a ticked city is a threat in yellow and red zones. `FACTIONS` in
 `RadarPictures.js` ties each flag to its city, its crest and its setting. The badge of the card does not change.
 
@@ -134,6 +134,19 @@ radar started, the radar is right again at the next zone change.
 
 The program sends what led to the zone to each page that connects: see
 [DEV_GUIDE.md](../dev/DEV_GUIDE.md#websocket-internalserverwebsocketgo).
+
+### Faction alarms
+
+`FACTIONS` in `RadarPictures.js` maps each faction id (1–6) to its setting, `settingAlertFactionMartlock` to
+`settingAlertFactionCaerleon` (all on by default). `isPlayerThreat` requires the player's own faction toggle before an
+alert fires for them; hostile (255) and passive (0) players are unaffected by the toggles.
+
+When the threat is faction-flagged, `playThreatSound(faction)` plays `settingAlertFactionSoundFile` (enum from the
+`ALERT_SOUNDS` catalog, default `player.wav`) at `settingAlertFactionSoundVolume` (float, min 0 max 1 step 0.05, unit
+`%`) instead of the main alert sound settings. Hostile players keep `settingAlertSoundFile` / `settingAlertSoundVolume`.
+
+The sound picker lives on the Players settings page under **Faction alarms**, with its preview button wired through
+`data-preview-sound="faction"`.
 
 ## Player record shape
 

@@ -51,6 +51,23 @@ jobs:
       - name: Test Frontend
         run: npm test
 
+#   macos:
+#     runs-on: macos-latest
+#     timeout-minutes: 30
+#     permissions:
+#       contents: read
+#     steps:
+#       - uses: actions/checkout@v6
+#       - uses: ./.github/actions/setup
+#         with:
+#           fetch-depth: "0"
+#
+#       - name: Install libpcap (macOS, CGO)
+#         run: brew install libpcap
+#
+#       - name: Test Go (darwin)
+#         run: go test -race ./...
+
   lint-and-test:
     needs: [lint, test]
     runs-on: ubuntu-latest

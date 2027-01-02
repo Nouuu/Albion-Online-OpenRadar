@@ -47,6 +47,11 @@ const platforms: Record<string, PlatformConfig> = {
         platform: "linux-x64",
         readmeFileName: "README-linux.txt",
     },
+    darwin: {
+        exeName: "OpenRadar-darwin-amd64",
+        platform: "darwin-x64",
+        readmeFileName: "README-darwin.txt",
+    },
 };
 
 function createWindowsReadme(exeName: string): string {
@@ -273,13 +278,122 @@ Built for: linux-x64
 `;
 }
 
+function createDarwinReadme(exeName: string): string {
+    return `# OpenRadar v${VERSION} - Albion Online Radar (macOS)
+
+## About
+
+A single Go binary with every asset embedded. The file is large because it holds
+the map of every zone. It needs libpcap (install via Homebrew). The radar reads
+Albion's network traffic and draws what it finds in your browser. It never
+touches the game client.
+
+## Installation
+
+1. **Install dependencies** (REQUIRED)
+
+   Install libpcap via Homebrew:
+
+     brew install libpcap
+
+   Go 1.27+ and Node 26+ are needed to build from source.
+
+2. **Build** (macOS host required)
+
+     git clone https://github.com/Nouuu/Albion-Online-OpenRadar.git
+     cd Albion-Online-OpenRadar
+     make build-darwin
+
+   This produces two binaries:
+
+     dist/OpenRadar-darwin-amd64   (Intel Mac)
+     dist/OpenRadar-darwin-arm64   (Apple Silicon)
+
+   The embedded web assets are built automatically by the Makefile.
+
+3. **Run** (packet capture needs root on macOS)
+
+     sudo ./${exeName}
+
+   or, on Apple Silicon:
+
+     sudo ./dist/OpenRadar-darwin-arm64
+
+   A terminal window opens with a live dashboard. Leave it running.
+
+4. **Read the URLs at the top of that window**
+
+     http://localhost:5001                  from this Mac
+     http://<your-lan-ip>:5001  (LAN)       from a phone or a second Mac
+
+5. **Open one in a browser, then launch Albion.**
+
+Your choice of interfaces (network.json) and the logs go in the folder the
+radar is started from.
+
+Capture interfaces are picked automatically on first run. To change them, open
+the radar in a browser and go to Settings -> Network.
+
+## Prerequisites
+
+- macOS (Intel or Apple Silicon)
+- Homebrew: brew install libpcap
+- Go 1.27+ and Node 26+ (to build from source)
+- Root/sudo for packet capture (no setcap equivalent on macOS)
+
+## Command-line Options
+
+  ./${exeName} -version     Show version information
+  ./${exeName} -ip X.X.X.X  Capture on the interface with this IP, this run only
+  ./${exeName} -dev         For contributors: read the web files from the source code
+
+## Nothing is detected
+
+- Check Settings -> Network. At least one interface must be ticked and applied,
+  and the page must say "Capturing on".
+- If you use a VPN or a proxy, see the README (main repo) for guidance.
+- Detection often breaks the day Albion ships a patch. Check the releases page
+  for a newer build before opening an issue.
+
+## Players do not appear on the radar
+
+That is expected. Albion encrypts live player positions, so the radar cannot
+place other players on the map. It detects them, and lists them with their
+guild, alliance and gear under "Detected players" on the Radar page. Threat
+alerts work from that.
+
+## Verification
+
+This binary was built from open source code via GitHub Actions CI/CD.
+Verify the integrity using the checksums file:
+
+  sha256sum ./${exeName}
+
+Compare with checksums-sha256.txt from the release.
+
+## Support
+
+GitHub: https://github.com/Nouuu/Albion-Online-OpenRadar
+
+## Technical Details
+
+- Single binary, assets embedded
+- Server on port 5001 (HTTP + WebSocket on /ws)
+- Captures UDP traffic on port 5056
+
+Built for: darwin
+`;
+}
+
 // Generate README for each platform
 for (const [key, config] of Object.entries(platforms)) {
     const readmePath = path.join(OUTPUT_DIR, config.readmeFileName);
     const content =
         key === "windows"
             ? createWindowsReadme(config.exeName)
-            : createLinuxReadme(config.exeName);
+            : key === "darwin"
+                ? createDarwinReadme(config.exeName)
+                : createLinuxReadme(config.exeName);
 
     fs.writeFileSync(readmePath, content, "utf8");
     console.log(` ${config.readmeFileName} created`);

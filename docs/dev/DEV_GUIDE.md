@@ -49,10 +49,12 @@ OpenRadar/
 |---|---|---|
 | Go | 1.27+ | go.mod pins `go 1.27`, toolchain `go1.27.5` |
 | Npcap | 1.87+ | Windows packet capture. A Windows build needs no C compiler |
-| libpcap | latest | Linux: `apt install gcc libpcap-dev` |
+| libpcap | latest | Linux: `apt install gcc libpcap-dev`; macOS: `brew install libpcap` |
 | Node.js | 26+ | CSS build, asset tools, ESLint and Vitest |
 | Docker | latest | building the binary of the other OS |
 | GNU Make, Bash | any | Git Bash on Windows |
+| Xcode | 15+ | **iOS app only:** macOS host, iOS SDK, NetworkExtension entitlement, physical iOS device (iOS 15+). |
+| Apple Developer account | paid | **iOS app only:** needed for the `com.apple.developer.networking.networkextension` entitlement and device provisioning. |
 
 On Linux the alert sound goes through PulseAudio or PipeWire, and falls back to ALSA (`libasound.so.2`). Both are looked
 up at run time, so the build needs no audio headers. With neither, the radar runs without sound.

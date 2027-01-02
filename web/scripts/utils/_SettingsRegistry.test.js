@@ -178,8 +178,9 @@ describe('SettingsRegistry', () => {
             settingPlayersHostile: true, settingPlayersMaxDisplayed: 50,
             settingAlertFlash: false, settingAlertBorder: false, settingAlertSound: false,
             settingAlertSoundFile: 'player.wav', settingAlertSoundVolume: 1, settingAlertSoundCooldown: 500,
-            settingAlertFactionMartlock: false, settingAlertFactionLymhurst: false, settingAlertFactionBridgewatch: false,
-            settingAlertFactionFortSterling: false, settingAlertFactionThetford: false, settingAlertFactionCaerleon: false,
+            settingAlertFactionMartlock: true, settingAlertFactionLymhurst: true, settingAlertFactionBridgewatch: true,
+            settingAlertFactionFortSterling: true, settingAlertFactionThetford: true, settingAlertFactionCaerleon: true,
+            settingAlertFactionSoundFile: 'player.wav', settingAlertFactionSoundVolume: 1,
             settingResourcesFishingBiteSound: false, settingResourcesFishingBiteSoundFile: 'pop.wav', settingResourcesFishingBiteSoundVolume: 1,
             settingDebugPlayersIds: false,
             settingIgnoreList: [],
@@ -250,6 +251,7 @@ describe('SettingsRegistry', () => {
             settingAlertSoundVolume: [0, 1, 0.05],
             settingResourcesFishingBiteSoundVolume: [0, 1, 0.05],
             settingAlertSoundCooldown: [0, 3000, 100],
+            settingAlertFactionSoundVolume: [0, 1, 0.05],
         };
         const numeric = SETTINGS.filter(e => e.type === 'int' || e.type === 'float').map(e => e.key);
         expect(numeric.sort()).toEqual(Object.keys(bounds).sort());
@@ -267,6 +269,7 @@ describe('SettingsRegistry', () => {
             settingRadarSize: ' px',
             settingRadarIconSize: '%',
             settingAlertSoundVolume: '%',
+            settingAlertFactionSoundVolume: '%',
             settingResourcesFishingBiteSoundVolume: '%',
             settingAlertSoundCooldown: ' ms',
         };
@@ -298,6 +301,28 @@ describe('SettingsRegistry', () => {
         expect(entry.default).toBe(sound);
         expect(entry.values).toEqual(ALERT_SOUNDS.map(s => s.file));
         expect(entry.options).toEqual(ALERT_SOUNDS.map(({file, label}) => [file, label]));
+    });
+
+    test('the faction sound entry takes its default and values from the catalog', () => {
+        const entry = registryEntry('settingAlertFactionSoundFile');
+        expect(entry.default).toBe(DEFAULT_SOUND);
+        expect(entry.values).toEqual(ALERT_SOUNDS.map(s => s.file));
+        expect(entry.options).toEqual(ALERT_SOUNDS.map(({file, label}) => [file, label]));
+    });
+
+    test('per-faction alarm keys follow the faction city ids', () => {
+        const expected = [
+            ['Martlock', 'settingAlertFactionMartlock'],
+            ['Lymhurst', 'settingAlertFactionLymhurst'],
+            ['Bridgewatch', 'settingAlertFactionBridgewatch'],
+            ['Fort Sterling', 'settingAlertFactionFortSterling'],
+            ['Thetford', 'settingAlertFactionThetford'],
+            ['Caerleon', 'settingAlertFactionCaerleon'],
+        ];
+        for (const [, key] of expected) {
+            expect(registryEntry(key)?.type).toBe('bool');
+            expect(registryEntry(key)?.default).toBe(true);
+        }
     });
 
     test('registry is deep frozen, matrix rows included', () => {

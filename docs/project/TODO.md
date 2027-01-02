@@ -24,6 +24,7 @@
 - [ ] **Alerts while another page than the radar is open**. The player opens the settings or the ignore list, and nothing warns
       them until they come back. About 5 percent of the messages would be enough, the work is in the start and the stop of
       the page.
+- [x] **Alert on enemy faction players** (#188 / #270). Outside black zones, faction-flagged players (factions 1–6) raise alerts when their toggle is on; hostile (255) and passive (0) are unaffected. Per-faction toggles, sound picker, and volume control added.
 - [ ] **Leave out your own group, guild and alliance** (#234). The ignore list stops the alert for a name typed by hand,
       and the player still shows in the list. A lead for the group: the events `PartyJoined` (230), `PartyPlayerJoined` (232)
       and `PartyPlayerLeft` (234). No capture holds a group: record one first.
@@ -68,8 +69,10 @@
 
 ### Platforms
 
-- [ ] **macOS** (#182). No official build. One user runs the radar there by typing the build commands by hand, another saw
-      no traffic (#151). An open question, not a commitment.
+- [x] **macOS**. Native build via `make build-darwin` (amd64 + arm64, Homebrew libpcap, macOS host only). Local builds on a macOS host still work; CI macOS job has been commented out since macOS builds cannot run on a Linux host.
+- [x] **iPhone/iPad**. Native iOS app via `make mobile-ios-framework` (gomobile `bind -target=ios/arm64`) + Swift/WKWebView
+      shell + NetworkExtension VPN tunnel. Requires macOS host, Xcode, paid Apple Developer account, physical iOS device
+      (iOS 15+). See [docs/IOS.md](../IOS.md). Local build on macOS host still works; CI iOS build has been commented out.
 
 ### Testing
 

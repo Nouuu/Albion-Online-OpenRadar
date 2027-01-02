@@ -55,7 +55,8 @@ const PAGES = {
                 ['Enemy factions, for yellow and red zones', 'settingAlertFactionMartlock', 'settingAlertFactionLymhurst', 'settingAlertFactionBridgewatch',
                     'settingAlertFactionFortSterling', 'settingAlertFactionThetford', 'settingAlertFactionCaerleon'],
                 ['Screen', 'settingAlertFlash', 'settingAlertBorder'],
-                ['Sound', 'settingAlertSound', 'settingAlertSoundFile', 'settingAlertSoundVolume', 'settingAlertSoundCooldown']],
+                ['Sound', 'settingAlertSound', 'settingAlertSoundFile', 'settingAlertSoundVolume', 'settingAlertSoundCooldown'],
+                ['Faction alarms', 'settingAlertFactionSoundFile', 'settingAlertFactionSoundVolume']],
         ],
     },
     resources: {

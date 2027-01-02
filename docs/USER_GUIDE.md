@@ -180,9 +180,11 @@ In a black zone, any player is a threat. In a yellow or red zone, hostile player
 
 ### Enemy factions
 
-The Alerts section of the Players page starts with the six faction cities. None is ticked at first. Tick the ones you want to be warned about, and turn on at least one of the three alerts above.
+The Alerts section of the Players page starts with the six faction cities. All six are ticked at first. Untick the ones you do not care about, and turn on at least one of the three alerts above.
 
 Players who fight for a ticked city then raise the same alerts as a hostile player, in yellow and red zones. In a black zone they already do, like everyone else.
+
+A shared faction alarm sound and volume lets faction alerts play their own sound instead of the main alert sound.
 
 ![Red border in a yellow zone, for a player who fights for Thetford](images/alert_faction.png)
 

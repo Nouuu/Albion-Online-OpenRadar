@@ -211,6 +211,53 @@ jobs:
           path: dist/OpenRadar-android-*.apk
           retention-days: 1
 
+#   macos:
+#     needs: [lint, test]
+#     runs-on: macos-latest
+#     timeout-minutes: 45
+#     permissions:
+#       contents: read
+#     steps:
+#       - uses: actions/checkout@v6
+#         with:
+#           fetch-depth: 0
+#       - uses: ./.github/actions/setup
+#         with:
+#           fetch-depth: "0"
+#
+#       - name: Install libpcap (macOS, CGO)
+#         run: brew install libpcap
+#
+#       - name: Install gomobile
+#         run: |
+#           go install golang.org/x/mobile/cmd/gomobile@latest
+#           gomobile init
+#           echo "$HOME/go/bin" >> $GITHUB_PATH
+#
+#       - name: Prepare embedded assets
+#         run: |
+#           npm ci
+#           npm run build
+#           npx tsx tools/compress-game-data.ts web/ao-bin-dumps --delete-originals
+#
+#       - name: Build macOS binaries
+#         run: make build-darwin VERSION=${{ env.VERSION }}
+#
+#       - name: Build iOS framework
+#         run: make mobile-ios-framework VERSION=${{ env.VERSION }}
+#
+#       - uses: actions/upload-artifact@v7
+#         with:
+#           name: macos-dist
+#           path: dist/
+#           retention-days: 1
+#
+#       - uses: actions/upload-artifact@v7
+#         with:
+#           name: ios-framework
+#           path: ios/Frameworks/
+#           retention-days: 1
+
   release:
     needs: [build, enhance-windows, android]
     runs-on: ubuntu-latest
@@ -238,6 +285,12 @@ jobs:
         with:
           name: android-apk
           path: dist
+
+#       - name: Download macOS binaries
+#         uses: actions/download-artifact@v7
+#         with:
+#           name: macos-dist
+#           path: dist
 
       - name: Regenerate checksums (Windows .exe changed)
         working-directory: dist

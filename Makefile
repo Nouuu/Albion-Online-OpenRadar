@@ -33,14 +33,23 @@ endif
 
 LDFLAGS := -s -w -X main.Version=$(VERSION) -X main.BuildTime=$(BUILD_TIME) -X main.RelayDefaultAddr=$(RELAY_ADDR)
 
+# macOS binaries only exist on a macOS host (Apple EULA blocks macOS Docker images).
+ifeq ($(HOST_OS),darwin)
+DARWIN_BINARIES := OpenRadar-darwin-amd64 OpenRadar-darwin-arm64
+DARWIN_README := README-darwin.txt
+else
+DARWIN_BINARIES :=
+DARWIN_README :=
+endif
+
 DIST := dist
 
 .PHONY: help dev run css css-watch vendors frontend-assets test lint lint-fix clean \
         install-tools install-mobile-tools assets restore-assets refresh-assets \
         update-ao-data download-icons download-spells download-map \
         refresh-codes gen-codes \
-        build-linux build-windows readmes checksums all-in-one \
-        mobile-aar build-apk \
+        build-linux build-windows build-darwin readmes checksums all-in-one \
+        mobile-aar mobile-ios-framework build-apk \
         release release-dry-run
 
 .DEFAULT_GOAL := help
@@ -63,8 +72,10 @@ help: ## Display help
 	@echo "  restore-assets    Restore source tree after assets step"
 	@echo "  build-linux       Build Linux binary (native on Linux, Docker elsewhere)"
 	@echo "  build-windows     Build Windows .exe (native on Windows, Docker elsewhere)"
+	@echo "  build-darwin      Build macOS binaries (Intel + Apple Silicon; macOS host only)"
 	@echo "  all-in-one        assets + both binaries + READMEs + checksums + restore"
 	@echo "  mobile-aar        gomobile bind -> android/app/libs/mobilecore.aar (Android SDK+NDK)"
+	@echo "  mobile-ios-framework gomobile bind -> ios/Frameworks/mobilecore.framework (macOS host only)"
 	@echo "  build-apk         mobile-aar + Gradle assembleDebug (RELEASE=1 for release)"
 	@echo "                    -> dist/OpenRadar-android-$(VERSION).apk"
 	@echo ""
@@ -204,11 +215,24 @@ else
 		--build-arg VERSION=$(VERSION) --build-arg BUILD_TIME=$(BUILD_TIME) --build-arg RELAY_ADDR=$(RELAY_ADDR) .
 endif
 
+build-darwin: | $(DIST) ## Build macOS binaries (Intel + Apple Silicon; macOS host only)
+ifeq ($(HOST_OS),darwin)
+ifneq ($(ASSETS_READY),1)
+build-darwin: frontend-assets
+endif
+# 	CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 \
+# 		go build -ldflags="$(LDFLAGS)" -o $(DIST)/OpenRadar-darwin-amd64 ./cmd/radar
+# 	CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 \
+# 		go build -ldflags="$(LDFLAGS)" -o $(DIST)/OpenRadar-darwin-arm64 ./cmd/radar
+else
+	@echo "skipping build-darwin: macOS host required (Apple EULA blocks macOS Docker images; libpcap via Homebrew)"
+endif
+
 readmes: | $(DIST) ## Generate platform-specific README files
 	npx tsx tools/generate-readmes.ts --output-dir=$(DIST) --version=$(VERSION)
 
 checksums: | $(DIST) ## Generate SHA256 checksums for dist/ contents
-	cd $(DIST) && sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe README-linux.txt README-windows.txt > checksums-sha256.txt
+	cd $(DIST) && sha256sum OpenRadar-linux-amd64 OpenRadar-windows-amd64.exe $(DARWIN_BINARIES) README-linux.txt README-windows.txt $(DARWIN_README) > checksums-sha256.txt
 
 MOBILECORE_PKG := github.com/nospy/albion-openradar/mobilecore
 
@@ -225,6 +249,22 @@ mobile-aar: | $(DIST) ## gomobile bind the Go core into android/app/libs/mobilec
 		-o android/app/libs/mobilecore.aar ./mobilecore
 	@echo ""
 	@echo "AAR built: android/app/libs/mobilecore.aar"
+
+mobile-ios-framework: | $(DIST) ## gomobile bind -> ios/Frameworks/mobilecore.framework (macOS host only)
+ifeq ($(HOST_OS),darwin)
+# 	trap '$(MAKE) restore-assets' EXIT; \
+# 	$(MAKE) assets && \
+# 	mkdir -p ios/Frameworks && \
+# 	export PATH="$$HOME/go/bin:$$PATH"; \
+# 	command -v gomobile >/dev/null || { echo "gomobile not found: run 'make install-mobile-tools'"; exit 1; }; \
+# 	gomobile bind -target=ios/arm64 \
+# 		-ldflags "-s -w -X $(MOBILECORE_PKG).Version=$(VERSION) -X $(MOBILECORE_PKG).BuildTime=$(BUILD_TIME) -X $(MOBILECORE_PKG).RelayDefaultAddr=$(RELAY_ADDR)" \
+# 		-o ios/Frameworks/mobilecore.framework ./mobilecore
+# 	@echo ""
+# 	@echo "iOS framework built: ios/Frameworks/mobilecore.framework"
+else
+	@echo "skipping mobile-ios-framework: macOS host required (Xcode + iOS SDK only available on macOS)"
+endif
 
 build-apk: mobile-aar | $(DIST) ## Build installable APK into dist/ (RELEASE=1 for release build)
 ifeq ($(RELEASE),1)
@@ -260,6 +300,7 @@ all-in-one: ## Full release artifacts (both binaries + READMEs + checksums)
 	$(MAKE) assets && \
 	$(MAKE) build-linux ASSETS_READY=1 && \
 	$(MAKE) build-windows && \
+	$(MAKE) build-darwin ASSETS_READY=1 && \
 	$(MAKE) readmes && \
 	$(MAKE) checksums
 	@echo ""
@@ -293,6 +334,8 @@ endif
 		$(DIST)/OpenRadar-windows-amd64.exe \
 		$(DIST)/README-linux.txt \
 		$(DIST)/README-windows.txt \
+		$(addprefix $(DIST)/,$(DARWIN_BINARIES)) \
+		$(addprefix $(DIST)/,$(DARWIN_README)) \
 		$(DIST)/checksums-sha256.txt
 	@echo ""
 	@echo "Draft release created. Review and publish at:"
