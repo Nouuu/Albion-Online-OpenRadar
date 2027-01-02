@@ -51,6 +51,8 @@
 - [ ] **A map of the world** with the Route on it.
 - [ ] **The Roads of Avalon** as a way. Their links open and close with time, so the Route pauses there and never goes through.
 - [ ] **Share or keep a Route**.
+- [ ] **A kept destination that leaves the game data can stop the radar**. With S.A.F.E. portals on and a Portal Town on the
+      way, `costsToReach` in `ZoneRoute.js` reads a zone that is gone, on every frame. Look at it at the next data refresh.
 
 ### Radar and pages
 
@@ -66,6 +68,8 @@
       and nothing names the grid. A `role="group"` labelled by the grid heading would tell them apart.
 - [ ] **The dark fill behind the map never paints**. `DrawImageMap` in `MapsDrawing.js` reads `ctx.width`, which a 2D
       context does not have, so the area outside the map stays transparent. It should read `ctx.canvas.width`.
+- [ ] **Two colors for the same PvP type on the radar page**. A safe zone is green in the zone box (`PVP_MARKS` in
+      `RadarRenderer.js`) and blue in the Route section under it (`PVP_COLORS` in `RadarPictures.js`). Red differs too.
 - [ ] **The notice for missing game data has no style**. `DatabaseLoader.js` adds it with classes no stylesheet defines, on
       top of the toast that says the same.
 
