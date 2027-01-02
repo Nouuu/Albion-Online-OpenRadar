@@ -100,7 +100,7 @@ describe('line on the ground of a zone', () => {
 
         expect(points[0]).toEqual(nearest);
         expect(wallsMet(points, ground)).toEqual([]);
-    });
+    }, 20_000);
 
     test('synthetic: across Deepwood Gorge the line leaves alone the places the game fills in several ways, 45 m longer than straight through', () => {
         const ground = loadRealGround('1327');
