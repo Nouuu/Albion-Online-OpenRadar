@@ -1,4 +1,4 @@
-import {REALMGATE_PICTURES} from '../constants/RadarPictures.js';
+import {EXIT_PICTURES, JOURNEY_PICTURE, REALMGATE_PICTURES, SAFE_PORTAL_PICTURE} from '../constants/RadarPictures.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
 import {distance, isInCamp, METERS_KEPT_FROM_AN_ATTACKER} from '../data/GroundRoute.js';
 import {StillLine} from '../data/StillLine.js';
@@ -26,10 +26,10 @@ function sideOf(x, y) {
 
 function pictureOf({zone, kind, exit}) {
     if (kind === 'portal') return REALMGATE_PICTURES[zone];
-    if (kind === 'safe') return 'safe_portal';
-    if (kind !== 'exit') return 'travel_planner';
+    if (kind === 'safe') return SAFE_PORTAL_PICTURE;
+    if (kind !== 'exit') return JOURNEY_PICTURE;
     const center = zonesDatabase.getMapAssetCenter(zone);
-    return `exit_${sideOf(exit.x - center.x, exit.y - center.y)}`;
+    return EXIT_PICTURES[sideOf(exit.x - center.x, exit.y - center.y)];
 }
 
 function signOf(step) {

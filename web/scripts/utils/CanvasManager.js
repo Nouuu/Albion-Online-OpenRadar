@@ -1,7 +1,7 @@
 import {CATEGORIES} from "../constants/LoggerConstants.js";
+import {PLAYER_ARROW} from "../constants/RadarPictures.js";
 import imageCache from "./ImageCache.js";
 
-const ARROW = '/images/Resources/player_arrow.webp';
 const ARROW_SIZE = 17;
 const RADAR_TURN = 45;
 const TURN_MS = 80;
@@ -44,9 +44,9 @@ export class CanvasManager {
             this.contexts[id] = canvas.getContext('2d');
         });
 
-        imageCache.preloadImageAndAddToList(ARROW, 'Resources')
+        imageCache.preloadImageAndAddToList(PLAYER_ARROW, 'Resources')
             .then(() => this.setupOurPlayerCanvas())
-            .catch(error => window.logger?.warn(CATEGORIES.SYSTEM, 'item_load_failed', {src: ARROW, error: error?.message}));
+            .catch(error => window.logger?.warn(CATEGORIES.SYSTEM, 'item_load_failed', {src: PLAYER_ARROW, error: error?.message}));
 
         if (this._onCanvasSizeChanged) {
             window.removeEventListener('canvasSizeChanged', this._onCanvasSizeChanged);
@@ -89,7 +89,7 @@ export class CanvasManager {
 
         contextOurPlayer.clearRect(0, 0, ourPlayerCanvas.width, ourPlayerCanvas.height);
 
-        const arrow = imageCache.GetPreloadedImage(ARROW, 'Resources');
+        const arrow = imageCache.GetPreloadedImage(PLAYER_ARROW, 'Resources');
         if (!arrow) return;
 
         const center = ourPlayerCanvas.width / 2;

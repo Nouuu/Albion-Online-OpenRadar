@@ -71,6 +71,14 @@ export const REALMGATE_PICTURES = {
     '4007-HALL-01': 'realmgate_hall_fort_sterling', '4301': 'realmgate_town_fort_sterling',
 };
 
+export const EXIT_PICTURES = {ne: 'exit_ne', nw: 'exit_nw', se: 'exit_se', sw: 'exit_sw'};
+
+export const SAFE_PORTAL_PICTURE = 'safe_portal';
+
+export const JOURNEY_PICTURE = 'travel_planner';
+
+export const PLAYER_ARROW = '/images/Resources/player_arrow.webp';
+
 export const ROUTE_LINE = {color: '#4FB4FF', edgeColor: 'rgba(0,0,0,0.7)', width: 4.5, widthWithEdge: 7.5, attackedColor: '#FF3B30', attackedDashes: [7, 4]};
 
 export const TRACE = {

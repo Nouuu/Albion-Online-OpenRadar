@@ -253,6 +253,6 @@ None of the times was measured with the game running on the same PC.
 | `web/scripts/utils/RoutePanel.js` | the panel |
 | `web/scripts/handlers/TraceHandler.js`, `web/scripts/drawings/TraceDrawing.js` | the trace |
 | `web/scripts/core/EventRouter.js` | zone, position, speed, `map.loading` |
-| `web/scripts/constants/RadarPictures.js` | `ROUTE_LINE`, `TRACE`, `REALMGATE_PICTURES`, `PVP_COLORS` |
+| `web/scripts/constants/RadarPictures.js` | `ROUTE_LINE`, `TRACE`, `PVP_COLORS`, the pictures of the ways out and of the arrow |
 | `internal/templates/pages/radar.gohtml` | the Route section of the Radar page |
 | `tools/update-ao-data.ts` | ways out, S.A.F.E. portals, attack radius |
