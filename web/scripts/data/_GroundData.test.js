@@ -49,8 +49,8 @@ describe('ground data of the zones', () => {
 
     test('there is free ground in the square of 15 m around every exit', () => {
         const isFar = (at, x, y) => !Array.from({length: 15 * 15}, (_, i) => ({x: x + i % 15 - 7, y: y + Math.floor(i / 15) - 7})).some(at);
-        const far = zones.filter(([id, {links}]) => links && files.includes(fileOf(id))).flatMap(([id, {links}]) => {
-            const at = groundUnder(loadRealGround(id));
+        const far = zones.filter(([id, {links}]) => links && files.includes(fileOf(id))).flatMap(([id, {links, bounds}]) => {
+            const at = groundUnder({cells: groundOf(fileOf(id)), bounds});
             return links.filter(([, , x, y]) => isFar(at, x, y)).map(([, to]) => `${id} to ${to}`);
         });
 
