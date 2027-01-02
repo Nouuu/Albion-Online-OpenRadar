@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 import {loadFixture} from '../__fixtures__/loader.js';
 import {placesAlong} from '../__fixtures__/placesAlong.js';
-import {loadRealGround, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
+import {groundUnder, loadRealGround, loadRealZonesDatabase} from '../__fixtures__/realDatabases.js';
 import {spreadFrom} from '../__fixtures__/spreadFrom.js';
 import {lineAlong, lineFrom, spreadAround, spreadOverZone} from './GroundRoute.js';
 import {OperationCodes} from '../utils/OperationCodes.js';
@@ -9,11 +9,6 @@ import {OperationCodes} from '../utils/OperationCodes.js';
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 const {zones} = loadRealZonesDatabase();
-
-function groundUnder({cells, bounds: {min, max}}) {
-    const width = max[0] - min[0];
-    return ({x, y}) => cells[Math.floor(y - min[1]) * width + Math.floor(x - min[0])];
-}
 
 function wallsMet(points, ground) {
     const at = groundUnder(ground);

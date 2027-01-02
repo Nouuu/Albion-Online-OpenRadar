@@ -3,7 +3,7 @@ import {loadFixture} from '../__fixtures__/loader.js';
 import {placesAlong, straysFrom} from '../__fixtures__/placesAlong.js';
 import {receive as receiveMessage} from '../__fixtures__/receive.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
-import {defaultZonesDatabase, installRealDatabasesOnWindow, loadRealGround, readJSON} from '../__fixtures__/realDatabases.js';
+import {defaultZonesDatabase, groundUnder, installRealDatabasesOnWindow, loadRealGround, readJSON} from '../__fixtures__/realDatabases.js';
 import {spreadFrom} from '../__fixtures__/spreadFrom.js';
 import {lineFrom} from '../data/GroundRoute.js';
 import {MapDrawing} from '../drawings/MapsDrawing.js';
@@ -369,8 +369,7 @@ describe('Route, from the messages of the game to the line on the ground', () =>
     });
 
     test('pcap-derived: every point of these lines is on free ground, and their length falls as the player rides', async () => {
-        const {cells, bounds: {min, max}} = loadRealGround(DUSKLIGHT_FEN);
-        const groundAt = ({x, y}) => cells[Math.floor(y - min[1]) * (max[0] - min[0]) + Math.floor(x - min[0])];
+        const groundAt = groundUnder(loadRealGround(DUSKLIGHT_FEN));
         const lengths = [];
         for (const message of await trip()) {
             await follow([message]);

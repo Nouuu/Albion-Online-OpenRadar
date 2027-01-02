@@ -1,6 +1,6 @@
 import {beforeAll, beforeEach, describe, expect, test} from 'vitest';
 import {placesAlong} from '../__fixtures__/placesAlong.js';
-import {loadRealGround} from '../__fixtures__/realDatabases.js';
+import {groundUnder, loadRealGround} from '../__fixtures__/realDatabases.js';
 import {spreadFrom} from '../__fixtures__/spreadFrom.js';
 import {distance} from './GroundRoute.js';
 import {StillLine} from './StillLine.js';
@@ -102,8 +102,7 @@ describe('synthetic: a line that lies still on the ground of Dusklight Fen', () 
     });
 
     test('a wall between the player and the way: a new one is laid at once, and it meets no wall', () => {
-        const {cells, width, left, bottom} = spread;
-        const isFree = ({x, y}) => cells[Math.floor(y - bottom) * width + Math.floor(x - left)] > 0;
+        const groundAt = groundUnder(loadRealGround('0206'));
         still = new StillLine();
         still.setSpread(spread);
         const [oneSideOfTheRock, otherSide] = [{x: 41, y: -84.5}, {x: 53.5, y: -84.5}];
@@ -111,7 +110,7 @@ describe('synthetic: a line that lies still on the ground of Dusklight Fen', () 
 
         still.follow(otherSide, RIDING, 10);
 
-        expect(placesAlong(still.line.points, 0.1).filter(place => !isFree(place))).toEqual([]);
+        expect(placesAlong(still.line.points, 0.1).filter(place => !groundAt(place))).toEqual([]);
     });
 
     test.each([

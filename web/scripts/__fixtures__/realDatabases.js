@@ -60,6 +60,11 @@ export function loadRealGround(zone) {
     return {cells: new Uint8Array(gunzipSync(readFileSync(file))), bounds: database.zones[zone].bounds};
 }
 
+export function groundUnder({cells, bounds: {min, max}}) {
+    const width = max[0] - min[0];
+    return ({x, y}) => cells[Math.floor(y - min[1]) * width + Math.floor(x - min[0])];
+}
+
 export function loadRealTreasuresDatabase() {
     const db = new TreasuresDatabase();
     db.types = readJSON('treasures.min.json');
