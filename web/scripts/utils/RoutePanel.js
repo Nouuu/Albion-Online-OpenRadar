@@ -107,7 +107,6 @@ function figuresOf({steps, position, speed, line}) {
 
 function placeOfPause(zone) {
     const type = zonesDatabase.getZone(zone)?.type ?? '';
-    if (zone === -1) return 'in an unknown zone';
     if (zone.startsWith('@MISTS')) return 'in the Mists';
     if (zone.startsWith('@RANDOMDUNGEON@') || type.startsWith('DUNGEON_')) return 'in a dungeon';
     if (type.startsWith('TUNNEL_')) return 'on the Roads of Avalon';
@@ -122,7 +121,7 @@ function noWayFrom({switchesToTurnOn}) {
 const FACTS = {
     waiting: () => 'Waiting for your next step',
     underWay: figuresOf,
-    paused: ({zone}) => `Paused ${placeOfPause(zone)}, goes on when you leave`,
+    paused: ({zone}) => zone === -1 ? 'Paused in an unknown zone, open its map in game' : `Paused ${placeOfPause(zone)}, goes on when you leave`,
     noWay: noWayFrom,
 };
 

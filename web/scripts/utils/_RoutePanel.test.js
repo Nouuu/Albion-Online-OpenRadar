@@ -16,7 +16,7 @@ const [DESTINATION, AVOID_RED, CITY_PORTALS, FAST_TRAVEL, AVOID_BLACK, SAFE_PORT
 const [THETFORD, FALSESTEP_MARSH, CAERLEON, WIDEMOOR_ESTUARY, BRECILIEN, YEW_WOOD] = ['0000', '0220', '3003', '0316', '5000', '1211'];
 const PICK = 'Pick where you go. The radar draws the way from where you stand.';
 const WAITING = 'Waiting for your next step';
-const ZONE_UNKNOWN = 'Paused in an unknown zone, goes on when you leave';
+const ZONE_UNKNOWN = 'Paused in an unknown zone, open its map in game';
 const TO_FALSESTEP_MARSH = ['1Thetford (T1)safe', '2Dusklight Fen (T4)safe', '3Falsestep Marsh (T5)yellow'];
 
 describe('Route panel, on the radar page and the real zones', () => {
