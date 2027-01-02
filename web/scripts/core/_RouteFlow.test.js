@@ -17,8 +17,10 @@ import * as EventRouter from './EventRouter.js';
 vi.mock('../utils/ImageCache.js', () => ({default: {GetPreloadedImage: src => ({src, width: 128, height: 128})}}));
 
 const DESTINATION = 'settingRouteDestination';
+const SAFE_PORTALS = 'settingRouteSafePortals';
 const [THETFORD, DUSKLIGHT_FEN, FALSESTEP_MARSH] = ['0000', '0206', '0220'];
 const [THETFORD_PORTAL, CONQUERORS_HALL, WIDEMOOR_ESTUARY] = ['0301', '0360-HALL-01', '0316'];
+const [DRIFTWOOD_VALE, DROWNFIELD_RUT] = ['1321', '0332'];
 
 describe('Route, from the messages of the game to the sign on the radar', () => {
     let map;
@@ -34,7 +36,7 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
         EventRouter.init({handlers: {routeHandler}, map, radarRenderer: null});
     });
 
-    afterEach(() => settingsSync.remove(DESTINATION));
+    afterEach(() => [DESTINATION, SAFE_PORTALS].forEach(key => settingsSync.remove(key)));
 
     const receive = message => receiveMessage(message, () => routeHandler.Clear());
 
@@ -119,6 +121,14 @@ describe('Route, from the messages of the game to the sign on the radar', () => 
         expect(signsOf(await follow(messages))).toEqual([
             `${THETFORD_PORTAL} exit_sw.webp`, `${CONQUERORS_HALL} realmgate_hall_thetford.webp`, `${THETFORD_PORTAL} exit_se.webp`, `${THETFORD} travel_planner.webp`,
         ]);
+    });
+
+    test('pcap-derived: the mark of the S.A.F.E. portal where the player left Thetford Portal, then the exit of the zone where they landed, then the portal again', async () => {
+        settingsSync.setBool(SAFE_PORTALS, true);
+        settingsSync.set(DESTINATION, DROWNFIELD_RUT);
+        const {messages} = await loadFixture('router', 'safe-portal-and-back');
+
+        expect(signsOf(await follow(messages))).toEqual([`${THETFORD_PORTAL} safe_portal.webp`, `${DRIFTWOOD_VALE} exit_ne.webp`, `${THETFORD_PORTAL} safe_portal.webp`]);
     });
 
     test('synthetic: the sign of a zone does not follow the player into a Mist', async () => {

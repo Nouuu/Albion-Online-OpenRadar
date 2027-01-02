@@ -10,9 +10,11 @@ const DESTINATION = 'settingRouteDestination';
 const AVOID_ENEMIES = 'settingRouteAvoidEnemies';
 const CITY_PORTALS = 'settingRouteCityPortals';
 const FAST_TRAVEL = 'settingRouteFastTravel';
+const SAFE_PORTALS = 'settingRouteSafePortals';
 const METERS_IN_SIGHT = 40;
 const METERS_THE_MAP_LAGS = 10;
-const SHORTCUTS = {[CITY_PORTALS]: ['portal', 'journey'], [FAST_TRAVEL]: ['paidJourney', 'emptyBagJourney']};
+const SHORTCUTS = {[CITY_PORTALS]: ['portal', 'journey'], [FAST_TRAVEL]: ['paidJourney', 'emptyBagJourney'], [SAFE_PORTALS]: ['safe']};
+const OPEN_NEW_WAYS = [CITY_PORTALS, FAST_TRAVEL];
 const AVOID = {red: 'settingRouteAvoidRed', black: 'settingRouteAvoidBlack'};
 
 function sideOf(x, y) {
@@ -24,6 +26,7 @@ function sideOf(x, y) {
 
 function pictureOf({zone, kind, exit}) {
     if (kind === 'portal') return REALMGATE_PICTURES[zone];
+    if (kind === 'safe') return 'safe_portal';
     if (kind !== 'exit') return 'travel_planner';
     const center = zonesDatabase.getMapAssetCenter(zone);
     return `exit_${sideOf(exit.x - center.x, exit.y - center.y)}`;
@@ -153,7 +156,7 @@ export class RouteHandler {
             this.measureGround(steps[0]);
             return;
         }
-        const turnedOff = Object.keys(SHORTCUTS).filter(shortcut => !turnedOn.includes(shortcut));
+        const turnedOff = OPEN_NEW_WAYS.filter(shortcut => !turnedOn.includes(shortcut));
         const oneThenAll = [...turnedOff.map(shortcut => [shortcut]), turnedOff];
         this.switchesToTurnOn = oneThenAll.find(shortcuts => wayWith([...turnedOn, ...shortcuts])) ?? [];
         this.become('noWay');

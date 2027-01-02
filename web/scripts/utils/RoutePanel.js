@@ -7,8 +7,10 @@ import settingsSync from './SettingsSync.js';
 const DESTINATION = 'settingRouteDestination';
 const MOST_PROPOSED = 6;
 const FIGURES_INTERVAL_MS = 1500;
-const PAID = ['paidJourney', 'emptyBagJourney'];
+const PAID = ['paidJourney', 'emptyBagJourney', 'safe'];
 const PAID_TAG = '<span class="setting-tag"><i data-lucide="coins"></i>Paid</span>';
+const NOT_COUNTED = {red: 'Red zones', black: 'Black zones'};
+const ARRIVAL_AT_RANDOM = {pvpType: 'black'};
 
 function nameWithTier({name, tier}) {
     return `${name} (T${tier})`;
@@ -33,6 +35,7 @@ const NOTES = {
     journey: name => `Travel Planner to ${name}`,
     paidJourney: name => `Travel Planner to ${name} ${PAID_TAG}`,
     emptyBagJourney: name => `Travel Planner to ${name}, empty bag ${PAID_TAG}`,
+    safe: () => `S.A.F.E. portal ${PAID_TAG}`,
 };
 
 function noteHtml(kind, next) {
@@ -44,6 +47,23 @@ function stepHtml({zone, kind}, index, steps) {
     const here = index === 0;
     return `<li class="setting-item"><span class="w-5 text-right font-mono text-note tabular-nums ${here ? 'text-primary' : 'text-base-content/70'}">${index + 1}</span>`
         + `${zoneHtml(zonesDatabase.getZone(zone), here ? 'font-medium text-primary' : '')}${noteHtml(kind, steps[index + 1])}</li>`;
+}
+
+function arrivalAtRandomHtml() {
+    const {pvpType} = ARRIVAL_AT_RANDOM;
+    return '<li class="setting-item"><span class="w-5 text-base-content/70"><i data-lucide="shuffle" class="size-4"></i></span>'
+        + `${dotHtml(pvpType)}<span class="min-w-0 grow">Arrival at random</span><span class="text-note text-base-content/70 capitalize">${pvpType}</span>`
+        + '<span class="setting-reason">The Route starts again from there</span></li>';
+}
+
+function endsAtRandom(steps) {
+    return steps.at(-2)?.kind === 'safe';
+}
+
+function stepsHtml(steps) {
+    const rows = steps.map(stepHtml);
+    if (endsAtRandom(steps)) rows.splice(-1, 1, arrivalAtRandomHtml());
+    return rows.join('');
 }
 
 function noteOn(typed, count) {
@@ -60,21 +80,24 @@ function isPaid(steps) {
     return steps.some(({kind}) => PAID.includes(kind));
 }
 
-function zonesTag(zonesAhead, pvpType) {
+function zonesTag(zonesAhead, pvpType, isCounted) {
     const count = zonesAhead.filter(zone => zone.pvpType === pvpType).length;
     if (count === 0) return '';
-    return `<span class="setting-tag">${dotHtml(pvpType)}${count} ${pvpType} ${count === 1 ? 'zone' : 'zones'}</span>`;
+    const counted = `${count} ${pvpType} ${count === 1 ? 'zone' : 'zones'}`;
+    return `<span class="setting-tag">${dotHtml(pvpType)}${isCounted ? counted : NOT_COUNTED[pvpType]}</span>`;
 }
 
 function warningsHtml(steps) {
+    const isCounted = !endsAtRandom(steps);
     const zonesAhead = steps.slice(1).map(({zone}) => zonesDatabase.getZone(zone));
-    return (isPaid(steps) ? PAID_TAG : '') + zonesTag(zonesAhead, 'red') + zonesTag(zonesAhead, 'black');
+    if (!isCounted) zonesAhead.splice(-1, 1, ARRIVAL_AT_RANDOM);
+    return (isPaid(steps) ? PAID_TAG : '') + zonesTag(zonesAhead, 'red', isCounted) + zonesTag(zonesAhead, 'black', isCounted);
 }
 
 function figuresOf({steps, position, speed, line}) {
     const zonesLeft = steps.length - 1;
     const meters = Math.round(distanceLeft(steps, position, line?.meters));
-    const figures = [
+    const figures = endsAtRandom(steps) ? [`${lengthOf(meters)} to the S.A.F.E. portal`] : [
         `${zonesLeft} ${zonesLeft === 1 ? 'zone' : 'zones'} left`,
         isPaid(steps) ? `${lengthOf(meters)} on foot` : lengthOf(meters),
     ];
@@ -128,7 +151,7 @@ export function initRoutePanel(root, route, signal) {
         destination.hidden = !zone;
         stop.hidden = !zone;
         if (zone) destination.querySelector('[data-route-name]').textContent = `Route to ${nameWithTier(zone)}`;
-        root.querySelector('[data-route-zones]').innerHTML = route.steps.map(stepHtml).join('');
+        root.querySelector('[data-route-zones]').innerHTML = stepsHtml(route.steps);
         root.querySelector('[data-route-warnings]').innerHTML = warningsHtml(route.steps);
         window.lucide?.createIcons({root});
         showFacts();

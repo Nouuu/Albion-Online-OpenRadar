@@ -249,7 +249,7 @@ describe('radar settings panel', () => {
 
     test('synthetic: the Route sits between the canvas and the radar settings, its destination and Stop in the head, its field, its zones, what it avoids and its shortcuts inside', () => {
         const route = root.querySelector('#routePanel');
-        expect(outline(route)).toEqual(['Route Stop', ['Avoid', 'settingRouteAvoidEnemies', 'settingRouteAvoidRed', 'settingRouteAvoidBlack'], ['Shortcuts', 'settingRouteCityPortals', 'settingRouteFastTravel']]);
+        expect(outline(route)).toEqual(['Route Stop', ['Avoid', 'settingRouteAvoidEnemies', 'settingRouteAvoidRed', 'settingRouteAvoidBlack'], ['Shortcuts', 'settingRouteCityPortals', 'settingRouteFastTravel', 'settingRouteSafePortals']]);
         expect(route.previousElementSibling.id).toBe('canvasContainer');
         const [, , destination, stop, warnings] = route.querySelector('h2').children;
         expect([destination.hidden, stop.hidden, textOf(stop), warnings.dataset.head, warnings.childNodes.length]).toEqual([true, true, 'Stop', 'below', 0]);

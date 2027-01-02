@@ -315,7 +315,7 @@ describe('TreasuresDrawing', () => {
         const sign = (picture, posX, posY) => ({sign: picture, posX, posY, hX: 0, hY: 0});
         const exits = ['ne', 'nw', 'se', 'sw'].map(side => `exit_${side}`);
 
-        test.each([...exits, 'travel_planner', ...Object.values(REALMGATE_PICTURES)])('synthetic: %s has its picture, a little larger than the far treasures', picture => {
+        test.each([...exits, 'travel_planner', 'safe_portal', ...Object.values(REALMGATE_PICTURES)])('synthetic: %s has its picture, a little larger than the far treasures', picture => {
             const {images} = paint([sign(picture, 30, 10)], 0, 0);
             expect(images).toEqual([expect.objectContaining({name: picture, width: 26})]);
             expect(existsSync(`web/images/Resources/${picture}.webp`)).toBe(true);

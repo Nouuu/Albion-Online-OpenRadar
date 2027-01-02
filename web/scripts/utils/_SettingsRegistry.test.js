@@ -172,7 +172,7 @@ describe('SettingsRegistry', () => {
             settingRadarMapBackground: true, settingRadarHudZoneInfo: true,
             settingRadarHudStats: true, settingRadarPlayersBeside: false, settingRadarKeepAwake: true, settingRadarResourceCount: false, settingRadarResourceDistance: false,
             settingRadarResourceTierBadges: false, settingRadarTrace: true, settingRadarTraceSeconds: 30, settingRadarTraceColor: 'Pale',
-            settingRouteDestination: '', settingRouteAvoidEnemies: true, settingRouteAvoidRed: true, settingRouteAvoidBlack: true, settingRouteCityPortals: true, settingRouteFastTravel: false,
+            settingRouteDestination: '', settingRouteAvoidEnemies: true, settingRouteAvoidRed: true, settingRouteAvoidBlack: true, settingRouteCityPortals: true, settingRouteFastTravel: false, settingRouteSafePortals: false,
             settingPlayersDetect: true, settingPlayersShowEquipment: true, settingPlayersShowSpells: false,
             settingPlayersShowGuild: true, settingPlayersShowTotalIp: true, settingPlayersShowMounted: true,
             settingPlayersShowHealthBars: true, settingPlayersPassive: true, settingPlayersFaction: true,

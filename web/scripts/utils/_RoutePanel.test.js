@@ -11,8 +11,8 @@ import {initRoutePanel} from './RoutePanel.js';
 import {bindSettingControls} from './SettingControls.js';
 import settingsSync from './SettingsSync.js';
 
-const KEYS = ['settingRouteDestination', 'settingRouteAvoidRed', 'settingRouteCityPortals', 'settingRouteFastTravel', 'settingRouteAvoidBlack', 'settingUiRouteOpen'];
-const [DESTINATION, AVOID_RED, CITY_PORTALS, FAST_TRAVEL, AVOID_BLACK] = KEYS;
+const KEYS = ['settingRouteDestination', 'settingRouteAvoidRed', 'settingRouteCityPortals', 'settingRouteFastTravel', 'settingRouteAvoidBlack', 'settingRouteSafePortals', 'settingUiRouteOpen'];
+const [DESTINATION, AVOID_RED, CITY_PORTALS, FAST_TRAVEL, AVOID_BLACK, SAFE_PORTALS] = KEYS;
 const [THETFORD, FALSESTEP_MARSH, CAERLEON, WIDEMOOR_ESTUARY, BRECILIEN, YEW_WOOD] = ['0000', '0220', '3003', '0316', '5000', '1211'];
 const PICK = 'Pick where you go. The radar draws the way from where you stand.';
 const WAITING = 'Waiting for your next step';
@@ -407,6 +407,83 @@ describe('Route panel, on the radar page and the real zones', () => {
         });
     });
 
+    describe('by a S.A.F.E. portal', () => {
+        const [DROWNFIELD_RUT, ELDERSLEEP, ARTHURS_REST] = ['0332', '1357', '4300'];
+        const AT_RANDOM = 'Arrival at randomblackThe Route starts again from there';
+        const IN_THETFORD_PORTAL = ['1Thetford Portal (T1)safeS.A.F.E. portal Paid', AT_RANDOM];
+
+        test('pcap-derived: to the portal, then on from the zone where the player landed, then from Thetford Portal again after the way back', async () => {
+            const trip = await messagesOf('safe-portal-and-back');
+            const [, landed, back] = trip.flatMap((message, i) => answers(OperationCodes.Join)(message) ? i : []);
+            settingsSync.setBool(SAFE_PORTALS, true);
+            settingsSync.set(DESTINATION, DROWNFIELD_RUT);
+
+            play(trip.slice(0, 2));
+            vi.advanceTimersByTime(1500);
+            expect([facts(), zones()]).toEqual(['95 m to the S.A.F.E. portal, 1 min', IN_THETFORD_PORTAL]);
+
+            play(trip.slice(2, landed - 1));
+            const [{sign, posX, posY}] = routeHandler.signs;
+            const {x, y} = EventRouter.getLocalPlayerPosition();
+            expect([sign, Math.hypot(posX - x, posY - y) < 8]).toEqual(['safe_portal', true]);
+
+            play(trip.slice(landed - 1, landed + 2));
+            vi.advanceTimersByTime(1500);
+            expect([facts(), zones(), warnings()]).toEqual(['4 zones left, 3.0 km, 5 min', [
+                '1Driftwood Vale (T5)black', '2Murdergulch Trail (T7)black', '3Murdergulch Cross (T5)black', '4Murdergulch Divide (T8)black', '5Drownfield Rut (T6)black',
+            ], ['4 black zones']]);
+
+            play(trip.slice(landed + 2, back + 1));
+            expect([facts(), zones()]).toEqual(['0 m to the S.A.F.E. portal, 1 min', IN_THETFORD_PORTAL]);
+        });
+
+        test('pcap-derived: from Lymhurst, the zones before the portal are told, and the meters go to the portal', async () => {
+            settingsSync.setBool(SAFE_PORTALS, true);
+            settingsSync.setBool(AVOID_BLACK, false);
+            settingsSync.set(DESTINATION, ELDERSLEEP);
+            play((await messagesOf('journey-lymhurst-to-thetford')).slice(0, 1));
+            expect([facts(), zones()]).toEqual(['145 m to the S.A.F.E. portal', ['1Lymhurst (T1)safeTravel Planner to Lymhurst Portal', '2Lymhurst Portal (T1)safeS.A.F.E. portal Paid', AT_RANDOM]]);
+        });
+
+        test('pcap-derived: off by default, and turned on then off the same zones come back', async () => {
+            settingsSync.set(DESTINATION, DROWNFIELD_RUT);
+            play((await messagesOf('safe-portal-and-back')).slice(0, 2));
+            const onFoot = [zones(), warnings(), routeHandler.signs];
+            expect([zones().length, warnings()]).toEqual([8, ['7 black zones']]);
+            const safePortals = panel.querySelector(`[data-setting="${SAFE_PORTALS}"]`);
+
+            safePortals.click();
+            frame();
+            expect(zones()).toEqual(IN_THETFORD_PORTAL);
+
+            safePortals.click();
+            frame();
+            expect([zones(), warnings(), routeHandler.signs]).toEqual(onFoot);
+        });
+
+        test('pcap-derived: turned on, a zone the portal does not make nearer stays on foot', async () => {
+            settingsSync.setBool(SAFE_PORTALS, true);
+            settingsSync.set(DESTINATION, WIDEMOOR_ESTUARY);
+            play((await messagesOf('safe-portal-and-back')).slice(0, 1));
+            expect([zones(), warnings()]).toEqual([['1Thetford Portal (T1)safe', '2Widemoor Estuary (T5)black'], ['1 black zone']]);
+        });
+
+        test('pcap-derived: the black zones are told without a number, for the arrival is in one and how many follow is not known', async () => {
+            settingsSync.setBool(SAFE_PORTALS, true);
+            settingsSync.set(DESTINATION, DROWNFIELD_RUT);
+            play((await messagesOf('safe-portal-and-back')).slice(0, 1));
+            expect(warnings()).toEqual(['Paid', 'Black zones']);
+        });
+
+        test('synthetic: from Caerleon to a safe city of the Outlands, the red zones before the portal are told without a number too', () => {
+            [AVOID_RED, AVOID_BLACK].forEach(key => settingsSync.setBool(key, false));
+            settingsSync.setBool(SAFE_PORTALS, true);
+            settingsSync.set(DESTINATION, ARTHURS_REST);
+            play([{kind: 'response', parameters: {8: CAERLEON, 9: [19, 21], 253: OperationCodes.Join}}]);
+            expect(warnings()).toEqual(['Paid', 'Red zones', 'Black zones']);
+        });
+    });
+
     describe('warnings in the head', () => {
         const joins = trip => trip.flatMap((message, i) => answers(OperationCodes.Join)(message) ? i : []);
         const [LYMHURST, SHIFTSHADOW_EXPANSE, WHITEPEAK_SPRING] = ['1000', '2205', '4348'];
@@ -504,10 +581,12 @@ describe('Route panel, on the radar page and the real zones', () => {
         });
     });
 
-    test('synthetic: the switch that costs silver carries the same badge as the head, the free one does not', () => {
+    test('synthetic: the switches that cost silver carry the same badge as the head, the free one does not', () => {
         const tagOf = key => panel.querySelector(`[data-row="${key}"] .setting-tag`);
-        expect(textOf(tagOf(FAST_TRAVEL))).toBe('Paid');
-        expect(tagOf(FAST_TRAVEL).firstElementChild.dataset.lucide).toBe('coins');
+        for (const key of [FAST_TRAVEL, SAFE_PORTALS]) {
+            expect(textOf(tagOf(key))).toBe('Paid');
+            expect(tagOf(key).firstElementChild.dataset.lucide).toBe('coins');
+        }
         expect(tagOf(CITY_PORTALS)).toBeNull();
     });
 
