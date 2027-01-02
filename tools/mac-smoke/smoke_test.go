@@ -4,9 +4,7 @@ package macsmoke
 
 import (
 	"encoding/json"
-	"errors"
 	"flag"
-	"io"
 	"net"
 	"net/http"
 	"os"
@@ -17,21 +15,21 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/gopacket"
-	"github.com/google/gopacket/layers"
 	"github.com/google/gopacket/pcap"
-	"github.com/google/gopacket/pcapgo"
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nospy/albion-openradar/internal/photon/eventcodes"
+	"github.com/nospy/albion-openradar/internal/photonscan"
 )
 
 const (
 	unblockLine  = "Removing the block macOS puts on this download."
 	passwordLine = "Reading the game traffic needs your Mac password. Nothing shows while you type."
 	quarantine   = "com.apple.quarantine"
-	radarHost    = "127.0.0.1:5001"
+	homeCard     = "en0"
+	radarPort    = ":5001"
+	radarHost    = "127.0.0.1" + radarPort
 	harvestables = "../../internal/photon/testdata/harvestables/batch-spawn.pcap"
 )
 
@@ -45,11 +43,12 @@ func TestFreshDownloadCapturesWithSudoPcapDerived(t *testing.T) {
 	radar := filepath.Join(folder, "OpenRadar")
 	run(t, "xattr", "-w", quarantine, "0081;00000000;Safari;", radar)
 
-	said := start(t, folder)
+	output := start(t, folder)
 
-	require.Equal(t, "root", radarUser(t))
-	require.Contains(t, said(), unblockLine)
-	require.Contains(t, said(), passwordLine)
+	require.Equal(t, "root", radarProcess(t, "user="))
+	require.Contains(t, radarProcess(t, "args="), "-ip")
+	require.Contains(t, output(), unblockLine)
+	require.Contains(t, output(), passwordLine)
 	require.Error(t, exec.Command("xattr", "-p", quarantine, radar).Run(), "the download flag is still there")
 	require.DirExists(t, filepath.Join(folder, "logs", "sessions"))
 	requireHarvestablesOnThePage(t)
@@ -60,11 +59,12 @@ func TestAllowedDownloadCapturesWithoutSudoForAUserWithCaptureRightsPcapDerived(
 	t.Cleanup(func() { run(t, "sudo", "sh", "-c", "chmod o-rw /dev/bpf*") })
 	folder := unzip(t)
 
-	said := start(t, folder)
+	output := start(t, folder)
 
-	require.NotEqual(t, "root", radarUser(t))
-	require.NotContains(t, said(), unblockLine)
-	require.NotContains(t, said(), passwordLine)
+	require.NotEqual(t, "root", radarProcess(t, "user="))
+	require.Contains(t, radarProcess(t, "args="), "-ip")
+	require.NotContains(t, output(), unblockLine)
+	require.NotContains(t, output(), passwordLine)
 	requireHarvestablesOnThePage(t)
 }
 
@@ -87,7 +87,7 @@ func run(t *testing.T, name string, args ...string) string {
 
 func unzip(t *testing.T) string {
 	t.Helper()
-	folder := t.TempDir()
+	folder := filepath.Join(t.TempDir(), "Open Radar")
 	run(t, "ditto", "-x", "-k", *zipPath, folder)
 	t.Cleanup(func() { run(t, "sudo", "rm", "-rf", folder) })
 	for _, name := range []string{"OpenRadar", "start.command"} {
@@ -100,37 +100,37 @@ func unzip(t *testing.T) string {
 
 func start(t *testing.T, folder string) func() string {
 	t.Helper()
-	require.Eventually(t, radarPortIsFree, time.Minute, time.Second, "port 5001 stays taken")
-	output, err := os.Create(filepath.Join(t.TempDir(), "output"))
+	require.Eventually(t, radarPortIsFree, time.Minute, time.Second, "the radar port stays taken")
+	log, err := os.Create(filepath.Join(t.TempDir(), "output"))
 	require.NoError(t, err)
-	script := exec.Command(filepath.Join(folder, "start.command"), "-ip", homeAddress(t).String())
+	script := exec.Command(filepath.Join(folder, "start.command"), "-ip", homeCardAddress(t).String())
 	script.Dir = t.TempDir()
-	script.Stdout = output
-	script.Stderr = output
+	script.Stdout = log
+	script.Stderr = log
 	require.NoError(t, script.Start())
-	said := func() string {
-		content, err := os.ReadFile(output.Name())
+	output := func() string {
+		content, err := os.ReadFile(log.Name())
 		require.NoError(t, err)
 		return string(content)
 	}
 	t.Cleanup(func() {
 		_ = exec.Command("sudo", "pkill", "-x", "OpenRadar").Run()
 		_ = script.Wait()
-		t.Log(said())
+		t.Log(output())
 	})
-	require.Eventually(t, capturesOnEn0, time.Minute, time.Second, "the radar does not capture on en0")
-	return said
+	require.Eventually(t, capturesOnHomeCard, time.Minute, time.Second, "the radar does not capture on the home card")
+	return output
 }
 
 func radarPortIsFree() bool {
-	listener, err := net.Listen("tcp", ":5001")
+	listener, err := net.Listen("tcp", radarPort)
 	if err != nil {
 		return false
 	}
 	return listener.Close() == nil
 }
 
-func capturesOnEn0() bool {
+func capturesOnHomeCard() bool {
 	answer, err := http.Get("http://" + radarHost + "/api/network/state")
 	if err != nil {
 		return false
@@ -140,12 +140,12 @@ func capturesOnEn0() bool {
 	if err := json.NewDecoder(answer.Body).Decode(&state); err != nil {
 		return false
 	}
-	return slices.Contains(state.CaptureInterfaces, networkCard{Name: "en0"})
+	return slices.Contains(state.CaptureInterfaces, networkCard{Name: homeCard})
 }
 
-func homeAddress(t *testing.T) net.IP {
+func homeCardAddress(t *testing.T) net.IP {
 	t.Helper()
-	card, err := net.InterfaceByName("en0")
+	card, err := net.InterfaceByName(homeCard)
 	require.NoError(t, err)
 	addresses, err := card.Addrs()
 	require.NoError(t, err)
@@ -154,14 +154,14 @@ func homeAddress(t *testing.T) net.IP {
 			return ip
 		}
 	}
-	t.Fatal("en0 has no IPv4 address")
+	t.Fatal("the home card has no IPv4 address")
 	return nil
 }
 
-func radarUser(t *testing.T) string {
+func radarProcess(t *testing.T, column string) string {
 	t.Helper()
 	process := strings.TrimSpace(run(t, "pgrep", "-x", "OpenRadar"))
-	return strings.TrimSpace(run(t, "ps", "-o", "user=", "-p", process))
+	return strings.TrimSpace(run(t, "ps", "-o", column, "-p", process))
 }
 
 func requireHarvestablesOnThePage(t *testing.T) {
@@ -172,7 +172,9 @@ func requireHarvestablesOnThePage(t *testing.T) {
 	defer page.Close()
 	sendHarvestables(t)
 	require.NoError(t, page.SetReadDeadline(time.Now().Add(20*time.Second)))
-	for !slices.Contains(nextEventCodes(t, page), eventcodes.NewSimpleHarvestableObjectList) {
+	var codes []int
+	for !slices.Contains(codes, eventcodes.NewSimpleHarvestableObjectList) {
+		codes = nextEventCodes(t, page)
 	}
 }
 
@@ -197,29 +199,14 @@ func nextEventCodes(t *testing.T, page *websocket.Conn) []int {
 
 func sendHarvestables(t *testing.T) {
 	t.Helper()
-	wire, err := net.ListenUDP("udp4", &net.UDPAddr{IP: homeAddress(t), Port: 5056})
+	socket, err := net.ListenUDP("udp4", &net.UDPAddr{IP: homeCardAddress(t), Port: 5056})
 	require.NoError(t, err)
-	defer wire.Close()
-	file, err := os.Open(harvestables)
-	require.NoError(t, err)
-	defer file.Close()
-	packets, err := pcapgo.NewReader(file)
-	require.NoError(t, err)
-	elsewhere := &net.UDPAddr{IP: net.IPv4(192, 0, 2, 1), Port: 5056}
-	for {
-		data, _, err := packets.ReadPacketData()
-		if errors.Is(err, io.EOF) {
-			return
-		}
+	defer socket.Close()
+	beyondTheRunner := &net.UDPAddr{IP: net.IPv4(192, 0, 2, 1), Port: 5056}
+	require.NoError(t, photonscan.Payloads(harvestables, func(payload []byte) {
+		_, err := socket.WriteToUDP(payload, beyondTheRunner)
 		require.NoError(t, err)
-		packet := gopacket.NewPacket(data, layers.LayerTypeEthernet, gopacket.Default)
-		datagram, ok := packet.Layer(layers.LayerTypeUDP).(*layers.UDP)
-		if !ok {
-			continue
-		}
-		_, err = wire.WriteToUDP(datagram.Payload, elsewhere)
-		require.NoError(t, err)
-	}
+	}))
 }
 
 func logNetworkCards(t *testing.T) {

@@ -184,6 +184,7 @@ else
 endif
 
 build-macos: | $(DIST)
+	test "$(HOST_OS)" = darwin
 	CGO_ENABLED=1 MACOSX_DEPLOYMENT_TARGET=13.0 \
 		go build -ldflags="$(LDFLAGS)" -o $(DIST)/macos/OpenRadar ./cmd/radar
 	cp packaging/macos/start.command $(DIST)/macos/

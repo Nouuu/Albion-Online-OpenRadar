@@ -8,6 +8,8 @@ run:
   go: "1.27"
   timeout: 5m
   tests: true
+  build-tags:
+    - macsmoke
 
 linters:
   # Start from standard set
