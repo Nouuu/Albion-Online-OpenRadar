@@ -4,7 +4,7 @@ import {pathToFileURL} from 'url';
 import {downloadFile, DownloadStatus} from "./common";
 
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/ao-data/ao-bin-dumps/refs/heads/master';
-const OUTPUT_DIR = 'web/ao-bin-dumps';
+export const OUTPUT_DIR = 'web/ao-bin-dumps';
 
 // Zone types and their PvP classification
 type PvpType = 'safe' | 'yellow' | 'red' | 'black';
@@ -251,7 +251,7 @@ export function minifyMobs(rawData: any): MinifiedMob[] {
 }
 
 const SPELL_TAGS = new Set(['activespell', 'passivespell', 'togglespell']);
-const XML_TOKEN = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([\w.-]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+export const XML_TOKEN = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([\w.-]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
 
 function xmlAttr(attrs: string, name: string): string | undefined {
     return attrs.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
@@ -355,7 +355,7 @@ export function minifyTreasuresXml(xml: string, dragonAreaXml: string): (Minifie
     })];
 }
 
-async function fetchText(filename: string): Promise<string> {
+export async function fetchText(filename: string): Promise<string> {
     const res = await downloadFile(`${GITHUB_RAW_BASE}/${filename}`);
     if (res.status !== DownloadStatus.SUCCESS || !res.buffer) throw new Error(`Failed to download ${filename}: ${res.message}`);
     return res.buffer.toString('utf-8');
@@ -465,7 +465,7 @@ export function resourceAreas(cluster: any): ZoneInfo['areas'] {
     return areas.length > 0 ? areas : undefined;
 }
 
-type Point = [number, number];
+export type Point = [number, number];
 
 function positionOf(place: any): Point {
     return place['@pos'].split(' ').map(Number);

@@ -84,7 +84,7 @@ describe('line on the ground of a zone', () => {
     }, 30000);
 
     test.each([
-        ['Widemoor Delta', '0317', {x: -130.13962, y: 121.08733}, {x: -129.5, y: 128.5}],
+        ['Widemoor Delta', '0317', {x: -130.13962, y: 121.08733}, {x: -129.5, y: 113.5}],
         ['Bowscale Fell', '3208', {x: 302.22192, y: -164.62639}, {x: 297.5, y: -167.5}],
         ['Yew Wood', '1211', {x: 244.67139, y: -328.52856}, {x: 244.5, y: -326.5}],
     ])('pcap-derived: in %s the player stood on a blocked cell, the line leaves from the nearest free one', (_, zone, place, nearest) => {

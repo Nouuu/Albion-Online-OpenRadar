@@ -52,6 +52,7 @@ export async function downloadFile(url: string): Promise<DownloadResult> {
 
             const chunks: Buffer[] = [];
             response.on('data', chunk => chunks.push(chunk));
+            response.on('error', err => resolve({status: DownloadStatus.ERROR, message: err.message}));
             response.on('end', () => {
                 const buffer = Buffer.concat(chunks);
                 resolve({

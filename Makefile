@@ -25,7 +25,7 @@ DIST := dist
 
 .PHONY: help dev run css css-watch vendors test lint lint-fix clean \
         install-tools assets restore-assets refresh-assets \
-        update-ao-data download-icons download-spells \
+        update-ao-data update-ground download-icons download-spells \
         refresh-codes gen-codes \
         build-linux build-windows readmes checksums all-in-one \
         release release-dry-run
@@ -52,7 +52,8 @@ help: ## Display help
 	@echo "  all-in-one        assets + both binaries + READMEs + checksums + restore"
 	@echo ""
 	@echo "Assets refresh (committed to repo):"
-	@echo "  update-ao-data    Update Albion Online data JSON files"
+	@echo "  update-ao-data    Update Albion Online data JSON files, then the ground"
+	@echo "  update-ground     Make the ground of the zones again, where it changed"
 	@echo "  download-icons    Download + optimize item icons"
 	@echo "  download-spells   Download + optimize spell icons"
 	@echo "  refresh-assets    Run all of the above sequentially"
@@ -124,8 +125,12 @@ restore-assets: ## Restore web/ao-bin-dumps/*.json from git, remove *.gz
 	git checkout -- web/ao-bin-dumps/
 	rm -f web/ao-bin-dumps/*.gz
 
-update-ao-data: ## Refresh web/ao-bin-dumps/*.json from upstream
+update-ao-data: ## Refresh web/ao-bin-dumps/*.json from upstream, then the ground
 	npx tsx tools/update-ao-data.ts --replace-existing
+	npx tsx tools/update-ground.ts
+
+update-ground: ## Make the ground of the zones again from upstream, where it changed
+	npx tsx tools/update-ground.ts
 
 download-icons: ## Refresh item icons (web/images/icons/)
 	npx tsx tools/download-and-optimize-item-icons.ts

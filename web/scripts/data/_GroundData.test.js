@@ -47,6 +47,16 @@ describe('ground data of the zones', () => {
         }
     });
 
+    test('there is free ground in the square of 15 m around every exit', () => {
+        const isFar = (at, x, y) => !Array.from({length: 15 * 15}, (_, i) => ({x: x + i % 15 - 7, y: y + Math.floor(i / 15) - 7})).some(at);
+        const far = zones.filter(([id, {links}]) => links && files.includes(fileOf(id))).flatMap(([id, {links}]) => {
+            const at = groundUnder(loadRealGround(id));
+            return links.filter(([, , x, y]) => isFar(at, x, y)).map(([, to]) => `${id} to ${to}`);
+        });
+
+        expect(far).toEqual([]);
+    });
+
     test('the zones where mobs that attack have a fixed place, and no other, hold ground marked as a camp', () => {
         const marked = files.filter(name => groundOf(name).includes(CAMP));
 
@@ -54,11 +64,11 @@ describe('ground data of the zones', () => {
     });
 
     test.each([
-        ['a ruin, Tharcal Fissure', '4206', 29799],
-        ['a base, Wailing Bulwark', '2356', 52865],
-        ['a camp of a starting zone, Chillhag', '0202', 13187],
-        ['a passage', 'PSG-0050', 6147],
-        ['the elite camp of Inis Mon', '1007', 34875],
+        ['a ruin, Tharcal Fissure', '4206', 29560],
+        ['a base, Wailing Bulwark', '2356', 53000],
+        ['a camp of a starting zone, Chillhag', '0202', 13168],
+        ['a passage', 'PSG-0050', 6151],
+        ['the elite camp of Inis Mon', '1007', 34691],
     ])('the marked ground of %s', (_, id, meters) => {
         expect(groundOf(fileOf(id)).filter(cell => cell === CAMP)).toHaveLength(meters);
     });
