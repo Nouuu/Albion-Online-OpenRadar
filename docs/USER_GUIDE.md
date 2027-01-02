@@ -140,7 +140,7 @@ It ends when you enter the zone you picked, or when you click **Stop**. Your des
 
 | Sign | Meaning |
 |---|---|
-| Blue line | The way to the next exit, around walls, water and cliffs, by the bridges and the fords |
+| Blue line | The way to the next exit, around walls, trees, water and cliffs, by the bridges and the fords |
 | Red dashes on the line | Enemies will attack you there, and there is no other way |
 | Yellow signpost | The next exit |
 | Compass | The Travel Planner |

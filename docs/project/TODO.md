@@ -51,9 +51,6 @@
 - [ ] **A map of the world** with the Route on it.
 - [ ] **The Roads of Avalon** as a way. Their links open and close with time, so the Route pauses there and never goes through.
 - [ ] **Share or keep a Route**.
-- [ ] **Single trees on the line**. In most zones the ground misses the trees of one or two meters that stand alone and the
-      tower of a faction outpost, 0.1 to 0.7 percent of the free ground. The line can go through one. The game data say what
-      each object blocks: the ground of Inis Mon, Eye of the Forest and Eldersleep already comes from there.
 - [ ] **A kept destination that leaves the game data can stop the radar**. With S.A.F.E. portals on and a Portal Town on the
       way, `costsToReach` in `ZoneRoute.js` reads a zone that is gone, on every frame. Look at it at the next data refresh.
 

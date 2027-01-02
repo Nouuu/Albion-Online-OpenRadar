@@ -26,16 +26,18 @@ One game unit is one meter: on foot, captures show the player moving 5.50 units 
 | Radius under which a mob attacks | `aggro` in `web/ao-bin-dumps/mobs.min.json` | meters, on the 4,807 mobs out of 5,479 that attack |
 | Ground of a zone | `web/ao-bin-dumps/ground/<name>.bin.gz` | one byte per square meter |
 
-**Ground.** 456 files, 16 KB each on average, for 399 open world zones and the 77 underground passages. The name is the one of the zone map (`getMapImageName`), so the copies of a passage share one file. The page asks for `<name>.bin`, and the server sends the `.gz` beside it.
+**Ground.** 456 files, 17 KB each on average, for 399 open world zones and the 77 underground passages. The name is the one of the zone map (`getMapImageName`), so the copies of a passage share one file. The page asks for `<name>.bin`, and the server sends the `.gz` beside it.
 
 | Value | Cell |
 |---|---|
-| 0 | blocked: wall, water, cliff |
+| 0 | blocked: wall, water, cliff, tree |
 | 1 | free, bridges and fords included |
 | 2 | free, in a place that the game can fill in several ways |
 | 3 | free, where the mobs of a camp that never moves attack |
 
 With the `bounds` of the zone, the cell of a position is `floor(y - min[1]) * (max[0] - min[0]) + floor(x - min[0])`.
+
+A cell is blocked as soon as a fixed object of the zone blocks it, down to the trees of one meter and the towers of the faction outposts. The gates of the castles are free, because they can open. The objects of a place that the game fills in several ways block nothing, because they change. All the free cells of a file are joined.
 
 The camps of value 3 are the fixed spawn points whose mob attacks: 152 camps in 137 zones. Each one covers the widest attack radius of its mobs, plus 3 m. Small camps and roaming groups are not marked, because their places are empty more than half the time.
 
@@ -127,7 +129,7 @@ As long as another way exists, the line takes it, however long. When there is no
 The way lies still on the ground. `StillLine` keeps it, and one curve joins it from the arrow, 2 seconds of riding ahead (12 to 25 m). A new way comes only:
 
 - when the player is more than 10 m away from it,
-- when a wall stands on the curve,
+- when a wall stands on the curve, unless the player stands on a blocked cell: the ground is wrong there,
 - when another way passes less ground near enemies, by more than 1 m,
 - when another way is more than 12 m shorter.
 
@@ -211,11 +213,11 @@ On captures and on replayed captures, in December 2026 and January 2027.
 
 | What | Result | On |
 |---|---|---|
-| Real positions of the player on free ground | 99.91 %, none of the 121 others in water | 140,119 positions in 48 zones |
+| Real positions of the player on free ground | 99.91 %, none of the 121 others in water | 146,594 positions in 49 zones |
 | Real positions of the player in Inis Mon on free ground | 5,067 of 5,067 | six rides |
 | Real zone changes that follow a known way out | 135, left 7.5 m from the exit (median) | 149 zone changes |
-| Way on the ground between two exits, against the straight line | 1.08 times as long (median), 1.19 for the 95th percentile | 180 pairs of exits |
-| Points of the line on a wall, without enemies | 0 | 5,518 lines in 42 zones |
+| Way on the ground between two exits, against the straight line | 1.05 times as long (median), 1.14 for the 95th percentile | 3,550 ways in 418 zones |
+| Ways between two exits that touch a blocked cell | 0 | the same 3,550 ways |
 | Lines with a red part | 6, over 2 m, each time with the player at the edge of an attack radius | 1,060 lines from real positions, with the enemies seen there |
 | Time of the ground when a zone is entered | 170 and 189 ms | a real ride through three zones, replayed on the page |
 | Meters ridden inside a camp with the line pointing back | 53 of 5,247, and 2,452 when the camp still counts | 40 simulated rides, straight through real camps |
@@ -232,8 +234,8 @@ None of the times was measured with the game running on the same PC.
 - **Attack radius.** It comes from the game data and was never measured in game. Nine of the 152 marked camps were visited in captures, with enemies there every time.
 - **Brecilien.** No exit leads to Brecilien or to the four zones around it. Without Fast travel, there is no way there nor back.
 - **Places that the game fills in several ways.** They hold most of the positions found off the free ground. The line crosses one only when the way around is clearly longer.
-- **Single trees.** In most zones the ground does not hold the trees of one or two meters that stand alone, nor the tower of a faction outpost. The line can go through one.
-- **Inis Mon, Eye of the Forest and Eldersleep.** The game shows their map as a finished picture, so their ground is made from what the game data say of each object, single trees included. Nobody went through the north gate of the camp in their middle, nor over its four bridges, in a capture. No capture holds Eye of the Forest or Eldersleep.
+- **Gates of the castles.** The ground does not know whether a gate is open. Of the 3,550 ways between two exits, 42 go through one, in 17 zones.
+- **Inis Mon, Eye of the Forest and Eldersleep.** The game shows their map as a finished picture, so their ground is made only from what the game data say of each object. Nobody went through the north gate of the camp in their middle, nor over its four bridges, in a capture. No capture holds Eye of the Forest or Eldersleep.
 - **An enemy killed from far away.** Over 40 m, it is remembered until its place is in sight.
 - **An enemy radius crossed in less than 1.5 seconds** can be missed: the line may then still go around that enemy.
 - **Players are never avoided.** Their positions are encrypted, see [PLAYER_POSITIONS_MITM.md](./PLAYER_POSITIONS_MITM.md).
