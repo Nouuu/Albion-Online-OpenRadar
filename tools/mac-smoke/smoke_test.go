@@ -89,6 +89,7 @@ func unzip(t *testing.T) string {
 	t.Helper()
 	folder := t.TempDir()
 	run(t, "ditto", "-x", "-k", *zipPath, folder)
+	t.Cleanup(func() { run(t, "sudo", "rm", "-rf", folder) })
 	for _, name := range []string{"OpenRadar", "start.command"} {
 		info, err := os.Stat(filepath.Join(folder, name))
 		require.NoError(t, err)
@@ -99,6 +100,7 @@ func unzip(t *testing.T) string {
 
 func start(t *testing.T, folder string) func() string {
 	t.Helper()
+	require.Eventually(t, radarPortIsFree, time.Minute, time.Second, "port 5001 stays taken")
 	output, err := os.Create(filepath.Join(t.TempDir(), "output"))
 	require.NoError(t, err)
 	script := exec.Command(filepath.Join(folder, "start.command"), "-ip", homeAddress(t).String())
@@ -118,6 +120,14 @@ func start(t *testing.T, folder string) func() string {
 	})
 	require.Eventually(t, capturesOnEn0, time.Minute, time.Second, "the radar does not capture on en0")
 	return said
+}
+
+func radarPortIsFree() bool {
+	listener, err := net.Listen("tcp", ":5001")
+	if err != nil {
+		return false
+	}
+	return listener.Close() == nil
 }
 
 func capturesOnEn0() bool {
