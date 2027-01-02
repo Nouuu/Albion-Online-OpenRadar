@@ -11,8 +11,7 @@ export class TraceDrawing extends DrawingUtils {
         const metersToTheCorner = this.getCanvasCenter() * Math.SQRT2 / this.getPixelsPerUnit();
         const now = performance.now();
         const dotsByAge = new Map();
-        for (const {x, y, at} of this.dotsAlong(places)) {
-            if (now - at > longest) continue;
+        for (const {x, y, at} of this.dotsAlong(places, now - longest)) {
             if (this.calculateDistance(x, y, map.hX, -map.hY) > metersToTheCorner) continue;
             const age = Math.round(Math.sqrt((now - at) / longest) * AGES_TOLD_APART) / AGES_TOLD_APART;
             if (!dotsByAge.has(age)) dotsByAge.set(age, []);
@@ -23,11 +22,12 @@ export class TraceDrawing extends DrawingUtils {
         ctx.restore();
     }
 
-    dotsAlong(places) {
+    dotsAlong(places, oldest) {
         const metersBetweenDots = TRACE.space * this.getCanvasScale() / this.getPixelsPerUnit();
         const dotsPassed = meters => Math.floor(meters / metersBetweenDots);
         const dots = [];
         places.forEach((to, i) => {
+            if (to.at < oldest) return;
             const from = places[i - 1] ?? to;
             for (let dot = dotsPassed(from.meters) + 1; dot <= dotsPassed(to.meters); dot++) {
                 const part = (dot * metersBetweenDots - from.meters) / (to.meters - from.meters);
