@@ -151,7 +151,7 @@ const NO_TOOLTIP = ['settingPlayersShowEquipment', 'settingPlayersShowSpells', '
     'settingResourcesFishingChest', 'settingResourcesFishingShark', 'settingChestsGreen', 'settingChestsBlue', 'settingChestsPurple',
     'settingChestsYellow', 'settingMistsSolo', 'settingMistsDuo',
     'settingMistsKnightfallAbbey', 'settingDungeonsSolo', 'settingDungeonsGroup', 'settingLogToConsole', 'settingDebugPlayersIds',
-    ...SETTINGS.filter(entry => /^setting(LogCategory|AlertFaction)/.test(entry.key)).map(entry => entry.key)];
+    ...SETTINGS.filter(entry => /^settingLogCategory/.test(entry.key) || entry.key === 'settingAlertFactionSoundVolume').map(entry => entry.key)];
 
 function loadPages() {
     const pages = pageNames().map(name => ({name, root: mountPage(name)}));

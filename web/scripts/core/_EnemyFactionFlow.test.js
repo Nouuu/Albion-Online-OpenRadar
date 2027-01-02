@@ -59,6 +59,7 @@ describe('alert on Enemy factions', () => {
     });
 
     const tick = (...cities) => cities.forEach(city => settingsSync.setBool(`settingAlertFaction${city.replace(' ', '')}`, true));
+    const untick = (...cities) => cities.forEach(city => settingsSync.setBool(`settingAlertFaction${city.replace(' ', '')}`, false));
 
     const send = messages => messages.forEach(({kind, parameters}) => EventRouter.route(kind, normalizeParams(parameters), vi.fn()));
 
@@ -87,28 +88,30 @@ describe('alert on Enemy factions', () => {
     });
 
     test.each(SEEN)('pcap-derived: a player of $city in a $zone zone raises nothing while only the five other cities are ticked', async ({scenario, city}) => {
-        tick(...CITIES.filter(other => other !== city));
+        untick(city);
         send(await messagesOf(scenario));
         expect(alerts()).toEqual(NOTHING);
     });
 
     test.each(SEEN)('pcap-derived: a player of $city in a $zone zone raises nothing with no city ticked', async ({scenario}) => {
+        untick(...CITIES);
         send(await messagesOf(scenario));
         expect(alerts()).toEqual(NOTHING);
     });
 
     test.each([
-        {title: 'raises the alerts once Caerleon is ticked', cities: ['Caerleon'], raised: RAISED},
-        {title: 'raises nothing while only the five other cities are ticked', cities: CITIES.filter(city => city !== 'Caerleon'), raised: NOTHING},
-    ])('synthetic flag: no capture holds a player of Caerleon, a made-up one $title', async ({cities, raised}) => {
+        {title: 'raises the alerts once Caerleon is ticked', untick: [], raised: RAISED},
+        {title: 'raises nothing while only the five other cities are ticked', untick: ['Caerleon'], raised: NOTHING},
+    ])('synthetic flag: no capture holds a player of Caerleon, a made-up one $title', async ({untick: off, raised}) => {
         const [join, spawn] = await messagesOf('martlock-in-yellow');
-        tick(...cities);
+        untick(...off);
         send([join, {...spawn, parameters: {...spawn.parameters, 53: 6}}]);
         expect(alerts()).toEqual(raised);
     });
 
     test('pcap-derived player, synthetic place: every player raises the alerts in a black zone with no city ticked', async () => {
         const [, spawn] = await messagesOf('thetford-in-yellow');
+        untick(...CITIES);
         arriveIn('0317');
         send([spawn]);
         expect(alerts()).toEqual(RAISED);
@@ -173,7 +176,7 @@ describe('alert on Enemy factions', () => {
             return alerts();
         }
 
-        beforeEach(() => tick('Martlock', 'Thetford'));
+        beforeEach(() => { untick(...CITIES); tick('Martlock', 'Thetford'); });
         afterEach(() => vi.restoreAllMocks());
 
         test('pcap-derived: a player who joins a ticked city inside a city raises nothing', async () => {
