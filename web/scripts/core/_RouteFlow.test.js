@@ -5,6 +5,7 @@ import {receive as receiveMessage} from '../__fixtures__/receive.js';
 import {createRecordingContext} from '../__fixtures__/recordingContext.js';
 import {defaultZonesDatabase, installRealDatabasesOnWindow, loadRealGround, readJSON} from '../__fixtures__/realDatabases.js';
 import {spreadFrom} from '../__fixtures__/spreadFrom.js';
+import {lineFrom} from '../data/GroundRoute.js';
 import {MapDrawing} from '../drawings/MapsDrawing.js';
 import {RouteDrawing} from '../drawings/RouteDrawing.js';
 import {TreasuresDrawing} from '../drawings/TreasuresDrawing.js';
@@ -284,9 +285,9 @@ describe('Route, from the messages of the game to the line on the ground', () =>
     let routeHandler;
     let asked;
 
-    function workOut({name, exit, attackers}) {
+    function workOut({name, exit, attackers, campEntered}) {
         const ground = loadRealGround(name);
-        return ground && {spread: spreadFrom(ground, exit, attackers), ms: 24};
+        return ground && {spread: spreadFrom(ground, exit, attackers, campEntered), ms: 24};
     }
 
     function start(spreadOver) {
@@ -698,5 +699,71 @@ describe('Route, from the messages of the game to the line on the ground', () =>
             hear({kind: 'response', parameters: {0: SLEETWATER_BASIN, 253: 41, 255: 13}});
             expect(routeHandler.attackers).toEqual([]);
         }, 20_000);
+
+        describe('synthetic: straight through the known camp of Windripple Fen, 417 m with its yards', () => {
+            const [WINDRIPPLE_FEN, GWAN_GORGE] = ['0204', '4210'];
+            const METERS_APART = 6;
+            const DOOR = {x: 379.5, y: 9.5};
+            const EXIT_TO_GWAN_GORGE = {x: -380.5, y: -29.5};
+            const ground = loadRealGround(WINDRIPPLE_FEN);
+            const straight = placesAlong(lineFrom(spreadFrom(ground, EXIT_TO_GWAN_GORGE, null), DOOR).points, 1).filter((_, i) => i % METERS_APART === 0);
+            const [left, bottom] = ground.bounds.min;
+            const isMarked = ({x, y}) => ground.cells[Math.floor(y - bottom) * (ground.bounds.max[0] - left) + Math.floor(x - left)] === 3;
+            const entrance = straight.findIndex(isMarked);
+            const wayOut = straight.findLastIndex(isMarked);
+
+            async function ride(places) {
+                const linesBehind = [];
+                for (const [i, {x, y}] of places.entries()) {
+                    hear({kind: 'request', parameters: {1: [x, y], 4: 9.5, 253: OperationCodes.Move}});
+                    await tick();
+                    const next = places[i + 1];
+                    const ahead = routeHandler.line.points.find(point => Math.hypot(point.x - x, point.y - y) > METERS_APART);
+                    if (next && (ahead.x - x) * (next.x - x) + (ahead.y - y) * (next.y - y) < 0) linesBehind.push(i);
+                }
+                return linesBehind;
+            }
+
+            beforeEach(async () => {
+                settingsSync.set(DESTINATION, GWAN_GORGE);
+                hear({kind: 'response', parameters: {8: WINDRIPPLE_FEN, 9: [DOOR.x, DOOR.y], 253: OperationCodes.Join}});
+                await tick();
+            });
+
+            test('before it the line goes around, inside it goes straight on, and the zone is worked out again once on the way in and once 25 m after the way out', async () => {
+                await ride(straight.slice(entrance - 5, entrance - 2));
+                expect(routeHandler.line.points.filter(isMarked)).toEqual([]);
+                expect(answers).toBe(1);
+
+                const linesBehind = await ride(straight.slice(entrance, wayOut));
+                expect(linesBehind).toEqual([]);
+                expect(answers).toBe(2);
+
+                await ride(straight.slice(wayOut, wayOut + 8));
+                expect(answers).toBe(3);
+            }, 20_000);
+
+            test('in and out at its edge: the line keeps its side, and the zone is not worked out again', async () => {
+                const inAndOut = Array.from({length: 10}, (_, i) => straight[entrance - i % 2]);
+                expect(inAndOut.slice(0, 2).map(isMarked)).toEqual([true, false]);
+                await ride(inAndOut.slice(0, 1));
+                const {points, joinAt} = routeHandler.line;
+
+                await ride(inAndOut);
+
+                expect(straysFrom(points, routeHandler.line.points.slice(joinAt), 0.6)).toBe(false);
+                expect(answers).toBe(2);
+            });
+
+            test('with the switch off, the way in and the way out change nothing', async () => {
+                settingsSync.setBool(AVOID_ENEMIES, false);
+                await tick();
+                expect(answers).toBe(2);
+
+                await ride([straight[entrance - 3], straight[entrance], straight[entrance + 3], straight[wayOut + 8]]);
+
+                expect(answers).toBe(2);
+            });
+        });
     });
 });

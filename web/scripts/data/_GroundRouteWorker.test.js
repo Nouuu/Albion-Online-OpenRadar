@@ -6,9 +6,9 @@ import './GroundRouteWorker.js';
 
 const {zones} = loadRealZonesDatabase();
 
-function ask(zone, exit, attackers = []) {
+function ask(zone, exit, attackers = [], campEntered = null) {
     return new Promise(resolve => {
-        self.onmessage({data: {name: zone, bounds: zones[zone].bounds, exit, attackers}, ports: [{postMessage: resolve}]});
+        self.onmessage({data: {name: zone, bounds: zones[zone].bounds, exit, attackers, campEntered}, ports: [{postMessage: resolve}]});
     });
 }
 
@@ -47,6 +47,20 @@ describe('synthetic: the calculation outside the display', () => {
         expect(fetch).toHaveBeenCalledTimes(2);
         await ask('0201', {x: 80.5, y: 380.5}, null);
         expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    test('the zone is worked out again when the player enters a camp, not when the attackers change while they are in it', async () => {
+        const exit = {x: 250.5, y: -380.5};
+        const entrance = {x: -298.5, y: -220.5};
+        const attackers = [{x: -250, y: -230, aggro: 5}];
+
+        await ask('1208', exit);
+        await ask('1208', exit, [], entrance);
+        expect(fetch).toHaveBeenCalledTimes(2);
+
+        const {spread} = await ask('1208', exit, attackers, entrance);
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(lineFrom(spread, entrance)).toEqual(lineFrom(spreadFrom(loadRealGround('1208'), exit, attackers, entrance), entrance));
     });
 
     test('a zone without a file has no spread', async () => {

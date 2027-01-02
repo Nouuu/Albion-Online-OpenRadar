@@ -1612,7 +1612,7 @@ describe('line of the Route', () => {
 
         expect(workers.map(({path, options}) => [path, options])).toEqual([['/scripts/data/GroundRouteWorker.js', {type: 'module'}]]);
         expect(workers[0].postMessage.mock.calls.map(([request]) => request)).toEqual([
-            {name: '0206', bounds: {min: [-415, -415], max: [415, 415]}, exit: {x: -150.5, y: -380.5}, attackers: []},
+            {name: '0206', bounds: {min: [-415, -415], max: [415, 415]}, exit: {x: -150.5, y: -380.5}, attackers: [], campEntered: null},
         ]);
         expect(workers[0].terminate).not.toHaveBeenCalled();
 

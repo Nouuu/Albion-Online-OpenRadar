@@ -270,5 +270,23 @@ describe('line on the ground of a zone', () => {
             expect(through(null)).toBeLessThan(5);
             expect(through([])).toBeGreaterThan(9);
         });
+
+        test('synthetic: the known camp the player stands in does not count, another one of Redlake still does', () => {
+            const ground = loadRealGround('1208');
+            const [STANDING_IN_A_CAMP, EXIT_BEHIND_ANOTHER] = [{x: -298.5, y: -220.5}, {x: 250.5, y: -380.5}];
+            const isMarked = groundUnder(ground);
+            const metersInCamps = (attackers, campEntered) => {
+                const {points} = lineFrom(spreadFrom(ground, EXIT_BEHIND_ANOTHER, attackers, campEntered), STANDING_IN_A_CAMP);
+                const marked = placesAlong(points, 1).filter(place => isMarked(place) === 3);
+                const here = marked.filter(place => distance(place, STANDING_IN_A_CAMP) < 50).length;
+                return [here, marked.length - here];
+            };
+
+            const [straightOut, throughTheOther] = metersInCamps(null);
+            expect(throughTheOther).toBeGreaterThan(20);
+
+            expect(straightOut).toBeGreaterThan(20);
+            expect(metersInCamps([], STANDING_IN_A_CAMP)).toEqual([straightOut, 0]);
+        });
     });
 });

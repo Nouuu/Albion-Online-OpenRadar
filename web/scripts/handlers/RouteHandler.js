@@ -1,6 +1,6 @@
 import {REALMGATE_PICTURES} from '../constants/RadarPictures.js';
 import {CATEGORIES} from '../constants/LoggerConstants.js';
-import {distance, METERS_KEPT_FROM_AN_ATTACKER} from '../data/GroundRoute.js';
+import {distance, isInCamp, METERS_KEPT_FROM_AN_ATTACKER} from '../data/GroundRoute.js';
 import {StillLine} from '../data/StillLine.js';
 import zonesDatabase from '../data/ZonesDatabase.js';
 import {zonesToCross} from '../data/ZoneRoute.js';
@@ -67,6 +67,7 @@ export class RouteHandler {
     forgetLine() {
         this.asked = null;
         this.isGroundKnown = false;
+        this.campEntered = null;
         this.still = new StillLine();
     }
 
@@ -77,7 +78,7 @@ export class RouteHandler {
     async measureGround({zone, exit}) {
         const {bounds} = zonesDatabase.zones[zone];
         const attackers = settingsSync.getBool(AVOID_ENEMIES) ? this.attackersToAvoid() : null;
-        const asked = this.spreadOver({name: zonesDatabase.getMapImageName(zone), bounds, exit, attackers});
+        const asked = this.spreadOver({name: zonesDatabase.getMapImageName(zone), bounds, exit, attackers, campEntered: this.campEntered});
         this.asked = asked;
         const answer = await asked;
         if (asked !== this.asked) return;
@@ -122,7 +123,16 @@ export class RouteHandler {
         this.chooseZones(map, position);
         const player = {x: map.hX, y: -map.hY};
         const mapStillSlides = distance(player, position) > METERS_THE_MAP_LAGS;
-        if (this.isGroundKnown && !mapStillSlides) this.still.follow(player, this.speed, performance.now());
+        if (!this.isGroundKnown || mapStillSlides) return;
+        if (this.measuredFor) this.watchCamp(player);
+        this.still.follow(player, this.speed, performance.now());
+    }
+
+    watchCamp(player) {
+        const wasInCamp = this.campEntered !== null;
+        if (isInCamp(this.still.spread, player, wasInCamp) === wasInCamp) return;
+        this.campEntered = wasInCamp ? null : player;
+        this.measureGround(this.steps[0]);
     }
 
     chooseZones({id: zone, loading}, position) {

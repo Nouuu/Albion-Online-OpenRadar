@@ -5,6 +5,7 @@ const COSTS_BESIDE_A_WALL = [0, 4, 2];
 const COST_OF_OPEN_GROUND = 1;
 const TIMES_IN_A_VARIABLE_PLACE = 2;
 export const METERS_KEPT_FROM_AN_ATTACKER = 3;
+const METERS_BETWEEN_PARTS_OF_A_CAMP = 25;
 const NEAR = 1;
 const ATTACKED = 2;
 const TIMES_IN_DANGER = {[NEAR]: 15, [ATTACKED]: 200};
@@ -90,6 +91,22 @@ function campsOf(cells) {
     return cells.map(kind => kind === BIG_CAMP ? ATTACKED : 0);
 }
 
+function leaveOutCamp(dangers, width, entrance) {
+    const squareOf = cell => Math.floor(cell / width / METERS_BETWEEN_PARTS_OF_A_CAMP) * width + Math.floor(cell % width / METERS_BETWEEN_PARTS_OF_A_CAMP);
+    const marked = new Set();
+    dangers.forEach((danger, cell) => {
+        if (danger) marked.add(squareOf(cell));
+    });
+    const camp = new Set([squareOf(entrance)]);
+    for (const square of camp) {
+        const around = [-width - 1, -width, -width + 1, -1, 1, width - 1, width, width + 1].map(step => square + step);
+        for (const other of around.filter(other => marked.has(other))) camp.add(other);
+    }
+    dangers.forEach((danger, cell) => {
+        if (danger && camp.has(squareOf(cell))) dangers[cell] = 0;
+    });
+}
+
 function markDanger(dangers, {x, y, aggro}, {left, bottom, width}) {
     const attacker = {x: x - left, y: y - bottom};
     const reach = aggro + METERS_KEPT_FROM_AN_ATTACKER;
@@ -141,10 +158,18 @@ function settle(waiting, {costs, totals, nextCells}, steps, settled) {
     return order;
 }
 
-export function spreadOverZone({cells, bounds}, exit, avoidsEnemies) {
+export function isInCamp({left, bottom, width, cells}, {x, y}, wasInCamp) {
+    const place = {x: x - left, y: y - bottom};
+    const isMarked = cell => cells[cell] === BIG_CAMP;
+    if (!wasInCamp) return isMarked(cellAt(place, width));
+    return nearestWithin(METERS_BETWEEN_PARTS_OF_A_CAMP, width, place, isMarked) !== null;
+}
+
+export function spreadOverZone({cells, bounds}, exit, avoidsEnemies, campEntered) {
     const [left, bottom] = bounds.min;
     const width = bounds.max[0] - left;
     const dangers = avoidsEnemies ? campsOf(cells) : new Uint8Array(cells.length);
+    if (campEntered) leaveOutCamp(dangers, width, cellAt({x: campEntered.x - left, y: campEntered.y - bottom}, width));
     const costs = costsOf(cells, width, dangers);
     const totals = new Float32Array(cells.length).fill(Infinity);
     const nextCells = new Int32Array(cells.length).fill(NOT_REACHED);

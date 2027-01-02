@@ -116,6 +116,10 @@ The answer comes back with its time, written in the log as `RouteGroundMeasured`
 
 When the list has changed, `spreadAround` works out again only the cells whose way passes by an enemy.
 
+A marked camp follows the same rule. From outside, the line always goes around it. Once the player stands on its marked ground, that camp stops counting, and the line goes straight on to the exit. It counts again once the player is 25 m away from its last marked cell. Another camp of the zone still counts.
+
+The marked ground of one camp is in many pieces, cut by its walls, so the pieces less than 25 m apart are one camp (`leaveOutCamp`, by squares of 25 m: two pieces up to 70 m apart may be joined too). The camps of a same zone are more than 80 m apart. `RouteHandler.watchCamp` looks at it on each frame, and the whole zone is worked out again only on the way in and on the way out.
+
 As long as another way exists, the line takes it, however long. When there is none, it goes through, and the part inside the radius is a red dashed line.
 
 ## The line on the radar
@@ -213,6 +217,7 @@ On captures and on replayed captures, in December 2026 and January 2027.
 | Points of the line on a wall, without enemies | 0 | 5,518 lines in 42 zones |
 | Lines with a red part | 6, over 2 m, each time with the player at the edge of an attack radius | 1,060 lines from real positions, with the enemies seen there |
 | Time of the ground when a zone is entered | 170 and 189 ms | a real ride through three zones, replayed on the page |
+| Meters ridden inside a camp with the line pointing back | 53 of 5,247, and 2,452 when the camp still counts | 40 simulated rides, straight through real camps |
 | Time of the ground when the enemies change | 27 and 36 ms (median by zone), 47 ms at most | the same ride |
 | Drawing the line from a position | 0.3 ms per frame | the radar page |
 | Choice of the zones | 2.4 ms (median), 9.2 ms from a Portal Town with S.A.F.E. portals on | random ways |
