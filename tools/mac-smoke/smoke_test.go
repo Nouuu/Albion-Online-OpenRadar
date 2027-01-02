@@ -15,7 +15,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/gopacket/pcap"
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 
@@ -35,10 +34,9 @@ const (
 
 var zipPath = flag.String("zip", "", "zip made by make build-macos")
 
-type networkCard struct{ Name string }
+type networkCard struct{ Name, Category string }
 
 func TestFreshDownloadCapturesWithSudoPcapDerived(t *testing.T) {
-	logNetworkCards(t)
 	folder := unzip(t)
 	radar := filepath.Join(folder, "OpenRadar")
 	run(t, "xattr", "-w", quarantine, "0081;00000000;Safari;", radar)
@@ -46,7 +44,7 @@ func TestFreshDownloadCapturesWithSudoPcapDerived(t *testing.T) {
 	output := start(t, folder)
 
 	require.Equal(t, "root", radarProcess(t, "user="))
-	require.Contains(t, radarProcess(t, "args="), "-ip")
+	require.Equal(t, []networkCard{{Name: homeCard, Category: "ethernet"}}, capturedCards())
 	require.Contains(t, output(), unblockLine)
 	require.Contains(t, output(), passwordLine)
 	require.Error(t, exec.Command("xattr", "-p", quarantine, radar).Run(), "the download flag is still there")
@@ -54,12 +52,18 @@ func TestFreshDownloadCapturesWithSudoPcapDerived(t *testing.T) {
 	requireHarvestablesOnThePage(t)
 }
 
+func TestArgumentsReachTheRadarThroughSudoSynthetic(t *testing.T) {
+	start(t, unzip(t), "-ip", "192.0.2.1")
+
+	require.Contains(t, radarProcess(t, "args="), "-ip 192.0.2.1")
+}
+
 func TestAllowedDownloadCapturesWithoutSudoForAUserWithCaptureRightsPcapDerived(t *testing.T) {
 	run(t, "sudo", "sh", "-c", "chmod o+rw /dev/bpf*")
 	t.Cleanup(func() { run(t, "sudo", "sh", "-c", "chmod o-rw /dev/bpf*") })
 	folder := unzip(t)
 
-	output := start(t, folder)
+	output := start(t, folder, "-ip", homeCardAddress(t).String())
 
 	require.NotEqual(t, "root", radarProcess(t, "user="))
 	require.Contains(t, radarProcess(t, "args="), "-ip")
@@ -98,12 +102,12 @@ func unzip(t *testing.T) string {
 	return folder
 }
 
-func start(t *testing.T, folder string) func() string {
+func start(t *testing.T, folder string, args ...string) func() string {
 	t.Helper()
 	require.Eventually(t, radarPortIsFree, time.Minute, time.Second, "the radar port stays taken")
 	log, err := os.Create(filepath.Join(t.TempDir(), "output"))
 	require.NoError(t, err)
-	script := exec.Command(filepath.Join(folder, "start.command"), "-ip", homeCardAddress(t).String())
+	script := exec.Command(filepath.Join(folder, "start.command"), args...)
 	script.Dir = t.TempDir()
 	script.Stdout = log
 	script.Stderr = log
@@ -131,16 +135,20 @@ func radarPortIsFree() bool {
 }
 
 func capturesOnHomeCard() bool {
+	return slices.ContainsFunc(capturedCards(), func(card networkCard) bool { return card.Name == homeCard })
+}
+
+func capturedCards() []networkCard {
 	answer, err := http.Get("http://" + radarHost + "/api/network/state")
 	if err != nil {
-		return false
+		return nil
 	}
 	defer answer.Body.Close()
 	var state struct{ CaptureInterfaces []networkCard }
 	if err := json.NewDecoder(answer.Body).Decode(&state); err != nil {
-		return false
+		return nil
 	}
-	return slices.Contains(state.CaptureInterfaces, networkCard{Name: homeCard})
+	return state.CaptureInterfaces
 }
 
 func homeCardAddress(t *testing.T) net.IP {
@@ -207,13 +215,4 @@ func sendHarvestables(t *testing.T) {
 		_, err := socket.WriteToUDP(payload, beyondTheRunner)
 		require.NoError(t, err)
 	}))
-}
-
-func logNetworkCards(t *testing.T) {
-	t.Helper()
-	cards, err := pcap.FindAllDevs()
-	require.NoError(t, err)
-	for _, card := range cards {
-		t.Logf("card name=%q description=%q flags=%#x addresses=%v", card.Name, card.Description, card.Flags, card.Addresses)
-	}
 }
